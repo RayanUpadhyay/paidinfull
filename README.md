@@ -18,10 +18,13 @@ On GitHub Pages it's served at `rayanupadhyay.com/paidinfull/`.
 | 1 | Arrivals | Dubai International and the city | Walk to the van. There's a pistol in the glovebox. Then drive three deliveries around police posts. Get seen and the police chase and shoot. If they box you in, officers get out, and you can drive or fight. |
 | 2 | The Serenade | Dubai Marina | A yacht full of armed crew. Go quiet (torch beams, takedowns, coins) or loud. Find the key card and the locked cabin. |
 | 3 | Deira | Spice Souk | A chase and gunfight on foot through the alleys to the abra dock |
-| 4 | Desert Road | City to dunes | A car chase. Kesar's SUVs ram you, their gunmen shoot at the pickup, and they lose grip in the sand. |
-| 5 | Paid in Full | Jebel Ali Port | A heist (passport, ledger), the confrontation with Kesar, then a fight to the gate |
+| 4 | Karama | Noor's family flat | Hide at Nani's. Walk the streets past Kesar's men (some with knives) to the all-night pharmacy for her medicine, then come back. Quiet scenes about Leo and his father. |
+| 5 | Desert Road | City to dunes | A car chase. Kesar's SUVs ram you, their gunmen shoot at the pickup, and they lose grip in the sand. |
+| 6 | Paid in Full | Jebel Ali Port | A heist (passport, ledger), the confrontation with Kesar, then a fight to the gate |
 
-Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays, which is the point of the story. The cutscenes follow the bible's dialogue rules: short lines, subtext and no monologues.
+Then an epilogue at Bangalore arrivals, where Frank is waiting.
+
+Leo's own thread runs through it all: voice notes to his dad that he records and never sends, Nani asking why he didn't pick up his father's call, the call he finally takes in the desert, and the homecoming. Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays, which is the point of the story. The cutscenes follow the bible's dialogue rules: short lines, subtext and no monologues.
 
 ## Files
 
@@ -34,6 +37,12 @@ Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays
 - `js/main.js`: game state, chapters and checkpoints, the update loop, the 2.5D renderer, HUD and menus.
 - `sw.js` and `manifest.webmanifest`: offline support and installing. Bump `VERSION` in `sw.js` whenever a file changes.
 - `vendor/three-0.187.0.min.js`: Three.js r187 as one minified ES module, with its licence alongside.
+
+## The map and free roam
+
+- **Size:** the city is 150 by 150 tiles (about 750 m by 750 m), as big as the site's city.
+- **Districts:** Marina, Downtown and the highway towers, Deira and the creek, the airport and its airfield, new districts to the east, and a desert that fills the south. Mountain ridges along its edges mark where the map ends, so there are no invisible walls.
+- **Free roam:** on the title screen. Leo starts at the airport, armed. You can walk anywhere and take any car with E or Action. The police posts still react.
 
 ## First person and shooting
 

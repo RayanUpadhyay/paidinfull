@@ -244,7 +244,7 @@ R3.build = function (L) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(skyR, 32, 16), new THREE.ShaderMaterial({ uniforms: { top: { value: new THREE.Color(pal.top) }, bot: { value: new THREE.Color(pal.fog) }, glow: { value: new THREE.Color(pal.glow || '#000000') } }, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
     fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 top; uniform vec3 bot; uniform vec3 glow; varying vec3 vD; void main(){\n#include <logdepthbuf_fragment>\n float h = clamp(vD.y, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, pow(h, 0.5)) + glow * pow(1.0 - h, 7.0), 1.0); }' }));
-  sky.frustumCulled = false; sky.renderOrder = -10; s.add(sky); this.sky = sky;
+  sky.frustumCulled = false; sky.renderOrder = -10; s.add(sky); this.sky = sky; this.skyR = skyR;
   const st = []; for (let i = 0; i < 1100; i++) { const a = Math.random() * TAU, b = Math.acos(Math.random() * .95), r = skyR - 100; st.push(r * Math.sin(b) * Math.cos(a), r * Math.cos(b), r * Math.sin(b) * Math.sin(a)); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(st, 3));
   this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.4, sizeAttenuation: false, fog: false, transparent: true, opacity: .8 })); this.stars.frustumCulled = false; s.add(this.stars);
@@ -310,6 +310,7 @@ R3.buildStatic = function (L) {
         else { const cz = (z0 + z1) / 2; fence.quad([x0, 0, cz], [x1, 0, cz], [x1, hh, cz], [x0, hh, cz], [0, 0, 1], [[x0 / 24, 0], [x1 / 24, 0], [x1 / 24, hh / 24], [x0 / 24, hh / 24]], white, 0); for (let x = x0; x <= x1; x += 24) mb.box(x - .6, 0, cz - .6, x + .6, hh + 1, cz + .6, post, post, GRP.plain); }
         break;
       }
+      case 'ridge': { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hw = b.w * .75, hd = b.h * .75; mb.box(x0, 0, z0, x1, h * .25, z1, cw, cw, GRP.plain); mb.pyramid(cx, cz, hw, hd, h * .25, h, cw, GRP.plain); mb.pyramid(cx + b.w * .3, cz - b.h * .2, hw * .6, hd * .6, 0, h * .7, C(shade(b.col, .85)), GRP.plain); break; }
       case 'tent': mb.pyramid((x0 + x1) / 2, (z0 + z1) / 2, b.w / 2, b.h / 2, 0, h * .6, cw, GRP.plain); break;
       case 'container': { const ch = h > 60 ? 41.6 : 20.8; mb.box(x0 + 1, 0, z0 + 1, x1 - 1, ch, z1 - 1, cw, cr, GRP.rib, 'rib', GRP.rib); if (h > 60) { const m = C('#000000'); mb.box(x0 + .8, ch / 2 - .4, z0 + .8, x1 - .8, ch / 2 + .4, z1 - .8, m, m, GRP.plain, 'none', GRP.plain, 'walls'); } break; }
       case 'crate': mb.box(x0 + 8, 0, z0 + 8, x1 - 8, Math.min(h, 10), z1 - 8, C('#b98b55'), C('#b98b55'), GRP.crate, 'unit', GRP.crate); break;
@@ -754,6 +755,7 @@ R3.camera = function (dt) {
   }
   const farK = [.55, .8, 1][this.quality().lvl], far = this.pal.far * farK; this.scene.fog.far = far;
   cam.near = 1.2; cam.far = far + 400; cam.updateProjectionMatrix();
+  const ss = Math.min(1, cam.far * .9 / this.skyR); this.sky.scale.setScalar(ss); this.stars.scale.setScalar(ss);
   this.sky.position.copy(cam.position); this.stars.position.copy(cam.position);
   const tx = 1000 / 1024, sx0 = Math.round(cam.position.x / tx) * tx, sz0 = Math.round(cam.position.z / tx) * tx;
   this.moon.position.set(sx0 - 300, 900, sz0 - 450); this.moon.target.position.set(sx0, 0, sz0);

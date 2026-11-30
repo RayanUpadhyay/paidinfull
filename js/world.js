@@ -449,16 +449,16 @@ function splitLots(x0, y0, x1, y1, min, R, out) {
   else { const s = y0 + min + Math.floor(R() * (h - min * 2)); splitLots(x0, y0, x1, s - 1, min, R, out); splitLots(x0, s + 1, x1, y1, min, R, out); }
 }
 function buildCity() {
-  const L = new Level(96, 96, { fill: TL.WALK, ambient: '#3d4477', amb: .3, kind: 'city', name: 'Dubai', outT: TL.SAND, seed: 11 });
+  const MW = 150, MH = 150, L = new Level(MW, MH, { fill: TL.WALK, ambient: '#3d4477', amb: .3, kind: 'city', name: 'Dubai', outT: TL.SAND, seed: 11 });
   const R = rand(2027), pick = a => a[Math.floor(R() * a.length)];
-  L.rect(0, 0, 3, 95, TL.WATER); L.rect(4, 0, 4, 83, TL.SAND); L.rect(4, 84, 95, 95, TL.SAND); L.rect(58, 36, 95, 39, TL.WATER);
+  L.rect(0, 0, 3, MH - 1, TL.WATER); L.rect(4, 0, 4, 83, TL.SAND); L.rect(4, 84, MW - 1, MH - 1, TL.SAND); L.rect(58, 36, MW - 1, 39, TL.WATER);
   L.outT = TL.SAND;
-  const VR = [[5, 2, 4, 83], [17, 2, 4, 83], [29, 2, 4, 83], [42, 4, 0, 95], [56, 2, 4, 83], [68, 2, 4, 83], [80, 2, 4, 45], [91, 2, 4, 83]];
-  const HR = [[4, 2, 5, 92], [16, 2, 5, 92], [28, 2, 5, 92], [44, 2, 5, 92], [58, 2, 5, 69], [70, 2, 5, 69], [82, 2, 5, 92]];
-  L.rv = new Int16Array(96 * 96).fill(-1); L.rh = new Int16Array(96 * 96).fill(-1);
+  const VR = [[5, 2, 4, 83], [17, 2, 4, 83], [29, 2, 4, 83], [42, 4, 0, 146], [56, 2, 4, 83], [68, 2, 4, 83], [80, 2, 4, 45], [91, 2, 4, 71], [103, 2, 4, 71], [115, 2, 4, 71], [127, 2, 4, 71], [139, 2, 4, 71]];
+  const HR = [[4, 2, 5, 140], [16, 2, 5, 140], [28, 2, 5, 140], [44, 2, 5, 140], [58, 2, 5, 69], [58, 2, 91, 140], [70, 2, 5, 69], [70, 2, 91, 140], [82, 2, 5, 92]];
+  L.rv = new Int16Array(MW * MH).fill(-1); L.rh = new Int16Array(MW * MH).fill(-1);
   L.roadsV = VR.map(([x, w, y0, y1]) => ({ x, w, y0, y1 })); L.roadsH = HR.map(([y, w, x0, x1]) => ({ y, w, x0, x1 }));
-  L.roadsV.forEach((r, i) => { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x; x < r.x + r.w; x++) { L.set(x, y, TL.ROAD); L.rv[y * 96 + x] = i; } });
-  L.roadsH.forEach((r, i) => { for (let x = r.x0; x <= r.x1; x++) for (let y = r.y; y < r.y + r.w; y++) { L.set(x, y, TL.ROAD); L.rh[y * 96 + x] = i; } });
+  L.roadsV.forEach((r, i) => { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x; x < r.x + r.w; x++) { L.set(x, y, TL.ROAD); L.rv[y * MW + x] = i; } });
+  L.roadsH.forEach((r, i) => { for (let x = r.x0; x <= r.x1; x++) for (let y = r.y; y < r.y + r.w; y++) { L.set(x, y, TL.ROAD); L.rh[y * MW + x] = i; } });
   // the airport: a terminal and gates on the north apron, a control tower, and a runway that runs on past the city
   L.rect(70, 46, 90, 81, TL.LOT); L.rect(70, 46, 90, 47, TL.WALK);
   L.parked = L.parked || [];
@@ -471,8 +471,10 @@ function buildCity() {
   plane(78.5 * T, 69 * T, 0, 2.2);
   L.bld(71, 66, 72, 67, 640, { col: '#c9ccd3', roof: 'ctower', win: 1, lit: .5 });
   L.deco({ t: 'runway', x0: 70 * T, x1: 90.6 * T, y: 76.5 * T, w: 2.4 * T, big: true });
-  L.deco({ t: 'runway', x0: 93 * T, x1: 96 * T + 9000, y: 76.5 * T, w: 2.4 * T, big: true });
-  L.deco({ t: 'flyer', x: 96 * T + 8000, x1: 70 * T, y: 76.5 * T, h: 1100, big: true });
+  L.rect(93, 72, MW - 1, 81, TL.LOT); L.bld(MW - 1, 72, MW - 1, 81, 34, { col: '#9aa3ad', roof: 'fence', tile: TL.FENCE, vert: true });
+  L.deco({ t: 'runway', x0: 93 * T, x1: MW * T + 9000, y: 76.5 * T, w: 2.4 * T, big: true });
+  for (let x = 96; x < MW - 2; x += 9) { L.deco({ t: 'flood', x: x * T, y: 72.5 * T }); L.light(x * T, 73.5 * T, 320, '#dfe9ff', .5); }
+  L.deco({ t: 'flyer', x: MW * T + 8000, x1: 70 * T, y: 76.5 * T, h: 1100, big: true });
   for (const [x, y] of [[75, 55.5], [83, 55.5], [90, 55.5], [75, 71.5], [88, 71.5]]) { L.deco({ t: 'flood', x: x * T, y: y * T }); L.light(x * T, (y + 1) * T, 380, '#dfe9ff', .6); }
   for (let x = 70; x <= 90; x += 3) L.light(x * T + 20, 46.6 * T, 120, '#ffd9a0', .55);
   for (let x = 76; x <= 90; x += 3) L.deco({ t: 'palm', x: x * T + 10, y: 46.25 * T, s: 1, r: x });
@@ -480,10 +482,10 @@ function buildCity() {
   // the spire block
   const spire = [46, 30, 55, 43];
   const blocks = [], xs = L.roadsV.filter(r => r.y0 <= 30).map(r => [r.x, r.w]).sort((a, b) => a[0] - b[0]), ys = [[4, 2], [16, 2], [28, 2], [44, 2], [58, 2], [70, 2], [82, 2]];
-  const xb = []; for (let i = 0; i < xs.length - 1; i++) xb.push([xs[i][0] + xs[i][1], xs[i + 1][0] - 1]); xb.push([93, 95]);
+  const xb = []; for (let i = 0; i < xs.length - 1; i++) xb.push([xs[i][0] + xs[i][1], xs[i + 1][0] - 1]); xb.push([xs[xs.length - 1][0] + xs[xs.length - 1][1], MW - 1]);
   const yb = [[0, 3]]; for (let i = 0; i < ys.length - 1; i++) yb.push([ys[i][0] + ys[i][1], ys[i + 1][0] - 1]);
   for (const [x0, x1] of xb) for (const [y0, y1] of yb) {
-    if (x0 >= 70 && x1 <= 90 && y0 >= 46 && y1 <= 81) continue;
+    if ((x0 >= 70 && x1 <= 90 && y0 >= 46 && y1 <= 81) || (x0 >= 93 && y0 >= 72)) continue;
     if (x0 >= 58 && y0 <= 35 && y1 >= 40) { blocks.push([x0, y0, x1, 35]); blocks.push([x0, 40, x1, y1]); continue; }
     blocks.push([x0, y0, x1, y1]);
   }
@@ -497,7 +499,7 @@ function buildCity() {
       L.deco({ t: 'sign', x: 50.5 * T + 20, y: 39.4 * T, text: 'THE SPIRE  البرج', col: '#9fd8ff', size: 15, z: 46 });
       continue;
     }
-    let zone = cx < 17 ? 'marina' : (cx >= 56 && cy < 44) ? 'deira' : (cx >= 29 && cx < 56 && cy < 58) ? 'downtown' : cy >= 70 ? 'industrial' : 'mid';
+    let zone = cx < 17 ? 'marina' : (cx >= 93 && cy >= 40) ? 'downtown' : (cx >= 93 && cx < 128) ? 'mid' : (cx >= 56 && cy < 44) ? 'deira' : (cx >= 29 && cx < 56 && cy < 58) ? 'downtown' : cy >= 70 ? 'industrial' : 'mid';
     const ix0 = x0 + 1, iy0 = y0 + 1, ix1 = x1 - 1, iy1 = y1 - 1;
     if (ix1 < ix0 || iy1 < iy0) continue;
     if (y0 === 0) { // the strip north of the first road
@@ -550,12 +552,15 @@ function buildCity() {
   const palmAt = (tx, ty) => { if (L.get(tx, ty) === TL.WALK) L.deco({ t: 'palm', x: (tx + .5) * T, y: (ty + .5) * T, s: 1 + R() * .2, r: R() * 6 }); };
   for (const r of L.roadsH) if ([16, 28, 44].includes(r.y)) for (let x = r.x0 + 4; x <= r.x1; x += 4) { palmAt(x, r.y - 1); palmAt(x - 2, r.y + r.w); }
   for (let y = 3; y < 82; y += 4) { palmAt(41, y); palmAt(46, y); }
-  const piers = []; for (let y = 2 * T; y < 82 * T; y += 160) { if (L.rh[Math.floor(y / T) * 96 + 44] >= 0 || L.rh[Math.floor((y + 20) / T) * 96 + 44] >= 0 || L.rh[Math.floor((y - 20) / T) * 96 + 44] >= 0) continue; piers.push(y); L.obst.push({ x: 44 * T, y, r: 6 }); }
+  const piers = []; for (let y = 2 * T; y < 82 * T; y += 160) { if (L.rh[Math.floor(y / T) * MW + 44] >= 0 || L.rh[Math.floor((y + 20) / T) * MW + 44] >= 0 || L.rh[Math.floor((y - 20) / T) * MW + 44] >= 0) continue; piers.push(y); L.obst.push({ x: 44 * T, y, r: 6 }); }
   L.deco({ t: 'metro', x: 44 * T, y0: 2 * T, y1: 82 * T, h: 110, piers, stations: [22 * T, 52 * T], big: true });
   // desert
-  for (let i = 0; i < 70; i++) { const x = (5 + R() * 90) * T, y = (85 + R() * 11) * T; if (Math.abs(x - 44 * T) < 90) continue; L.deco({ t: R() < .8 ? 'dune' : 'rock', x, y, rx: 60 + R() * 120, ry: 20 + R() * 40, r: 8 + R() * 10, a: R() * .6 - .3 }); }
-  for (let x = 6; x < 96; x += 14) for (let y = 86; y < 100; y += 12) L.light(x * T, y * T, 760, '#5b6aa6', .26);
-  for (let y = 0; y < 96; y += 14) L.light(1 * T, y * T, 500, '#3b5a8f', .35);
+  const ridge = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y += 3) for (let x = x0; x <= x1; x += 3) { const ex = Math.min(x1, x + 2), ey = Math.min(y1, y + 2); L.bld(x, y, ex, ey, 90 + R() * 260, { col: pick(['#8a6a48', '#9a7652', '#7a5c40']), roof: 'ridge' }); } };
+  ridge(4, MH - 4, MW - 1, MH - 1); ridge(MW - 4, 84, MW - 1, MH - 5);
+  for (let i = 0; i < 420; i++) { const x = (5 + R() * (MW - 12)) * T, y = (85 + R() * (MH - 92)) * T; if (Math.abs(x - 44 * T) < 90) continue; L.deco({ t: R() < .8 ? 'dune' : 'rock', x, y, rx: 60 + R() * 120, ry: 20 + R() * 40, r: 8 + R() * 10, a: R() * .6 - .3 }); }
+  for (let x = 6; x < MW; x += 14) for (let y = 86; y < MH; y += 12) L.light(x * T, y * T, 760, '#5b6aa6', .26);
+  for (const [x, y] of [[70, 110], [110, 100], [30, 125], [95, 132]]) { L.deco({ t: 'fire', x: x * T, y: y * T }); L.bld(x - 3, y - 2, x - 2, y - 1, 30, { col: '#c8a878', roof: 'tent', tile: TL.CRATE }); }
+  for (let y = 0; y < MH; y += 14) L.light(1 * T, y * T, 500, '#3b5a8f', .35);
   // the camp
   L.bld(22, 90, 23, 91, 30, { col: '#c8a878', roof: 'tent', tile: TL.CRATE });
   L.deco({ t: 'fire', x: 25.5 * T, y: 91 * T }); L.mark('camp', 25, 92); L.mark('fire', 25, 91);

@@ -7,6 +7,7 @@ const LOOK = {
   imran: { name: 'Imran', skin: '#a8714b', hair: '#141414', top: '#23262e', top2: '#1b1d24', legs: '#16181d', beard: true, col: '#ff5a5a' },
   noor: { name: 'Noor', skin: '#b98058', hair: '#2a1a14', top: '#3d6b4f', top2: '#335a43', legs: '#2d2d38', scarf: '#c9a227', col: '#9be15d' },
   frank: { name: 'Frank', skin: '#b07a54', hair: '#8a8a8a', top: '#6b5a45', top2: '#5a4b3a', legs: '#3b3f4a', beard: true, col: '#d9c7a7' },
+  nani: { name: 'Nani', skin: '#a8714b', hair: '#d8d8d8', top: '#7a4b6a', top2: '#6a3d5a', legs: '#4a2e40', scarf: '#d9cbb8', col: '#e8b0d0' },
   police: { name: 'Police', skin: '#a6704a', hair: '#141414', top: '#4f5b3c', top2: '#434e33', legs: '#3a4230', cap: '#2f3a28', col: '#7ad7ff' },
   guard: { name: 'Guard', skin: '#9c6a46', hair: '#111', top: '#1f2430', top2: '#181c26', legs: '#14171d', cap: '#12151b', col: '#ff5a5a' },
   crew: { name: 'Crew', skin: '#a77450', hair: '#111', top: '#f2f0ea', top2: '#d9d6cf', legs: '#1d2a3c', cap: '#1d2a3c', col: '#ff5a5a' },
@@ -14,6 +15,7 @@ const LOOK = {
   shop: { name: 'Shopkeeper', skin: '#ad7650', hair: '#d8d8d8', top: '#e9e2cf', top2: '#d6cdb6', legs: '#e9e2cf', cap: '#f3f0e6', col: '#ffd36a' },
   doorman: { name: 'Doorman', skin: '#8e5d3d', hair: '#111', top: '#20283a', top2: '#2a3550', legs: '#161b26', cap: '#20283a', col: '#7aa2ff' },
   cafe: { name: 'Café owner', skin: '#c99772', hair: '#5a3a24', top: '#9b3d3d', top2: '#7f3131', legs: '#2c2c34', col: '#ff8a7a' },
+  dad: { name: 'Dad', skin: '#b07a54', hair: '#8a8a8a', top: '#6b5a45', top2: '#5a4b3a', legs: '#3b3f4a', beard: true, col: '#d9c7a7' },
   n: { name: 'N', skin: '#b5835c', hair: '#141010', top: '#333', legs: '#222', col: '#c9b8ff' }
 };
 

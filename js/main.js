@@ -18,7 +18,7 @@ function hurtPlayer(n, from) {
   const el = $('dmg'); el.style.opacity = Math.min(.9, .35 + (100 - P.hp) / 120);
   if (P.hp <= 0) { P.hp = 0; G.fail('downed'); }
 }
-const DEBT_AT = [180000, 180000, 180600, 181000, 181000, 181000];
+const DEBT_AT = [180000, 180000, 180600, 181000, 181000, 181000, 181000, 181000];
 let SAVE = Object.assign({ unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false }, store.get('save', {}));
 function persist() { store.set('save', SAVE); }
 try { const hn = localStorage.getItem('ru-heroname'); LOOK.n.name = hn && hn.trim() ? hn.trim().slice(0, 16) : 'Traveller'; } catch (e) { LOOK.n.name = 'Traveller'; }
@@ -36,18 +36,20 @@ function startChapter(i, cp = 0) {
   abortWaits(); const run = ++G.run;
   hideOverlays(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.scene = false; G.flags = {}; G.ch = i; G.cp = cp; G.card = null; SKIP.on = false;
   document.body.classList.remove('cine', 'carded', 'menu', 'paused');
-  G.debt = cp === 0 ? DEBT_AT[i] : (SAVE.ch === i && SAVE.debt != null ? SAVE.debt : DEBT_AT[i]); G.debtShown = G.debt;
-  SAVE.ch = i; SAVE.cp = cp; SAVE.debt = G.debt; SAVE.started = true; persist();
+  G.free = !!CHAPTERS[i].free;
+  G.debt = G.free ? (SAVE.debt ?? 180000) : cp === 0 ? DEBT_AT[i] : (SAVE.ch === i && SAVE.debt != null ? SAVE.debt : DEBT_AT[i]); G.debtShown = G.debt;
+  if (!G.free) { SAVE.ch = i; SAVE.cp = cp; SAVE.debt = G.debt; SAVE.started = true; persist(); }
   AU.init();
   CHAPTERS[i].run(cp).then(() => { if (run === G.run) chapterDone(i); }).catch(e => { if (e !== FAILSYM) console.error(e); });
 }
 function chapterDone(i) {
-  SAVE.unlocked = Math.max(SAVE.unlocked, Math.min(5, i + 1));
-  if (i >= 5) { SAVE.ch = 5; SAVE.cp = 0; SAVE.done = true; persist(); showCredits(); return; }
+  SAVE.unlocked = Math.max(SAVE.unlocked, Math.min(LAST_CH, i + 1));
+  if (i >= LAST_CH) { SAVE.ch = LAST_CH; SAVE.cp = 0; SAVE.done = true; persist(); showCredits(); return; }
   SAVE.ch = i + 1; SAVE.cp = 0; SAVE.debt = G.debt; persist();
   startChapter(i + 1, 0);
 }
 function checkpoint(n) {
+  if (G.free) return;
   G.cp = n; SAVE.ch = G.ch; SAVE.cp = n; SAVE.debt = G.debt; persist();
   const el = $('saved'); el.classList.remove('out'); clearTimeout(checkpoint.t); checkpoint.t = setTimeout(() => el.classList.add('out'), 1800);
 }
@@ -191,7 +193,7 @@ function endPursuit() {
   const pu = G.pursuit; if (!pu) return; G.pursuit = null;
   for (const c of pu.cars) { c.siren = false; const f = focusObj(); c.ai = { type: 'leave', x: c.x + (c.x - f.x) * 4, y: c.y + (c.y - f.y) * 4 }; }
   AU.mood = G.ch === 1 ? 1 : 2; $('pbar').classList.add('hide');
-  if (G.ch === 1) toast('You lost them.');
+  if (G.ch === 1 || G.free) toast('You lost them.');
 }
 function pursuitStep(dt) {
   const pu = G.pursuit; if (!pu || G.scene) return;
@@ -302,7 +304,7 @@ function interactStep(dt) {
     for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert') continue; if (dist(P.x, P.y, g.x, g.y) < (fpOn() ? 24 : 40) && Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > 1.6) { G.prompt = { label: 'Takedown', fn: () => takedown(g), hot: true }; break; } }
     if (!G.prompt) { let best = null, bd = 1e9; for (const it of G.items) { if (it.cond && !it.cond()) continue; const d = dist(P.x, P.y, it.x, it.y); if (d < it.r && d < bd) { bd = d; best = it; } } if (best) G.prompt = { label: best.label, item: best }; }
     if (!G.prompt) { for (const d of G.level.doors) if (dist(P.x, P.y, d.x, d.y) < (fpOn() ? 38 : 50)) { G.prompt = d.locked ? { label: 'Locked', fn: () => { toast(d.key === 'card' ? 'Locked. The card is on the bridge.' : 'Locked.'); AU.sfx('ui'); } } : { label: d.want ? 'Close door' : 'Open door', fn: () => { d.want = d.want ? 0 : 1; AU.sfx('door'); emitNoise(d.x, d.y, 80); } }; break; } }
-    if (!G.prompt) { for (const c of G.cars) if (c.enter && dist(P.x, P.y, c.x, c.y) < 56) { G.prompt = { label: 'Get in', fn: () => enterCar(c) }; break; } }
+    if (!G.prompt) { for (const c of G.cars) if ((c.enter || (G.free && !c.siren && !(c.ai && c.ai.type === 'chase'))) && dist(P.x, P.y, c.x, c.y) < 56) { G.prompt = { label: c.enter ? 'Get in' : 'Take car', fn: () => { if (!c.enter) AU.sfx('door'); enterCar(c); } }; break; } }
   }
   const it = G.prompt && G.prompt.item;
   if (it && it.hold) {
@@ -342,7 +344,7 @@ function update(dt) {
     const near = G.cars.filter(c => Math.abs(c.x - f.x) < 1000 && Math.abs(c.y - f.y) < 1000);
     collideCars(near);
     trafficStep(dt); pursuitStep(dt); postsStep(dt);
-    if (G.ch === 1) G.guards = G.guards.filter(g => !(g.temp && dist(g.x, g.y, P.x, P.y) > 1600));
+    if (G.ch === 1 || G.free) G.guards = G.guards.filter(g => !(g.temp && dist(g.x, g.y, P.x, P.y) > 1600));
     if (P.mode === 'foot' && !G.scene && !G.failed && IN.throw && G.guards.length) throwCoin();
     for (let i = G.throws.length - 1; i >= 0; i--) { const t = G.throws[i]; t.t += dt / .55; if (t.t >= 1) { G.throws.splice(i, 1); emitNoise(t.x1, t.y1, 290, false); AU.sfx('coin'); puff(t.x1, t.y1, { s: 3, s2: 26, c: '#ffe6a0', a: .8, add: true, L: .4 }); } }
     for (let i = G.pickups.length - 1; i >= 0; i--) { const p = G.pickups[i]; if (P.mode === 'foot' && dist(P.x, P.y, p.x, p.y) < (fpOn() ? 16 : 24)) { G.pickups.splice(i, 1); AU.sfx('pick'); if (p.type === 'ammo') { P.gun.res += p.n; toast('+' + p.n + ' rounds', 1.6); } else { P.coins++; toast('Coin · press ' + hint('<kbd>Q</kbd>', '<b>Throw</b>') + ' to toss it', 2.5); } } }
@@ -517,7 +519,7 @@ function showMenu() {
   for (const id of ['phone', 'chap', 'skip']) $(id).classList.add('hide');
   document.body.classList.remove('cine', 'carded', 'paused'); document.body.classList.add('menu');
   $('menu').classList.remove('hide');
-  const cont = SAVE.started && !(SAVE.done && SAVE.ch === 5 && SAVE.cp === 0);
+  const cont = SAVE.started && !(SAVE.done && SAVE.ch === LAST_CH && SAVE.cp === 0);
   $('mCont').classList.toggle('hide', !cont);
   $('mContS').textContent = cont ? (SAVE.ch === 0 ? 'Prologue' : 'Chapter ' + SAVE.ch) + ' · ' + CHAPTERS[SAVE.ch].name + (SAVE.cp ? ' · checkpoint' : '') : '';
   AU.mood = 1; AU.engine(false, 0);
@@ -546,7 +548,7 @@ function controlsHTML() {
 }
 function chaptersHTML() {
   let h = '<h3>Chapters</h3><div class="chl">';
-  CHAPTERS.forEach((c, i) => { const ok = i <= SAVE.unlocked; h += `<button class="chb" ${ok ? '' : 'disabled'} data-ch="${i}"><span>${i ? 'Chapter ' + i : 'Prologue'}</span><b>${ok ? c.name : 'Locked'}</b><small>${ok ? c.place : ''}</small></button>`; });
+  CHAPTERS.forEach((c, i) => { if (c.free) return; const ok = i <= SAVE.unlocked; h += `<button class="chb" ${ok ? '' : 'disabled'} data-ch="${i}"><span>${i ? 'Chapter ' + i : 'Prologue'}</span><b>${ok ? c.name : 'Locked'}</b><small>${ok ? c.place : ''}</small></button>`; });
   return h + '</div><button class="pbtn" data-act="close">Back</button>';
 }
 function installHTML() {
@@ -571,6 +573,7 @@ document.addEventListener('click', e => {
   switch (t.dataset.act) {
     case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true }); persist(); startChapter(0, 0); break;
     case 'cont': startChapter(SAVE.ch, SAVE.cp); break;
+    case 'free': startChapter(CHAPTERS.length - 1, 0); break;
     case 'chapters': panel(chaptersHTML()); break;
     case 'settings': panel(settingsHTML()); break;
     case 'controls': panel(controlsHTML()); break;
@@ -613,7 +616,7 @@ function boot() {
   if (IN.touch) document.body.classList.add('touch');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
   const q = new URLSearchParams(location.search);
-  if (q.has('ch')) { startChapter(clamp(+q.get('ch') || 0, 0, 5), +q.get('cp') || 0); }
+  if (q.has('ch')) { startChapter(clamp(+q.get('ch') || 0, 0, CHAPTERS.length - 1), +q.get('cp') || 0); }
   else showMenu();
   requestAnimationFrame(frame);
 }

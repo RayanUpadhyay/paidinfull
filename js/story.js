@@ -119,6 +119,9 @@ async function phone(who, msgs) {
   } finally { G.scene = was; if (!was) SKIP.on = false; $('phone').classList.add('hide'); AU.sfx('ui'); }
 }
 
+async function voiceNote(lines) { await phone('dad', [...lines.map(l => ['me', l]), ['sys', 'Voice note to Dad · not sent']]); }
+function walkNear(L, tx, ty) { for (let r = 0; r < 8; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const t = L.get(tx + i, ty + j); if (t === TL.WALK || t === TL.GRASS) return { x: (tx + i + .5) * T, y: (ty + j + .5) * T, tx: tx + i, ty: ty + j }; } return { x: (tx + .5) * T, y: (ty + .5) * T, tx, ty }; }
+
 /* ---------- painted cards ---------- */
 const CCACHE = {};
 function sky(c, w, h, stops) { const g = c.createLinearGradient(0, 0, 0, h); stops.forEach(([o, col]) => g.addColorStop(o, col)); c.fillStyle = g; c.fillRect(0, 0, w, h); }
@@ -259,6 +262,33 @@ const CARDS = {
     sil(c, w * .44, h * .92, h * .3, '#08080b', { bag: true });
     sil(c, w * .55, h * .92, h * .28, '#08080b', { scarf: true });
   },
+  flat(c, w, h, t) {
+    sky(c, w, h, [[0, '#3a2418'], [.7, '#5a3420'], [1, '#2a1810']]);
+    const wx = w * .62, wy = h * .14, ww = w * .3, wh = h * .42;
+    c.fillStyle = '#0a0c18'; c.fillRect(wx, wy, ww, wh);
+    const sk = skyline(Math.round(ww), Math.round(wh), 41, wh, .2, .8, '#141628', ['#ffcf7a', '#9fd8ff'], 0); c.drawImage(sk, wx, wy);
+    c.strokeStyle = '#2a1a10'; c.lineWidth = 8; c.strokeRect(wx, wy, ww, wh); c.beginPath(); c.moveTo(wx + ww / 2, wy); c.lineTo(wx + ww / 2, wy + wh); c.stroke();
+    const lg = c.createRadialGradient(w * .3, h * .35, 0, w * .3, h * .35, h * .7); lg.addColorStop(0, 'rgba(255,190,110,.55)'); lg.addColorStop(1, 'rgba(255,170,90,0)'); c.fillStyle = lg; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#d8a050'; c.beginPath(); c.moveTo(w * .27, h * .2); c.lineTo(w * .33, h * .2); c.lineTo(w * .35, h * .28); c.lineTo(w * .25, h * .28); c.fill();
+    c.fillStyle = '#2a1a12'; c.fillRect(w * .12, h * .78, w * .5, h * .04); c.fillRect(w * .15, h * .82, w * .02, h * .18); c.fillRect(w * .57, h * .82, w * .02, h * .18);
+    for (let i = 0; i < 3; i++) { c.fillStyle = 'rgba(255,220,170,.75)'; c.fillRect(w * (.26 + i * .07), h * .745, w * .014, h * .035); c.fillStyle = 'rgba(190,90,30,.9)'; c.fillRect(w * (.26 + i * .07), h * .76, w * .014, h * .02); }
+    const steam = (x) => { c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.beginPath(); for (let k = 0; k < 20; k++) { const yy = h * .74 - k * 4; const xx = x + Math.sin(t * 2 + k * .4) * 4; k ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); };
+    steam(w * .267); steam(w * .337);
+    sil(c, w * .2, h * .9, h * .42, '#1a100c', { sit: true, scarf: true });
+    sil(c, w * .52, h * .9, h * .42, '#1a100c', { sit: true, scarf: true, flip: true });
+    sil(c, w * .76, h * .98, h * .6, '#120a08');
+  },
+  home(c, w, h, t) {
+    sky(c, w, h, [[0, '#101624'], [.6, '#1c2438'], [1, '#2a2a30']]);
+    for (let i = 0; i < 7; i++) { c.fillStyle = 'rgba(160,190,230,.08)'; c.fillRect(i * w / 6 - 6, 0, 12, h * .8); }
+    for (let i = 0; i < 160; i++) { const x = (hash(i, 3) * w + t * 30 * (hash(i, 4) + .5)) % w, y = (hash(i, 5) * h + t * 240 * (hash(i, 6) + .6)) % (h * .8); c.strokeStyle = 'rgba(190,210,240,.22)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 2, y + 12); c.stroke(); }
+    c.fillStyle = '#0c0e14'; c.fillRect(0, h * .8, w, h * .2);
+    c.fillStyle = '#ffcf6a'; c.font = `700 ${Math.round(h * .035)}px Barlow, sans-serif`; c.textAlign = 'center'; c.fillText('ARRIVALS  الوصول', w * .5, h * .22);
+    const lg = c.createRadialGradient(w * .5, h * .1, 0, w * .5, h * .1, h * .8); lg.addColorStop(0, 'rgba(255,220,170,.35)'); lg.addColorStop(1, 'rgba(255,220,170,0)'); c.fillStyle = lg; c.fillRect(0, 0, w, h);
+    sil(c, w * .47, h * .93, h * .5, '#06070a', { bag: true });
+    sil(c, w * .53, h * .93, h * .52, '#06070a');
+    c.fillStyle = '#06070a'; c.beginPath(); c.ellipse(w * .5, h * .62, w * .045, h * .05, 0, 0, TAU); c.fill();
+  },
   tear(c, w, h, t) {
     windowFrame(c, w, h, (x, y, ww, hh) => {
       sky(c, w, h, [[0, '#2a3f78'], [.5, '#c98f7a'], [.62, '#f0c08a'], [.63, '#2b4f6b'], [1, '#183248']]);
@@ -370,6 +400,7 @@ async function ch1(cp) {
   G.won = true; setObj('');
   await phone('kesar', [['them', 'Three parcels. AED 1,500 off your father\'s book.'], ['them', 'Interest this week: AED 2,100.'], ['me', "That's more than I made."], ['them', 'Then work faster. Marina tomorrow night.']]);
   debtTo(180600); await playWait(1.4);
+  await voiceNote(["Dad. I landed. It's hot even at night.", "He took my passport. I didn't say that part on the phone.", "Don't worry. Worry a bit."]);
 }
 
 async function ch2(cp) {
@@ -432,6 +463,7 @@ async function ch2(cp) {
   toast('You copied the ledger to your phone.');
   await phone('kesar', [['them', "Spice souk. Four o'clock. Imran will take the phone."], ['sys', 'Job −AED 5,000 · Interest +AED 5,400']]);
   debtTo(181000); await playWait(1.4);
+  await voiceNote(["Your name's in a book here, Dad. Page forty.", 'In pencil. They could rub it out whenever they liked.', "They don't like."]);
 }
 
 async function ch3(cp) {
@@ -478,15 +510,74 @@ async function ch3(cp) {
     await say('noor', "He's everywhere in this city.");
     await say('leo', 'Then we leave the city.');
     await say('noor', 'My cousin has a camp past the last petrol station. And a truck.');
+    await say('noor', "But first my grandmother. If Kesar's men can't find you, they'll go and find her.");
   });
 }
 
-async function ch4(cp) {
+// Chapter 4: hiding at Noor's family flat, a walk for Nani's medicine, and what Leo hasn't said to his father
+async function chKarama(cp) {
+  const L = setLevel(buildCity()); TRAF.want = 8; AU.mood = 1; giveGun(30); P.coins = 2;
+  const home = walkNear(L, 31, 50), pharm = walkNear(L, 23, 60);
+  L.deco({ t: 'sign', x: pharm.x, y: pharm.y - 26, text: '+ PHARMACY  صيدلية', col: '#5aff8a', size: 15, z: 34 }); L.light(pharm.x, pharm.y, 180, '#5aff8a', .7);
+  L.deco({ t: 'sign', x: home.x + 28, y: home.y, text: 'KARAMA  كرامة', col: '#ffcf7a', size: 12, z: 40 });
+  const routes = [[[28, 46], [28, 57]], [[19, 57], [28, 57]], [[19, 60], [27, 60]], [[31, 56], [41, 56]], [[17, 47], [17, 56]], [[30, 43], [40, 43]]];
+  const spawnMen = () => { G.guards = routes.map((r, i) => { const pts = r.map(([x, y]) => { const w = walkNear(L, x, y); return [w.tx, w.ty]; }); const g = makeGuard({ route: pts, light: true, knife: i % 2 === 1 }, i, 'man'); return g; }); };
+  if (cp <= 0) {
+    await chapterCard(4, 'Karama', "Noor's family · 04:50");
+    await card('flat', async () => {
+      caption('Karama', '04:50');
+      await wait(1);
+      await say('noor', 'Nani, this is Leo. He stays an hour.');
+      await say('nani', 'An hour. Then he eats.');
+      await say('nani', "You're the boy from the souk. All of Karama heard the shots.");
+      await say('leo', "I'm sorry.");
+      await say('nani', "Don't be sorry. Be quiet.");
+      await say('nani', "My husband borrowed from Kesar's father. For this flat. Forty years ago.");
+      await say('leo', "And you're still paying.");
+      await say('nani', "I've paid for this flat four times. They still call it his.");
+      await say('noor', 'Her pills ran out yesterday. The pharmacy at the corner is open all night.');
+      await say('leo', "I'll go.");
+      await say('noor', "Kesar's men are on every corner since the souk.");
+      await say('leo', "Then I'll go quietly.");
+    });
+    checkpoint(1);
+  }
+  spawnMen();
+  addItem({ x: pharm.x, y: pharm.y, r: 46, label: "Buy Nani's medicine", hold: 1.5, mark: true, cond: () => !G.flags.med, use: () => { G.flags.med = true; AU.sfx('cash'); toast('Two strips of tablets · <b>AED 38</b>'); } });
+  if (G.cp <= 1) {
+    placePlayer(home.x, home.y, Math.PI);
+    setObj('Get to the all-night pharmacy', pharm);
+    toast(hint("Kesar's men walk these streets now. Some carry knives. Stay quiet, or don't.", "Kesar's men walk these streets now. Some carry knives."), 6);
+    await until(() => G.flags.med);
+    checkpoint(2);
+  }
+  if (cp === 2) { G.flags.med = true; placePlayer(pharm.x, pharm.y, 0); }
+  setObj("Get back to Noor's flat", home);
+  await until(() => nearP(home, 40));
+  G.won = true; setObj('');
+  await card('flat', async () => {
+    caption('Karama', '05:20');
+    await wait(1);
+    await say('nani', 'You walk like a boy who misses his father.');
+    await say('leo', "He called me yesterday. I didn't pick up.");
+    await say('nani', 'Why?');
+    await say('leo', "If I pick up, he says sorry. Then I have to say it's fine.");
+    await say('nani', 'Is it fine?');
+    await say('leo', 'No.');
+    await say('nani', 'Then call him and say that. A son is allowed.');
+    AU.sfx('knock'); await wait(.5); AU.sfx('knock');
+    await say('noor', 'They found us.');
+    await say('nani', 'Go. Both of you. Old women are boring to men like that.');
+    await say('noor', "Back stairs. My cousin's truck is down by the creek.");
+  });
+}
+
+async function chDesert(cp) {
   const L = setLevel(buildCity()); TRAF.want = 10; AU.mood = 3; giveGun(30);
   addParked(L);
   const pick = addCar('pickup', 62 * T, 44.5 * T, Math.PI, { col: '#8a3b2a', sandK: .86, armor: .75 });
   G.allowExit = false;
-  if (cp <= 0) await chapterCard(4, 'Desert Road', 'Al Ras · 04:30');
+  if (cp <= 0) await chapterCard(5, 'Desert Road', 'Al Ras · 05:40');
   if (G.cp <= 1) {
     enterCar(pick);
     const suvs = [[76, 44.5, Math.PI], [69, 33, Math.PI / 2], [82, 45, Math.PI]].map(([x, y, a]) => addCar('suv', x * T, y * T, a, { col: '#111216', ram: true, sandK: .5, boost: .96 }));
@@ -518,11 +609,17 @@ async function ch4(cp) {
   await until(() => P.car && dist(P.car.x, P.car.y, L.marks.camp.x, L.marks.camp.y) < 120 && P.car.sp < 60);
   G.won = true; setObj('');
   await card('camp', async () => {
-    caption('The desert', '05:02');
+    caption('The desert', '06:10');
     await wait(1);
-    await say('frank', 'Leo? Are you all right?');
-    await say('leo', "I'm fine. Is the Syndicate's office still open?");
-    await say('frank', "Shut. Police tape on the door. People are saying Marigold's gone.");
+    await say('frank', 'Leo? You picked up.');
+    await say('leo', 'You called eleven times.');
+    await say('frank', 'Twelve. One went to a man in Mysuru. He was very nice about it.');
+    await say('leo', "Dad. It's not fine. What you signed.");
+    await say('frank', 'I know.');
+    await wait(.8);
+    await say('leo', "I'd have signed it too.");
+    await say('frank', '…');
+    await say('frank', "The Syndicate's office is shut. Police tape on the door. People are saying Marigold's gone.");
     await say('leo', "Then who's holding the book?");
     await say('frank', '…The man you work for, I suppose.');
     await say('leo', 'Not for long.');
@@ -531,7 +628,7 @@ async function ch4(cp) {
   });
 }
 
-async function ch5(cp) {
+async function chPort(cp) {
   const L = setLevel(buildPort()); AU.mood = 2;
   spawnGuards(L, 'guard'); P.coins = 3; giveGun(36);
   [[8, 30], [24, 20.5], [44, 20.5], [30, 13]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
@@ -540,7 +637,7 @@ async function ch5(cp) {
   addItem({ x: L.marks.passport.x, y: L.marks.passport.y, r: 40, label: 'Take your passport', hold: 1.2, mark: true, cond: () => !G.flags.pass, use: () => { G.flags.pass = true; AU.sfx('pick'); toast('Your passport'); setObj("Send the ledger from Kesar's laptop", L.marks.laptop); } });
   addItem({ x: L.marks.laptop.x, y: L.marks.laptop.y, r: 40, label: 'Send the ledger', holdLabel: 'Sending to 209 numbers…', hold: 4, mark: true, cond: () => G.flags.pass && !G.flags.sent, use: () => { G.flags.sent = true; AU.sfx('ok'); } });
   if (cp <= 0) {
-    await chapterCard(5, 'Paid in Full', 'Jebel Ali Port · 05:20');
+    await chapterCard(6, 'Paid in Full', 'Jebel Ali Port · two nights later, 05:20');
     placePlayer(L.marks.start.x - 10, L.marks.start.y + 10, 0);
     await scene(async () => {
       await camTo(2 * T, 30 * T, 360, 0); faceTo(noor, P); faceTo(P, noor);
@@ -551,6 +648,7 @@ async function ch5(cp) {
       await camTo(29 * T, 14 * T, 900, 1.6); await wait(.8);
     });
     noor.x = -999;
+    await voiceNote(["If this goes wrong, it wasn't your fault.", "That's a lie. Some of it was.", "I'd still have come."]);
     checkpoint(1);
   } else noor.x = -999;
   if (G.cp <= 1) {
@@ -603,7 +701,27 @@ async function ch5(cp) {
     await say(null, 'Over the Gulf, a thin line of light split the sky. Nobody on the plane looked up.');
     await wait(1.5);
   });
+  await card('home', async () => {
+    caption('Bangalore', 'Arrivals · 21:40');
+    await wait(1.2);
+    await say('frank', "You're thinner.");
+    await say('leo', "You're older.");
+    await say('frank', "I'm sorry, Leo.");
+    await say('leo', "I know. Say it again next week. I'll be ready then.");
+    await wait(.6);
+    await say('frank', 'Your friend kept your harpoon. Said you would want it back.');
+    await say('leo', 'I do.');
+  });
   debtTo(0);
+}
+
+async function freeRoam() {
+  const L = setLevel(buildCity()); TRAF.want = 18; AU.mood = 1;
+  addParked(L); setupPosts(L); G.allowExit = true; G.free = true; giveGun(60); P.coins = 3;
+  placePlayer(84 * T, 47 * T, Math.PI / 2);
+  toast(hint('Free roam. Walk anywhere, press <kbd>E</kbd> by any car to take it, <kbd>Esc</kbd> to quit.', 'Free roam. Walk anywhere, tap <b>Action</b> by any car to take it.'), 7);
+  setObj('Free roam · Dubai');
+  await until(() => false);
 }
 
 const CHAPTERS = [
@@ -611,6 +729,9 @@ const CHAPTERS = [
   { name: 'Arrivals', place: 'Dubai International', run: ch1 },
   { name: 'The Serenade', place: 'Dubai Marina', run: ch2 },
   { name: 'Deira', place: 'Spice Souk', run: ch3 },
-  { name: 'Desert Road', place: 'Al Ras to the dunes', run: ch4 },
-  { name: 'Paid in Full', place: 'Jebel Ali Port', run: ch5 }
+  { name: 'Karama', place: "Noor's family", run: chKarama },
+  { name: 'Desert Road', place: 'Al Ras to the dunes', run: chDesert },
+  { name: 'Paid in Full', place: 'Jebel Ali Port', run: chPort },
+  { name: 'Free roam', place: 'Dubai', run: freeRoam, free: true }
 ];
+const LAST_CH = CHAPTERS.length - 2;
