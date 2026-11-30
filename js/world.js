@@ -453,38 +453,48 @@ function buildCity() {
   const R = rand(2027), pick = a => a[Math.floor(R() * a.length)];
   L.rect(0, 0, 3, 95, TL.WATER); L.rect(4, 0, 4, 83, TL.SAND); L.rect(4, 84, 95, 95, TL.SAND); L.rect(58, 36, 95, 39, TL.WATER);
   L.outT = TL.SAND;
-  const VR = [[5, 2, 4, 83], [17, 2, 4, 83], [29, 2, 4, 83], [42, 4, 0, 95], [56, 2, 4, 83], [68, 2, 4, 83], [80, 2, 4, 45], [80, 2, 70, 83], [91, 2, 4, 83]];
-  const HR = [[4, 2, 5, 92], [16, 2, 5, 92], [28, 2, 5, 92], [44, 2, 5, 92], [58, 2, 5, 69], [70, 2, 5, 92], [82, 2, 5, 92]];
+  const VR = [[5, 2, 4, 83], [17, 2, 4, 83], [29, 2, 4, 83], [42, 4, 0, 95], [56, 2, 4, 83], [68, 2, 4, 83], [80, 2, 4, 45], [91, 2, 4, 83]];
+  const HR = [[4, 2, 5, 92], [16, 2, 5, 92], [28, 2, 5, 92], [44, 2, 5, 92], [58, 2, 5, 69], [70, 2, 5, 69], [82, 2, 5, 92]];
   L.rv = new Int16Array(96 * 96).fill(-1); L.rh = new Int16Array(96 * 96).fill(-1);
   L.roadsV = VR.map(([x, w, y0, y1]) => ({ x, w, y0, y1 })); L.roadsH = HR.map(([y, w, x0, x1]) => ({ y, w, x0, x1 }));
   L.roadsV.forEach((r, i) => { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x; x < r.x + r.w; x++) { L.set(x, y, TL.ROAD); L.rv[y * 96 + x] = i; } });
   L.roadsH.forEach((r, i) => { for (let x = r.x0; x <= r.x1; x++) for (let y = r.y; y < r.y + r.w; y++) { L.set(x, y, TL.ROAD); L.rh[y * 96 + x] = i; } });
-  // airport
-  L.rect(70, 46, 90, 69, TL.LOT); L.rect(70, 46, 90, 47, TL.WALK);
-  L.bld(76, 49, 89, 53, 64, { col: '#9aa3b3', roofCol: '#7d8696', roof: 'terminal', win: 1, wc1: '#d8f0ff', lit: .55, trim: '#7aa2ff' });
-  L.deco({ t: 'sign', x: 82.5 * T, y: 48.6 * T, text: 'DEPARTURES', col: '#7ad7ff', size: 15, z: 50 });
-  for (let x = 71; x <= 74; x++) L.deco({ t: 'park', x: x * T - 6, y: 50 * T, n: 1, v: true });
-  [[80, 61, .3, 1], [87, 64, -.4, .9], [75, 66, 1.2, .8]].forEach(([x, y, a, s]) => { L.deco({ t: 'plane', x: x * T, y: y * T, a, s, big: true }); L.obst.push({ x: x * T, y: y * T, r: 34 * s }); });
-  for (let x = 72; x <= 90; x += 6) { L.deco({ t: 'flood', x: x * T, y: 56 * T }); L.light(x * T, 57 * T, 340, '#dfe9ff', .55); }
-  for (let x = 70; x <= 90; x += 3) { L.light(x * T + 20, 46.6 * T, 120, '#ffd9a0', .55); }
+  // the airport: a terminal and gates on the north apron, a control tower, and a runway that runs on past the city
+  L.rect(70, 46, 90, 81, TL.LOT); L.rect(70, 46, 90, 47, TL.WALK);
+  L.parked = L.parked || [];
+  L.bld(70, 48, 74, 57, 72, { col: '#b9b3a6', roof: 'flat', win: 1, lit: .25 });
+  L.deco({ t: 'sign', x: 72 * T, y: 47.7 * T, text: 'P  مواقف', col: '#7ad7ff', size: 14, z: 40 });
+  L.bld(76, 48, 90, 53, 120, { col: '#8fa3b8', roofCol: '#6d7686', roof: 'terminal', win: 1, wc1: '#d8f0ff', lit: .65, trim: '#7aa2ff' });
+  L.deco({ t: 'sign', x: 83 * T, y: 47.6 * T, text: 'DEPARTURES  المغادرة', col: '#7ad7ff', size: 15, z: 60 });
+  const plane = (x, y, a, s) => { L.deco({ t: 'plane', x, y, a, s, big: true }); for (let k = -2; k <= 2; k++) L.obst.push({ x: x + Math.cos(a) * k * 60, y: y + Math.sin(a) * k * 60, r: 20 }); };
+  for (const gx of [79, 87]) { const px = gx * T, ny = 53 * T + 34; plane(px, ny + 205, -Math.PI / 2, 2.2); L.deco({ t: 'jet', x: px - 34, y0: 54 * T, y1: ny + 70, big: true }); }
+  plane(78.5 * T, 69 * T, 0, 2.2);
+  L.bld(71, 66, 72, 67, 640, { col: '#c9ccd3', roof: 'ctower', win: 1, lit: .5 });
+  L.deco({ t: 'runway', x0: 70 * T, x1: 90.6 * T, y: 76.5 * T, w: 2.4 * T, big: true });
+  L.deco({ t: 'runway', x0: 93 * T, x1: 96 * T + 9000, y: 76.5 * T, w: 2.4 * T, big: true });
+  L.deco({ t: 'flyer', x: 96 * T + 8000, x1: 70 * T, y: 76.5 * T, h: 1100, big: true });
+  for (const [x, y] of [[75, 55.5], [83, 55.5], [90, 55.5], [75, 71.5], [88, 71.5]]) { L.deco({ t: 'flood', x: x * T, y: y * T }); L.light(x * T, (y + 1) * T, 380, '#dfe9ff', .6); }
+  for (let x = 70; x <= 90; x += 3) L.light(x * T + 20, 46.6 * T, 120, '#ffd9a0', .55);
+  for (let x = 76; x <= 90; x += 3) L.deco({ t: 'palm', x: x * T + 10, y: 46.25 * T, s: 1, r: x });
+  L.parked.push({ x: 88.6 * T, y: 46.8 * T, a: Math.PI, kind: 'taxi' }, { x: 90.1 * T, y: 46.8 * T, a: Math.PI, kind: 'taxi' });
   // the spire block
   const spire = [46, 30, 55, 43];
   const blocks = [], xs = L.roadsV.filter(r => r.y0 <= 30).map(r => [r.x, r.w]).sort((a, b) => a[0] - b[0]), ys = [[4, 2], [16, 2], [28, 2], [44, 2], [58, 2], [70, 2], [82, 2]];
   const xb = []; for (let i = 0; i < xs.length - 1; i++) xb.push([xs[i][0] + xs[i][1], xs[i + 1][0] - 1]); xb.push([93, 95]);
   const yb = [[0, 3]]; for (let i = 0; i < ys.length - 1; i++) yb.push([ys[i][0] + ys[i][1], ys[i + 1][0] - 1]);
   for (const [x0, x1] of xb) for (const [y0, y1] of yb) {
-    if (x0 >= 70 && x1 <= 90 && y0 >= 46 && y1 <= 69) continue;
+    if (x0 >= 70 && x1 <= 90 && y0 >= 46 && y1 <= 81) continue;
     if (x0 >= 58 && y0 <= 35 && y1 >= 40) { blocks.push([x0, y0, x1, 35]); blocks.push([x0, 40, x1, y1]); continue; }
     blocks.push([x0, y0, x1, y1]);
   }
   for (const [x0, y0, x1, y1] of blocks) {
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     if (x0 === spire[0] && y0 === spire[1]) {
-      L.bld(49, 33, 52, 38, 520, { col: '#5a7395', roof: 'spire', win: 1, wc1: '#cfe8ff', lit: .6, trim: '#9fd8ff' });
+      L.bld(49, 33, 52, 38, 3000, { col: '#7a8ea8', roof: 'spire', win: 1, wc1: '#cfe8ff', lit: .6, trim: '#9fd8ff', beacon: true });
       L.deco({ t: 'fountain', x: 50.5 * T + 20, y: 41 * T, r: 34 });
       L.light(50.5 * T + 20, 41 * T, 180, '#7fdcff', .7);
       for (const [px, py] of [[47, 31], [54, 31], [47, 42], [54, 42]]) L.deco({ t: 'palm', x: px * T + 20, y: py * T + 20, s: 1.1, r: R() * 6 });
-      L.deco({ t: 'sign', x: 50.5 * T + 20, y: 39.4 * T, text: 'THE SPIRE', col: '#9fd8ff', size: 15, z: 46 });
+      L.deco({ t: 'sign', x: 50.5 * T + 20, y: 39.4 * T, text: 'THE SPIRE  البرج', col: '#9fd8ff', size: 15, z: 46 });
       continue;
     }
     let zone = cx < 17 ? 'marina' : (cx >= 56 && cy < 44) ? 'deira' : (cx >= 29 && cx < 56 && cy < 58) ? 'downtown' : cy >= 70 ? 'industrial' : 'mid';
@@ -500,6 +510,15 @@ function buildCity() {
       L.rect(ix0, Math.floor(cy), ix1, Math.floor(cy), TL.WALK);
       continue;
     }
+    if ((zone === 'mid' && R() < .14) || (zone === 'deira' && R() < .12)) {
+      L.rect(ix0, iy0, ix1, iy1, TL.WALK);
+      const w = Math.min(4, ix1 - ix0 - 1), h = Math.min(4, iy1 - iy0 - 1), mx = Math.floor((ix0 + ix1 - w) / 2), my = Math.floor((iy0 + iy1 - h) / 2);
+      L.bld(mx, my, mx + w, my + h, 70, { col: '#ece4d2', roof: 'dome', win: 0 });
+      for (const [qx, qy] of [[mx - .5, my - .5], [mx + w + 1.5, my - .5]]) { L.deco({ t: 'minaret', x: qx * T, y: qy * T, h: 260, big: true }); L.obst.push({ x: qx * T, y: qy * T, r: 10 }); L.light(qx * T, qy * T, 160, '#a8ffcf', .5); }
+      L.light((mx + w / 2 + .5) * T, (my + h + 1.5) * T, 220, '#f5ecd2', .6);
+      for (let i = 0; i < 4; i++) L.deco({ t: 'palm', x: (ix0 + .5 + (i % 2) * (ix1 - ix0)) * T, y: (iy0 + .5 + (i >> 1) * (iy1 - iy0)) * T, s: 1, r: i });
+      continue;
+    }
     if (zone === 'industrial' && R() < .35) {
       L.rect(ix0, iy0, ix1, iy1, TL.LOT);
       for (let i = 0; i < 4; i++) { const px = (ix0 + 1 + R() * (ix1 - ix0 - 1)) * T, py = (iy0 + 1 + R() * (iy1 - iy0 - 1)) * T; L.parked = L.parked || []; L.parked.push({ x: px, y: py, a: R() < .5 ? 0 : Math.PI / 2, kind: R() < .5 ? 'van' : 'pickup' }); }
@@ -507,18 +526,20 @@ function buildCity() {
     }
     const min = zone === 'deira' ? 2 : zone === 'downtown' ? 3 : zone === 'marina' ? 3 : 2;
     const lots = []; splitLots(ix0, iy0, ix1, iy1, min, R, lots);
+    const szr = (x1 === 41 || x0 === 46) && y1 < 82;
     for (const [a, b, c, d] of lots) {
       let z, o = {};
-      if (zone === 'downtown') { z = 170 + R() * 260; o = { col: pick(PAL.downtown), roof: R() < .8 ? 'glass' : 'flat', win: 1, lit: .45, trim: R() < .35 ? pick(PAL.trims) : null, beacon: z > 340 }; }
-      else if (zone === 'marina') { z = 170 + R() * 220; o = { col: pick(PAL.marina), roof: R() < .5 ? 'glass' : 'flat', win: 1, lit: .5, trim: R() < .2 ? pick(PAL.trims) : null, beacon: z > 330 }; }
+      if (szr || zone === 'downtown') { z = szr ? 900 + R() * 1500 : 500 + R() * 1300; o = { col: pick(PAL.downtown), roof: R() < .85 ? 'glass' : 'flat', win: 1, lit: .45, trim: R() < .4 ? pick(PAL.trims) : null, beacon: z > 800 }; }
+      else if (zone === 'marina') { z = 450 + R() * 1000; o = { col: pick(PAL.marina), roof: R() < .5 ? 'glass' : 'flat', win: 1, lit: .5, trim: R() < .2 ? pick(PAL.trims) : null, beacon: z > 800 }; }
       else if (zone === 'deira') { z = 32 + R() * 60; o = { col: pick(PAL.deira), roof: 'flat', win: z > 50 ? 1 : 0, lit: .5, wc1: '#ffcf7a' }; }
       else if (zone === 'industrial') { z = 36 + R() * 30; o = { col: pick(PAL.industrial), roof: 'ware' }; }
-      else { z = 60 + R() * 110; o = { col: pick(PAL.mid), roof: 'flat', win: 1, lit: .4 }; }
+      else { z = 90 + R() * 260; o = { col: pick(PAL.mid), roof: 'flat', win: 1, lit: .4 }; }
       L.bld(a, b, c, d, z, o);
+      if (zone === 'deira' && R() < .4) L.deco({ t: 'barjeel', x: (a + .5 + R() * (c - a)) * T, y: (b + .5 + R() * (d - b)) * T, z, big: true });
       if (zone === 'deira' && R() < .55) {
         const cols = ['#ff4f8b', '#3fe0d0', '#ffd23f', '#7aa2ff', '#9dff6a'];
         const col = pick(cols); const sx = (a + c + 1) / 2 * T, sy = (d + 1) * T + 6;
-        if (L.get(a, d + 1) === TL.WALK) { L.light(sx, sy + 14, 110, col, .55); if (R() < .6) L.deco({ t: 'sign', x: sx, y: sy, text: pick(['GOLD', 'SPICES', 'EXCHANGE', 'TAILOR', 'MOBILES', 'KARAK', 'PERFUME', 'CARGO']), col, size: 12, z: 26, flick: R() < .2 }); }
+        if (L.get(a, d + 1) === TL.WALK) { L.light(sx, sy + 14, 110, col, .55); if (R() < .6) L.deco({ t: 'sign', x: sx, y: sy, text: pick(['GOLD  ذهب', 'SPICES  بهارات', 'EXCHANGE  صرافة', 'TAILOR  خياط', 'MOBILES', 'KARAK  كرك', 'PERFUME  عطور', 'CARGO  شحن']), col, size: 12, z: 26, flick: R() < .2 }); }
       }
     }
   }
@@ -526,6 +547,11 @@ function buildCity() {
   const lampAt = (tx, ty, a, col = '#ffb35c') => { if (L.get(tx, ty) !== TL.WALK) return; const x = (tx + .5) * T - Math.cos(a) * 12, y = (ty + .5) * T - Math.sin(a) * 12; L.deco({ t: 'lamp', x, y, a, col }); L.light(x + Math.cos(a) * 26, y + Math.sin(a) * 26, 170, col, .72); };
   for (const r of L.roadsV) for (let y = r.y0 + 1; y <= r.y1; y += 4) { if (r.w === 4) { if (y < 84) { lampAt(r.x - 1, y, 0, '#dfe8ff'); lampAt(r.x + 4, y, Math.PI, '#dfe8ff'); } else L.light((r.x + 2) * T, y * T, 150, '#dfe8ff', .5); continue; } lampAt(r.x - 1, y, 0); lampAt(r.x + r.w, y + 2, Math.PI); }
   for (const r of L.roadsH) for (let x = r.x0 + 2; x <= r.x1; x += 4) { lampAt(x, r.y - 1, Math.PI / 2); lampAt(x + 2, r.y + r.w, -Math.PI / 2); }
+  const palmAt = (tx, ty) => { if (L.get(tx, ty) === TL.WALK) L.deco({ t: 'palm', x: (tx + .5) * T, y: (ty + .5) * T, s: 1 + R() * .2, r: R() * 6 }); };
+  for (const r of L.roadsH) if ([16, 28, 44].includes(r.y)) for (let x = r.x0 + 4; x <= r.x1; x += 4) { palmAt(x, r.y - 1); palmAt(x - 2, r.y + r.w); }
+  for (let y = 3; y < 82; y += 4) { palmAt(41, y); palmAt(46, y); }
+  const piers = []; for (let y = 2 * T; y < 82 * T; y += 160) { if (L.rh[Math.floor(y / T) * 96 + 44] >= 0 || L.rh[Math.floor((y + 20) / T) * 96 + 44] >= 0 || L.rh[Math.floor((y - 20) / T) * 96 + 44] >= 0) continue; piers.push(y); L.obst.push({ x: 44 * T, y, r: 6 }); }
+  L.deco({ t: 'metro', x: 44 * T, y0: 2 * T, y1: 82 * T, h: 110, piers, stations: [22 * T, 52 * T], big: true });
   // desert
   for (let i = 0; i < 70; i++) { const x = (5 + R() * 90) * T, y = (85 + R() * 11) * T; if (Math.abs(x - 44 * T) < 90) continue; L.deco({ t: R() < .8 ? 'dune' : 'rock', x, y, rx: 60 + R() * 120, ry: 20 + R() * 40, r: 8 + R() * 10, a: R() * .6 - .3 }); }
   for (let x = 6; x < 96; x += 14) for (let y = 86; y < 100; y += 12) L.light(x * T, y * T, 760, '#5b6aa6', .26);

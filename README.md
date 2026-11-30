@@ -15,7 +15,7 @@ On GitHub Pages it's served at `rayanupadhyay.com/paidinfull/`.
 | # | Chapter | Where | How it plays |
 |---|---|---|---|
 | 0 | The Ledger | Bangalore, then the plane | Painted cutscenes |
-| 1 | Arrivals | Dubai International and the city | Walk to the van. There's a pistol in the glovebox. Then drive three deliveries around police posts. Get seen and you have to lose the police. |
+| 1 | Arrivals | Dubai International and the city | Walk to the van. There's a pistol in the glovebox. Then drive three deliveries around police posts. Get seen and the police chase and shoot. If they box you in, officers get out, and you can drive or fight. |
 | 2 | The Serenade | Dubai Marina | A yacht full of armed crew. Go quiet (torch beams, takedowns, coins) or loud. Find the key card and the locked cabin. |
 | 3 | Deira | Spice Souk | A chase and gunfight on foot through the alleys to the abra dock |
 | 4 | Desert Road | City to dunes | A car chase. Kesar's SUVs ram you, their gunmen shoot at the pickup, and they lose grip in the sand. |
@@ -42,6 +42,8 @@ Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays
 - **Gunfire is loud:** guards within earshot come for you. Quiet takedowns from behind still work.
 - **Health:** 100. It comes back after a few seconds out of fire. At 0 the chapter fails with "Down".
 - **Guards:** they fire in bursts. They're less accurate at range, against a crouching or moving target, and when you're behind cover. Up close they hit you.
+- **The knife:** press 1 or 2, scroll the mouse wheel, or tap Swap to switch. It's silent and drops a guard at once from behind or before they've noticed you. Some of Kesar's men in the souk carry knives and rush you.
+- **Police:** two armed officers stand at every post. In a chase they shoot at the van, and if they box you in, officers get out (`deployOfficers`).
 - **Driving:** from the driver's seat (left-hand drive). V or the View button switches to a chase camera.
 
 ## 3D and 2.5D
@@ -52,7 +54,10 @@ The game logic is all 2D (x, y on the ground). Two renderers read it:
   - Real-world scale: 1 m is 8 units.
   - PBR materials, and the site's night palette (sky dome, stars, fog, moonlight), with reflections from the sky.
   - Facade shaders with lit windows and shopfronts at street level. Some shops have their shutters down.
+  - Dubai: towers of 50 to 300 m, with the highway lined by skyscrapers and a 375 m spire. An elevated metro with stations and a moving train. Mosques with domes and minarets, wind towers on old Deira roofs, palm-lined roads and Arabic signage. A warm glow of city light on the horizon.
+  - The airport: a terminal with two gates and jet bridges, real-size planes (about 40 m), a parking garage, a control tower, and a runway that runs on past the city with a plane coming in to land.
   - Kerbs and traffic lights.
+  - Against flicker: a logarithmic depth buffer, a shadow camera snapped to its texel grid, and window detail that softens with distance.
   - Characters built like the site's avatars.
   - Leo's hand and pistol, drawn in their own pass.
   - The ground is the painter's tiles with the street lights baked in as a light map. A few real lights follow the nearest lamps.

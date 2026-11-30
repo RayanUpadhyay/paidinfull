@@ -8,9 +8,9 @@ const G = {
   toast: (m, d) => toast(m, d)
 };
 const P = new Person('leo', 0, 0, 0);
-Object.assign(P, { mode: 'foot', car: null, sneak: false, coins: 0, vis: 1, stepT: 0, pitch: 0, hp: 100, hurtT: 9, recoil: 0, gun: { has: false, mag: 0, cap: 12, res: 0, reload: 0, cd: 0 } });
+Object.assign(P, { mode: 'foot', car: null, sneak: false, coins: 0, vis: 1, stepT: 0, pitch: 0, hp: 100, hurtT: 9, recoil: 0, gun: { has: false, mag: 0, cap: 12, res: 0, reload: 0, cd: 0 }, wpn: 'gun', swing: 0, knifeCD: 0 });
 const EYE = 13.4;   // eye height in first person (1 m = 8 units)
-function giveGun(res) { P.gun.has = true; P.gun.mag = P.gun.cap; P.gun.res = res; P.gun.reload = 0; }
+function giveGun(res) { P.wpn = 'gun'; P.gun.has = true; P.gun.mag = P.gun.cap; P.gun.res = res; P.gun.reload = 0; }
 function hurtPlayer(n, from) {
   if (G.failed || G.won || G.scene) return;
   P.hp -= n; P.hurtT = 0; AU.sfx('hurt'); haptic(30); shake(3);
@@ -122,10 +122,25 @@ function shoot() {
   if (!G.flags.toldShot) { G.flags.toldShot = true; toast('Gunfire brings everyone within earshot. Quiet takedowns don\'t.', 4); }
 }
 function reload() { const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.mag >= gn.cap || gn.res <= 0) return; gn.reload = 1.35; AU.sfx('reload'); }
+// the knife: silent; from behind (or on someone who hasn't noticed you) it drops them at once
+function knifeAttack() {
+  if (P.knifeCD > 0) return; P.knifeCD = .45; P.swing = .3; AU.sfx('slash');
+  const fp = fpOn(), range = fp ? 26 : 42;
+  let best = null, bd = 1e9;
+  for (const g of G.guards) { if (g.state === 'down') continue; const d = dist(P.x, P.y, g.x, g.y); if (d < range && d < bd && Math.abs(angDiff(P.a, Math.atan2(g.y - P.y, g.x - P.x))) < .85) { bd = d; best = g; } }
+  if (!best) return;
+  const behind = Math.abs(angDiff(best.a, Math.atan2(P.y - best.y, P.x - best.x))) > 1.6;
+  for (let i = 0; i < 5; i++) puff(best.x, best.y, { vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, s: 3, s2: 8, c: '#5a1f1f', a: .6, L: .4 });
+  G.hitT = .22; G.hitHead = false; AU.sfx('hitm');
+  if (behind || (best.state !== 'alert' && best.sus < .6)) { knockDown(best, 'quiet'); AU.sfx('knock'); emitNoise(best.x, best.y, 60); }
+  else { best.hp -= 55; if (best.hp <= 0) knockDown(best, 'knife'); else { best.last = { x: P.x, y: P.y }; guardAlert(best); } emitNoise(best.x, best.y, 90); }
+}
 function weaponStep(dt) {
-  const gn = P.gun; gn.cd = Math.max(0, gn.cd - dt); P.recoil = Math.max(0, P.recoil - dt * .45);
+  const gn = P.gun; gn.cd = Math.max(0, gn.cd - dt); P.recoil = Math.max(0, P.recoil - dt * .45); P.knifeCD = Math.max(0, P.knifeCD - dt); P.swing = Math.max(0, P.swing - dt);
+  if (!G.scene && P.mode === 'foot' && gn.has && (IN.swap || IN.sel)) { const w = IN.sel === 1 ? 'gun' : IN.sel === 2 ? 'knife' : P.wpn === 'gun' ? 'knife' : 'gun'; if (w !== P.wpn) { P.wpn = w; gn.reload = 0; AU.sfx('swap'); } }
   if (gn.reload > 0) { gn.reload -= dt; if (gn.reload <= 0) { gn.reload = 0; const n = Math.min(gn.cap - gn.mag, gn.res); gn.mag += n; gn.res -= n; } }
   if (G.scene || G.failed || P.mode !== 'foot' || !gn.has) return;
+  if (P.wpn === 'knife') { if (IN.fire) knifeAttack(); return; }
   if (IN.reload) reload();
   if (IN.fire) shoot();
 }
@@ -137,10 +152,19 @@ function addItem(o) { G.items.push(o); return o; }
 function spawnGuards(L, look) { G.guards = L.guards.map((d, i) => makeGuard(d, i, look)); }
 function addParked(L) {
   for (const p of L.parked || []) addCar(p.kind, p.x, p.y, p.a, { parked: true });
-  for (let y = 53; y <= 67; y += 3) if (Math.random() < .7) addCar(Math.random() < .5 ? 'sedan' : 'taxi', 71.5 * T, y * T, 0, { parked: true });
 }
 function setupPosts(L) {
-  G.posts = L.posts.map(p => ({ ...p, cars: postCars(p), cool: 0 }));
+  G.posts = L.posts.map((p, k) => ({ ...p, cars: postCars(p), cool: 0, cops: postOfficers(p, k) }));
+}
+function postOfficers(p, k) {
+  const tx = Math.floor(p.cx / T), ty = Math.floor(p.cy / T), a = [], ox = Math.round(-Math.sin(p.a)), oy = Math.round(Math.cos(p.a));
+  for (let i = 0; i < 2; i++) { let x = tx + ox * (i ? 1 : -1), y = ty + oy * (i ? 1 : -1); if (G.level.solidT(x, y)) { x = tx; y = ty; } const g = makeGuard({ route: [[x, y], [x + Math.round(Math.cos(p.a)), y + Math.round(Math.sin(p.a))]], hp: 110, light: false, look: 'police' }, 300 + k * 2 + i, 'police'); g.lookAround = true; G.guards.push(g); a.push(g); }
+  return a;
+}
+function deployOfficers(c, k) {
+  const fx = Math.cos(c.a), fy = Math.sin(c.a), out = [];
+  for (const s2 of [-1, 1]) { const x = c.x - fy * s2 * (c.W / 2 + 12), y = c.y + fx * s2 * (c.W / 2 + 12); if (circleHits(G.level, x, y, 8)) continue; const g = makeGuard({ route: [[x / T - .5, y / T - .5], [x / T - .5, y / T - .5]], hp: 110, light: false, look: 'police' }, 400 + k * 2 + (s2 > 0 ? 1 : 0), 'police'); g.x = x; g.y = y; g.temp = true; g.last = { x: P.x, y: P.y }; G.guards.push(g); guardAlert(g, 'relay'); out.push(g); }
+  return out;
 }
 function postCars(p) { return [addCar('police', p.cx, p.cy, p.a, { parked: true }), addCar('police', p.cx + Math.cos(p.a) * 56, p.cy + Math.sin(p.a) * 56, p.a, { parked: true })]; }
 function setObj(text, target = null) {
@@ -177,15 +201,22 @@ function pursuitStep(dt) {
   const away = pu.o.needSand ? sand && dmin > 560 : dmin > 820 || (dmin > 430 && !anyLos);
   pu.escT = away ? pu.escT + dt : Math.max(0, pu.escT - dt * .6);
   const need = pu.o.needSand ? 4 : 5;
-  if (pu.o.bust !== false && P.car) { if (dmin < 80 && P.car.sp < 45) pu.bustT += dt; else pu.bustT = Math.max(0, pu.bustT - dt); if (pu.bustT > 2.4) { G.fail('busted'); return; } }
+  if (pu.o.bust !== false && P.car) {
+    if (dmin < 115 && P.car.sp < 50) pu.bustT += dt; else pu.bustT = Math.max(0, pu.bustT - dt * .5);
+    if (pu.bustT > 1.2) {
+      pu.bustT = 0; const c = pu.cars.filter(q => !q.deployed).sort((a, b) => dist(a.x, a.y, tg.x, tg.y) - dist(b.x, b.y, tg.x, tg.y))[0];
+      if (c) { c.deployed = true; c.ai = null; c.parked = true; deployOfficers(c, G.cars.indexOf(c)); pu.cars = pu.cars.filter(q => q !== c); toast('Officers out of the car. <b>Drive, or fight.</b>', 3); if (!pu.cars.length) { endPursuit(); return; } }
+    }
+  }
   if (pu.cars.some(c => c.siren)) AU.siren(dt);
+  if (pu.o.police && P.car) pu.o.guns = true;
   if (pu.o.guns && P.car) for (const c of pu.cars) {
     c.gunCD = (c.gunCD ?? 1 + Math.random()) - dt; const d = dist(c.x, c.y, tg.x, tg.y);
     if (c.gunCD > 0 || d > 340 || !losClear(G.level, c.x, c.y, tg.x, tg.y, false)) continue;
     c.gunCD = .9 + Math.random() * .9; const hit = Math.random() < .5;
     FX.push({ t: 'tr', x0: c.x - Math.sin(c.a) * 10, y0: c.y + Math.cos(c.a) * 10, z0: 16, x1: tg.x + (hit ? 0 : (Math.random() - .5) * 40), y1: tg.y + (hit ? 0 : (Math.random() - .5) * 40), z1: 10, l: .08, L: .08, col: '#ffcf8a' });
     FX.push({ t: 'mz', x: c.x - Math.sin(c.a) * 10, y: c.y + Math.cos(c.a) * 10, z: 16, l: .06, L: .06 });
-    AU.sfx('shotE', clamp(1 - d / 500, .3, 1)); if (hit) { P.car.hp -= 2.2; AU.sfx('hit'); shake(2); }
+    AU.sfx('shotE', clamp(1 - d / 500, .3, 1)); if (hit) { P.car.hp -= pu.o.police ? 1.2 : 2; AU.sfx('hit'); shake(2); }
   }
   $('pbarF').style.width = (pu.escT / need * 100).toFixed(1) + '%';
   $('pbar').classList.toggle('warn', pu.bustT > .4);
@@ -199,7 +230,7 @@ function postsStep(dt) {
     if (!p.cars.length) { if (dist(p.x, p.y, P.car.x, P.car.y) > 1000) p.cars = postCars(p); continue; }
     const d = dist(p.x, p.y, P.car.x, P.car.y);
     if (d < 230 && losClear(G.level, p.x, p.y, P.car.x, P.car.y, false)) {
-      toast('A police post saw the van. <b>Lose them.</b>'); startPursuit(p.cars, { label: 'LOSE THE POLICE' }); p.cars = []; p.cool = 25; break;
+      toast('A police post saw the van. <b>Lose them.</b>'); startPursuit(p.cars, { label: 'LOSE THE POLICE', police: true, guns: true }); for (const g of p.cops || []) if (g.state !== 'down') { g.last = { x: P.x, y: P.y }; guardAlert(g, 'relay'); } p.cars = []; p.cool = 25; break;
     }
   }
 }
@@ -311,6 +342,7 @@ function update(dt) {
     const near = G.cars.filter(c => Math.abs(c.x - f.x) < 1000 && Math.abs(c.y - f.y) < 1000);
     collideCars(near);
     trafficStep(dt); pursuitStep(dt); postsStep(dt);
+    if (G.ch === 1) G.guards = G.guards.filter(g => !(g.temp && dist(g.x, g.y, P.x, P.y) > 1600));
     if (P.mode === 'foot' && !G.scene && !G.failed && IN.throw && G.guards.length) throwCoin();
     for (let i = G.throws.length - 1; i >= 0; i--) { const t = G.throws[i]; t.t += dt / .55; if (t.t >= 1) { G.throws.splice(i, 1); emitNoise(t.x1, t.y1, 290, false); AU.sfx('coin'); puff(t.x1, t.y1, { s: 3, s2: 26, c: '#ffe6a0', a: .8, add: true, L: .4 }); } }
     for (let i = G.pickups.length - 1; i >= 0; i--) { const p = G.pickups[i]; if (P.mode === 'foot' && dist(P.x, P.y, p.x, p.y) < (fpOn() ? 16 : 24)) { G.pickups.splice(i, 1); AU.sfx('pick'); if (p.type === 'ammo') { P.gun.res += p.n; toast('+' + p.n + ' rounds', 1.6); } else { P.coins++; toast('Coin · press ' + hint('<kbd>Q</kbd>', '<b>Throw</b>') + ' to toss it', 2.5); } } }
@@ -449,11 +481,11 @@ function hudStep(dt) {
   setCls('xh', 'hide', !aiming); setCls('hpP', 'hide', !inPlay || P.mode !== 'foot');
   $('hpPF').style.width = P.hp.toFixed(0) + '%'; setCls('hpP', 'low', P.hp < 35);
   setCls('ammo', 'hide', !inPlay || !P.gun.has || P.mode !== 'foot');
-  setText('ammoV', P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>');
+  setText('ammoV', P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', P.wpn === 'knife' ? '1 · 2 to switch' : 'Pistol');
   G.hitT = Math.max(0, (G.hitT || 0) - dt); setCls('xh', 'hit', G.hitT > 0); setCls('xh', 'head', G.hitT > 0 && !!G.hitHead);
   const dm = $('dmg'); const op = +dm.style.opacity || 0; if (op > 0) dm.style.opacity = Math.max(P.hp < 30 ? .35 : 0, op - dt * .8).toFixed(3);
   setCls('lockHint', 'hide', !(aiming && !IN.touch && !locked() && !G.paused && !G.failed));
-  setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bView', 'hide', !(inPlay && P.mode === 'car'));
+  setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bView', 'hide', !(inPlay && P.mode === 'car')); setCls('bSwap', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setText('bFireL', P.wpn === 'knife' ? 'Stab' : 'Fire');
   setCls('lookpad', 'hide', !(fpv && P.mode === 'foot'));
   if (G.scene || G.card || !inPlay) unlockPointer();
   if (inPlay) drawMini();

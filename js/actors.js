@@ -7,6 +7,7 @@ const LOOK = {
   imran: { name: 'Imran', skin: '#a8714b', hair: '#141414', top: '#23262e', top2: '#1b1d24', legs: '#16181d', beard: true, col: '#ff5a5a' },
   noor: { name: 'Noor', skin: '#b98058', hair: '#2a1a14', top: '#3d6b4f', top2: '#335a43', legs: '#2d2d38', scarf: '#c9a227', col: '#9be15d' },
   frank: { name: 'Frank', skin: '#b07a54', hair: '#8a8a8a', top: '#6b5a45', top2: '#5a4b3a', legs: '#3b3f4a', beard: true, col: '#d9c7a7' },
+  police: { name: 'Police', skin: '#a6704a', hair: '#141414', top: '#4f5b3c', top2: '#434e33', legs: '#3a4230', cap: '#2f3a28', col: '#7ad7ff' },
   guard: { name: 'Guard', skin: '#9c6a46', hair: '#111', top: '#1f2430', top2: '#181c26', legs: '#14171d', cap: '#12151b', col: '#ff5a5a' },
   crew: { name: 'Crew', skin: '#a77450', hair: '#111', top: '#f2f0ea', top2: '#d9d6cf', legs: '#1d2a3c', cap: '#1d2a3c', col: '#ff5a5a' },
   man: { name: "Kesar's man", skin: '#a16d47', hair: '#141414', top: '#3a2f2a', top2: '#2e2521', legs: '#1c1c20', beard: true, col: '#ff5a5a' },
@@ -97,7 +98,7 @@ function knockDown(g, how) {
 }
 function guardFire(g, d, dt) {
   g.cd = (g.cd ?? .5 + Math.random() * .7) - dt;
-  if (g.cd > 0 || d > GD.shootR || G.scene || G.won || G.failed || P.mode !== 'foot') return;
+  if (g.cd > 0 || d > GD.shootR || G.scene || G.won || G.failed) return;
   if (Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > .4) return;
   if (!g.burst) g.burst = 2 + (Math.random() * 3 | 0);
   g.burst--; g.cd = g.burst > 0 ? .17 : 1.1 + Math.random() * 1.3;
@@ -110,12 +111,13 @@ function guardFire(g, d, dt) {
   FX.push({ t: 'mz', x: mx, y: my, z: 11.4, l: .06, L: .06 });
   AU.sfx('shotE', clamp(1 - d / 900, .25, 1));
   emitNoise(g.x, g.y, 420, false);
-  if (hit) hurtPlayer(8 + Math.random() * 6, g); else if (Math.random() < .35) AU.sfx('ric');
+  if (hit && P.mode === 'car' && P.car) { P.car.hp -= 1.4; AU.sfx('hit'); shake(2); }
+  else if (hit) hurtPlayer(8 + Math.random() * 6, g); else if (Math.random() < .35) AU.sfx('ric');
 }
 function makeGuard(def, i, look = 'guard') {
   const r = def.route.map(([x, y]) => ({ x: (x + .5) * T, y: (y + .5) * T }));
   const g = new Person(def.look || look, r[0].x, r[0].y, 0);
-  Object.assign(g, { guard: true, hp: def.hp || 100, armed: def.armed !== false, route: r, ri: r.length > 1 ? 1 : 0, state: 'patrol', sus: 0, wait: 0, flash: def.light !== false, path: null, pi: 0, repath: 0, last: null, lost: 0, searchT: 0, lookT: 0, susT: 0, inv: null, heard: false, idx: i, lookAround: !!def.look, mark: 0, found: false, sees: false });
+  Object.assign(g, { guard: true, hp: def.hp || 100, armed: def.armed !== false && !def.knife, knife: !!def.knife, route: r, ri: r.length > 1 ? 1 : 0, state: 'patrol', sus: 0, wait: 0, flash: def.light !== false, path: null, pi: 0, repath: 0, last: null, lost: 0, searchT: 0, lookT: 0, susT: 0, inv: null, heard: false, idx: i, lookAround: !!def.look, mark: 0, found: false, sees: false });
   if (r.length > 1) g.a = Math.atan2(r[1].y - r[0].y, r[1].x - r[0].x);
   g.baseA = g.a;
   return g;
@@ -168,6 +170,9 @@ function guardStep(g, dt) {
       const rate = (g.state === 'alert' ? 4 : 1.3) * P.vis * (1.2 - d / R * .8) * (P.sneak ? .55 : 1) * (P.speed > 170 ? 1.6 : 1) * (L.alarm ? 1.5 : 1);
       g.sus = Math.min(1.2, g.sus + rate * dt); g.last = { x: P.x, y: P.y };
     } else g.sus = Math.max(0, g.sus - (g.state === 'alert' ? .1 : .2) * dt);
+  } else if (!G.scene && !G.won && P.mode === 'car' && g.state === 'alert' && g.armed) {
+    // officers and gunmen on foot shoot at the car too
+    if (d < 460 && losClear(L, g.x, g.y, P.x, P.y, false)) { sees = true; g.last = { x: P.x, y: P.y }; }
   }
   g.sees = sees; g.aim = false;
   if (!sees && g.state !== 'alert' && !G.scene) for (const o of G.guards) {
@@ -201,12 +206,12 @@ function guardStep(g, dt) {
       const fp = FPK() < 1;
       if (sees && d < (fp ? 19 : 28) && !G.scene && !G.won && P.mode === 'foot') {
         g.speed = 0; g.a += clamp(angDiff(g.a, Math.atan2(dy, dx)), -8 * dt, 8 * dt);
-        g.melee = (g.melee || 0) - dt; if (g.melee <= 0) { g.melee = .9; hurtPlayer(13, g); AU.sfx('hit'); }
+        g.melee = (g.melee || 0) - dt; if (g.melee <= 0) { g.melee = g.knife ? .7 : .9; hurtPlayer(g.knife ? 20 : 13, g); AU.sfx(g.knife ? 'slash' : 'hit'); }
         break;
       }
       if (sees && g.armed && d < (fp ? 230 : 280)) { g.speed = 0; g.a += clamp(angDiff(g.a, Math.atan2(dy, dx)), -6 * dt, 6 * dt); g.lost = 0; }
       else {
-        const arrived = guardMove(g, tgt.x, tgt.y, GD.run * (L.chaseK || 1), dt);
+        const arrived = guardMove(g, tgt.x, tgt.y, GD.run * (L.chaseK || 1) * (g.knife ? 1.25 : 1), dt);
         if (!sees) { g.lost += dt; if (arrived || g.lost > 5) { g.state = 'search'; g.searchT = 9; g.path = null; g.sp = null; } }
         else g.lost = 0;
       }

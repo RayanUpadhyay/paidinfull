@@ -25,7 +25,7 @@ const SET = { snd: store.get('snd', true), mus: store.get('mus', true), hq: stor
 const K = {};
 const BTN = { brake: false, act: false, fire: false };
 const IN = { mx: 0, my: 0, mag: 0, thr: 0, steer: 0, point: false, sprint: false, sneak: false, brake: false, act: false, actHeld: false, throw: false, adv: false, pause: false, touch: false, last: 'key', lookX: 0, lookY: 0, fire: false, reload: false, view: false };
-let tapAct = false, tapThrow = false, tapAdv = false, tapPause = false, tapReload = false, tapView = false, lookAX = 0, lookAY = 0, mouseFire = false;
+let tapSel = 0, tapSwap = false, tapAct = false, tapThrow = false, tapAdv = false, tapPause = false, tapReload = false, tapView = false, lookAX = 0, lookAY = 0, mouseFire = false;
 const NAV = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'];
 addEventListener('keydown', e => {
   if (NAV.includes(e.code)) e.preventDefault();
@@ -40,6 +40,8 @@ addEventListener('keydown', e => {
     case 'Escape': case 'KeyP': tapPause = true; break;
     case 'KeyR': tapReload = true; break;
     case 'KeyV': tapView = true; break;
+    case 'Digit1': tapSel = 1; break;
+    case 'Digit2': tapSel = 2; break;
   }
 });
 addEventListener('keyup', e => { K[e.code] = false; });
@@ -52,6 +54,7 @@ function unlockPointer() { try { if (locked()) document.exitPointerLock(); } cat
 addEventListener('mousemove', e => { if (!locked()) return; const k = .0022 * SET.sens; lookAX += e.movementX * k; lookAY += e.movementY * k * (SET.invert ? -1 : 1); });
 addEventListener('mousedown', e => { if (e.button === 0 && locked()) { mouseFire = true; IN.last = 'key'; } });
 addEventListener('mouseup', e => { if (e.button === 0) mouseFire = false; });
+addEventListener('wheel', e => { if (locked()) tapSwap = true; }, { passive: true });
 
 const STK = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
 function setupTouch() {
@@ -95,6 +98,7 @@ function setupTouch() {
       else if (k === 'fire') BTN.fire = true;
       else if (k === 'reload') tapReload = true;
       else if (k === 'view') tapView = true;
+      else if (k === 'swap') tapSwap = true;
       b.classList.add('on');
     });
     const up = () => { if (k === 'brake') BTN.brake = false; if (k === 'act') BTN.act = false; if (k === 'fire') BTN.fire = false; b.classList.remove('on'); };
@@ -124,6 +128,7 @@ function pollInput(dt = .016) {
     if (edge(2)) tapReload = true;
     if (edge(3)) tapThrow = true;
     if (edge(8)) tapView = true;
+    if (edge(12) || edge(13)) tapSwap = true;
     if (edge(9)) tapPause = true;
     if (b(5) || b(10)) sprint = true;
     if (b(6) || b(4)) brake = true;
@@ -136,10 +141,10 @@ function pollInput(dt = .016) {
   }
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   IN.mx = mx; IN.my = my; IN.mag = Math.min(1, m); IN.point = point; IN.sprint = sprint; IN.brake = brake; IN.actHeld = held;
-  IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause; IN.reload = tapReload; IN.view = tapView;
+  IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause; IN.reload = tapReload; IN.view = tapView; IN.swap = tapSwap; IN.sel = tapSel;
   IN.fire = mouseFire || BTN.fire || padFire || !!K.KeyF; IN.padThr = padThr;
   IN.lookX = lookAX; IN.lookY = lookAY; lookAX = lookAY = 0;
-  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = false;
+  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = tapSwap = false; tapSel = 0;
 }
 function advTap() { tapAdv = true; }
 
@@ -212,6 +217,8 @@ const AU = {
       case 'hurt': this.voice(120, .22, 'sawtooth', .14, 60); this.noise(.12, .25, 500); break;
       case 'hitm': this.voice(1600, .05, 'triangle', .06); break;
       case 'ric': this.voice(2400, .18, 'sine', .03, 900); break;
+      case 'slash': this.noise(.12, .35, 3200, 1.2, 'highpass'); this.voice(900, .08, 'sawtooth', .04, 300); break;
+      case 'swap': this.voice(500, .05, 'square', .05); this.voice(800, .06, 'square', .04, 0, .06); break;
     }
   },
   engine(on, sp) {

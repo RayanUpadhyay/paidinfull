@@ -306,10 +306,10 @@ async function prologue() {
 async function ch1(cp) {
   const L = setLevel(buildCity()); TRAF.want = 16; AU.mood = 1;
   addParked(L);
-  const van = addCar('van', 72.5 * T, 51 * T, -Math.PI / 2, { parked: true, enter: true });
+  const van = addCar('van', 73 * T, 46.8 * T, Math.PI, { parked: true, enter: true });
   const suv = addCar('suv', 79 * T, 46.6 * T, Math.PI, { parked: true, col: '#f2f2f2' });
   setupPosts(L);
-  G.allowExit = false;
+  G.allowExit = true;
   if (cp <= 0) {
     await chapterCard(1, 'Arrivals', 'Dubai International · 23:40');
     placePlayer(86 * T, 47 * T, Math.PI);
@@ -348,7 +348,7 @@ async function ch1(cp) {
   const start = Math.max(0, G.cp - 2);
   for (let i = start; i < 3; i++) {
     if (P.car !== van) {
-      const prev = i === 0 ? { x: 72.5 * T, y: 49 * T, a: -Math.PI / 2 } : { x: L.drops[i - 1].x, y: L.drops[i - 1].y, a: L.drops[i - 1].a || 0 };
+      const prev = i === 0 ? { x: 73 * T, y: 46.8 * T, a: Math.PI } : { x: L.drops[i - 1].x, y: L.drops[i - 1].y, a: L.drops[i - 1].a || 0 };
       van.x = prev.x; van.y = prev.y; van.a = prev.a; enterCar(van);
     }
     const d = L.drops[i];
@@ -449,14 +449,14 @@ async function ch3(cp) {
       await say('imran', "It's been unlocked.");
       await say('leo', 'It came that way.');
       await say('imran', "Then you won't mind coming to see him.");
-      spawnGuards(L, 'man');
+      spawnGuards(L, 'man'); G.guards.forEach((g, i) => { if (i % 2) { g.armed = false; g.knife = true; } });
       AU.sfx('alert'); await camTo(12 * T, 18 * T, 760, 1.2); await wait(.8);
     });
     await phone('noor', [['them', 'Abra dock. North side. I have a boat.'], ['them', "Don't bring friends."]]);
     removeNPC(imran);
     checkpoint(1);
   }
-  if (!G.guards.length) spawnGuards(L, 'man');
+  if (!G.guards.length) { spawnGuards(L, 'man'); G.guards.forEach((g, i) => { if (i % 2) { g.armed = false; g.knife = true; } }); }
   AU.mood = 3;
   if (G.cp <= 1) {
     if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
