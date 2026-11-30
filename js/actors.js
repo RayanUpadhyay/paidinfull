@@ -24,7 +24,7 @@ class Person {
 }
 
 function drawPerson(c, p) {
-  const L = p.look; c.save(); c.translate(p.x, p.y);
+  const L = p.look; c.save(); c.translate(p.x, p.y); if (L.scale) c.scale(L.scale, L.scale);
   c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(3, 4, 13, 10, 0, 0, TAU); c.fill();
   if (p.down) {
     c.rotate(p.da || 0);
@@ -158,6 +158,7 @@ function emitNoise(x, y, r, fromPlayer = true) {
 }
 function guardStep(g, dt) {
   if (g.state === 'down') return;
+  if (g.passive) { g.speed = 0; g.sees = false; g.mark = 0; return; }
   if (g.delay > 0) { g.delay -= dt; g.speed = 0; return; }
   g.r = PR();
   const L = G.level; g.mark = Math.max(0, g.mark - dt);

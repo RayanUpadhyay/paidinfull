@@ -18,7 +18,13 @@ const PAL3 = {
   city: { top: '#02040C', fog: '#15141f', hs: '#6070A0', hg: '#101216', moon: '#B8C8FF', far: 4200, glow: '#5a3418' },
   marina: { top: '#020614', fog: '#0B1428', hs: '#5f78b0', hg: '#0e1420', moon: '#B8C8FF', far: 1500 },
   souk: { top: '#06040c', fog: '#1a1222', hs: '#8a6a8a', hg: '#1a1014', moon: '#ffd2b0', far: 1100 },
-  port: { top: '#02040C', fog: '#0c1220', hs: '#7888b8', hg: '#1a1c22', moon: '#B8C8FF', far: 1500, hi: 1.35 }
+  port: { top: '#02040C', fog: '#0c1220', hs: '#7888b8', hg: '#1a1c22', moon: '#B8C8FF', far: 1500, hi: 1.35 },
+  // Part 2: Prime's red city, Leo's memories in daylight, and the interiors
+  red: { top: '#1a0206', fog: '#4a1418', hs: '#c86a5a', hg: '#2a0e10', moon: '#ff9a8a', far: 1800, glow: '#8a2a20', hi: 1.1 },
+  memory: { top: '#7aa6d8', fog: '#e8d6b8', hs: '#fff2d8', hg: '#8a7a5a', moon: '#fff2d0', far: 1800, hi: 1.6 },
+  block: { top: '#06060c', fog: '#141218', hs: '#a08a7a', hg: '#1a1416', moon: '#ffd2b0', far: 900, hi: 1.2 },
+  registry: { top: '#06060c', fog: '#16141c', hs: '#a8a4b8', hg: '#1a181c', moon: '#e8eef8', far: 900, hi: 1.2 },
+  pump: { top: '#02060c', fog: '#0c1620', hs: '#6a98b8', hg: '#0e161c', moon: '#9fd8ff', far: 900, hi: 1.2 }
 };
 
 R3.use = () => R3.ok && SET.r3d !== false;
@@ -479,6 +485,27 @@ R3.buildDecor = function (L) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
     const s = (d.size || 14) / 14; sp.scale.set(60 * s, 15 * s, 1); sp.position.set(d.x, Math.min(d.z || 34, 40) - 4, d.y); g.add(sp);
   }
+  // Part 2: Prime's statues on the crossings, and the tear
+  for (const d of by('statue')) {
+    const k = d.small ? .55 : 1, stone = std('#3a1418', { roughness: .5, metalness: .2 });
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(26 * k, 18 * k, 26 * k), std('#5a4a48')); ped.position.set(d.x, 9 * k, d.y); ped.castShadow = ped.receiveShadow = true; g.add(ped);
+    const fig = new THREE.Group(); fig.position.set(d.x, 18 * k, d.y);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 3.6, 22, 10), stone); torso.position.y = 24; fig.add(torso);
+    for (const s2 of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.6, 14, 8), stone); leg.position.set(0, 7, s2 * 2.2); fig.add(leg); }
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.2, 15, 8), stone); arm.position.set(5, 33, 3); arm.rotation.z = -1.2; fig.add(arm);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(3.4, 14, 10), stone); head.position.y = 39; fig.add(head);
+    const cape = new THREE.Mesh(new THREE.BoxGeometry(1.2, 24, 11), std('#6a0e16')); cape.position.set(-4.5, 23, 0); fig.add(cape);
+    fig.scale.setScalar(k * 1.6); fig.traverse(o => { o.castShadow = true; }); g.add(fig);
+    halos.push([d.x, 6, d.y, '#ff4a4a', 40 * k, .5]);
+  }
+  this.tears = [];
+  for (const d of by('tear')) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 120), new THREE.MeshBasicMaterial({ color: '#e8dcff', transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set(d.x, 60, d.y); g.add(m);
+    const h2 = new THREE.Mesh(new THREE.PlaneGeometry(60, 140), new THREE.MeshBasicMaterial({ color: '#a08aff', transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    h2.position.set(d.x, 60, d.y); g.add(h2); this.tears.push({ m, h2 });
+    const pl = new THREE.PointLight('#c8b8ff', 160, 520, 1.2); pl.position.set(d.x, 50, d.y); g.add(pl);
+  }
   if (halos.length) g.add(this.points(halos));
 };
 function mergeGeos(THREE, list) {
@@ -502,7 +529,7 @@ R3.groundChunk = function (L, cx, cy) {
     paintMarks(g, L, tx0, ty0);
     g.translate(-cx * N, -cy * N);
     const vb = { x0: cx * N - 200, x1: cx * N + N + 200, y0: cy * N - 200, y1: cy * N + N + 200 };
-    L.inView(L.dgrid, vb, d => { if (['dune', 'park', 'rug', 'mat', 'bags', 'safe'].includes(d.t)) decoLowOne(g, d); });
+    L.inView(L.dgrid, vb, d => { if (['dune', 'park', 'rug', 'mat', 'bags', 'safe', 'puddle'].includes(d.t)) decoLowOne(g, d); });
   });
   const lres = res >> 2, lk = lres / N;
   const light = this.canvas(lres, lres, g => {
@@ -543,7 +570,7 @@ R3.pgeo = function () {
 };
 R3.person = function (p) {
   const THREE = this.T3, PG = this.pgeo(), L = p.look, M = c => this.std(c), skinM = this.std(L.skin, { roughness: .7 });
-  const hold = new THREE.Group(), body = new THREE.Group(); hold.add(body); body.scale.setScalar(M8);
+  const hold = new THREE.Group(), body = new THREE.Group(); hold.add(body); body.scale.setScalar(M8 * (L.scale || 1));
   const sh = new THREE.Mesh(this.geo.blob, this.mats.blob); sh.scale.set(9, 1, 9); sh.position.y = .6; hold.add(sh);
   const part = (geo, m, x, y, z, parent = body) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
   // in this model +x is forward and z runs across the body
@@ -565,7 +592,7 @@ R3.person = function (p) {
   else part(PG.hair, M(L.hair), -.01, .02, 0, head).scale.set(1.04, 1.05, 1.02);
   if (L.beard) part(PG.beard, M(L.hair), .03, -.02, 0, head);
   this.dynGroup.add(hold);
-  return { o: hold, body, legs, arms, carry, head };
+  return { o: hold, body, legs, arms, carry, head, look: L };
 };
 R3.car = function (c) {
   const THREE = this.T3, k = c.kind, Lc = c.L, Wc = c.W, paint = col => this.std(col, { roughness: .32, metalness: .55 });
@@ -669,6 +696,7 @@ R3.frameDyn = function (dt) {
   const people = [...G.guards, ...G.npcs]; if (this.cinema && P.mode === 'foot') people.push(P);
   for (const p of people) {
     if (!near(p)) continue;
+    const e0 = this.dyn.get(p); if (e0 && e0.look && e0.look !== p.look) { this.dynGroup.remove(e0.o); this.dyn.delete(p); }
     this.sync(p, () => this.person(p), e => {
       e.o.position.set(p.x, 0, p.y);
       if (p.state === 'down') { e.body.rotation.set(0, -(p.da || 0), -Math.PI / 2); e.body.position.y = 1.4; for (const l of e.legs) l.rotation.z = 0; for (const a of e.arms) a.a.rotation.set(0, 0, 0); }
@@ -702,6 +730,7 @@ R3.frameDyn = function (dt) {
     });
   }
   this.carSpot.intensity = spotted ? 900 : 0;
+  if (typeof p2Frame === 'function') p2Frame(this, dt);
   for (const d of G.level.doors) this.sync(d, () => this.door(d), e => { e.o.position.set(d.vert ? d.x : d.x - T / 2, 0, d.vert ? d.y - T / 2 : d.y); const ang = d.open * Math.PI / 2 * (d.vert ? -1 : 1); e.o.rotation.y = -((d.vert ? Math.PI / 2 : 0) + ang); e.m.material = this.std(d.locked ? '#5a2f2a' : d.col); });
   for (const it of G.items) { const vis = it.mark && (!it.cond || it.cond()); this.sync(it, () => { const m = new THREE.Mesh(this.geo.oct, this.mats.gold); this.dynGroup.add(m); return { o: m }; }, e => { e.o.visible = vis; e.o.position.set(it.x, 14 + Math.sin(G.time * 3) * 1.2, it.y); e.o.rotation.y += dt * 2; }); }
   for (const pk of G.pickups) this.sync(pk, () => { const m = new THREE.Mesh(pk.type === 'ammo' ? this.geo.ammo : this.geo.coin, pk.type === 'ammo' ? this.mats.ammo : this.mats.coin); this.dynGroup.add(m); return { o: m }; }, e => { e.o.position.set(pk.x, 1.6 + Math.sin(G.time * 4 + pk.x) * .4, pk.y); if (pk.type !== 'ammo') { e.o.rotation.x = Math.PI / 2; e.o.rotation.z = G.time * 3; } else e.o.rotation.y = G.time; });
@@ -750,7 +779,7 @@ R3.camera = function (dt) {
   } else {
     cam.fov = 72; const eh = EYE * (P.sneak ? .7 : 1) + Math.abs(Math.cos(P.phase * .5)) * Math.min(1, P.speed / 40) * .35;
     this.eh = lerp(this.eh || eh, eh, Math.min(1, dt * 10));
-    const pit = P.pitch + P.recoil * .5, yaw = P.a;
+    const tr = typeof P2K !== 'undefined' ? P2K.tremor() : 0, pit = P.pitch + P.recoil * .5 + tr * (Math.sin(G.time * 5.3) * .008 + Math.sin(G.time * 11.7) * .004), yaw = P.a + tr * (Math.sin(G.time * 4.1) * .01 + Math.sin(G.time * 9.3) * .005);
     cam.position.set(P.x + sx, this.eh, P.y + sy);
     cam.lookAt(P.x + Math.cos(yaw) * Math.cos(pit) * 100, this.eh + Math.sin(pit) * 100, P.y + Math.sin(yaw) * Math.cos(pit) * 100);
   }

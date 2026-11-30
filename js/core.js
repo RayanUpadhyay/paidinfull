@@ -25,7 +25,7 @@ const SET = { snd: store.get('snd', true), mus: store.get('mus', true), hq: stor
 const K = {};
 const BTN = { brake: false, act: false, fire: false };
 const IN = { mx: 0, my: 0, mag: 0, thr: 0, steer: 0, point: false, sprint: false, sneak: false, brake: false, act: false, actHeld: false, throw: false, adv: false, pause: false, touch: false, last: 'key', lookX: 0, lookY: 0, fire: false, reload: false, view: false };
-let tapSel = 0, tapSwap = false, tapAct = false, tapThrow = false, tapAdv = false, tapPause = false, tapReload = false, tapView = false, lookAX = 0, lookAY = 0, mouseFire = false;
+let tapSel = 0, tapSw = false, tapSwap = false, tapAct = false, tapThrow = false, tapAdv = false, tapPause = false, tapReload = false, tapView = false, lookAX = 0, lookAY = 0, mouseFire = false;
 const NAV = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'];
 addEventListener('keydown', e => {
   if (NAV.includes(e.code)) e.preventDefault();
@@ -34,6 +34,7 @@ addEventListener('keydown', e => {
   if (IN.touch) { IN.touch = false; document.body.classList.remove('touch'); }
   switch (e.code) {
     case 'KeyE': tapAct = true; break;
+    case 'Tab': tapSw = true; break;
     case 'KeyQ': tapThrow = true; break;
     case 'KeyC': case 'ControlLeft': IN.sneak = !IN.sneak; break;
     case 'Enter': case 'Space': tapAdv = true; break;
@@ -146,10 +147,10 @@ function pollInput(dt = .016) {
   }
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   IN.mx = mx; IN.my = my; IN.mag = Math.min(1, m); IN.point = point; IN.sprint = sprint; IN.brake = brake; IN.actHeld = held;
-  IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause; IN.reload = tapReload; IN.view = tapView; IN.swap = tapSwap; IN.sel = tapSel;
+  IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause; IN.reload = tapReload; IN.view = tapView; IN.swap = tapSwap; IN.sel = tapSel; IN.sw = tapSw;
   IN.fire = mouseFire || BTN.fire || padFire || !!K.KeyF; IN.padThr = padThr;
   IN.lookX = lookAX; IN.lookY = lookAY; lookAX = lookAY = 0;
-  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = tapSwap = false; tapSel = 0;
+  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = tapSwap = tapSw = false; tapSel = 0;
 }
 function advTap() { tapAdv = true; }
 

@@ -20,8 +20,11 @@ function hurtPlayer(n, from) {
 }
 const DEBT_AT = [180000, 180000, 180600, 181000, 181000, 181000, 181000, 181000];
 let SAVE = Object.assign({ unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false }, store.get('save', {}));
-function persist() { store.set('save', SAVE); }
-try { const hn = localStorage.getItem('ru-heroname'); LOOK.n.name = hn && hn.trim() ? hn.trim().slice(0, 16) : 'Traveller'; } catch (e) { LOOK.n.name = 'Traveller'; }
+// Part 2 keeps its own save, so starting it never touches Part 1's progress
+let SAVE2 = Object.assign({ unlocked: 0, ch: 0, cp: 0, age: 19, started: false }, store.get('save2', {}));
+function persist() { store.set('save', SAVE); store.set('save2', SAVE2); }
+LOOK.n.name = 'Traveller';
+const book = () => G.part === 2 ? { CH: CHAPTERS2, S: SAVE2, last: LAST_CH2 } : { CH: CHAPTERS, S: SAVE, last: LAST_CH };
 
 /* ---------- chapter flow ---------- */
 function abortWaits() { const ws = G.waits; G.waits = []; for (const w of ws) w.rej(FAILSYM); }
@@ -32,8 +35,10 @@ function checkWaits() {
     if (ok) { G.waits.splice(i, 1); w.res(); }
   }
 }
-function startChapter(i, cp = 0) {
-  abortWaits(); const run = ++G.run;
+function startChapter(i, cp = 0, part) {
+  if (part) G.part = part; if (!G.part) G.part = 1;
+  if (G.part === 2) return startChapter2(i, cp);
+  abortWaits(); const run = ++G.run; document.body.classList.remove('p2', 'memory'); G.memory = false;
   hideOverlays(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.scene = false; G.flags = {}; G.ch = i; G.cp = cp; G.card = null; SKIP.on = false;
   document.body.classList.remove('cine', 'carded', 'menu', 'paused');
   G.free = !!CHAPTERS[i].free;
@@ -42,7 +47,21 @@ function startChapter(i, cp = 0) {
   AU.init();
   CHAPTERS[i].run(cp).then(() => { if (run === G.run) chapterDone(i); }).catch(e => { if (e !== FAILSYM) console.error(e); });
 }
+function startChapter2(i, cp) {
+  abortWaits(); const run = ++G.run;
+  hideOverlays(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.scene = false; G.flags = {}; G.ch = i; G.cp = cp; G.card = null; SKIP.on = false; G.free = false; G.memory = false;
+  document.body.classList.remove('cine', 'carded', 'menu', 'paused', 'memory'); document.body.classList.add('p2');
+  P2.age = cp > 0 && SAVE2.ch === i && SAVE2.age ? SAVE2.age : AGE_AT[i];
+  SAVE2.ch = i; SAVE2.cp = cp; SAVE2.started = true; persist();
+  AU.init();
+  CHAPTERS2[i].run(cp).then(() => { if (run === G.run) chapterDone(i); }).catch(e => { if (e !== FAILSYM) console.error(e); });
+}
 function chapterDone(i) {
+  if (G.part === 2) {
+    SAVE2.unlocked = Math.max(SAVE2.unlocked, Math.min(LAST_CH2, i + 1));
+    if (i >= LAST_CH2) { SAVE2.ch = LAST_CH2; SAVE2.cp = 0; SAVE2.done = true; persist(); showCredits(); return; }
+    SAVE2.ch = i + 1; SAVE2.cp = 0; SAVE2.age = AGE_AT[i + 1]; persist(); startChapter2(i + 1, 0); return;
+  }
   SAVE.unlocked = Math.max(SAVE.unlocked, Math.min(LAST_CH, i + 1));
   if (i >= LAST_CH) { SAVE.ch = LAST_CH; SAVE.cp = 0; SAVE.done = true; persist(); showCredits(); return; }
   SAVE.ch = i + 1; SAVE.cp = 0; SAVE.debt = G.debt; persist();
@@ -50,7 +69,8 @@ function chapterDone(i) {
 }
 function checkpoint(n) {
   if (G.free) return;
-  G.cp = n; SAVE.ch = G.ch; SAVE.cp = n; SAVE.debt = G.debt; persist();
+  if (G.part === 2) { G.cp = n; SAVE2.ch = G.ch; SAVE2.cp = n; SAVE2.age = P2.age; persist(); }
+  else { G.cp = n; SAVE.ch = G.ch; SAVE.cp = n; SAVE.debt = G.debt; persist(); }
   const el = $('saved'); el.classList.remove('out'); clearTimeout(checkpoint.t); checkpoint.t = setTimeout(() => el.classList.add('out'), 1800);
 }
 G.fail = function (reason) {
@@ -68,6 +88,7 @@ function setLevel(L) {
   P.mode = 'foot'; P.car = null; P.sneak = false; IN.sneak = false; P.carry = false; P.coins = 0; P.goal = null; P.vx = P.vy = 0;
   L.mini = miniImage(L); LIGHTS = []; LIGHTS_PREV = []; $('pbar').classList.add('hide');
   P.hp = 100; P.hurtT = 9; P.pitch = 0; FX.length = 0;
+  if (G.part !== 2) { P.look = LOOK.leo; P.key = 'leo'; }
   buildHeights(L);
   return L;
 }
@@ -94,9 +115,9 @@ function fpOn() { return R3.use(); }
 function shoot() {
   const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.cd > 0) return;
   if (gn.mag <= 0) { AU.sfx('click'); gn.cd = .35; if (gn.res > 0) reload(); else toast('Out of ammo. Guards drop magazines when they go down.', 2.5); return; }
-  gn.mag--; gn.cd = .2; P.recoil = Math.min(.14, P.recoil + .055);
+  gn.mag--; gn.cd = gn.harpoon ? .6 : .2; P.recoil = Math.min(.14, P.recoil + .055);
   const fp = fpOn(), L = G.level, spread = .012 + (P.speed > 50 ? .028 : 0) + P.recoil * .25;
-  const yaw = P.a + (Math.random() - .5) * spread, pit = (fp ? P.pitch : 0) + (Math.random() - .5) * spread;
+  const tr = P2K.tremor(), yaw = P.a + (Math.random() - .5) * (spread + tr * .05), pit = (fp ? P.pitch : 0) + (Math.random() - .5) * spread;
   const dx = Math.cos(yaw) * Math.cos(pit), dy = Math.sin(yaw) * Math.cos(pit), dz = Math.sin(pit);
   const oz = fp ? EYE : 11, R = fp ? 6 : 12, H = fp ? 15.5 : 30;
   let tEnd = rayWorld(L, P.x, P.y, oz, dx, dy, dz, 1000), hitG = null, head = false;
@@ -115,7 +136,7 @@ function shoot() {
   FX.push({ t: 'mz', x: P.x, y: P.y, z: oz, l: .05, L: .05, mine: true });
   AU.sfx('shot'); shake(fp ? 1.2 : 2.5); haptic(18);
   if (hitG) {
-    const dmg = head ? 120 : 40; hitG.hp -= dmg; AU.sfx('hitm'); G.hitT = head ? .35 : .22; G.hitHead = head;
+    const dmg = (head ? 120 : 40) * (gn.harpoon ? 3.5 : 1); hitG.hp -= dmg; AU.sfx('hitm'); G.hitT = head ? .35 : .22; G.hitHead = head;
     for (let i = 0; i < 5; i++) puff(ex, ey, { vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, s: 3, s2: 9, c: '#5a1f1f', a: .6, L: .4 });
     if (hitG.hp <= 0) { knockDown(hitG, 'shot'); G.downs = (G.downs || 0) + 1; }
     else { hitG.last = { x: P.x, y: P.y }; guardAlert(hitG); }
@@ -256,8 +277,8 @@ function playerFoot(dt) {
     const f = -my, s2 = mx, ca = Math.cos(P.a), sa = Math.sin(P.a);
     mx = ca * f - sa * s2; my = sa * f + ca * s2;
   }
-  const sprint = IN.sprint && !P.sneak && m > .1 && (!fp || -IN.my > .3);
-  const spd = (P.sneak ? 80 : sprint ? 210 : 128 * (IN.point ? clamp(m * 1.3, .4, 1) : 1)) * (fp ? (P.sneak ? .3 : sprint ? .32 : .33) : 1);
+  const sprint = IN.sprint && !P.sneak && m > .1 && (!fp || -IN.my > .3) && P2K.canSprint();
+  const spd = P2K.speed() * P2K.flood() * (P.sneak ? 80 : sprint ? 210 : 128 * (IN.point ? clamp(m * 1.3, .4, 1) : 1)) * (fp ? (P.sneak ? .3 : sprint ? .32 : .33) : 1);
   const n = m > .05 ? 1 / m : 0;
   const tvx = m > .12 ? mx * n * spd : 0, tvy = m > .12 ? my * n * spd : 0;
   const k = 1 - Math.exp(-14 * dt); P.vx = lerp(P.vx, tvx, k); P.vy = lerp(P.vy, tvy, k);
@@ -302,9 +323,10 @@ function interactStep(dt) {
   if (G.scene || G.failed || G.mode !== 'play') { G.hold = null; return; }
   if (P.mode === 'car') { if (G.allowExit && P.car.sp < 40) G.prompt = { label: 'Get out', fn: exitCar }; }
   else {
-    for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert') continue; if (dist(P.x, P.y, g.x, g.y) < (fpOn() ? 24 : 40) && Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > 1.6) { G.prompt = { label: 'Takedown', fn: () => takedown(g), hot: true }; break; } }
+    for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert' || g.passive) continue; if (dist(P.x, P.y, g.x, g.y) < (fpOn() ? 24 : 40) && Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > 1.6) { if (P2K.old()) { g._td = g._td || { label: 'Takedown', hold: .9, use: () => takedown(g) }; G.prompt = { label: 'Takedown', item: g._td, hot: true }; } else G.prompt = { label: 'Takedown', fn: () => takedown(g), hot: true }; break; } }
+    if (!G.prompt && G.part === 2 && P2.who === 'leo') for (const g of G.guards) { if (!g.talk || g.passive || g.state === 'down' || g.state === 'alert' || dist(P.x, P.y, g.x, g.y) > 54) continue; g._tk = g._tk || { label: 'Talk him round', hold: 1.6, use: () => { g.passive = true; g.state = 'patrol'; g.sus = 0; g.mark = 0; bark('leo', ['You never saw me. Your sister\'s name is still clean.', 'Go and have your tea. I was never here.', 'I forged your father. Walk on.'][g.idx % 3], 3); AU.sfx('ui'); } }; G.prompt = { label: 'Talk him round', item: g._tk }; break; }
     if (!G.prompt) { let best = null, bd = 1e9; for (const it of G.items) { if (it.cond && !it.cond()) continue; const d = dist(P.x, P.y, it.x, it.y); if (d < it.r && d < bd) { bd = d; best = it; } } if (best) G.prompt = { label: best.label, item: best }; }
-    if (!G.prompt) { for (const d of G.level.doors) if (dist(P.x, P.y, d.x, d.y) < (fpOn() ? 38 : 50)) { G.prompt = d.locked ? { label: 'Locked', fn: () => { toast(d.key === 'card' ? 'Locked. The card is on the bridge.' : 'Locked.'); AU.sfx('ui'); } } : { label: d.want ? 'Close door' : 'Open door', fn: () => { d.want = d.want ? 0 : 1; AU.sfx('door'); emitNoise(d.x, d.y, 80); } }; break; } }
+    if (!G.prompt) { for (const d of G.level.doors) if (dist(P.x, P.y, d.x, d.y) < (fpOn() ? 38 : 50)) { const f2 = G.part === 2 && p2DoorPrompt(d); if (f2) { G.prompt = f2; break; } G.prompt = d.locked ? { label: 'Locked', fn: () => { toast(d.key === 'card' ? 'Locked. The card is on the bridge.' : 'Locked.'); AU.sfx('ui'); } } : { label: d.want ? 'Close door' : 'Open door', fn: () => { d.want = d.want ? 0 : 1; AU.sfx('door'); emitNoise(d.x, d.y, 80); } }; break; } }
     if (!G.prompt) { for (const c of G.cars) if ((c.enter || (G.free && !c.siren && !(c.ai && c.ai.type === 'chase'))) && dist(P.x, P.y, c.x, c.y) < 56) { G.prompt = { label: c.enter ? 'Get in' : 'Take car', fn: () => { if (!c.enter) AU.sfx('door'); enterCar(c); } }; break; } }
   }
   const it = G.prompt && G.prompt.item;
@@ -326,7 +348,7 @@ function update(dt) {
   if (L && !G.card) {
     for (const d of L.doors) d.open = d.want ? Math.min(1, d.open + dt * 3) : Math.max(0, d.open - dt * 3);
     if (P.mode === 'foot') { playerFoot(dt); AU.engine(false, 0); } else playerCar(dt);
-    weaponStep(dt);
+    weaponStep(dt); p2Step(dt);
     P.hurtT += dt; if (P.hurtT > 4 && P.hp < 100) P.hp = Math.min(100, P.hp + 14 * dt);
     for (let i = FX.length - 1; i >= 0; i--) { FX[i].l -= dt; if (FX[i].l <= 0) FX.splice(i, 1); }
     if (IN.view && P.mode === 'car') { R3.chase = !R3.chase; toast(R3.chase ? 'Chase camera' : 'Driver\'s seat', 1.5); }
@@ -346,7 +368,7 @@ function update(dt) {
     collideCars(near);
     trafficStep(dt); pursuitStep(dt); postsStep(dt);
     if (G.ch === 1 || G.free) G.guards = G.guards.filter(g => !(g.temp && dist(g.x, g.y, P.x, P.y) > 1600));
-    if (P.mode === 'foot' && !G.scene && !G.failed && IN.throw && G.guards.length) throwCoin();
+    if (G.part !== 2 && P.mode === 'foot' && !G.scene && !G.failed && IN.throw && G.guards.length) throwCoin();
     for (let i = G.throws.length - 1; i >= 0; i--) { const t = G.throws[i]; t.t += dt / .55; if (t.t >= 1) { G.throws.splice(i, 1); emitNoise(t.x1, t.y1, 290, false); AU.sfx('coin'); puff(t.x1, t.y1, { s: 3, s2: 26, c: '#ffe6a0', a: .8, add: true, L: .4 }); } }
     for (let i = G.pickups.length - 1; i >= 0; i--) { const p = G.pickups[i]; if (P.mode === 'foot' && dist(P.x, P.y, p.x, p.y) < (fpOn() ? 16 : 24)) { G.pickups.splice(i, 1); AU.sfx('pick'); if (p.type === 'ammo') { P.gun.res += p.n; toast('+' + p.n + ' rounds', 1.6); } else { P.coins++; toast('Coin · press ' + hint('<kbd>Q</kbd>', '<b>Throw</b>') + ' to toss it', 2.5); } } }
     interactStep(dt);
@@ -408,6 +430,7 @@ function render() {
   people.sort((a, b) => (a.down ? -1 : 0) - (b.down ? -1 : 0) || a.y - b.y);
   for (const p of people) { p.down = p.state === 'down' ? 1 : 0; if (p.x > vb.x0 && p.x < vb.x1 && p.y > vb.y0 && p.y < vb.y1) drawPerson(ctx, p); }
   for (const c of visCars) drawCar(ctx, c);
+  p2Draw2D(ctx);
   ptDraw(ctx, false);
   drawBuildings(ctx, L);
   drawDecoHigh(ctx, L);
@@ -460,7 +483,8 @@ function setText(id, v) { if (HUDC[id] !== v) { HUDC[id] = v; $(id).innerHTML = 
 function setCls(id, cls, on) { const k = id + '.' + cls; if (HUDC[k] !== on) { HUDC[k] = on; $(id).classList.toggle(cls, on); } }
 function hudStep(dt) {
   G.debtShown = Math.abs(G.debtShown - G.debt) < 1 ? G.debt : lerp(G.debtShown, G.debt, Math.min(1, dt * 3.5));
-  setText('debtV', fmtAED(G.debtShown));
+  if (G.part === 2) { setText('debtL', P2.who === 'leo' ? 'Leo' : 'Traveller'); setText('debtV', P2.who === 'leo' ? 'Age ' + (G.memory ? 19 : Math.floor(P2.age)) + (P2K.old() && P2.stam < .3 ? ' <small>· winded</small>' : '') : 'Scanner ' + (P2.scanCD > 0 ? Math.ceil(P2.scanCD) + 's' : 'ready')); }
+  else { setText('debtL', 'Owed'); setText('debtV', fmtAED(G.debtShown)); }
   setText('obj', G.obj || '');
   const inPlay = G.mode === 'play' && G.level && !G.card;
   const pr = G.prompt;
@@ -473,22 +497,22 @@ function hudStep(dt) {
   const foot = P.mode === 'foot', stealth = foot && G.guards.length > 0;
   setCls('eye', 'hide', !stealth || !inPlay);
   if (stealth) { const v = clamp((P.vis - .12) / 1.05, 0, 1); $('eyeF').style.width = (v * 100).toFixed(0) + '%'; setText('eyeT', v < .3 ? 'Hidden' : v < .6 ? 'Dim' : 'Lit'); setCls('eye', 'lit', v >= .6); }
-  setCls('coins', 'hide', !stealth || !inPlay); setText('coinsV', String(P.coins));
+  setCls('coins', 'hide', !stealth || !inPlay || G.part === 2); setText('coinsV', String(P.coins));
   setCls('sneakChip', 'hide', !stealth || !inPlay || !P.sneak);
   const car = P.car;
   setCls('hp', 'hide', !(car && inPlay && (G.pursuit || car.hp < 100)));
   if (car) { $('hpF').style.width = clamp(car.hp, 0, 100).toFixed(0) + '%'; setCls('hp', 'low', car.hp < 35); }
-  setCls('bThrow', 'hide', !stealth); setCls('bSneak', 'hide', !stealth); setCls('bBrake', 'hide', foot); setCls('bSneak', 'on2', P.sneak);
+  setCls('bThrow', 'hide', G.part === 2 ? !(foot && P2.buddy) : !stealth); setText('bThrowL', G.part === 2 ? 'Switch' : 'Throw'); setCls('bSneak', 'hide', !stealth); setCls('bBrake', 'hide', foot); setCls('bSneak', 'on2', P.sneak);
   setCls('bAct', 'hide', !foot && !pr);
   const fpv = inPlay && fpOn(), aiming = fpv && P.mode === 'foot' && !G.scene;
   setCls('xh', 'hide', !aiming); setCls('hpP', 'hide', !inPlay || P.mode !== 'foot');
   $('hpPF').style.width = P.hp.toFixed(0) + '%'; setCls('hpP', 'low', P.hp < 35);
   setCls('ammo', 'hide', !inPlay || !P.gun.has || P.mode !== 'foot');
-  setText('ammoV', P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', P.wpn === 'knife' ? '1 · 2 to switch' : 'Pistol');
+  setText('ammoV', P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', P.wpn === 'knife' ? '1 · 2 to switch' : P.gun.harpoon ? 'Harpoon' : 'Pistol');
   G.hitT = Math.max(0, (G.hitT || 0) - dt); setCls('xh', 'hit', G.hitT > 0); setCls('xh', 'head', G.hitT > 0 && !!G.hitHead);
   const dm = $('dmg'); const op = +dm.style.opacity || 0; if (op > 0) dm.style.opacity = Math.max(P.hp < 30 ? .35 : 0, op - dt * .8).toFixed(3);
   setCls('lockHint', 'hide', !(aiming && !IN.touch && !locked() && !G.paused && !G.failed));
-  setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bView', 'hide', !(inPlay && P.mode === 'car')); setCls('bSwap', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setText('bFireL', P.wpn === 'knife' ? 'Stab' : 'Fire');
+  setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bView', 'hide', !(inPlay && (P.mode === 'car' || (G.part === 2 && P2.who === 'trav')))); setText('bViewL', P.mode === 'foot' && G.part === 2 ? 'Scan' : 'View'); setCls('bSwap', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setText('bFireL', P.wpn === 'knife' ? 'Stab' : 'Fire');
   setCls('lookpad', 'hide', !(fpv && P.mode === 'foot'));
   if (G.scene || G.card || !inPlay) unlockPointer();
   if (inPlay) drawMini();
@@ -523,6 +547,8 @@ function showMenu() {
   const cont = SAVE.started && !(SAVE.done && SAVE.ch === LAST_CH && SAVE.cp === 0);
   $('mCont').classList.toggle('hide', !cont);
   $('mContS').textContent = cont ? (SAVE.ch === 0 ? 'Prologue' : 'Chapter ' + SAVE.ch) + ' · ' + CHAPTERS[SAVE.ch].name + (SAVE.cp ? ' · checkpoint' : '') : '';
+  $('mP2S').textContent = SAVE2.started && !SAVE2.done ? 'Chapter ' + (SAVE2.ch + 1) + ' · ' + CHAPTERS2[SAVE2.ch].name : 'New';
+  G.part = 1; document.body.classList.remove('p2', 'memory'); G.memory = false;
   AU.mood = 1; AU.engine(false, 0); AU.siren(false);
 }
 function replayLogo(el) {
@@ -569,7 +595,7 @@ function togglePause(on) {
   if (G.paused) { AU.engine(false, 0); AU.siren(false); }
 }
 function showFail(reason) {
-  const R = { caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'] }[reason] || ['Failed', ''];
+  const R = { caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'], taken: ['Taken', 'Brine reached you. He walks, he never runs: keep a door with a clean name over it between you.'], drowned: ['Drowned', 'The water got too high. Keep moving and get everyone to the courtyard.'] }[reason] || ['Failed', ''];
   $('failT').textContent = R[0]; $('failS').textContent = R[1]; $('fail').classList.remove('hide'); AU.mood = 1; if (!IN.touch) setTimeout(focusFirst, 30);
 }
 function panel(html) { $('panelB').innerHTML = html; $('panel').classList.remove('hide'); if (!IN.touch) setTimeout(focusFirst, 30); }
@@ -581,7 +607,14 @@ function settingsHTML() {
   return `<h3>Settings</h3><label class="tog"><span>Look speed</span><input class="rng" type="range" min=".4" max="2.2" step=".1" value="${SET.sens}" data-sens></label>${row('invert', 'Invert look')}${row('snd', 'Sound')}${row('mus', 'Music')}${row('shake', 'Screen shake')}${gfx}${row('hq', 'Sharper 2.5D view')}<button class="pbtn ghost" data-act="reset">Reset progress</button><button class="pbtn" data-act="close">Done</button>`;
 }
 function controlsHTML() {
-  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
+  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause<br>Part 2: <kbd>Tab</kbd> switch Leo and Traveller · <kbd>V</kbd> scan</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
+}
+function part2HTML() {
+  let h = `<h3>Part 2 · ${P2TITLE}</h3><p class="p2s">Prime's Bangalore, on the other side of the tear. Forty years of Leo's life, and one night with Traveller.</p>`;
+  if (SAVE2.started && !SAVE2.done) h += `<button class="pbtn" data-act="p2cont">Continue · Chapter ${SAVE2.ch + 1}</button>`;
+  h += `<button class="pbtn${SAVE2.started && !SAVE2.done ? ' ghost' : ''}" data-act="p2new">${SAVE2.started ? 'Start Part 2 again' : 'Start Part 2'}</button><div class="chl">`;
+  CHAPTERS2.forEach((c, i) => { const ok = i <= SAVE2.unlocked; h += `<button class="chb" ${ok ? '' : 'disabled'} data-ch2="${i}"><span>Chapter ${i + 1}</span><b>${ok ? c.name : 'Locked'}</b><small>${ok ? c.place : ''}</small></button>`; });
+  return h + '</div><button class="pbtn ghost" data-act="close">Back</button>';
 }
 function chaptersHTML() {
   let h = '<h3>Chapters</h3><div class="chl">';
@@ -597,27 +630,32 @@ function installHTML() {
   return h + '<button class="pbtn ghost" data-act="close">Close</button>';
 }
 function showCredits() {
+  $('credits').classList.toggle('p2c', G.part === 2);
   G.mode = 'credits'; G.level = null; hideOverlays(); document.body.classList.remove('cine', 'carded'); document.body.classList.add('menu');
   $('credits').classList.remove('hide'); replayLogo($('credits')); AU.mood = 1; AU.engine(false, 0); AU.sfx('stamp');
 }
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.sens != null) { SET.sens = +e.target.value; store.set('sens', SET.sens); } });
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-ch],[data-set],[data-gfx]'); if (!t) return;
+  const t = e.target.closest('[data-act],[data-ch],[data-ch2],[data-set],[data-gfx]'); if (!t) return;
   AU.init(); AU.sfx('ui');
   if (t.dataset.gfx) { R3.setPref(t.dataset.gfx); panel(settingsHTML()); return; }
   if (t.dataset.set) { SET[t.dataset.set] = t.checked; store.set(t.dataset.set, t.checked); AU.apply(); if (t.dataset.set === 'hq') resize(); return; }
-  if (t.dataset.ch) { const i = +t.dataset.ch; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0)); return; }
+  if (t.dataset.ch) { const i = +t.dataset.ch; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 1)); return; }
+  if (t.dataset.ch2) { const i = +t.dataset.ch2; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 2)); return; }
   switch (t.dataset.act) {
-    case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true }); persist(); stampTo(() => startChapter(0, 0)); break;
-    case 'cont': stampTo(() => startChapter(SAVE.ch, SAVE.cp)); break;
-    case 'free': stampTo(() => startChapter(CHAPTERS.length - 1, 0)); break;
+    case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true }); persist(); stampTo(() => startChapter(0, 0, 1)); break;
+    case 'cont': stampTo(() => startChapter(SAVE.ch, SAVE.cp, 1)); break;
+    case 'free': stampTo(() => startChapter(CHAPTERS.length - 1, 0, 1)); break;
+    case 'part2': panel(part2HTML()); break;
+    case 'p2cont': $('panel').classList.add('hide'); stampTo(() => startChapter(SAVE2.ch, SAVE2.cp, 2)); break;
+    case 'p2new': if (SAVE2.started && !confirm('Start Part 2 again? Your Part 2 checkpoint will be replaced.')) return; SAVE2 = Object.assign(SAVE2, { ch: 0, cp: 0, age: 19, started: true, done: false }); persist(); $('panel').classList.add('hide'); stampTo(() => startChapter(0, 0, 2)); break;
     case 'chapters': panel(chaptersHTML()); break;
     case 'settings': panel(settingsHTML()); break;
     case 'controls': panel(controlsHTML()); break;
     case 'install': panel(installHTML()); break;
     case 'bip': if (window.__bip) { window.__bip.prompt(); window.__bip = null; } $('panel').classList.add('hide'); break;
     case 'close': $('panel').classList.add('hide'); break;
-    case 'reset': if (confirm('Erase all progress?')) { SAVE = { unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false }; persist(); $('panel').classList.add('hide'); showMenu(); } break;
+    case 'reset': if (confirm('Erase all progress?')) { SAVE = { unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false }; SAVE2 = { unlocked: 0, ch: 0, cp: 0, age: 19, started: false }; persist(); $('panel').classList.add('hide'); showMenu(); } break;
     case 'resume': togglePause(false); break;
     case 'restart': togglePause(false); startChapter(G.ch, G.cp); break;
     case 'retry': startChapter(G.ch, G.cp); break;
@@ -656,9 +694,9 @@ function boot() {
   if (IN.touch) document.body.classList.add('touch');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
   const q = new URLSearchParams(location.search);
-  if (q.has('ch')) { startChapter(clamp(+q.get('ch') || 0, 0, CHAPTERS.length - 1), +q.get('cp') || 0); }
+  if (q.has('ch')) { const p2 = q.get('part') === '2'; startChapter(clamp(+q.get('ch') || 0, 0, (p2 ? CHAPTERS2 : CHAPTERS).length - 1), +q.get('cp') || 0, p2 ? 2 : 1); }
   else showMenu();
   requestAnimationFrame(frame);
 }
-window.PIF = { G, P, SAVE: () => SAVE, startChapter, CAM, IN, K, SKIP, R3, FX, giveGun };
+window.PIF = { G, P, P2, SAVE: () => SAVE, SAVE2: () => SAVE2, startChapter, CAM, IN, K, SKIP, R3, FX, giveGun };
 boot();

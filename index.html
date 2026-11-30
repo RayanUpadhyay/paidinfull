@@ -177,6 +177,10 @@ body.cine #bPause{opacity:0}
 .chb:disabled{opacity:.35;cursor:default}
 #fade{position:fixed;inset:0;background:#000;z-index:25;opacity:0;pointer-events:none;transition:opacity .45s}
 #fade.on{opacity:1}
+#credits .p2o,#credits.p2c .p1o{display:none}#credits.p2c .p2o{display:block}#credits.p2c .stamp.p2o{display:inline-block}
+.p2b{color:#e9d9ff}.p2b small{color:#b9a8d8}.p2s{color:var(--dim);margin:-4px 0 14px;line-height:1.5}
+body.memory #gl,body.memory #game{filter:sepia(.55) saturate(.8) contrast(.95) brightness(1.08)}
+body.memory #tl::after{content:'A memory';display:block;margin-top:6px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#f2d9a8}
 #credits .roll{max-width:440px;color:#cfcbd9;line-height:1.6;font-size:15px}
 #credits .stamp{display:inline-block;align-self:flex-start;font-family:var(--disp);font-size:28px;letter-spacing:.16em;color:var(--red);border:3px solid var(--red);padding:2px 12px;transform:rotate(-6deg);margin:6px 0 16px;animation:rise .6s}
 @media (max-width:640px),(max-height:440px){#mini{width:96px;height:96px}#bPause{right:calc(118px + var(--sr))}#prompt{bottom:calc(122px + var(--sb))}.tb{width:62px;height:62px}.tb.big{width:80px;height:80px}#tl{max-width:56vw}#obj{font-size:13px}#debt b{font-size:20px}}
@@ -190,7 +194,7 @@ body.cine #bPause{opacity:0}
 <div id="vig"></div>
 
 <div id="hud">
-  <div id="tl"><div id="debt"><span>Owed</span><b id="debtV">AED 180,000</b></div><div id="obj"></div></div>
+  <div id="tl"><div id="debt"><span id="debtL">Owed</span><b id="debtV">AED 180,000</b></div><div id="obj"></div></div>
   <div id="tr">
     <canvas id="mini" width="260" height="260"></canvas>
     <div class="chip hide" id="eye"><span id="eyeT">Hidden</span><span class="meter"><i id="eyeF"></i></span></div>
@@ -213,8 +217,8 @@ body.cine #bPause{opacity:0}
   <div id="lookpad" class="hide"></div>
   <div id="stick"><div id="stickBase"><div id="knob"></div></div></div>
   <div id="btns">
-    <div class="col"><button class="tb" data-btn="throw" id="bThrow">Throw</button><button class="tb" data-btn="sneak" id="bSneak">Crouch</button><button class="tb" data-btn="reload" id="bReload">Reload</button><button class="tb" data-btn="swap" id="bSwap">Swap</button></div>
-    <div class="col"><button class="tb" data-btn="view" id="bView">View</button><button class="tb" data-btn="act" id="bAct"><span id="bActL">Action</span></button><button class="tb" data-btn="brake" id="bBrake">Brake</button><button class="tb big fire" data-btn="fire" id="bFire"><span id="bFireL">Fire</span></button></div>
+    <div class="col"><button class="tb" data-btn="throw" id="bThrow"><span id="bThrowL">Throw</span></button><button class="tb" data-btn="sneak" id="bSneak">Crouch</button><button class="tb" data-btn="reload" id="bReload">Reload</button><button class="tb" data-btn="swap" id="bSwap">Swap</button></div>
+    <div class="col"><button class="tb" data-btn="view" id="bView"><span id="bViewL">View</span></button><button class="tb" data-btn="act" id="bAct"><span id="bActL">Action</span></button><button class="tb" data-btn="brake" id="bBrake">Brake</button><button class="tb big fire" data-btn="fire" id="bFire"><span id="bFireL">Fire</span></button></div>
   </div>
   <button id="bPause" data-btn="pause" aria-label="Pause">II</button>
 </div>
@@ -251,6 +255,7 @@ body.cine #bPause{opacity:0}
     <button class="mbtn" data-act="new">New game</button>
     <button class="mbtn" data-act="chapters">Chapters</button>
     <button class="mbtn" data-act="free">Free roam</button>
+    <button class="mbtn p2b" data-act="part2">Part 2 · Borrowed Time<small id="mP2S"></small></button>
   </div>
   <div class="mrow"><button class="mbtn" data-act="controls">Controls</button><button class="mbtn" data-act="settings">Settings</button><button class="mbtn" data-act="install">Install</button></div>
   <div class="foot">Set in the world of rayanupadhyay.com · Season 3</div>
@@ -286,8 +291,10 @@ body.cine #bPause{opacity:0}
       <text x="246" y="176" text-anchor="middle" font-family="'Bebas Neue', Impact, sans-serif" font-size="148" letter-spacing="14" fill="#e8322f">PAID</text>
     </g></g>
   </svg></h1>
-  <div class="stamp">AED 0</div>
-  <p class="roll">Leo flew home with his passport and nothing else. In Bangalore the lights were about to go out.<br><br>A story set in the world of rayanupadhyay.com, alongside Season 3.<br>Written, designed and built for the web.</p>
+  <div class="stamp p1o">AED 0</div>
+  <div class="stamp p2o">It was written</div>
+  <p class="roll p2o">Leo held the door. Asha came through with the harpoon, and with his phone dry in a bag.<br><br>Part 2 of Paid in Full, in Prime's Bangalore, during Season 13.<br>Written, designed and built for the web.</p>
+  <p class="roll p1o">Leo flew home with his passport and nothing else. In Bangalore the lights were about to go out.<br><br>A story set in the world of rayanupadhyay.com, alongside Season 3.<br>Written, designed and built for the web.</p>
   <div class="mrow"><button class="mbtn" data-act="chapters">Chapters</button><button class="mbtn" data-act="menu">Title screen</button></div>
 </div>
 <div id="fade"></div>
@@ -297,6 +304,7 @@ body.cine #bPause{opacity:0}
 <script src="js/world.js"></script>
 <script src="js/actors.js"></script>
 <script src="js/story.js"></script>
+<script src="js/part2.js"></script>
 <script src="js/r3d.js"></script>
 <script src="js/main.js"></script>
 <script type="module">

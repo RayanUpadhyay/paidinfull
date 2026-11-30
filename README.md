@@ -26,6 +26,24 @@ Then an epilogue at Bangalore arrivals, where Frank is waiting.
 
 Leo's own thread runs through it all: voice notes to his dad that he records and never sends, Nani asking why he didn't pick up his father's call, the call he finally takes in the desert, and the homecoming. Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays, which is the point of the story. The cutscenes follow the bible's dialogue rules: short lines, subtext and no monologues.
 
+## Part 2 · Borrowed Time
+
+On the title screen under Part 2. It has its own save (`pif-save2`), so it never touches Part 1's progress. In Season 8 Prime collects Leo and takes him through the tear into his red-sky Bangalore. For Traveller a year passes before Season 13; for Leo, forty. Captain Brine is there too: Prime's collectors salvaged him, and he collects debts in years.
+
+| # | Chapter | Leo | How it plays |
+|---|---|---|---|
+| 1 | Collected | 19 | Block 9 at night. Three knocks, then the morning after. |
+| 2 | The Fixer | 25 to 40 | Drive Tomas's van to the Registry and forge a family clean past the collectors, then get Asha out of the camp. |
+| 3 | The Cost | 45 to 50 | Three more forgeries, each one adding a year and a half to Leo's age. Then a memory: the Comet and chai with Rosa. |
+| 4 | Two Clocks | 58 | Traveller arrives and it becomes co-op. A memory of Dubai with Noor, then Pumphouse 3, which takes both of them. |
+| 5 | The Last Night | 58 | The flood. Get Asha, Tomas and Mr. Reddy to the tear while Brine walks the corridors. |
+
+- **Switching:** Tab, the Switch button (where Throw is) or the controller's Y swaps between Leo and Traveller. The other one follows you and shoots at anyone hunting you.
+- **Old Leo** walks slower and runs out of breath, his aim sways with a hand tremor, and his takedowns take a moment's hold. He sees tripwires, opens forged locks (hold E) and can talk some collectors round.
+- **Traveller** is quick. They have the harpoon (one shot, heavy), the scanner (V or Scan shows guards for six seconds) and the rope launcher.
+- **Brine** walks and never runs. A door with a clean name over it stops him. If he reaches you, it's "Taken".
+- **Memories** of young Leo play in daylight with a faded, sepia look.
+
 ## Files
 
 - `index.html`: the page, HUD, menus and styles.
@@ -33,6 +51,7 @@ Leo's own thread runs through it all: voice notes to his dad that he records and
 - `js/world.js`: tiles, collision, line of sight, the ground painter and the 2.5D buildings. It also builds the four maps: the city, the marina, the souk and the port.
 - `js/actors.js`: people, guard AI (sight cones, light, hearing, suspicion, search, A* paths), cars, traffic on the road graph, and pursuit.
 - `js/story.js`: dialogue, scenes, phone texts, painted cutscene cards and the six chapters.
+- `js/part2.js`: Part 2: its places (Prime's Bangalore, Block 9, the Registry, Pumphouse 3), people, mechanics (age, switching, the scanner, tripwires, Brine and the flood), painted cards and five chapters.
 - `js/r3d.js`: the 3D renderer.
 - `js/main.js`: game state, chapters and checkpoints, the update loop, the 2.5D renderer, HUD and menus.
 - `sw.js` and `manifest.webmanifest`: offline support and installing. Bump `VERSION` in `sw.js` whenever a file changes.
@@ -89,4 +108,4 @@ The game logic is all 2D (x, y on the ground). Two renderers read it:
 
 ## Testing
 
-There's no test suite. For a quick check, open `index.html?ch=N&cp=M` to jump to a chapter and checkpoint. `window.PIF` exposes the state for headless runs.
+There's no test suite. For a quick check, open `index.html?ch=N&cp=M` to jump to a chapter and checkpoint, and add `&part=2` for Part 2 (its chapters are numbered from 0 there). `window.PIF` exposes the state for headless runs.

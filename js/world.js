@@ -342,6 +342,7 @@ function decoLowOne(c, d) {
       case 'rug': c.fillStyle = d.col; c.fillRect(d.x, d.y, d.w, d.h); c.strokeStyle = 'rgba(255,220,150,.35)'; c.lineWidth = 2; c.strokeRect(d.x + 4, d.y + 4, d.w - 8, d.h - 8); break;
       case 'safe': c.fillStyle = '#3c4048'; c.fillRect(d.x - 12, d.y - 12, 24, 24); c.fillStyle = '#9aa0a8'; c.beginPath(); c.arc(d.x, d.y, 5, 0, TAU); c.fill(); break;
       case 'bags': for (let i = 0; i < 4; i++) { c.fillStyle = ['#c0392b', '#e1a12b', '#8e5a2b', '#d35400'][i]; c.beginPath(); c.arc(d.x + (i % 2) * 14 - 7, d.y + (i >> 1) * 14 - 7, 7, 0, TAU); c.fill(); } break;
+      case 'puddle': c.fillStyle = 'rgba(30,20,30,.35)'; c.beginPath(); c.ellipse(d.x, d.y, d.rx, d.ry, d.a, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,140,120,.12)'; c.beginPath(); c.ellipse(d.x - d.rx * .2, d.y - d.ry * .2, d.rx * .5, d.ry * .4, d.a, 0, TAU); c.fill(); break;
       case 'mat': c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(d.x, d.y, d.w, d.h); break;
     }
   }
@@ -375,6 +376,7 @@ function drawDecoHigh(c, L) {
         for (let i = 0; i < n; i++) { c.fillStyle = i & 1 ? '#efe6d4' : d.col; if (w > h) c.fillRect(X0 + i * w / n, Y0, w / n + .4, h); else c.fillRect(X0, Y0 + i * h / n, w, h / n + .4); }
         break;
       }
+      case 'statue': { const k = d.small ? .55 : 1; c.fillStyle = '#5a4a48'; c.fillRect(d.x - 13 * k, d.y - 13 * k, 26 * k, 26 * k); const [px, py] = proj(d.x, d.y, 60 * k); c.strokeStyle = '#3a1418'; c.lineWidth = 7 * k; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(px, py); c.stroke(); c.fillStyle = '#3a1418'; c.beginPath(); c.arc(px, py, 6 * k, 0, TAU); c.fill(); break; }
       case 'sign': break;
     }
   });
@@ -390,6 +392,7 @@ function drawDecoGlow(c, L) {
       case 'crane': { const [px, py] = proj(d.x + d.w / 2, d.y, 170); if ((t + d.x * .01) % 1.5 < .7) glow(c, px, py, 14, '#ff4040'); break; }
       case 'boat': if (d.lit) { const cs = Math.cos(d.a), sn = Math.sin(d.a); glow(c, d.x + cs * d.L * .3, d.y + sn * d.L * .3, 14, '#ffe2a8', .8); } break;
       case 'fire': for (let i = 0; i < 3; i++) glow(c, d.x + Math.sin(t * 7 + i) * 3, d.y + Math.cos(t * 5 + i * 2) * 3, 14 + Math.sin(t * 11 + i) * 4, i ? '#ff7a1a' : '#ffd36a', .9); break;
+      case 'tear': { const [px, py] = proj(d.x, d.y, 110); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(220,200,255,${.6 + .3 * Math.sin(t * 4)})`; c.lineWidth = 8; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(px, py); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.restore(); glow(c, d.x, d.y, 60, '#b8a8ff', .7); break; }
       case 'fountain': for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t * .3; glow(c, d.x + Math.cos(a) * d.r * .7, d.y + Math.sin(a) * d.r * .7, 7, '#9fe8ff', .7); } break;
       case 'sign': {
         const [px, py] = proj(d.x, d.y, d.z || 34); c.save(); c.font = `700 ${d.size || 14}px "Barlow", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
