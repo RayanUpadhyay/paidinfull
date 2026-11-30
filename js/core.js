@@ -108,8 +108,9 @@ function setupTouch() {
 function goTouch(e) { if (e && e.pointerType === 'mouse') return; IN.touch = true; IN.last = 'touch'; document.body.classList.add('touch'); }
 if (matchMedia('(pointer: coarse)').matches) { IN.touch = true; }
 
-let padPrev = [];
+let padPrev = [], padNavHeld = 0;
 function pollInput(dt = .016) {
+  IN.navY = 0; IN.padA = false; IN.padB = false;
   let mx = 0, my = 0, padFire = false, padThr = 0;
   if (K.KeyA || K.ArrowLeft) mx--; if (K.KeyD || K.ArrowRight) mx++;
   if (K.KeyW || K.ArrowUp) my--; if (K.KeyS || K.ArrowDown) my++;
@@ -134,6 +135,10 @@ function pollInput(dt = .016) {
     if (b(6) || b(4)) brake = true;
     if (b(0)) held = true;
     if (b(7)) padFire = true;
+    const sy = gp.axes[1] || 0, sx = gp.axes[0] || 0;
+    let nv = edge(12) ? -1 : edge(13) ? 1 : edge(14) ? -1 : edge(15) ? 1 : 0;
+    if (!nv && Math.abs(sy) > .6 && !padNavHeld) { nv = Math.sign(sy); padNavHeld = 1; } else if (Math.abs(sy) < .3 && Math.abs(sx) < .3) padNavHeld = 0;
+    IN.navY = nv; IN.padA = edge(0); IN.padB = edge(1);
     const rx = gp.axes[2] || 0, ry = gp.axes[3] || 0, dz = v => Math.abs(v) < .15 ? 0 : (v - Math.sign(v) * .15) / .85;
     lookAX += dz(rx) * Math.abs(dz(rx)) * 2.6 * SET.sens * dt; lookAY += dz(ry) * Math.abs(dz(ry)) * 1.8 * SET.sens * dt * (SET.invert ? -1 : 1);
     padThr = (gp.buttons[7] ? gp.buttons[7].value : 0) - (gp.buttons[6] ? gp.buttons[6].value : 0);
@@ -218,6 +223,7 @@ const AU = {
       case 'hitm': this.voice(1600, .05, 'triangle', .06); break;
       case 'ric': this.voice(2400, .18, 'sine', .03, 900); break;
       case 'slash': this.noise(.12, .35, 3200, 1.2, 'highpass'); this.voice(900, .08, 'sawtooth', .04, 300); break;
+      case 'press': this.voice(1200, .03, 'triangle', .05); this.noise(.03, .05, 3000, 2); break;
       case 'swap': this.voice(500, .05, 'square', .05); this.voice(800, .06, 'square', .04, 0, .06); break;
     }
   },
@@ -227,7 +233,13 @@ const AU = {
     this.eng.o.frequency.setTargetAtTime(42 + Math.min(sp, 500) * .2 + (on ? 4 : 0), t, .08);
     this.eng.f.frequency.setTargetAtTime(260 + sp * 1.8, t, .1);
   },
-  siren(dt) { if (!this.ac) return; this.sirenT -= dt; if (this.sirenT <= 0) { this.sirenT = .5; const hi = (Math.floor(performance.now() / 500) & 1); this.voice(hi ? 960 : 720, .45, 'triangle', .025, 0, 0, null, .05); } },
+  siren(on, d = 300) {
+    if (!this.ac) return;
+    if (!this.sir) { const a = this.ac, o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain(); o.type = 'sine'; f.type = 'lowpass'; f.frequency.value = 1800; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(this.fx); o.start(); this.sir = { o, g }; }
+    const t = this.ac.currentTime, w = (Math.sin(t * Math.PI * .55) + 1) / 2;
+    this.sir.o.frequency.setTargetAtTime(640 + w * 520, t, .08);
+    this.sir.g.gain.setTargetAtTime(on ? .018 * clamp(1 - d / 1100, .15, 1) : 0, t, .25);
+  },
   tick() {
     const a = this.ac; if (!a || a.state !== 'running') return;
     const spb = 60 / 88 / 4;

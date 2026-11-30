@@ -697,7 +697,7 @@ R3.frameDyn = function (dt) {
       for (const t of e.tails) t.material = c.brakeT > 0 ? this.mats.tailOn : this.mats.tailOff;
       if (e.bar) { e.bar[0].material = c.siren && on ? this.mats.red : this.mats.dim; e.bar[1].material = c.siren && !on ? this.mats.blue : this.mats.dim; }
       e.fan.visible = !c.parked || c.siren;
-      const inside = c === P.car && !this.chase && !this.cinema; e.dash.visible = inside; if (e.cabin) e.cabin.visible = !inside;
+      const inside = c === P.car && !this.chase && !this.cinema; e.dash.visible = false; e.body.visible = !inside;
       if (c === P.car && this.carSpot.visible) { spotted = true; const fx = Math.cos(c.a), fy = Math.sin(c.a); this.carSpot.position.set(c.x + fx * c.L * .4, 8, c.y + fy * c.L * .4); this.carSpot.target.position.set(c.x + fx * 300, 0, c.y + fy * 300); }
     });
   }
@@ -714,7 +714,7 @@ R3.frameDyn = function (dt) {
   this.fillPoints(this.ptAdd, add); this.fillPoints(this.ptNorm, norm);
   for (const it of G.items) if (it.mark && (!it.cond || it.cond())) glowL.push([it.x, 14, it.y, '#ffd36a', 24 + 4 * Math.sin(G.time * 4), .9]);
   for (const c of G.cars) {
-    if (!near(c) || (c.parked && !c.siren)) continue; const fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
+    if (!near(c) || (c.parked && !c.siren) || (c === P.car && !this.chase && !this.cinema)) continue; const fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
     for (const s of [-1, 1]) { glowL.push([c.x + fx * c.L / 2 + rx * s * c.W * .32, 6.4, c.y + fy * c.L / 2 + ry * s * c.W * .32, '#fff2cc', 12, .9]); glowL.push([c.x - fx * c.L / 2 + rx * s * c.W * .32, 6.6, c.y - fy * c.L / 2 + ry * s * c.W * .32, '#ff2020', c.brakeT > 0 ? 12 : 6, .9]); }
     if (c.siren) glowL.push([c.x, 17, c.y, (G.time * 6 | 0) % 2 ? '#ff3030' : '#4070ff', 50, 1]);
   }

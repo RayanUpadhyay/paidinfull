@@ -55,13 +55,14 @@ function checkpoint(n) {
 }
 G.fail = function (reason) {
   if (G.failed || G.won || G.mode !== 'play') return;
-  G.failed = true; abortWaits(); AU.sfx('fail'); haptic([60, 40, 90]); unlockPointer();
+  G.failed = true; abortWaits(); AU.siren(false); AU.sfx('fail'); haptic([60, 40, 90]); unlockPointer();
   G.scene = false; document.body.classList.remove('cine'); hideDlg(); $('phone').classList.add('hide');
   setTimeout(() => { if (G.failed) showFail(reason); }, 900);
 };
 
 /* ---------- level setup helpers (used by the chapters) ---------- */
 function setLevel(L) {
+  AU.siren(false);
   G.level = L; G.guards = []; G.npcs = []; G.cars = []; G.items = []; G.pickups = []; G.throws = []; G.posts = null; G.pursuit = null; G.hold = null; G.prompt = null;
   PT.length = 0; SKID.length = 0; TRAF.want = 0; G.target = null; setObj('');
   P.mode = 'foot'; P.car = null; P.sneak = false; IN.sneak = false; P.carry = false; P.coins = 0; P.goal = null; P.vx = P.vy = 0;
@@ -190,7 +191,7 @@ function startPursuit(cars, o = {}) {
   AU.mood = 3; $('pbar').classList.remove('hide'); $('pbarL').textContent = o.label || 'LOSE THEM';
 }
 function endPursuit() {
-  const pu = G.pursuit; if (!pu) return; G.pursuit = null;
+  const pu = G.pursuit; if (!pu) return; G.pursuit = null; AU.siren(false);
   for (const c of pu.cars) { c.siren = false; const f = focusObj(); c.ai = { type: 'leave', x: c.x + (c.x - f.x) * 4, y: c.y + (c.y - f.y) * 4 }; }
   AU.mood = G.ch === 1 ? 1 : 2; $('pbar').classList.add('hide');
   if (G.ch === 1 || G.free) toast('You lost them.');
@@ -210,7 +211,7 @@ function pursuitStep(dt) {
       if (c) { c.deployed = true; c.ai = null; c.parked = true; deployOfficers(c, G.cars.indexOf(c)); pu.cars = pu.cars.filter(q => q !== c); toast('Officers out of the car. <b>Drive, or fight.</b>', 3); if (!pu.cars.length) { endPursuit(); return; } }
     }
   }
-  if (pu.cars.some(c => c.siren)) AU.siren(dt);
+  const sirs = pu.cars.filter(c => c.siren); AU.siren(sirs.length > 0, sirs.length ? Math.min(...sirs.map(c => dist(c.x, c.y, tg.x, tg.y))) : 999);
   if (pu.o.police && P.car) pu.o.guns = true;
   if (pu.o.guns && P.car) for (const c of pu.cars) {
     c.gunCD = (c.gunCD ?? 1 + Math.random()) - dt; const d = dist(c.x, c.y, tg.x, tg.y);
@@ -518,26 +519,62 @@ function showMenu() {
   abortWaits(); G.run++; G.mode = 'menu'; G.level = null; G.card = null; G.scene = false; hideOverlays(); hideDlg();
   for (const id of ['phone', 'chap', 'skip']) $(id).classList.add('hide');
   document.body.classList.remove('cine', 'carded', 'paused'); document.body.classList.add('menu');
-  $('menu').classList.remove('hide');
+  $('menu').classList.remove('hide'); replayLogo($('menu'));
   const cont = SAVE.started && !(SAVE.done && SAVE.ch === LAST_CH && SAVE.cp === 0);
   $('mCont').classList.toggle('hide', !cont);
   $('mContS').textContent = cont ? (SAVE.ch === 0 ? 'Prologue' : 'Chapter ' + SAVE.ch) + ' · ' + CHAPTERS[SAVE.ch].name + (SAVE.cp ? ' · checkpoint' : '') : '';
-  AU.mood = 1; AU.engine(false, 0);
+  AU.mood = 1; AU.engine(false, 0); AU.siren(false);
+}
+function replayLogo(el) {
+  el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
+  setTimeout(() => { if (!el.classList.contains('hide')) { AU.sfx('stamp'); shake(0); } }, 900);
+  setTimeout(() => { if (!el.classList.contains('hide') && !IN.touch) focusFirst(); }, 60);
+}
+// a red PAID stamp thuds over the screen between the menu and a chapter
+let stamping = false;
+function stampTo(fn) {
+  if (stamping) return; stamping = true;
+  const el = $('stampT'); el.classList.remove('hide', 'out'); void el.offsetWidth;
+  setTimeout(() => AU.sfx('stamp'), 220);
+  setTimeout(() => { try { fn(); } finally { el.classList.add('out'); setTimeout(() => { el.classList.add('hide'); stamping = false; }, 450); } }, 620);
+}
+/* keyboard and controller navigation for every menu, with a visible focus */
+function navLayer() { for (const id of ['panel', 'pause', 'fail', 'credits', 'menu']) { const el = $(id); if (!el.classList.contains('hide')) return el; } return null; }
+function navItems(layer) { return [...layer.querySelectorAll('button:not([disabled]),label.tog,input.rng')].filter(e => e.offsetParent !== null && !e.closest('.hide')); }
+function focusFirst() { const l = navLayer(); if (!l) return; const it = navItems(l); if (it.length && !l.contains(document.activeElement)) it[0].focus({ preventScroll: true }); }
+function navMove(d) {
+  const l = navLayer(); if (!l) return false; const it = navItems(l); if (!it.length) return false;
+  let i = it.indexOf(document.activeElement); i = i < 0 ? 0 : (i + d + it.length) % it.length;
+  it[i].focus({ preventScroll: true }); document.body.classList.add('kbnav'); AU.sfx('ui'); return true;
+}
+function navBack() { if (!$('panel').classList.contains('hide')) { $('panel').classList.add('hide'); focusFirst(); return true; } if (G.paused) { togglePause(false); return true; } return false; }
+addEventListener('keydown', e => {
+  if (G.mode === 'play' && !G.paused && !G.failed && $('panel').classList.contains('hide')) return;
+  if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { if (document.activeElement && document.activeElement.classList.contains('rng')) return; if (navMove(e.code === 'ArrowDown' ? 1 : -1)) e.preventDefault(); }
+  else if ((e.code === 'Enter' || e.code === 'Space') && document.activeElement && document.activeElement.matches('label.tog')) { e.preventDefault(); document.activeElement.click(); }
+  else if (e.code === 'Escape' && !$('panel').classList.contains('hide')) { e.preventDefault(); navBack(); }
+});
+function padMenus() {
+  if (G.mode === 'play' && !G.paused && !G.failed && $('panel').classList.contains('hide')) return;
+  if (IN.navY) navMove(IN.navY);
+  if (IN.padA) { const a = document.activeElement; if (a && navLayer() && navLayer().contains(a)) { AU.sfx('press'); a.click(); } else focusFirst(); }
+  if (IN.padB) navBack();
 }
 function togglePause(on) {
   if (G.mode !== 'play') return;
   G.paused = on ?? !G.paused;
   if (G.paused) unlockPointer();
   $('pause').classList.toggle('hide', !G.paused); document.body.classList.toggle('paused', G.paused);
-  if (G.paused) AU.engine(false, 0);
+  if (G.paused && !IN.touch) setTimeout(focusFirst, 30);
+  if (G.paused) { AU.engine(false, 0); AU.siren(false); }
 }
 function showFail(reason) {
   const R = { caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'] }[reason] || ['Failed', ''];
-  $('failT').textContent = R[0]; $('failS').textContent = R[1]; $('fail').classList.remove('hide'); AU.mood = 1;
+  $('failT').textContent = R[0]; $('failS').textContent = R[1]; $('fail').classList.remove('hide'); AU.mood = 1; if (!IN.touch) setTimeout(focusFirst, 30);
 }
-function panel(html) { $('panelB').innerHTML = html; $('panel').classList.remove('hide'); }
+function panel(html) { $('panelB').innerHTML = html; $('panel').classList.remove('hide'); if (!IN.touch) setTimeout(focusFirst, 30); }
 function settingsHTML() {
-  const row = (k, l) => `<label class="tog"><span>${l}</span><input type="checkbox" data-set="${k}" ${SET[k] ? 'checked' : ''}><i></i></label>`;
+  const row = (k, l) => `<label class="tog" tabindex="0"><span>${l}</span><input type="checkbox" data-set="${k}" ${SET[k] ? 'checked' : ''}><i></i></label>`;
   const q = R3.ok ? R3.quality() : null, seg = ['auto', 'low', 'medium', 'high'].map(k => `<button class="seg ${R3.pref === k ? 'on' : ''}" data-gfx="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('');
   const gfx = R3.ok ? `${row('r3d', '3D world')}<div class="tog"><span>Graphics</span><span class="segs">${seg}</span></div><p class="note">Now: ${q.name}, ${Math.round(R3.gov.fps)} fps. Auto lowers the detail when frames slow down and raises it again when there is room.</p>`
     : `<p class="note">3D isn't available on this device${R3.err ? ' (' + String(R3.err.message || R3.err).slice(0, 60) + ')' : ''}, so the game uses the 2.5D view.</p>`;
@@ -561,7 +598,7 @@ function installHTML() {
 }
 function showCredits() {
   G.mode = 'credits'; G.level = null; hideOverlays(); document.body.classList.remove('cine', 'carded'); document.body.classList.add('menu');
-  $('credits').classList.remove('hide'); AU.mood = 1; AU.engine(false, 0); AU.sfx('stamp');
+  $('credits').classList.remove('hide'); replayLogo($('credits')); AU.mood = 1; AU.engine(false, 0); AU.sfx('stamp');
 }
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.sens != null) { SET.sens = +e.target.value; store.set('sens', SET.sens); } });
 document.addEventListener('click', e => {
@@ -569,11 +606,11 @@ document.addEventListener('click', e => {
   AU.init(); AU.sfx('ui');
   if (t.dataset.gfx) { R3.setPref(t.dataset.gfx); panel(settingsHTML()); return; }
   if (t.dataset.set) { SET[t.dataset.set] = t.checked; store.set(t.dataset.set, t.checked); AU.apply(); if (t.dataset.set === 'hq') resize(); return; }
-  if (t.dataset.ch) { const i = +t.dataset.ch; $('panel').classList.add('hide'); startChapter(i, 0); return; }
+  if (t.dataset.ch) { const i = +t.dataset.ch; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0)); return; }
   switch (t.dataset.act) {
-    case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true }); persist(); startChapter(0, 0); break;
-    case 'cont': startChapter(SAVE.ch, SAVE.cp); break;
-    case 'free': startChapter(CHAPTERS.length - 1, 0); break;
+    case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true }); persist(); stampTo(() => startChapter(0, 0)); break;
+    case 'cont': stampTo(() => startChapter(SAVE.ch, SAVE.cp)); break;
+    case 'free': stampTo(() => startChapter(CHAPTERS.length - 1, 0)); break;
     case 'chapters': panel(chaptersHTML()); break;
     case 'settings': panel(settingsHTML()); break;
     case 'controls': panel(controlsHTML()); break;
@@ -584,8 +621,8 @@ document.addEventListener('click', e => {
     case 'resume': togglePause(false); break;
     case 'restart': togglePause(false); startChapter(G.ch, G.cp); break;
     case 'retry': startChapter(G.ch, G.cp); break;
-    case 'quit': togglePause(false); showMenu(); break;
-    case 'menu': showMenu(); break;
+    case 'quit': togglePause(false); stampTo(showMenu); break;
+    case 'menu': stampTo(showMenu); break;
   }
 });
 $('skip').addEventListener('click', e => { e.stopPropagation(); SKIP.on = true; });
@@ -595,6 +632,8 @@ document.addEventListener('mousedown', e => {
 document.addEventListener('pointerlockchange', () => { if (!locked() && G.mode === 'play' && !G.paused && !G.scene && !G.card && fpOn() && !IN.touch && !G.failed) togglePause(true); });
 document.addEventListener('pointerdown', e => {
   AU.init();
+  if (e.target.closest('.mbtn,.pbtn,.chb,.seg')) AU.sfx('press');
+  document.body.classList.remove('kbnav');
   if ((G.scene || G.card) && !e.target.closest('button,#touch,.panel')) advTap();
 });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; });
@@ -606,6 +645,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   let dt = (now - last) / 1000; last = now; if (dt > .05) dt = .05; if (dt <= 0) return;
   pollInput(dt);
+  padMenus();
   if (G.mode === 'play' && !G.paused) update(dt);
   else if (G.mode === 'play' && G.paused && IN.pause) togglePause(false);
   hudStep(dt);

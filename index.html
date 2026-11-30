@@ -128,12 +128,33 @@ body.cine #bPause{opacity:0}
 /* menus */
 #menu,#credits{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:center;padding:calc(24px + var(--st)) calc(28px + var(--sr)) calc(24px + var(--sb)) calc(28px + var(--sl));background:linear-gradient(90deg,rgba(5,5,12,.82) 0%,rgba(5,5,12,.35) 55%,rgba(5,5,12,0) 100%)}
 .kick{font-family:var(--disp);letter-spacing:.38em;color:var(--gold);font-size:15px}
-#menu h1,#credits h1{font-family:var(--disp);font-weight:400;font-size:clamp(68px,13vw,150px);line-height:.84;letter-spacing:.01em;margin:6px 0 22px}
+#menu h1,#credits h1{margin:0 0 18px;line-height:0}
+.logo{width:min(560px,86vw);height:auto;display:block;overflow:visible;filter:drop-shadow(0 6px 24px rgba(0,0,0,.55))}
+.logo .stamp{transform-box:fill-box;transform-origin:center;transform:rotate(-8deg)}
+.logo .lpage{opacity:0}
+.play .logo .lpage{animation:lpage 1.2s ease .05s both}
+.play .logo .lfull{animation:lfull .9s cubic-bezier(.2,.8,.2,1) .1s both}
+.play .logo .stamp{animation:thud .5s cubic-bezier(.25,1.6,.45,1) .75s both}
+.play .logo{animation:jolt .32s ease 1.05s both}
+@keyframes lpage{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+@keyframes lfull{from{opacity:0;transform:translateY(14px)}}
+@keyframes thud{0%{opacity:0;transform:scale(2.4) rotate(-14deg)}60%{opacity:1;transform:scale(.95) rotate(-7deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}
+@keyframes jolt{0%,100%{transform:none}30%{transform:translate(2px,3px)}60%{transform:translate(-2px,-1px)}}
+#stampT{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0b0d1a;pointer-events:all;animation:stin .2s ease both}
+#stampT svg{width:min(380px,70vw);height:auto;transform:rotate(-8deg);animation:thud .42s cubic-bezier(.25,1.6,.45,1) .08s both}
+#stampT.out{animation:stout .45s ease both}
+@keyframes stin{from{opacity:0}}@keyframes stout{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.play .logo .stamp,.play .logo,.play .logo .lfull,.play .logo .lpage,#stampT svg{animation:none!important;opacity:1}}
 #menu h1 em,#credits h1 em{font-style:normal;color:var(--gold)}
 .sub{color:var(--dim);max-width:420px;font-size:15px;line-height:1.45;margin-bottom:22px}
 .mb{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
-.mbtn{font-family:var(--disp);font-size:clamp(26px,4.4vw,34px);letter-spacing:.07em;padding:3px 0;color:var(--ink);opacity:.82;text-align:left;transition:opacity .2s,color .2s,transform .2s}
-.mbtn:hover,.mbtn:focus-visible{opacity:1;color:var(--gold);transform:translateX(6px);outline:none}
+.mbtn{position:relative;font-family:var(--disp);font-size:clamp(26px,4.4vw,34px);letter-spacing:.07em;padding:3px 0;color:var(--ink);opacity:.82;text-align:left;transition:opacity .2s,color .2s,transform .2s}
+.mbtn::after{content:'';position:absolute;left:0;right:0;bottom:3px;height:2px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.mbtn:hover,.mbtn:focus-visible,.mbtn.kf{opacity:1;color:var(--gold);outline:none}
+.mbtn:hover::after,.mbtn:focus-visible::after,.mbtn.kf::after{transform:scaleX(1)}
+.mbtn:active{transform:translateY(1px)}
+.pbtn:focus-visible,.chb:focus-visible,.seg:focus-visible,.tog:focus-visible,.rng:focus-visible,.pbtn.kf,.chb.kf,.seg.kf,.tog.kf{outline:2px solid var(--gold);outline-offset:3px}
+.tog{border-radius:8px}
 .mbtn small{display:block;font-family:var(--body);font-size:12px;letter-spacing:.06em;color:var(--dim);margin-top:-4px}
 .mrow{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap}
 .mrow .mbtn{font-size:20px}
@@ -206,7 +227,25 @@ body.cine #bPause{opacity:0}
 <div id="phone" class="hide"><div class="ph"><div class="phTop"><div id="phAv">K</div><div id="phWho">Kesar</div></div><div id="phMsgs"></div><div id="phHint" class="hide">Tap to continue</div></div></div>
 
 <div id="menu" class="hide">
-  <h1>Paid<br>in <em>Full</em></h1>
+  <h1 class="lh"><svg class="logo" viewBox="0 0 640 330" role="img" aria-label="Paid in Full">
+    <defs>
+      <filter id="ink" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.42" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="t"/><feTurbulence type="turbulence" baseFrequency=".035" numOctaves="2" seed="9" result="w"/><feDisplacementMap in="t" in2="w" scale="4"/></filter>
+      <linearGradient id="lgGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0a0"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#c47a22"/></linearGradient>
+      <clipPath id="page"><path d="M14 42 L588 26 L584 48 L596 60 L586 74 L598 90 L588 106 L600 124 L590 140 L602 158 L592 174 L604 192 L594 208 L606 226 L596 244 L608 262 L598 280 L604 300 L22 314 Z"/></clipPath>
+    </defs>
+    <g class="lpage" clip-path="url(#page)">
+      <rect x="0" y="0" width="640" height="330" fill="#efe3c6" opacity=".085"/>
+      <g stroke="#8aa3c8" stroke-opacity=".22" stroke-width="1"><path d="M14 72H610M14 98H610M14 124H610M14 150H610M14 176H610M14 202H610M14 228H610M14 254H610M14 280H610"/></g>
+      <path d="M74 30V316" stroke="#e8322f" stroke-opacity=".28" stroke-width="1.5"/>
+      <g font-family="'Barlow', sans-serif" font-size="11" fill="#cbd6e8" fill-opacity=".22" text-anchor="end"><text x="566" y="92">180,000</text><text x="566" y="118">180,600</text><text x="566" y="144">181,000</text><text x="566" y="170">181,000</text><text x="566" y="196">0</text></g>
+    </g>
+    <text class="lfull" x="34" y="300" font-family="'Bebas Neue', Impact, sans-serif" font-size="196" letter-spacing="4" fill="url(#lgGold)">IN FULL</text>
+    <g class="stamp"><g filter="url(#ink)">
+      <rect x="60" y="50" width="372" height="146" rx="14" fill="none" stroke="#e8322f" stroke-width="11"/>
+      <rect x="76" y="66" width="340" height="114" rx="6" fill="none" stroke="#e8322f" stroke-width="3.5"/>
+      <text x="246" y="176" text-anchor="middle" font-family="'Bebas Neue', Impact, sans-serif" font-size="148" letter-spacing="14" fill="#e8322f">PAID</text>
+    </g></g>
+  </svg></h1>
   <div class="mb">
     <button class="mbtn" data-act="cont" id="mCont">Continue<small id="mContS"></small></button>
     <button class="mbtn" data-act="new">New game</button>
@@ -228,12 +267,31 @@ body.cine #bPause{opacity:0}
 <div id="panel" class="hide"><div class="panel" id="panelB"></div></div>
 <div id="credits" class="hide">
   <div class="kick">THE END</div>
-  <h1>Paid<br>in <em>Full</em></h1>
+  <h1 class="lh"><svg class="logo" viewBox="0 0 640 330" role="img" aria-label="Paid in Full">
+    <defs>
+      <filter id="ink2" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.42" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="t"/><feTurbulence type="turbulence" baseFrequency=".035" numOctaves="2" seed="9" result="w"/><feDisplacementMap in="t" in2="w" scale="4"/></filter>
+      <linearGradient id="lgGold2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0a0"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#c47a22"/></linearGradient>
+      <clipPath id="page2"><path d="M14 42 L588 26 L584 48 L596 60 L586 74 L598 90 L588 106 L600 124 L590 140 L602 158 L592 174 L604 192 L594 208 L606 226 L596 244 L608 262 L598 280 L604 300 L22 314 Z"/></clipPath>
+    </defs>
+    <g class="lpage" clip-path="url(#page2)">
+      <rect x="0" y="0" width="640" height="330" fill="#efe3c6" opacity=".085"/>
+      <g stroke="#8aa3c8" stroke-opacity=".22" stroke-width="1"><path d="M14 72H610M14 98H610M14 124H610M14 150H610M14 176H610M14 202H610M14 228H610M14 254H610M14 280H610"/></g>
+      <path d="M74 30V316" stroke="#e8322f" stroke-opacity=".28" stroke-width="1.5"/>
+      <g font-family="'Barlow', sans-serif" font-size="11" fill="#cbd6e8" fill-opacity=".22" text-anchor="end"><text x="566" y="92">180,000</text><text x="566" y="118">180,600</text><text x="566" y="144">181,000</text><text x="566" y="170">181,000</text><text x="566" y="196">0</text></g>
+    </g>
+    <text class="lfull" x="34" y="300" font-family="'Bebas Neue', Impact, sans-serif" font-size="196" letter-spacing="4" fill="url(#lgGold2)">IN FULL</text>
+    <g class="stamp"><g filter="url(#ink2)">
+      <rect x="60" y="50" width="372" height="146" rx="14" fill="none" stroke="#e8322f" stroke-width="11"/>
+      <rect x="76" y="66" width="340" height="114" rx="6" fill="none" stroke="#e8322f" stroke-width="3.5"/>
+      <text x="246" y="176" text-anchor="middle" font-family="'Bebas Neue', Impact, sans-serif" font-size="148" letter-spacing="14" fill="#e8322f">PAID</text>
+    </g></g>
+  </svg></h1>
   <div class="stamp">AED 0</div>
   <p class="roll">Leo flew home with his passport and nothing else. In Bangalore the lights were about to go out.<br><br>A story set in the world of rayanupadhyay.com, alongside Season 3.<br>Written, designed and built for the web.</p>
   <div class="mrow"><button class="mbtn" data-act="chapters">Chapters</button><button class="mbtn" data-act="menu">Title screen</button></div>
 </div>
 <div id="fade"></div>
+<div id="stampT" class="hide" aria-hidden="true"><svg viewBox="0 0 400 170"><defs><filter id="ink3" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.42" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="t"/><feTurbulence type="turbulence" baseFrequency=".035" numOctaves="2" seed="9" result="w"/><feDisplacementMap in="t" in2="w" scale="4"/></filter></defs><g filter="url(#ink3)"><rect x="12" y="10" width="376" height="150" rx="14" fill="none" stroke="#e8322f" stroke-width="11"/><rect x="28" y="26" width="344" height="118" rx="6" fill="none" stroke="#e8322f" stroke-width="3.5"/><text x="200" y="134" text-anchor="middle" font-family="'Bebas Neue', Impact, sans-serif" font-size="140" letter-spacing="14" fill="#e8322f">PAID</text></g></svg></div>
 
 <script src="js/core.js"></script>
 <script src="js/world.js"></script>

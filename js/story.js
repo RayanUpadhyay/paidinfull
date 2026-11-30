@@ -129,10 +129,10 @@ function stars(c, w, h, n, t, maxY = 1) { for (let i = 0; i < n; i++) { const x 
 function skyline(w, h, seed, base, minH, maxH, col, winCols, spire) {
   const key = [w, h, seed].join(':'); if (CCACHE[key]) return CCACHE[key];
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); const R = rand(seed);
-  let x = -10;
+  let x = -10; c.bl = [];
   while (x < w + 10) {
     const bw = (18 + R() * 50) * (w / 900), bh = (minH + R() * (maxH - minH)) * h;
-    g.fillStyle = col; g.fillRect(x, base - bh, bw, bh + 2);
+    g.fillStyle = col; g.fillRect(x, base - bh, bw, bh + 2); c.bl.push([x, base - bh, bw, bh]);
     if (R() < .3) { g.fillRect(x + bw * .4, base - bh - bh * .12, bw * .2, bh * .12); }
     if (winCols) for (let yy = base - bh + 6; yy < base - 4; yy += 6 * (h / 600)) for (let xx = x + 3; xx < x + bw - 3; xx += 5 * (w / 900)) if (R() < .22) { g.fillStyle = winCols[Math.floor(R() * winCols.length)]; g.globalAlpha = .5 + R() * .5; g.fillRect(xx, yy, 1.6 * (w / 900), 2.2 * (h / 600)); g.globalAlpha = 1; g.fillStyle = col; }
     x += bw + R() * 6;
@@ -180,17 +180,31 @@ function windowFrame(c, w, h, inner) {
 }
 const CARDS = {
   title(c, w, h, t) {
-    sky(c, w, h, [[0, '#06070f'], [.5, '#17123a'], [.7, '#3e2050'], [.76, '#8a3a4f'], [.8, '#d0644a'], [.81, '#0b0a16'], [1, '#05050b']]);
-    stars(c, w, h, 140, t, .55);
-    const hz = h * .8;
-    const far = skyline(w, h, 11, hz, .05, .17, '#2a1d47', null, 0);
-    const near = skyline(w, h, 12, hz, .04, .24, '#0b0a18', ['#ffcf7a', '#9fd8ff', '#ff9fc7'], .7);
-    c.drawImage(far, 0, 0); c.drawImage(near, 0, 0);
-    reflect(c, near, hz, w, h, t, .35);
-    const sx = w * .7, top = hz - h * .5;
+    // a calm, slow drift over the skyline: three depth layers, haze, twinkling windows and a plane now and then
+    sky(c, w, h, [[0, '#05060e'], [.45, '#141034'], [.66, '#36204c'], [.74, '#7a3550'], [.79, '#c75a46'], [.8, '#0a0914'], [1, '#04040a']]);
+    const hz = h * .8, dx = Math.sin(t * .021) * w * .018, zoom = 1.035 + Math.sin(t * .017) * .012;
+    stars(c, w, h, 160, t, .55);
+    const moonX = w * .84 + dx * .2, moonY = h * .2; const mg = c.createRadialGradient(moonX, moonY, 0, moonX, moonY, h * .2); mg.addColorStop(0, 'rgba(230,236,255,.35)'); mg.addColorStop(.12, 'rgba(230,236,255,.12)'); mg.addColorStop(1, 'rgba(230,236,255,0)'); c.fillStyle = mg; c.fillRect(0, 0, w, h); c.fillStyle = '#eef2ff'; c.beginPath(); c.arc(moonX, moonY, h * .022, 0, TAU); c.fill();
+    c.save(); c.translate(w / 2, hz); c.scale(zoom, zoom); c.translate(-w / 2, -hz);
+    const far = skyline(w, h, 11, hz, .05, .15, '#2a1d47', null, 0), mid = skyline(w, h, 13, hz, .06, .2, '#191433', ['#ffcf7a', '#9fd8ff'], 0), near = skyline(w, h, 12, hz, .04, .24, '#0b0a18', ['#ffcf7a', '#9fd8ff', '#ff9fc7'], .7);
+    c.drawImage(far, dx * .25, 0); c.globalAlpha = .9; c.drawImage(mid, dx * .55, 0); c.globalAlpha = 1;
+    for (let i = 0; i < 3; i++) { const yy = hz - h * (.05 + i * .06), xx = ((t * (6 + i * 3) + i * w * .4) % (w * 1.6)) - w * .3; const hg = c.createRadialGradient(xx, yy, 0, xx, yy, w * .35); hg.addColorStop(0, `rgba(${i ? 120 : 200},${i ? 90 : 110},${i ? 150 : 120},.09)`); hg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = hg; c.fillRect(0, yy - h * .2, w, h * .4); }
+    c.drawImage(near, dx, 0);
+    if (near.bl) for (let i = 0; i < 70; i++) { const b = near.bl[Math.floor(hash(i, 21) * near.bl.length)]; if (!b || b[3] < h * .06) continue; const x = b[0] + 3 + hash(i, 22) * (b[2] - 6) + dx, y = b[1] + 6 + hash(i, 23) * (b[3] - 10); const on = .5 + .5 * Math.sin(t * (.15 + hash(i, 24) * .5) + i * 7); if (on < .35) continue; c.globalAlpha = (on - .35) * 1.4; c.fillStyle = hash(i, 25) < .7 ? '#ffd790' : '#bfe4ff'; c.fillRect(x, y, Math.max(1.5, w / 600), Math.max(2, h / 300)); }
+    c.globalAlpha = 1;
+    reflect(c, near, hz, w, h, t, .32);
+    const sx = w * .7 + dx, top = hz - h * .5;
     if ((t % 1.4) < .7) { const g = c.createRadialGradient(sx, top, 0, sx, top, 14); g.addColorStop(0, 'rgba(255,60,60,1)'); g.addColorStop(1, 'rgba(255,60,60,0)'); c.fillStyle = g; c.fillRect(sx - 14, top - 14, 28, 28); }
-    const hg = c.createLinearGradient(0, hz - h * .08, 0, hz + h * .02); hg.addColorStop(0, 'rgba(255,120,90,0)'); hg.addColorStop(1, 'rgba(255,140,100,.18)'); c.fillStyle = hg; c.fillRect(0, hz - h * .08, w, h * .1);
-    const px = (t * 40) % (w + 300) - 150; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(px, h * .18, 2, 2); if ((t * 2 % 1) < .3) { c.fillStyle = '#ff5050'; c.fillRect(px - 4, h * .18, 2, 2); }
+    c.restore();
+    const hgl = c.createLinearGradient(0, hz - h * .1, 0, hz + h * .02); hgl.addColorStop(0, 'rgba(255,120,90,0)'); hgl.addColorStop(1, 'rgba(255,140,100,.16)'); c.fillStyle = hgl; c.fillRect(0, hz - h * .1, w, h * .12);
+    // a plane crossing about every forty seconds, lights blinking
+    const pk = (t % 42) / 30; if (pk < 1) {
+      const px = lerp(-w * .1, w * 1.1, pk), py = h * (.24 - pk * .05), sc = Math.max(.6, w / 1400);
+      c.save(); c.translate(px, py); c.scale(sc, sc); c.fillStyle = 'rgba(8,8,16,.9)'; c.fillRect(-18, -1.5, 36, 3); c.beginPath(); c.moveTo(-2, 0); c.lineTo(-9, -9); c.lineTo(-5, -9); c.lineTo(5, 0); c.lineTo(-5, 9); c.lineTo(-9, 9); c.closePath(); c.fill(); c.fillRect(-18, -6, 3, 6); c.restore();
+      const bl = (t * 1.3 % 1) < .14; const dot = (x, y, col, r) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
+      if (bl) { dot(px - 2 * sc, py - 9 * sc, 'rgba(255,60,60,1)', 6); dot(px - 2 * sc, py + 9 * sc, 'rgba(60,255,120,1)', 6); }
+      if ((t * .8 % 1) < .06) dot(px + 18 * sc, py, 'rgba(255,255,255,1)', 9);
+    }
   },
   bangalore(c, w, h, t) {
     sky(c, w, h, [[0, '#5f78a8'], [.45, '#c99aa0'], [.68, '#f2c79a'], [.7, '#6f7a80'], [1, '#3d474c']]);
