@@ -70,7 +70,7 @@ R3.govern = function (dt) {
   if (g.t < 1.5) return;
   const fps = g.n / g.t; g.fps = fps; g.t = 0; g.n = 0;
   if (this.pref !== 'auto' || document.hidden) return;
-  if (fps < 45 && g.cool <= 0 && this.step < this.ladder.length - 1) { this.step++; g.cool = 4; g.good = 0; this.applyQuality(true); return; }
+  if (fps < 45 && g.cool <= 0 && this.step < this.ladder.length - (IN.touch ? 1 : 2)) { this.step++; g.cool = 4; g.good = 0; this.applyQuality(true); return; }
   if (fps > 57) g.good += 1.5; else g.good = 0;
   const top = IN.touch ? 1 : 0;
   if (g.good >= 10 && g.cool <= 0 && this.step > top) { this.step--; g.cool = 8; g.good = 0; this.applyQuality(true); }
@@ -78,10 +78,11 @@ R3.govern = function (dt) {
 
 /* ---------- shared textures and materials ---------- */
 R3.canvas = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
-R3.ctex = function (cnv, repeat, srgb = true) { const t = new this.T3.CanvasTexture(cnv); if (srgb) t.colorSpace = this.T3.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = this.T3.RepeatWrapping; t.anisotropy = 8; return t; };
+R3.ctex = function (cnv, repeat, srgb = true) { const t = new this.T3.CanvasTexture(cnv); if (srgb) t.colorSpace = this.T3.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = this.T3.RepeatWrapping; t.anisotropy = this.rnd ? this.rnd.capabilities.getMaxAnisotropy() : 8; return t; };
 // the site's facade textures: 4 bays by 4 floors, a daytime map and a lit-windows map (0 glass, 1 apartments, 2 brick, 3 sandstone)
 R3.facadeTex = function (k) {
-  const draw = lit => this.canvas(512, 512, (c, w, h) => {
+  const S = IN.touch ? 512 : 1024;
+  const draw = lit => this.canvas(S, S, (c, w, h) => {
     const bay = w / 4, fl = h / 4, R = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233 + k * 3.1) * 43758.5453; return s - Math.floor(s); };
     if (!lit) {
       c.fillStyle = ['#5E7688', '#D6CBB5', '#A8583C', '#C9A87A'][k]; c.fillRect(0, 0, w, h);
@@ -117,7 +118,7 @@ R3.facadeMat = function (k) {
       .replace('#include <map_fragment>', `
         vec3 fan = abs(vWN); float fRoof = step(0.5, fan.y); float fHz = fan.x > fan.z ? vWP.z : vWP.x; vec2 fK = floor(vBC + 0.5); float fB = fHash(fK);
         vec2 fuv = vec2(fHz / 16.0 + floor(fB * 28.0) * 0.25, (vWP.y - 4.0) / 14.0 + floor(fB * 12.0) * 0.25);
-        float fFar = smoothstep(260.0, 1400.0, length(vViewPosition)); vec3 fCol = texture2D(map, fuv, fFar * 5.0).rgb * mix(0.82, 1.15, fHash(fK + 1.7));
+        float fFar = smoothstep(1100.0, 3200.0, length(vViewPosition)); vec3 fCol = texture2D(map, fuv, fFar * 2.5).rgb * mix(0.82, 1.15, fHash(fK + 1.7));
         float fShop = step(vWP.y, 4.0) * (1.0 - fRoof);
         vec3 fSign = vec3(fHash(fK + 3.1), fHash(fK + 5.3), fHash(fK + 9.7)) * 0.7 + 0.08;
         float fShut = step(fHash(vec2(floor(fHz / 5.0), fK.x + fK.y * 7.0)), 0.42);
@@ -127,7 +128,7 @@ R3.facadeMat = function (k) {
         diffuseColor.rgb *= fCol;`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = mix(metalnessFactor, 0.0, clamp(fRoof + fShop * 0.5, 0.0, 1.0)); roughnessFactor = mix(roughnessFactor, 0.95, fRoof);')
       .replace('#include <emissivemap_fragment>', `
-        vec3 fEm = texture2D(emissiveMap, fuv, fFar * 5.0).rgb * (1.0 - fShop) * (1.0 - fFar * 0.35);
+        vec3 fEm = texture2D(emissiveMap, fuv, fFar * 2.5).rgb * (1.0 - fShop) * (1.0 - fFar * 0.35);
         vec3 fShopE = (vWP.y > 0.35 && vWP.y < 2.9) ? vec3(0.9, 0.55, 0.25) * 0.22 * (1.0 - fShut) * (0.6 + 0.8 * fHash(vec2(floor(fHz / 5.0), fK.y))) : (vWP.y >= 2.9 && vWP.y < 3.8) ? fSign * 0.7 : vec3(0.0);
         totalEmissiveRadiance *= (fEm + fShop * fShopE) * (1.0 - fRoof);`);
   };

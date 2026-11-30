@@ -62,7 +62,7 @@ function setupTouch() {
   const home = () => { base.style.left = ''; base.style.top = ''; base.style.bottom = ''; knob.style.transform = ''; };
   stick.addEventListener('pointerdown', e => {
     if (STK.id !== null) return;
-    e.preventDefault(); AU.init(); goTouch();
+    e.preventDefault(); AU.init(); goTouch(e);
     STK.id = e.pointerId; STK.ox = e.clientX; STK.oy = e.clientY; STK.x = STK.y = 0;
     try { stick.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
     base.style.left = (e.clientX - 60) + 'px'; base.style.top = (e.clientY - 60) + 'px'; base.style.bottom = 'auto';
@@ -81,7 +81,7 @@ function setupTouch() {
   const lookMove = e => { const p = LK.get(e.pointerId); if (!p) return; const k = .0058 * SET.sens; lookAX += (e.clientX - p[0]) * k; lookAY += (e.clientY - p[1]) * k * (SET.invert ? -1 : 1); LK.set(e.pointerId, [e.clientX, e.clientY]); };
   const lookUp = e => LK.delete(e.pointerId);
   const pad = $('lookpad');
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); AU.init(); goTouch(); try { pad.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } lookDown(e); });
+  pad.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; e.preventDefault(); AU.init(); goTouch(e); try { pad.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } lookDown(e); });
   pad.addEventListener('pointermove', lookMove); pad.addEventListener('pointerup', lookUp); pad.addEventListener('pointercancel', lookUp);
   const fb = $('bFire');
   fb.addEventListener('pointerdown', e => { try { fb.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } lookDown(e); });
@@ -89,7 +89,7 @@ function setupTouch() {
   document.querySelectorAll('[data-btn]').forEach(b => {
     const k = b.dataset.btn;
     b.addEventListener('pointerdown', e => {
-      e.preventDefault(); e.stopPropagation(); AU.init(); goTouch();
+      e.preventDefault(); e.stopPropagation(); AU.init(); goTouch(e);
       if (k === 'act') { tapAct = true; BTN.act = true; }
       else if (k === 'throw') tapThrow = true;
       else if (k === 'sneak') IN.sneak = !IN.sneak;
@@ -105,7 +105,7 @@ function setupTouch() {
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
   });
 }
-function goTouch() { IN.touch = true; IN.last = 'touch'; document.body.classList.add('touch'); }
+function goTouch(e) { if (e && e.pointerType === 'mouse') return; IN.touch = true; IN.last = 'touch'; document.body.classList.add('touch'); }
 if (matchMedia('(pointer: coarse)').matches) { IN.touch = true; }
 
 let padPrev = [];
