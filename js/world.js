@@ -1,0 +1,716 @@
+'use strict';
+/* Paid in Full: world (tiles, levels, ground painting, buildings, decor, the city and the three stealth maps) */
+
+const TL = { VOID: 0, ROAD: 1, WALK: 2, BLD: 3, WATER: 4, SAND: 5, GRASS: 6, DECK: 7, FLOOR: 8, MARKET: 9, CRATE: 10, LOT: 11, RAIL: 12, DIRT: 13, CARPET: 14, FENCE: 15 };
+const SOLID = new Uint8Array(32), LOWT = new Uint8Array(32);
+[TL.BLD, TL.WATER, TL.CRATE, TL.RAIL, TL.FENCE].forEach(t => SOLID[t] = 1);
+[TL.CRATE, TL.RAIL].forEach(t => LOWT[t] = 1);
+const CH = 16;
+
+class Level {
+  constructor(w, h, o = {}) {
+    Object.assign(this, {
+      w, h, t: new Uint8Array(w * h).fill(o.fill ?? TL.WALK), blds: [], lights: [], marks: {}, doors: [], dmap: new Map(), obst: [],
+      ambient: o.ambient || '#3b4278', amb: o.amb ?? .28, kind: o.kind || '', name: o.name || '', outT: o.outT ?? TL.WALK,
+      under: o.under ?? TL.WALK, seed: o.seed || 1, chunks: new Map(), lgrid: new Map(), dgrid: new Map(), big: [],
+      roadsV: [], roadsH: [], rv: null, rh: null, nodes: null, walkCol: o.walkCol || '#8e8a82', floorCol: o.floorCol || '#b9b1a3'
+    });
+  }
+  inb(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
+  get(x, y) { return this.inb(x, y) ? this.t[y * this.w + x] : this.outT; }
+  set(x, y, v) { if (this.inb(x, y)) this.t[y * this.w + x] = v; }
+  rect(x0, y0, x1, y1, v) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.set(x, y, v); }
+  bld(x0, y0, x1, y1, z, o = {}) {
+    const tile = o.tile ?? TL.BLD;
+    if (!o.noTile) this.rect(x0, y0, x1, y1, tile);
+    const col = o.col || '#6a6f7c';
+    const b = Object.assign({ x: x0 * T, y: y0 * T, w: (x1 - x0 + 1) * T, h: (y1 - y0 + 1) * T, z, col, roof: 'flat', win: 0, id: this.blds.length, trim: null, lit: .35 }, o);
+    b.cN = shade(col, .5); b.cS = shade(col, .6); b.cE = shade(col, .74); b.cW = shade(col, .68); b.cR = o.roofCol || shade(col, .9);
+    b.wc1 = o.wc1 || (hash(b.id, 3, this.seed) < .6 ? '#ffd9a0' : '#bfe4ff'); b.wc2 = o.wc2 || '#ffe8c4';
+    this.blds.push(b); return b;
+  }
+  wall(x0, y0, x1, y1, z = 44, col = '#e6e1d6', o = {}) { return this.bld(x0, y0, x1, y1, z, Object.assign({ col, roof: 'wall' }, o)); }
+  light(x, y, r, col, a = .8) { const l = { x, y, r, col, a }; this.lights.push(l); const k = ((x / 640) | 0) + ',' + ((y / 640) | 0); if (!this.lgrid.has(k)) this.lgrid.set(k, []); this.lgrid.get(k).push(l); return l; }
+  deco(d) { if (d.big) { this.big.push(d); return d; } const k = ((d.x / 640) | 0) + ',' + ((d.y / 640) | 0); if (!this.dgrid.has(k)) this.dgrid.set(k, []); this.dgrid.get(k).push(d); return d; }
+  mark(n, tx, ty) { this.marks[n] = { x: (tx + .5) * T, y: (ty + .5) * T }; return this.marks[n]; }
+  door(tx, ty, o = {}) { this.set(tx, ty, o.floor ?? TL.FLOOR); const d = Object.assign({ tx, ty, x: (tx + .5) * T, y: (ty + .5) * T, open: 0, want: 0, locked: false, vert: false, col: '#7a5236' }, o); this.doors.push(d); this.dmap.set(ty * 4096 + tx, d); return d; }
+  solidT(tx, ty) { if (!this.inb(tx, ty)) return true; if (SOLID[this.t[ty * this.w + tx]]) return true; const d = this.dmap.get(ty * 4096 + tx); return !!(d && d.open < .6); }
+  solidAt(x, y) { return this.solidT(Math.floor(x / T), Math.floor(y / T)); }
+  tileAt(x, y) { return this.get(Math.floor(x / T), Math.floor(y / T)); }
+  near(grid, x, y, fn) { const cx = (x / 640) | 0, cy = (y / 640) | 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = grid.get((cx + i) + ',' + (cy + j)); if (a) for (const o of a) fn(o); } }
+  inView(grid, vb, fn) {
+    const x0 = Math.floor(vb.x0 / 640), x1 = Math.floor(vb.x1 / 640), y0 = Math.floor(vb.y0 / 640), y1 = Math.floor(vb.y1 / 640);
+    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) { const a = grid.get(cx + ',' + cy); if (a) for (const o of a) fn(o); }
+  }
+  // merge runs of a tile type into low pseudo-3D boxes (rails)
+  runs(tile, z, o) {
+    const used = new Uint8Array(this.w * this.h), mk = (b, vert) => this.bld(b[0], b[1], b[2], b[3], z, Object.assign({ tile, noTile: true, vert }, o));
+    for (let y = 0; y < this.h; y++) { let x = 0; while (x < this.w) { if (this.get(x, y) !== tile) { x++; continue; } let e = x; while (e + 1 < this.w && this.get(e + 1, y) === tile) e++; if (e > x) { mk([x, y, e, y], false); for (let i = x; i <= e; i++) used[y * this.w + i] = 1; } x = e + 1; } }
+    for (let x = 0; x < this.w; x++) { let y = 0; while (y < this.h) { if (this.get(x, y) !== tile || used[y * this.w + x]) { y++; continue; } let e = y; while (e + 1 < this.h && this.get(x, e + 1) === tile && !used[(e + 1) * this.w + x]) e++; const vert = e > y || this.get(x - 1, y) === TL.WATER || this.get(x + 1, y) === TL.WATER; mk([x, y, x, e], vert); y = e + 1; } }
+  }
+}
+
+/* ---------- collision and sight ---------- */
+function circleHits(L, x, y, r) {
+  const x0 = Math.floor((x - r) / T), x1 = Math.floor((x + r) / T), y0 = Math.floor((y - r) / T), y1 = Math.floor((y + r) / T);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (!L.solidT(tx, ty)) continue;
+    const cx = clamp(x, tx * T, tx * T + T), cy = clamp(y, ty * T, ty * T + T);
+    if ((cx - x) * (cx - x) + (cy - y) * (cy - y) < r * r) return true;
+  }
+  for (const o of L.obst) if ((o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) < (o.r + r) * (o.r + r)) return true;
+  return false;
+}
+function moveCircle(L, o, dx, dy, r) {
+  const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6) || 1; let hx = false, hy = false;
+  for (let i = 0; i < n; i++) {
+    if (!hx) { o.x += dx / n; if (circleHits(L, o.x, o.y, r)) { o.x -= dx / n; hx = true; } }
+    if (!hy) { o.y += dy / n; if (circleHits(L, o.x, o.y, r)) { o.y -= dy / n; hy = true; } }
+  }
+  return hx || hy;
+}
+function losClear(L, x0, y0, x1, y1, low) {
+  const d = dist(x0, y0, x1, y1), n = Math.ceil(d / 12);
+  for (let i = 1; i < n; i++) {
+    const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, tx = Math.floor(x / T), ty = Math.floor(y / T), tt = L.get(tx, ty);
+    if (tt === TL.BLD) return false;
+    if (low && LOWT[tt]) return false;
+    const dd = L.dmap.get(ty * 4096 + tx); if (dd && dd.open < .6) return false;
+  }
+  return true;
+}
+
+/* ---------- ground painting (cached 16x16-tile chunks) ---------- */
+function speck(g, x, y, c1, c2, n, tx, ty, s = 3) {
+  for (let i = 0; i < n; i++) { const h = hash(tx, ty, i * 7 + 1), h2 = hash(ty, tx, i * 13 + 5); g.fillStyle = h > .5 ? c1 : c2; g.fillRect(x + h * T, y + h2 * T, s * (.5 + h2), s * (.5 + h)); }
+}
+function paintTile(g, L, tx, ty, x, y, t) {
+  if (t === TL.CRATE || t === TL.RAIL || t === TL.FENCE) t = L.under;
+  const h = hash(tx, ty, L.seed), h2 = hash(ty + 31, tx, 7);
+  switch (t) {
+    case TL.ROAD: g.fillStyle = '#34363e'; g.fillRect(x, y, T, T); speck(g, x, y, '#2c2e35', '#3f424b', 7, tx, ty); break;
+    case TL.LOT: g.fillStyle = '#3e4048'; g.fillRect(x, y, T, T); speck(g, x, y, '#36383f', '#474a52', 6, tx, ty); break;
+    case TL.WALK: {
+      g.fillStyle = shade(L.walkCol, .94 + h * .1); g.fillRect(x, y, T, T);
+      g.strokeStyle = 'rgba(0,0,0,.13)'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, T / 2, T / 2); g.strokeRect(x + T / 2 + .5, y + T / 2 + .5, T / 2 - 1, T / 2 - 1);
+      g.fillStyle = '#c9c3b6';
+      if (L.get(tx, ty - 1) === TL.ROAD) g.fillRect(x, y, T, 3);
+      if (L.get(tx, ty + 1) === TL.ROAD) g.fillRect(x, y + T - 3, T, 3);
+      if (L.get(tx - 1, ty) === TL.ROAD) g.fillRect(x, y, 3, T);
+      if (L.get(tx + 1, ty) === TL.ROAD) g.fillRect(x + T - 3, y, 3, T);
+      break;
+    }
+    case TL.BLD: g.fillStyle = '#1c1e25'; g.fillRect(x, y, T, T); break;
+    case TL.WATER: {
+      g.fillStyle = '#123a50'; g.fillRect(x, y, T, T);
+      g.strokeStyle = 'rgba(140,210,240,.09)'; g.lineWidth = 1.5; g.beginPath();
+      for (let i = 0; i < 2; i++) { const yy = y + 10 + i * 18 + h * 6, xx = x + h2 * 20; g.moveTo(xx, yy); g.quadraticCurveTo(xx + 8, yy - 3, xx + 16, yy); }
+      g.stroke();
+      g.fillStyle = 'rgba(200,240,255,.18)';
+      if (L.get(tx, ty - 1) !== TL.WATER) g.fillRect(x, y, T, 3);
+      if (L.get(tx, ty + 1) !== TL.WATER) g.fillRect(x, y + T - 3, T, 3);
+      if (L.get(tx - 1, ty) !== TL.WATER) g.fillRect(x, y, 3, T);
+      if (L.get(tx + 1, ty) !== TL.WATER) g.fillRect(x + T - 3, y, 3, T);
+      break;
+    }
+    case TL.SAND: {
+      g.fillStyle = shade('#cfa86e', .98 + h * .04); g.fillRect(x, y, T, T);
+      g.strokeStyle = 'rgba(110,70,30,.16)'; g.lineWidth = 1.5; g.beginPath();
+      for (let i = 0; i < 3; i++) { const yy = y + 6 + i * 13 + h * 5; g.moveTo(x, yy); g.quadraticCurveTo(x + T / 2, yy - 5 + h2 * 10, x + T, yy); }
+      g.stroke(); break;
+    }
+    case TL.GRASS: g.fillStyle = '#365f35'; g.fillRect(x, y, T, T); speck(g, x, y, '#2c5229', '#447a42', 10, tx, ty, 4); break;
+    case TL.DIRT: g.fillStyle = '#6f5c47'; g.fillRect(x, y, T, T); speck(g, x, y, '#5d4b39', '#827059', 8, tx, ty); break;
+    case TL.DECK: {
+      g.fillStyle = shade('#9a6a43', .92 + h * .1); g.fillRect(x, y, T, T);
+      g.strokeStyle = 'rgba(40,20,8,.35)'; g.lineWidth = 1;
+      for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(x, y + i * 8 + .5); g.lineTo(x + T, y + i * 8 + .5); g.stroke(); }
+      g.beginPath(); const sx = x + ((tx * 13 + ty * 7) % 4) * 10; g.moveTo(sx + .5, y); g.lineTo(sx + .5, y + T); g.stroke();
+      break;
+    }
+    case TL.FLOOR: {
+      g.fillStyle = L.floorCol; g.fillRect(x, y, T, T); g.fillStyle = 'rgba(0,0,0,.06)';
+      if ((tx + ty) & 1) g.fillRect(x, y, T, T);
+      g.strokeStyle = 'rgba(0,0,0,.12)'; g.strokeRect(x + .5, y + .5, T - 1, T - 1); break;
+    }
+    case TL.CARPET: g.fillStyle = '#5c2630'; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(230,190,120,.25)'; g.strokeRect(x + 4.5, y + 4.5, T - 9, T - 9); break;
+    case TL.MARKET: {
+      g.fillStyle = shade('#8c7458', .92 + h * .12); g.fillRect(x, y, T, T);
+      g.strokeStyle = 'rgba(40,25,10,.28)'; g.lineWidth = 1;
+      for (let j = 0; j < 4; j++) { const off = (j & 1) * 5; for (let i = 0; i < 4; i++) g.strokeRect(x + i * 10 + off - 5 + .5, y + j * 10 + .5, 10, 10); }
+      break;
+    }
+    default: g.fillStyle = '#222'; g.fillRect(x, y, T, T);
+  }
+}
+function paintMarks(g, L, tx0, ty0) {
+  if (!L.rv) return;
+  for (let ty = ty0; ty < ty0 + CH; ty++) for (let tx = tx0; tx < tx0 + CH; tx++) {
+    if (!L.inb(tx, ty) || L.get(tx, ty) !== TL.ROAD) continue;
+    const x = (tx - tx0) * T, y = (ty - ty0) * T, vi = L.rv[ty * L.w + tx], hi = L.rh[ty * L.w + tx];
+    if (vi >= 0 && hi < 0) {
+      const r = L.roadsV[vi], k = tx - r.x;
+      if (r.w === 2 && k === 0) { g.fillStyle = 'rgba(235,235,225,.75)'; g.fillRect(x + T - 1.5, y + 6, 3, 18); }
+      if (r.w === 4) {
+        if (k === 1) { g.fillStyle = '#e2b443'; g.fillRect(x + T - 4, y, 2.5, T); g.fillRect(x + T + 1.5, y, 2.5, T); }
+        if (k === 0 || k === 2) { g.fillStyle = 'rgba(235,235,225,.6)'; g.fillRect(x + T - 1.5, y + 4, 3, 20); }
+      }
+      if (L.rh[(ty - 1) * L.w + tx] >= 0 || L.rh[(ty + 1) * L.w + tx] >= 0) { g.fillStyle = 'rgba(240,240,232,.6)'; for (let i = 0; i < 5; i++) g.fillRect(x + 2 + i * 8, y + 6, 4, 28); }
+    } else if (hi >= 0 && vi < 0) {
+      const r = L.roadsH[hi], k = ty - r.y;
+      if (r.w === 2 && k === 0) { g.fillStyle = 'rgba(235,235,225,.75)'; g.fillRect(x + 6, y + T - 1.5, 18, 3); }
+      if (L.rv[ty * L.w + tx - 1] >= 0 || L.rv[ty * L.w + tx + 1] >= 0) { g.fillStyle = 'rgba(240,240,232,.6)'; for (let i = 0; i < 5; i++) g.fillRect(x + 6, y + 2 + i * 8, 28, 4); }
+    }
+  }
+}
+function chunk(L, cx, cy) {
+  const key = cx + ',' + cy; let c = L.chunks.get(key);
+  if (c) { c.used = performance.now(); return c; }
+  c = document.createElement('canvas'); c.width = c.height = CH * T; const g = c.getContext('2d');
+  const tx0 = cx * CH, ty0 = cy * CH;
+  for (let ty = ty0; ty < ty0 + CH; ty++) for (let tx = tx0; tx < tx0 + CH; tx++) paintTile(g, L, tx, ty, (tx - tx0) * T, (ty - ty0) * T, L.get(tx, ty));
+  paintMarks(g, L, tx0, ty0);
+  c.used = performance.now(); L.chunks.set(key, c);
+  if (L.chunks.size > 36) { let old = null, ok = null; for (const [k, v] of L.chunks) if (!old || v.used < old.used) { old = v; ok = k; } L.chunks.delete(ok); }
+  return c;
+}
+function drawGround(c, L) {
+  const vb = viewBounds(10), N = CH * T;
+  for (let cy = Math.floor(vb.y0 / N); cy <= Math.floor(vb.y1 / N); cy++) for (let cx = Math.floor(vb.x0 / N); cx <= Math.floor(vb.x1 / N); cx++) c.drawImage(chunk(L, cx, cy), cx * N, cy * N, N + .5, N + .5);
+}
+
+/* ---------- buildings (pseudo-3D: roofs pushed away from the camera) ---------- */
+let VIS_BLDS = [];
+function quad(c, ax, ay, bx, by, cx2, cy2, dx, dy) { c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(cx2, cy2); c.lineTo(dx, dy); c.closePath(); c.fill(); }
+function drawBuildings(c, L) {
+  const vb = viewBounds(40), cx = CAM.x, cy = CAM.y, list = [];
+  for (const b of L.blds) {
+    const k = CAM.D / (CAM.D - Math.min(b.z, CAM.D * .7)), m = 0;
+    const X0 = Math.min(b.x, cx + (b.x - cx) * k), X1 = Math.max(b.x + b.w, cx + (b.x + b.w - cx) * k);
+    const Y0 = Math.min(b.y, cy + (b.y - cy) * k), Y1 = Math.max(b.y + b.h, cy + (b.y + b.h - cy) * k);
+    if (X1 < vb.x0 - m || X0 > vb.x1 + m || Y1 < vb.y0 - m || Y0 > vb.y1 + m) continue;
+    const nx = clamp(cx, b.x, b.x + b.w), ny = clamp(cy, b.y, b.y + b.h);
+    b._d = (nx - cx) * (nx - cx) + (ny - cy) * (ny - cy) - b.z * .01; list.push(b);
+  }
+  list.sort((a, b) => b._d - a._d || a.z - b.z);
+  VIS_BLDS = list;
+  for (const b of list) drawBld(c, b);
+}
+function drawBld(c, b) {
+  const z = Math.min(b.z, CAM.D * .7), k = CAM.D / (CAM.D - z), cx = CAM.x, cy = CAM.y;
+  const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h;
+  const X0 = cx + (x0 - cx) * k, X1 = cx + (x1 - cx) * k, Y0 = cy + (y0 - cy) * k, Y1 = cy + (y1 - cy) * k;
+  if (b.roof === 'fence' || b.roof === 'rail') {
+    const horiz = b.vert == null ? b.w >= b.h : !b.vert;
+    const ax = horiz ? x0 : (x0 + x1) / 2, ay = horiz ? (y0 + y1) / 2 : y0, bx2 = horiz ? x1 : ax, by2 = horiz ? ay : y1;
+    const A = [cx + (ax - cx) * k, cy + (ay - cy) * k], B = [cx + (bx2 - cx) * k, cy + (by2 - cy) * k];
+    const len = Math.max(b.w, b.h), fence = b.roof === 'fence', n = Math.round(len / (fence ? 9 : 20));
+    c.strokeStyle = fence ? 'rgba(190,205,220,.3)' : b.cE; c.lineWidth = fence ? 1 : 2.5; c.beginPath();
+    for (let i = 0; i <= n; i++) { const t = i / n; const gx = lerp(ax, bx2, t), gy = lerp(ay, by2, t); c.moveTo(gx, gy); c.lineTo(lerp(A[0], B[0], t), lerp(A[1], B[1], t)); }
+    c.stroke();
+    c.strokeStyle = fence ? 'rgba(215,225,235,.75)' : b.col; c.lineWidth = fence ? 2 : 4.5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke(); c.lineCap = 'butt';
+    return;
+  }
+  if (cy < y0) { c.fillStyle = b.cN; quad(c, x0, y0, x1, y0, X1, Y0, X0, Y0); }
+  if (cy > y1) { c.fillStyle = b.cS; quad(c, x0, y1, x1, y1, X1, Y1, X0, Y1); }
+  if (cx < x0) { c.fillStyle = b.cW; quad(c, x0, y0, x0, y1, X0, Y1, X0, Y0); }
+  if (cx > x1) { c.fillStyle = b.cE; quad(c, x1, y0, x1, y1, X1, Y1, X1, Y0); }
+  c.fillStyle = b.cR; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  roofDetail(c, b, X0, Y0, X1, Y1, k);
+}
+function roofDetail(c, b, X0, Y0, X1, Y1, k) {
+  const w = X1 - X0, h = Y1 - Y0, id = b.id;
+  switch (b.roof) {
+    case 'flat': {
+      c.strokeStyle = b.cE; c.lineWidth = 3 * k; c.strokeRect(X0 + 2 * k, Y0 + 2 * k, w - 4 * k, h - 4 * k);
+      const n = 1 + (hash(id, 1) * 3 | 0);
+      for (let i = 0; i < n; i++) {
+        const u = .15 + hash(id, i, 2) * .6, v = .15 + hash(id, i, 3) * .6;
+        if (hash(id, i, 4) < .5) { c.fillStyle = '#8b9097'; c.fillRect(X0 + u * w, Y0 + v * h, 10 * k, 8 * k); c.fillStyle = '#5d6168'; c.fillRect(X0 + u * w + 2 * k, Y0 + v * h + 2 * k, 6 * k, 4 * k); }
+        else { c.fillStyle = '#dcdcd6'; c.beginPath(); c.arc(X0 + u * w, Y0 + v * h, 5 * k, 0, TAU); c.fill(); }
+      }
+      break;
+    }
+    case 'glass': case 'spire': {
+      c.fillStyle = shade(b.col, .7); c.fillRect(X0 + 5 * k, Y0 + 5 * k, w - 10 * k, h - 10 * k);
+      c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(X0 + 5 * k, Y1 - 5 * k); c.lineTo(X1 - 5 * k, Y0 + 5 * k); c.stroke();
+      if (hash(id, 9) < .25 && w > 120) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2 * k; const mx = (X0 + X1) / 2, my = (Y0 + Y1) / 2, r = Math.min(w, h) * .28; c.beginPath(); c.arc(mx, my, r, 0, TAU); c.stroke(); c.font = `bold ${r}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,255,255,.35)'; c.fillText('H', mx, my); }
+      if (b.roof === 'spire') {
+        const mx = (X0 + X1) / 2, my = (Y0 + Y1) / 2, [tx, ty] = proj(b.x + b.w / 2, b.y + b.h / 2, Math.min(b.z + 260, CAM.D * .86));
+        c.fillStyle = '#9fb3c9'; c.beginPath(); c.moveTo(mx - 14 * k, my); c.lineTo(tx, ty); c.lineTo(mx + 14 * k, my); c.closePath(); c.fill();
+        c.fillStyle = '#6b7e94'; c.beginPath(); c.moveTo(mx, my - 14 * k); c.lineTo(tx, ty); c.lineTo(mx, my + 14 * k); c.closePath(); c.fill();
+      }
+      break;
+    }
+    case 'ware': {
+      c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 1.5 * k; c.beginPath();
+      if (w > h) for (let x = X0 + 6 * k; x < X1; x += 7 * k) { c.moveTo(x, Y0); c.lineTo(x, Y1); }
+      else for (let y = Y0 + 6 * k; y < Y1; y += 7 * k) { c.moveTo(X0, y); c.lineTo(X1, y); }
+      c.stroke(); break;
+    }
+    case 'container': {
+      c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1.4 * k; c.beginPath();
+      if (w > h) for (let x = X0 + 4 * k; x < X1; x += 5 * k) { c.moveTo(x, Y0 + 2 * k); c.lineTo(x, Y1 - 2 * k); }
+      else for (let y = Y0 + 4 * k; y < Y1; y += 5 * k) { c.moveTo(X0 + 2 * k, y); c.lineTo(X1 - 2 * k, y); }
+      c.stroke(); c.strokeStyle = 'rgba(255,255,255,.12)'; c.strokeRect(X0 + 1, Y0 + 1, w - 2, h - 2);
+      if (b.split) { c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 2 * k; c.beginPath(); if (w > h) { c.moveTo(X0 + w / 2, Y0); c.lineTo(X0 + w / 2, Y1); } else { c.moveTo(X0, Y0 + h / 2); c.lineTo(X1, Y0 + h / 2); } c.stroke(); }
+      break;
+    }
+    case 'crate': {
+      c.strokeStyle = 'rgba(50,25,10,.6)'; c.lineWidth = 2 * k; c.strokeRect(X0 + 2 * k, Y0 + 2 * k, w - 4 * k, h - 4 * k);
+      c.beginPath(); c.moveTo(X0 + 3 * k, Y0 + 3 * k); c.lineTo(X1 - 3 * k, Y1 - 3 * k); c.moveTo(X1 - 3 * k, Y0 + 3 * k); c.lineTo(X0 + 3 * k, Y1 - 3 * k); c.stroke(); break;
+    }
+    case 'souk': {
+      c.strokeStyle = 'rgba(60,35,15,.35)'; c.lineWidth = 2 * k; c.strokeRect(X0 + 3 * k, Y0 + 3 * k, w - 6 * k, h - 6 * k);
+      if (hash(id, 5) < .5) { c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(X0 + w * .2, Y0 + h * .3, w * .25, h * .25); }
+      if (hash(id, 6) < .6) { c.fillStyle = '#7d8c95'; c.fillRect(X0 + w * .6, Y0 + h * .2, 9 * k, 9 * k); }
+      break;
+    }
+    case 'stall': {
+      const n = Math.max(3, Math.round(w / (8 * k)));
+      for (let i = 0; i < n; i++) { c.fillStyle = i & 1 ? '#f1e9da' : b.col; c.fillRect(X0 + i * w / n, Y0, w / n + .5, h); }
+      break;
+    }
+    case 'terminal': {
+      c.fillStyle = 'rgba(160,200,230,.35)';
+      for (let x = X0 + 14 * k; x < X1 - 10 * k; x += 30 * k) c.fillRect(x, Y0 + 8 * k, 10 * k, h - 16 * k);
+      break;
+    }
+    case 'cabin': {
+      c.fillStyle = '#26364d'; c.fillRect(X0 + 6 * k, Y0 + 6 * k, w - 12 * k, h - 12 * k);
+      c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(X0 + 6 * k, Y0 + 6 * k, w - 12 * k, 4 * k); break;
+    }
+    case 'bed': c.fillStyle = '#f3efe7'; c.fillRect(X0 + 2, Y0 + 2, w - 4, h - 4); c.fillStyle = '#c9d6e6'; c.fillRect(X0 + 4, Y0 + 4, w * .3, h - 8); break;
+    case 'desk': c.fillStyle = '#6e4a2f'; c.fillRect(X0 + 2, Y0 + 2, w - 4, h - 4); break;
+    case 'sofa': c.fillStyle = shade(b.col, 1.1); c.fillRect(X0 + 4, Y0 + 4, w - 8, h - 8); break;
+    case 'tent': { c.fillStyle = shade(b.col, .75); c.beginPath(); c.moveTo(X0, Y0); c.lineTo((X0 + X1) / 2, (Y0 + Y1) / 2); c.lineTo(X0, Y1); c.closePath(); c.fill(); break; }
+  }
+}
+function drawWindows(c) {
+  const cx = CAM.x, cy = CAM.y;
+  c.lineCap = 'butt';
+  for (const b of VIS_BLDS) {
+    if (b.win) {
+      const z = Math.min(b.z, CAM.D * .7), step = 15;
+      const walls = [];
+      if (cy < b.y) walls.push([b.x, b.y, b.x + b.w, b.y]);
+      if (cy > b.y + b.h) walls.push([b.x, b.y + b.h, b.x + b.w, b.y + b.h]);
+      if (cx < b.x) walls.push([b.x, b.y, b.x, b.y + b.h]);
+      if (cx > b.x + b.w) walls.push([b.x + b.w, b.y, b.x + b.w, b.y + b.h]);
+      for (let pass = 0; pass < 2; pass++) {
+        c.strokeStyle = pass ? b.wc2 : b.wc1; c.globalAlpha = pass ? .55 : .8;
+        c.setLineDash(pass ? [3, 17] : [4, 9]); c.lineDashOffset = hash(b.id, pass, 4) * 20;
+        c.lineWidth = 2.4;
+        c.beginPath();
+        for (const [ax, ay, bx, by] of walls) for (let zf = 9 + pass * 5; zf < z - 6; zf += step * (pass ? 2 : 1)) {
+          if (hash(b.id, zf | 0, pass) > b.lit + .45) continue;
+          const kk = CAM.D / (CAM.D - zf);
+          c.moveTo(cx + (ax - cx) * kk, cy + (ay - cy) * kk); c.lineTo(cx + (bx - cx) * kk, cy + (by - cy) * kk);
+        }
+        c.stroke();
+      }
+      c.setLineDash([]); c.globalAlpha = 1;
+    }
+    if (b.trim) {
+      const z = Math.min(b.z, CAM.D * .7), k = CAM.D / (CAM.D - z);
+      const X0 = cx + (b.x - cx) * k, X1 = cx + (b.x + b.w - cx) * k, Y0 = cy + (b.y - cy) * k, Y1 = cy + (b.y + b.h - cy) * k;
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = rgba(b.trim, .25); c.lineWidth = 9; c.strokeRect(X0, Y0, X1 - X0, Y1 - Y0);
+      c.strokeStyle = rgba(b.trim, .95); c.lineWidth = 2.2; c.strokeRect(X0, Y0, X1 - X0, Y1 - Y0);
+      c.globalCompositeOperation = 'source-over';
+    }
+    if (b.roof === 'spire') { const [tx, ty] = proj(b.x + b.w / 2, b.y + b.h / 2, Math.min(b.z + 260, CAM.D * .86)); if ((G.time * 1.2 % 1) < .55) glow(c, tx, ty, 26, '#ff3b3b'); }
+    if (b.beacon && (G.time + b.id) % 1.6 < .8) { const [tx, ty] = proj(b.x + b.w / 2, b.y + b.h / 2, Math.min(b.z, CAM.D * .7)); glow(c, tx, ty, 16, '#ff4040', .9); }
+  }
+}
+
+/* ---------- decor ---------- */
+function decoView(L, fn) { const vb = viewBounds(160); L.inView(L.dgrid, vb, d => fn(d)); for (const d of L.big) fn(d); }
+function drawDecoLow(c, L) { decoView(L, d => decoLowOne(c, d)); }
+function decoLowOne(c, d) {
+  {
+    switch (d.t) {
+      case 'palm': case 'tree': c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(d.x + 6, d.y + 6, 16 * d.s, 12 * d.s, 0, 0, TAU); c.fill(); break;
+      case 'park': { c.strokeStyle = 'rgba(240,240,230,.5)'; c.lineWidth = 2; c.beginPath(); for (let i = 0; i <= d.n; i++) { if (d.v) { c.moveTo(d.x + i * 26, d.y); c.lineTo(d.x + i * 26, d.y + 46); } else { c.moveTo(d.x, d.y + i * 26); c.lineTo(d.x + 46, d.y + i * 26); } } c.stroke(); break; }
+      case 'fountain': { c.fillStyle = '#b9b2a4'; c.beginPath(); c.arc(d.x, d.y, d.r + 6, 0, TAU); c.fill(); c.fillStyle = '#1d5a78'; c.beginPath(); c.arc(d.x, d.y, d.r, 0, TAU); c.fill(); c.fillStyle = '#c9c2b4'; c.beginPath(); c.arc(d.x, d.y, 8, 0, TAU); c.fill(); break; }
+      case 'plane': drawPlane(c, d); break;
+      case 'boat': drawBoat(c, d); break;
+      case 'dune': { c.fillStyle = 'rgba(120,80,40,.18)'; c.beginPath(); c.ellipse(d.x, d.y, d.rx, d.ry, d.a, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,230,190,.12)'; c.beginPath(); c.ellipse(d.x - d.rx * .2, d.y - d.ry * .3, d.rx * .7, d.ry * .5, d.a, 0, TAU); c.fill(); break; }
+      case 'rock': c.fillStyle = '#6b5a47'; c.beginPath(); c.ellipse(d.x, d.y, d.r, d.r * .7, d.a, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.1)'; c.beginPath(); c.ellipse(d.x - 3, d.y - 3, d.r * .5, d.r * .35, d.a, 0, TAU); c.fill(); break;
+      case 'fire': { c.fillStyle = '#3a2a1e'; c.beginPath(); c.arc(d.x, d.y, 13, 0, TAU); c.fill(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; c.fillStyle = '#5a4535'; c.beginPath(); c.arc(d.x + Math.cos(a) * 13, d.y + Math.sin(a) * 13, 4, 0, TAU); c.fill(); } break; }
+      case 'rug': c.fillStyle = d.col; c.fillRect(d.x, d.y, d.w, d.h); c.strokeStyle = 'rgba(255,220,150,.35)'; c.lineWidth = 2; c.strokeRect(d.x + 4, d.y + 4, d.w - 8, d.h - 8); break;
+      case 'safe': c.fillStyle = '#3c4048'; c.fillRect(d.x - 12, d.y - 12, 24, 24); c.fillStyle = '#9aa0a8'; c.beginPath(); c.arc(d.x, d.y, 5, 0, TAU); c.fill(); break;
+      case 'bags': for (let i = 0; i < 4; i++) { c.fillStyle = ['#c0392b', '#e1a12b', '#8e5a2b', '#d35400'][i]; c.beginPath(); c.arc(d.x + (i % 2) * 14 - 7, d.y + (i >> 1) * 14 - 7, 7, 0, TAU); c.fill(); } break;
+      case 'mat': c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(d.x, d.y, d.w, d.h); break;
+    }
+  }
+}
+function drawDecoHigh(c, L) {
+  decoView(L, d => {
+    switch (d.t) {
+      case 'palm': {
+        const [px, py] = proj(d.x, d.y, 48 * d.s);
+        c.strokeStyle = '#6b5236'; c.lineWidth = 4 * d.s; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(px, py); c.stroke();
+        c.fillStyle = '#2f5a2c';
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + d.r; c.beginPath(); c.ellipse(px + Math.cos(a) * 13 * d.s, py + Math.sin(a) * 13 * d.s, 14 * d.s, 4.5 * d.s, a, 0, TAU); c.fill(); }
+        c.fillStyle = '#3f7538'; c.beginPath(); c.arc(px, py, 5 * d.s, 0, TAU); c.fill(); break;
+      }
+      case 'tree': { const [px, py] = proj(d.x, d.y, 36 * d.s); c.fillStyle = '#2d4f2b'; c.beginPath(); c.arc(px, py, 18 * d.s, 0, TAU); c.fill(); c.fillStyle = '#3a6537'; c.beginPath(); c.arc(px - 4, py - 4, 11 * d.s, 0, TAU); c.fill(); break; }
+      case 'lamp': {
+        const [px, py] = proj(d.x, d.y, 36); const hx = px + Math.cos(d.a) * 9, hy = py + Math.sin(d.a) * 9;
+        c.strokeStyle = '#4a4d55'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(px, py); c.lineTo(hx, hy); c.stroke();
+        d._hx = hx; d._hy = hy; break;
+      }
+      case 'flood': { const [px, py] = proj(d.x, d.y, 120); c.strokeStyle = '#555a63'; c.lineWidth = 4; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(px, py); c.stroke(); c.fillStyle = '#2a2d33'; c.fillRect(px - 12, py - 6, 24, 12); d._hx = px; d._hy = py; break; }
+      case 'crane': drawCrane(c, d); break;
+      case 'string': {
+        c.strokeStyle = 'rgba(30,25,20,.7)'; c.lineWidth = 1; c.beginPath(); d._p = [];
+        for (let i = 0; i < d.pts.length; i++) { const [x, y] = d.pts[i]; const [px, py] = proj(x, y, d.z || 40); if (i) c.lineTo(px, py); else c.moveTo(px, py); d._p.push([px, py]); }
+        c.stroke(); break;
+      }
+      case 'awning': {
+        const k = CAM.D / (CAM.D - 30); const X0 = CAM.x + (d.x - CAM.x) * k, Y0 = CAM.y + (d.y - CAM.y) * k, w = d.w * k, h = d.h * k;
+        const n = Math.max(2, Math.round(Math.max(w, h) / 9));
+        for (let i = 0; i < n; i++) { c.fillStyle = i & 1 ? '#efe6d4' : d.col; if (w > h) c.fillRect(X0 + i * w / n, Y0, w / n + .4, h); else c.fillRect(X0, Y0 + i * h / n, w, h / n + .4); }
+        break;
+      }
+      case 'sign': break;
+    }
+  });
+}
+function drawDecoGlow(c, L) {
+  const t = G.time;
+  decoView(L, d => {
+    switch (d.t) {
+      case 'lamp': if (d._hx != null) glow(c, d._hx, d._hy, 12, d.col || '#ffb35c', .9); break;
+      case 'flood': if (d._hx != null) glow(c, d._hx, d._hy, 30, '#eaf2ff', 1); break;
+      case 'string': if (d._p) for (let i = 0; i < d._p.length; i++) { const [x, y] = d._p[i]; const col = d.cols[i % d.cols.length]; glow(c, x, y, 7, col, .75 + .25 * Math.sin(t * 3 + i)); } break;
+      case 'plane': { const a = d.a, cs = Math.cos(a), sn = Math.sin(a), s = d.s; if ((t + d.x) % 1.2 < .15) { glow(c, d.x + cs * 0 - sn * 62 * s, d.y + sn * 0 + cs * 62 * s, 10, '#ff4040'); glow(c, d.x + sn * 62 * s, d.y - cs * 62 * s, 10, '#40ff70'); } break; }
+      case 'crane': { const [px, py] = proj(d.x + d.w / 2, d.y, 170); if ((t + d.x * .01) % 1.5 < .7) glow(c, px, py, 14, '#ff4040'); break; }
+      case 'boat': if (d.lit) { const cs = Math.cos(d.a), sn = Math.sin(d.a); glow(c, d.x + cs * d.L * .3, d.y + sn * d.L * .3, 14, '#ffe2a8', .8); } break;
+      case 'fire': for (let i = 0; i < 3; i++) glow(c, d.x + Math.sin(t * 7 + i) * 3, d.y + Math.cos(t * 5 + i * 2) * 3, 14 + Math.sin(t * 11 + i) * 4, i ? '#ff7a1a' : '#ffd36a', .9); break;
+      case 'fountain': for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t * .3; glow(c, d.x + Math.cos(a) * d.r * .7, d.y + Math.sin(a) * d.r * .7, 7, '#9fe8ff', .7); } break;
+      case 'sign': {
+        const [px, py] = proj(d.x, d.y, d.z || 34); c.save(); c.font = `700 ${d.size || 14}px "Barlow", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const flick = d.flick && Math.sin(t * 23 + d.x) > .85 ? .3 : 1;
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = .35 * flick; c.fillStyle = d.col; c.lineWidth = 6; c.strokeStyle = d.col; c.strokeText(d.text, px, py);
+        c.globalAlpha = flick; c.fillStyle = '#fff'; c.fillText(d.text, px, py); c.globalAlpha = .9 * flick; c.fillStyle = d.col; c.fillText(d.text, px + .5, py + .5);
+        c.restore(); break;
+      }
+    }
+  });
+}
+function drawPlane(c, d) {
+  c.save(); c.translate(d.x, d.y); c.rotate(d.a); c.scale(d.s, d.s);
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.save(); c.translate(10, 10); planeShape(c); c.restore();
+  c.fillStyle = '#e8eaee'; planeShape(c);
+  c.fillStyle = '#b8344a'; c.fillRect(-78, -3, 16, 6); c.fillStyle = '#2b3a55'; c.fillRect(50, -4, 10, 8);
+  c.restore();
+}
+function planeShape(c) {
+  c.beginPath(); c.ellipse(0, 0, 80, 8, 0, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(12, -6); c.lineTo(-18, -66); c.lineTo(-30, -66); c.lineTo(-10, -6); c.lineTo(-10, 6); c.lineTo(-30, 66); c.lineTo(-18, 66); c.lineTo(12, 6); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(-58, -4); c.lineTo(-74, -24); c.lineTo(-80, -24); c.lineTo(-72, -3); c.lineTo(-72, 3); c.lineTo(-80, 24); c.lineTo(-74, 24); c.lineTo(-58, 4); c.closePath(); c.fill();
+}
+function drawBoat(c, d) {
+  c.save(); c.translate(d.x, d.y); c.rotate(d.a); const L = d.L, W = d.W || L * .32;
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(4, 5, L / 2, W / 2, 0, 0, TAU); c.fill();
+  c.fillStyle = d.col || '#e9e6df'; c.beginPath(); c.moveTo(L / 2, 0); c.quadraticCurveTo(L * .2, -W / 2, -L / 2, -W / 2.2); c.lineTo(-L / 2, W / 2.2); c.quadraticCurveTo(L * .2, W / 2, L / 2, 0); c.fill();
+  c.fillStyle = d.deck || '#8a5d3b'; c.fillRect(-L * .4, -W * .3, L * .6, W * .6);
+  if (d.roofc) { c.fillStyle = d.roofc; c.fillRect(-L * .25, -W * .32, L * .35, W * .64); }
+  c.restore();
+}
+function drawCrane(c, d) {
+  const legs = [[d.x, d.y - 14], [d.x + d.w, d.y - 14], [d.x, d.y + 14], [d.x + d.w, d.y + 14]];
+  c.strokeStyle = '#c98b2a'; c.lineWidth = 5;
+  for (const [x, y] of legs) { const [px, py] = proj(x, y, 150); c.beginPath(); c.moveTo(x, y); c.lineTo(px, py); c.stroke(); }
+  const a = proj(d.x - 40, d.y, 160), b = proj(d.x + d.w + 160, d.y, 160);
+  c.strokeStyle = '#d99a33'; c.lineWidth = 9; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+  c.strokeStyle = '#8a5f1f'; c.lineWidth = 2; c.beginPath(); for (let i = 0; i <= 12; i++) { const t = i / 12; const p = [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]; c.moveTo(p[0], p[1] - 4); c.lineTo(p[0] + 6, p[1] + 4); } c.stroke();
+  const tr = proj(d.x + d.w * .5 + Math.sin(G.time * .2 + d.x) * 60, d.y, 160);
+  c.fillStyle = '#3a3d44'; c.fillRect(tr[0] - 10, tr[1] - 10, 20, 20);
+}
+
+/* ---------- the city ---------- */
+const PAL = {
+  downtown: ['#3d5a80', '#46607a', '#2f4858', '#55687d', '#3b4a6b', '#4d5f73'],
+  marina: ['#d8cfc0', '#c2b8a8', '#9fb3c8', '#e0dcd2', '#b9c4cf'],
+  deira: ['#c9b48f', '#b89f7a', '#d4c3a1', '#a88c6a', '#c7a27c', '#bfa98a'],
+  mid: ['#a8a29a', '#8f8a84', '#b5aa98', '#7d8691', '#9c9285'],
+  industrial: ['#6f7b85', '#8a7f6e', '#5e6670', '#7a7468'],
+  trims: ['#3fe0d0', '#ff4f8b', '#7aa2ff', '#ffb347', '#b37bff']
+};
+function splitLots(x0, y0, x1, y1, min, R, out) {
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  if ((w <= min * 2 && h <= min * 2) || (w < min * 2 + 1 && h < min * 2 + 1)) { out.push([x0, y0, x1, y1]); return; }
+  const cutX = w >= h ? w >= min * 2 + 1 : !(h >= min * 2 + 1);
+  if (cutX) { const s = x0 + min + Math.floor(R() * (w - min * 2)); splitLots(x0, y0, s - 1, y1, min, R, out); splitLots(s + 1, y0, x1, y1, min, R, out); }
+  else { const s = y0 + min + Math.floor(R() * (h - min * 2)); splitLots(x0, y0, x1, s - 1, min, R, out); splitLots(x0, s + 1, x1, y1, min, R, out); }
+}
+function buildCity() {
+  const L = new Level(96, 96, { fill: TL.WALK, ambient: '#3d4477', amb: .3, kind: 'city', name: 'Dubai', outT: TL.SAND, seed: 11 });
+  const R = rand(2027), pick = a => a[Math.floor(R() * a.length)];
+  L.rect(0, 0, 3, 95, TL.WATER); L.rect(4, 0, 4, 83, TL.SAND); L.rect(4, 84, 95, 95, TL.SAND); L.rect(58, 36, 95, 39, TL.WATER);
+  L.outT = TL.SAND;
+  const VR = [[5, 2, 4, 83], [17, 2, 4, 83], [29, 2, 4, 83], [42, 4, 0, 95], [56, 2, 4, 83], [68, 2, 4, 83], [80, 2, 4, 45], [80, 2, 70, 83], [91, 2, 4, 83]];
+  const HR = [[4, 2, 5, 92], [16, 2, 5, 92], [28, 2, 5, 92], [44, 2, 5, 92], [58, 2, 5, 69], [70, 2, 5, 92], [82, 2, 5, 92]];
+  L.rv = new Int16Array(96 * 96).fill(-1); L.rh = new Int16Array(96 * 96).fill(-1);
+  L.roadsV = VR.map(([x, w, y0, y1]) => ({ x, w, y0, y1 })); L.roadsH = HR.map(([y, w, x0, x1]) => ({ y, w, x0, x1 }));
+  L.roadsV.forEach((r, i) => { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x; x < r.x + r.w; x++) { L.set(x, y, TL.ROAD); L.rv[y * 96 + x] = i; } });
+  L.roadsH.forEach((r, i) => { for (let x = r.x0; x <= r.x1; x++) for (let y = r.y; y < r.y + r.w; y++) { L.set(x, y, TL.ROAD); L.rh[y * 96 + x] = i; } });
+  // airport
+  L.rect(70, 46, 90, 69, TL.LOT); L.rect(70, 46, 90, 47, TL.WALK);
+  L.bld(76, 49, 89, 53, 64, { col: '#9aa3b3', roofCol: '#7d8696', roof: 'terminal', win: 1, wc1: '#d8f0ff', lit: .55, trim: '#7aa2ff' });
+  L.deco({ t: 'sign', x: 82.5 * T, y: 48.6 * T, text: 'DEPARTURES', col: '#7ad7ff', size: 15, z: 50 });
+  for (let x = 71; x <= 74; x++) L.deco({ t: 'park', x: x * T - 6, y: 50 * T, n: 1, v: true });
+  [[80, 61, .3, 1], [87, 64, -.4, .9], [75, 66, 1.2, .8]].forEach(([x, y, a, s]) => { L.deco({ t: 'plane', x: x * T, y: y * T, a, s, big: true }); L.obst.push({ x: x * T, y: y * T, r: 34 * s }); });
+  for (let x = 72; x <= 90; x += 6) { L.deco({ t: 'flood', x: x * T, y: 56 * T }); L.light(x * T, 57 * T, 340, '#dfe9ff', .55); }
+  for (let x = 70; x <= 90; x += 3) { L.light(x * T + 20, 46.6 * T, 120, '#ffd9a0', .55); }
+  // the spire block
+  const spire = [46, 30, 55, 43];
+  const blocks = [], xs = L.roadsV.filter(r => r.y0 <= 30).map(r => [r.x, r.w]).sort((a, b) => a[0] - b[0]), ys = [[4, 2], [16, 2], [28, 2], [44, 2], [58, 2], [70, 2], [82, 2]];
+  const xb = []; for (let i = 0; i < xs.length - 1; i++) xb.push([xs[i][0] + xs[i][1], xs[i + 1][0] - 1]); xb.push([93, 95]);
+  const yb = [[0, 3]]; for (let i = 0; i < ys.length - 1; i++) yb.push([ys[i][0] + ys[i][1], ys[i + 1][0] - 1]);
+  for (const [x0, x1] of xb) for (const [y0, y1] of yb) {
+    if (x0 >= 70 && x1 <= 90 && y0 >= 46 && y1 <= 69) continue;
+    if (x0 >= 58 && y0 <= 35 && y1 >= 40) { blocks.push([x0, y0, x1, 35]); blocks.push([x0, 40, x1, y1]); continue; }
+    blocks.push([x0, y0, x1, y1]);
+  }
+  for (const [x0, y0, x1, y1] of blocks) {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    if (x0 === spire[0] && y0 === spire[1]) {
+      L.bld(49, 33, 52, 38, 520, { col: '#5a7395', roof: 'spire', win: 1, wc1: '#cfe8ff', lit: .6, trim: '#9fd8ff' });
+      L.deco({ t: 'fountain', x: 50.5 * T + 20, y: 41 * T, r: 34 });
+      L.light(50.5 * T + 20, 41 * T, 180, '#7fdcff', .7);
+      for (const [px, py] of [[47, 31], [54, 31], [47, 42], [54, 42]]) L.deco({ t: 'palm', x: px * T + 20, y: py * T + 20, s: 1.1, r: R() * 6 });
+      L.deco({ t: 'sign', x: 50.5 * T + 20, y: 39.4 * T, text: 'THE SPIRE', col: '#9fd8ff', size: 15, z: 46 });
+      continue;
+    }
+    let zone = cx < 17 ? 'marina' : (cx >= 56 && cy < 44) ? 'deira' : (cx >= 29 && cx < 56 && cy < 58) ? 'downtown' : cy >= 70 ? 'industrial' : 'mid';
+    const ix0 = x0 + 1, iy0 = y0 + 1, ix1 = x1 - 1, iy1 = y1 - 1;
+    if (ix1 < ix0 || iy1 < iy0) continue;
+    if (y0 === 0) { // the strip north of the first road
+      let x = ix0; while (x <= x1) { const w = 2 + Math.floor(R() * 4), e = Math.min(x1, x + w); L.bld(x, 0, e, 2, 40 + R() * 80, { col: pick(PAL.mid), win: 1 }); x = e + 2; }
+      continue;
+    }
+    if (zone === 'mid' && R() < .16) {
+      L.rect(ix0, iy0, ix1, iy1, TL.GRASS);
+      for (let i = 0; i < 6; i++) L.deco({ t: R() < .5 ? 'palm' : 'tree', x: (ix0 + .5 + R() * (ix1 - ix0)) * T, y: (iy0 + .5 + R() * (iy1 - iy0)) * T, s: .9 + R() * .4, r: R() * 6 });
+      L.rect(ix0, Math.floor(cy), ix1, Math.floor(cy), TL.WALK);
+      continue;
+    }
+    if (zone === 'industrial' && R() < .35) {
+      L.rect(ix0, iy0, ix1, iy1, TL.LOT);
+      for (let i = 0; i < 4; i++) { const px = (ix0 + 1 + R() * (ix1 - ix0 - 1)) * T, py = (iy0 + 1 + R() * (iy1 - iy0 - 1)) * T; L.parked = L.parked || []; L.parked.push({ x: px, y: py, a: R() < .5 ? 0 : Math.PI / 2, kind: R() < .5 ? 'van' : 'pickup' }); }
+      continue;
+    }
+    const min = zone === 'deira' ? 2 : zone === 'downtown' ? 3 : zone === 'marina' ? 3 : 2;
+    const lots = []; splitLots(ix0, iy0, ix1, iy1, min, R, lots);
+    for (const [a, b, c, d] of lots) {
+      let z, o = {};
+      if (zone === 'downtown') { z = 170 + R() * 260; o = { col: pick(PAL.downtown), roof: R() < .8 ? 'glass' : 'flat', win: 1, lit: .45, trim: R() < .35 ? pick(PAL.trims) : null, beacon: z > 340 }; }
+      else if (zone === 'marina') { z = 170 + R() * 220; o = { col: pick(PAL.marina), roof: R() < .5 ? 'glass' : 'flat', win: 1, lit: .5, trim: R() < .2 ? pick(PAL.trims) : null, beacon: z > 330 }; }
+      else if (zone === 'deira') { z = 32 + R() * 60; o = { col: pick(PAL.deira), roof: 'flat', win: z > 50 ? 1 : 0, lit: .5, wc1: '#ffcf7a' }; }
+      else if (zone === 'industrial') { z = 36 + R() * 30; o = { col: pick(PAL.industrial), roof: 'ware' }; }
+      else { z = 60 + R() * 110; o = { col: pick(PAL.mid), roof: 'flat', win: 1, lit: .4 }; }
+      L.bld(a, b, c, d, z, o);
+      if (zone === 'deira' && R() < .55) {
+        const cols = ['#ff4f8b', '#3fe0d0', '#ffd23f', '#7aa2ff', '#9dff6a'];
+        const col = pick(cols); const sx = (a + c + 1) / 2 * T, sy = (d + 1) * T + 6;
+        if (L.get(a, d + 1) === TL.WALK) { L.light(sx, sy + 14, 110, col, .55); if (R() < .6) L.deco({ t: 'sign', x: sx, y: sy, text: pick(['GOLD', 'SPICES', 'EXCHANGE', 'TAILOR', 'MOBILES', 'KARAK', 'PERFUME', 'CARGO']), col, size: 12, z: 26, flick: R() < .2 }); }
+      }
+    }
+  }
+  // street lamps
+  const lampAt = (tx, ty, a, col = '#ffb35c') => { if (L.get(tx, ty) !== TL.WALK) return; const x = (tx + .5) * T - Math.cos(a) * 12, y = (ty + .5) * T - Math.sin(a) * 12; L.deco({ t: 'lamp', x, y, a, col }); L.light(x + Math.cos(a) * 26, y + Math.sin(a) * 26, 170, col, .72); };
+  for (const r of L.roadsV) for (let y = r.y0 + 1; y <= r.y1; y += 4) { if (r.w === 4) { if (y < 84) { lampAt(r.x - 1, y, 0, '#dfe8ff'); lampAt(r.x + 4, y, Math.PI, '#dfe8ff'); } else L.light((r.x + 2) * T, y * T, 150, '#dfe8ff', .5); continue; } lampAt(r.x - 1, y, 0); lampAt(r.x + r.w, y + 2, Math.PI); }
+  for (const r of L.roadsH) for (let x = r.x0 + 2; x <= r.x1; x += 4) { lampAt(x, r.y - 1, Math.PI / 2); lampAt(x + 2, r.y + r.w, -Math.PI / 2); }
+  // desert
+  for (let i = 0; i < 70; i++) { const x = (5 + R() * 90) * T, y = (85 + R() * 11) * T; if (Math.abs(x - 44 * T) < 90) continue; L.deco({ t: R() < .8 ? 'dune' : 'rock', x, y, rx: 60 + R() * 120, ry: 20 + R() * 40, r: 8 + R() * 10, a: R() * .6 - .3 }); }
+  for (let x = 6; x < 96; x += 14) for (let y = 86; y < 100; y += 12) L.light(x * T, y * T, 760, '#5b6aa6', .26);
+  for (let y = 0; y < 96; y += 14) L.light(1 * T, y * T, 500, '#3b5a8f', .35);
+  // the camp
+  L.bld(22, 90, 23, 91, 30, { col: '#c8a878', roof: 'tent', tile: TL.CRATE });
+  L.deco({ t: 'fire', x: 25.5 * T, y: 91 * T }); L.mark('camp', 25, 92); L.mark('fire', 25, 91);
+  // marina water traffic
+  for (let i = 0; i < 6; i++) L.deco({ t: 'boat', x: 1.6 * T, y: (8 + i * 13) * T, a: Math.PI / 2, L: 70 + R() * 50, W: 22, lit: true, col: '#f2efe8' });
+  for (let i = 0; i < 4; i++) L.deco({ t: 'boat', x: (62 + i * 9) * T, y: 37.8 * T, a: R() < .5 ? 0 : Math.PI, L: 46, W: 16, lit: true, col: '#8a5d3b', deck: '#6e4a2f', roofc: '#c94f3a' });
+  // police posts and drop points
+  L.posts = [{ x: 30 * T, y: 24 * T, cx: 31.5 * T, cy: 23.4 * T, a: -Math.PI / 2 }, { x: 62 * T, y: 45 * T, cx: 61.4 * T, cy: 46.5 * T, a: 0 }, { x: 69 * T, y: 22 * T, cx: 70.5 * T, cy: 22.6 * T, a: -Math.PI / 2 }, { x: 44 * T, y: 64 * T, cx: 41.5 * T, cy: 63.4 * T, a: Math.PI / 2 }];
+  L.drops = [
+    { x: 62.5 * T, y: 17 * T, px: 62.5 * T, py: 18.6 * T, who: 'shop', name: 'Deira' },
+    { x: 50.5 * T, y: 45 * T, px: 50.5 * T, py: 43.4 * T, who: 'doorman', name: 'Downtown' },
+    { x: 18 * T, y: 52 * T, px: 16.4 * T, py: 52 * T, who: 'cafe', name: 'Marina' }
+  ];
+  buildGraph(L);
+  return L;
+}
+function buildGraph(L) {
+  const nodes = [], key = new Map();
+  L.roadsV.forEach((v, vi) => L.roadsH.forEach((h, hi) => {
+    if (h.y >= v.y0 && h.y + h.w - 1 <= v.y1 && v.x >= h.x0 && v.x + v.w - 1 <= h.x1) {
+      const n = { id: nodes.length, vi, hi, x: (v.x + v.w / 2) * T, y: (h.y + h.w / 2) * T, vw: v.w, hw: h.w, nb: [null, null, null, null] };
+      nodes.push(n); key.set(vi + ':' + hi, n);
+    }
+  }));
+  L.roadsV.forEach((v, vi) => { const a = nodes.filter(n => n.vi === vi).sort((p, q) => p.y - q.y); for (let i = 0; i < a.length - 1; i++) { a[i].nb[2] = a[i + 1].id; a[i + 1].nb[0] = a[i].id; } });
+  L.roadsH.forEach((h, hi) => { const a = nodes.filter(n => n.hi === hi).sort((p, q) => p.x - q.x); for (let i = 0; i < a.length - 1; i++) { a[i].nb[1] = a[i + 1].id; a[i + 1].nb[3] = a[i].id; } });
+  L.nodes = nodes;
+}
+
+/* ---------- Chapter 2: the marina and the yacht ---------- */
+function buildMarina() {
+  const L = new Level(48, 32, { fill: TL.WATER, outT: TL.WATER, ambient: '#353d75', amb: .24, kind: 'marina', name: 'Dubai Marina', under: TL.DECK, seed: 5, floorCol: '#d8d0c0' });
+  const R = rand(51);
+  L.rect(0, 0, 47, 6, TL.WALK);
+  let x = 0; while (x < 48) { const w = 4 + Math.floor(R() * 4), e = Math.min(47, x + w - 1); L.bld(x, 0, e, 1, 220 + R() * 180, { col: PAL.marina[Math.floor(R() * 5)], roof: 'glass', win: 1, lit: .55, trim: R() < .4 ? PAL.trims[Math.floor(R() * 5)] : null, beacon: true }); x = e + 2; }
+  for (let i = 1; i < 48; i += 6) L.deco({ t: 'palm', x: i * T + 20, y: 2.6 * T, s: 1, r: R() * 6 });
+  for (let i = 3; i < 48; i += 6) { L.deco({ t: 'lamp', x: i * T + 20, y: 6.3 * T, a: -Math.PI / 2, col: '#ffd59a' }); L.light(i * T + 20, 5.6 * T, 170, '#ffc77a', .7); }
+  L.rect(0, 7, 47, 7, TL.RAIL); L.rect(8, 7, 10, 7, TL.DECK); L.rect(8, 8, 10, 28, TL.DECK);
+  for (let y = 9; y <= 27; y += 4) L.light(9.5 * T, y * T, 120, '#ffcf8a', .55);
+  // the hull
+  const span = y => y === 10 || y === 24 ? [17, 39] : y === 11 || y === 23 ? [15, 41] : [14, 43];
+  for (let y = 10; y <= 24; y++) { const [a, b] = span(y); L.rect(a, y, b, y, TL.DECK); }
+  for (const [y, e] of [[13, 44], [14, 45], [15, 46], [16, 46], [17, 46], [18, 46], [19, 46], [20, 45], [21, 44]]) L.rect(44, y, e, y, TL.DECK);
+  const rails = [];
+  for (let y = 9; y <= 25; y++) for (let x2 = 13; x2 <= 47; x2++) if (L.get(x2, y) === TL.DECK && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => L.get(x2 + dx, y + dy) === TL.WATER)) rails.push([x2, y]);
+  rails.forEach(([a, b]) => L.set(a, b, TL.RAIL));
+  L.rect(11, 16, 13, 17, TL.DECK); L.set(14, 16, TL.DECK); L.set(14, 17, TL.DECK);
+  L.runs(TL.RAIL, 16, { col: '#e9e6e0', roof: 'rail' });
+  // cabin
+  L.rect(21, 15, 37, 19, TL.FLOOR);
+  const W = (a, b, c, d) => L.wall(a, b, c, d, 50, '#f2f0ea', { roof: 'cabin' });
+  W(20, 14, 28, 14); W(30, 14, 38, 14); W(20, 20, 28, 20); W(30, 20, 38, 20); W(20, 15, 20, 19); W(38, 15, 38, 16); W(38, 18, 38, 19);
+  W(25, 15, 25, 16); W(25, 18, 25, 19); W(33, 15, 33, 16); W(33, 18, 33, 19);
+  L.door(29, 14, { col: '#d9d4c8' }); L.door(29, 20, { col: '#d9d4c8' }); L.door(38, 17, { vert: true, col: '#d9d4c8' });
+  L.door(25, 17, { vert: true, locked: true, key: 'card', col: '#7a5236' }); L.door(33, 17, { vert: true, col: '#d9d4c8' });
+  L.deco({ t: 'rug', x: 26 * T + 4, y: 15 * T + 4, w: 7 * T - 8, h: 5 * T - 8, col: '#304a6b' });
+  L.bld(21, 15, 22, 16, 14, { col: '#e8e2d6', roof: 'bed', tile: TL.CRATE });
+  L.bld(27, 18, 28, 18, 14, { col: '#3b5a7a', roof: 'sofa', tile: TL.CRATE });
+  L.bld(31, 16, 31, 16, 14, { col: '#3b5a7a', roof: 'sofa', tile: TL.CRATE });
+  L.bld(35, 15, 37, 15, 16, { col: '#3a3f48', roof: 'desk', tile: TL.CRATE });
+  L.light(23 * T, 17.5 * T, 120, '#ffd9a0', .55); L.light(29.5 * T, 17.5 * T, 190, '#ffe6bf', .75); L.light(36 * T, 17.5 * T, 130, '#8fc8ff', .6);
+  // deck furniture
+  for (const [a, b] of [[18, 11], [18, 23], [21, 11], [21, 23]]) L.bld(a, b, a + 1, b, 10, { col: '#ece6da', roof: 'sofa', tile: TL.CRATE });
+  L.bld(41, 13, 41, 13, 24, { col: '#9a6a43', roof: 'crate', tile: TL.CRATE }); L.bld(41, 21, 41, 21, 24, { col: '#9a6a43', roof: 'crate', tile: TL.CRATE });
+  L.bld(16, 18, 16, 18, 24, { col: '#9a6a43', roof: 'crate', tile: TL.CRATE });
+  for (const [lx2, ly] of [[17, 10.6], [24, 10.6], [31, 10.6], [38, 10.6], [17, 24.4], [24, 24.4], [31, 24.4], [38, 24.4], [44, 17]]) L.light(lx2 * T, ly * T, 150, '#ffd08a', .62);
+  const pts = []; for (let i = 15; i <= 42; i += 1.5) pts.push([i * T, 10.2 * T]);
+  L.deco({ t: 'string', pts, cols: ['#ffe2a8', '#ffcf7a'], z: 44 });
+  const pts2 = []; for (let i = 15; i <= 42; i += 1.5) pts2.push([i * T, 24.8 * T]);
+  L.deco({ t: 'string', pts: pts2, cols: ['#ffe2a8', '#ffcf7a'], z: 44 });
+  L.deco({ t: 'sign', x: 30 * T, y: 25.6 * T, text: 'SERENADE', col: '#ffd59a', size: 16, z: 6 });
+  // other boats
+  for (let i = 0; i < 4; i++) L.deco({ t: 'boat', x: (4 + i * 1.2) * T, y: (12 + i * 5) * T, a: Math.PI / 2, L: 90, W: 28, lit: true });
+  L.deco({ t: 'boat', x: 30 * T, y: 29 * T, a: 0, L: 200, W: 54, lit: true, roofc: '#26364d' });
+  L.mark('start', 1, 4); L.mark('exit', 1, 3); L.mark('gang', 12, 16); L.mark('card', 36, 16); L.mark('phone', 22, 17); L.mark('noor', 15, 20); L.mark('noorOut', 2, 5);
+  L.guards = [
+    { route: [[4, 5], [14, 5]], look: true },
+    { route: [[9, 12], [9, 21]] },
+    { route: [[17, 12], [17, 22]] },
+    { route: [[19, 12], [41, 12], [41, 22], [19, 22]] },
+    { route: [[27, 17], [31, 17]], light: false },
+    { route: [[43, 15], [43, 19]] }
+  ];
+  return L;
+}
+
+/* ---------- Chapter 3: the souk ---------- */
+function buildSouk() {
+  const L = new Level(56, 34, { fill: TL.MARKET, outT: TL.BLD, ambient: '#5e4f7c', amb: .32, kind: 'souk', name: 'Deira', under: TL.MARKET, seed: 9, walkCol: '#9a8f80' });
+  const R = rand(77), pick = a => a[Math.floor(R() * a.length)];
+  L.rect(0, 0, 55, 2, TL.WATER); L.rect(0, 3, 55, 3, TL.RAIL); L.rect(0, 4, 55, 5, TL.WALK);
+  L.rect(47, 0, 51, 3, TL.DECK);
+  L.runs(TL.RAIL, 16, { col: '#9a8468', roof: 'rail' });
+  L.rect(0, 31, 55, 33, TL.BLD); for (let x = 0; x < 56; x += 7) L.bld(x, 31, Math.min(55, x + 6), 33, 60 + R() * 40, { col: pick(PAL.deira), roof: 'souk', noTile: true });
+  const cols = [[2, 8], [11, 17], [20, 27], [30, 36], [39, 45], [48, 53]], rows = [[6, 11], [14, 19], [22, 27]];
+  const souk = ['#b9895a', '#a6774d', '#c49a6c', '#9b6e47', '#b07f55'];
+  for (const [x0, x1] of cols) for (const [y0, y1] of rows) {
+    const lots = []; splitLots(x0, y0, x1, y1, 2, R, lots);
+    for (const [a, b, c, d] of lots) {
+      L.bld(a, b, c, d, 44 + R() * 40, { col: pick(souk), roof: 'souk', win: 0 });
+      if (R() < .55) { const ac = pick(['#c0392b', '#1f7a8c', '#d68910', '#7d3c98', '#2e86c1']); if (L.get(a, d + 1) === TL.MARKET) L.deco({ t: 'awning', x: a * T, y: (d + 1) * T, w: (c - a + 1) * T, h: 14, col: ac }); else if (L.get(a, b - 1) === TL.MARKET) L.deco({ t: 'awning', x: a * T, y: b * T - 14, w: (c - a + 1) * T, h: 14, col: ac }); }
+      if (R() < .5) { const lc2 = pick(['#ffb35c', '#ff7a5c', '#ffd36a', '#ff5fa2']); if (L.get(a, d + 1) === TL.MARKET) L.light((a + c + 1) / 2 * T, (d + 1.6) * T, 90, lc2, .55); }
+    }
+  }
+  // stalls in the alleys (always leave a walkable lane)
+  const alleyRows = [[12, 13], [20, 21], [28, 30]], alleyCols = [[9, 10], [18, 19], [28, 29], [37, 38], [46, 47]];
+  for (const [r0] of alleyRows) for (let x = 3; x < 53; x++) if (R() < .1 && L.get(x, r0) === TL.MARKET && !alleyCols.some(([c0, c1]) => x >= c0 - 1 && x <= c1 + 1)) L.bld(x, r0, x, r0, 26, { col: pick(['#c0392b', '#1f7a8c', '#d68910', '#2e86c1']), roof: 'stall', tile: TL.CRATE });
+  for (const [c0] of alleyCols) for (let y = 7; y < 28; y++) if (R() < .1 && L.get(c0, y) === TL.MARKET && !alleyRows.some(([r0, r1]) => y >= r0 - 1 && y <= r1 + 1)) L.bld(c0, y, c0, y, 26, { col: pick(['#c0392b', '#1f7a8c', '#d68910', '#2e86c1']), roof: 'stall', tile: TL.CRATE });
+  for (let i = 0; i < 14; i++) { const x = 3 + Math.floor(R() * 50), y = pick([12, 13, 20, 21, 28, 29]); if (L.get(x, y) === TL.MARKET) L.deco({ t: 'bags', x: x * T + 20, y: y * T + 20 }); }
+  // string lights and their glow
+  const bulbs = ['#ffd36a', '#ff7aa8', '#7fe8ff', '#ffb35c'];
+  for (const [r0, r1] of alleyRows) { const pts = []; for (let x = 1; x < 55; x += 1.25) pts.push([x * T, (r0 + (r1 - r0 + 1) / 2) * T + Math.sin(x) * 6]); L.deco({ t: 'string', pts, cols: bulbs, z: 62 }); for (let x = 2; x < 55; x += 5) L.light(x * T, (r0 + 1) * T, 120, x % 10 < 5 ? '#ffc070' : '#ff8fb5', .5); }
+  for (const [c0, c1] of alleyCols) { const pts = []; for (let y = 4; y < 31; y += 1.25) pts.push([(c0 + (c1 - c0 + 1) / 2) * T + Math.sin(y) * 6, y * T]); L.deco({ t: 'string', pts, cols: bulbs, z: 62 }); for (let y = 8; y < 30; y += 6) L.light((c0 + 1) * T, y * T, 110, '#ffc070', .45); }
+  for (let x = 2; x < 55; x += 6) L.light(x * T, 4.8 * T, 140, '#ffd59a', .55);
+  L.deco({ t: 'boat', x: 45 * T, y: 1.3 * T, a: 0, L: 120, W: 40, lit: true, col: '#8a5d3b', deck: '#6e4a2f', roofc: '#b4432f' });
+  L.light(49 * T, 1.5 * T, 160, '#ffe2a8', .7);
+  L.deco({ t: 'sign', x: 49.5 * T, y: 3.6 * T, text: 'ABRA', col: '#ffd36a', size: 14, z: 30 });
+  L.deco({ t: 'sign', x: 5 * T, y: 30.4 * T, text: 'SPICE SOUK', col: '#ff7a5c', size: 14, z: 40 });
+  L.mark('start', 5, 29); L.mark('imran', 2, 29); L.mark('dock', 49, 2); L.mark('cp', 29, 20); L.mark('noor', 49, 1);
+  L.guards = [
+    { route: [[2, 12], [26, 12]] }, { route: [[18, 5], [18, 27]] }, { route: [[30, 20], [52, 20]] },
+    { route: [[37, 5], [37, 27]] }, { route: [[30, 4], [53, 4]] }, { route: [[46, 13], [46, 27]] }, { route: [[11, 20], [27, 21]] }
+  ];
+  return L;
+}
+
+/* ---------- Chapter 5: Jebel Ali port ---------- */
+function buildPort() {
+  const L = new Level(60, 40, { fill: TL.LOT, outT: TL.DIRT, ambient: '#465184', amb: .24, kind: 'port', name: 'Jebel Ali', under: TL.LOT, seed: 3, floorCol: '#c4bdb0' });
+  const R = rand(303), pick = a => a[Math.floor(R() * a.length)];
+  L.rect(0, 0, 1, 35, TL.DIRT); L.rect(0, 0, 59, 0, TL.DIRT);
+  L.rect(2, 1, 2, 35, TL.FENCE); L.rect(2, 1, 59, 1, TL.FENCE);
+  L.set(2, 31, TL.DIRT);
+  L.rect(0, 36, 59, 39, TL.WATER); L.rect(0, 35, 59, 35, TL.RAIL); L.rect(0, 35, 1, 35, TL.RAIL);
+  L.set(2, 18, TL.DIRT); L.set(2, 19, TL.DIRT);
+  L.runs(TL.FENCE, 34, { col: '#9aa3ad', roof: 'fence' });
+  L.set(2, 18, TL.FENCE); L.set(2, 19, TL.FENCE);
+  L.bld(2, 18, 2, 19, 30, { col: '#c9a227', roof: 'rail', tile: TL.FENCE, noTile: true, gate: true, vert: true });
+  L.runs(TL.RAIL, 14, { col: '#8a8f98', roof: 'rail' });
+  L.gate = [[2, 18], [2, 19]];
+  // office
+  L.rect(27, 4, 35, 9, TL.FLOOR); L.rect(32, 4, 35, 9, TL.CARPET);
+  const W = (a, b, c, d) => L.wall(a, b, c, d, 54, '#d9d3c4', { roof: 'flat', col: '#cfc8b8' });
+  W(26, 3, 32, 3); W(34, 3, 36, 3); W(26, 10, 28, 10); W(30, 10, 36, 10); W(26, 4, 26, 9); W(36, 4, 36, 9); W(31, 4, 31, 5); W(31, 7, 31, 9);
+  L.door(29, 10, { col: '#5a5f68' }); L.door(33, 3, { col: '#5a5f68' }); L.door(31, 6, { vert: true, floor: TL.CARPET });
+  L.bld(33, 5, 34, 5, 16, { col: '#5a3b26', roof: 'desk', tile: TL.CRATE });
+  L.bld(27, 4, 27, 6, 14, { col: '#7d8a99', roof: 'sofa', tile: TL.CRATE });
+  L.bld(29, 7, 30, 7, 16, { col: '#3a3f48', roof: 'desk', tile: TL.CRATE });
+  L.deco({ t: 'safe', x: 35.5 * T, y: 4.5 * T });
+  L.light(29 * T, 7 * T, 150, '#f0f4ff', .6); L.light(34 * T, 6.5 * T, 130, '#ffd9a0', .6);
+  L.deco({ t: 'sign', x: 31.5 * T, y: 10.9 * T, text: 'KESAR FREIGHT', col: '#ffb347', size: 14, z: 66 });
+  L.light(31.5 * T, 11.6 * T, 120, '#ffb347', .55);
+  // containers
+  const cc = ['#b23a2e', '#2e6fb2', '#d18a2b', '#3a8a5a', '#7a3fa0', '#c9c3b5', '#1f5f7a', '#a33f6b'];
+  const crow = [[14, 15], [18, 19], [22, 23], [27, 28]], ccol = [[5, 9], [12, 16], [19, 23], [26, 30], [33, 37], [40, 44], [47, 51], [53, 57]];
+  for (const [y0, y1] of crow) for (const [x0, x1] of ccol) {
+    if (R() < .18) continue;
+    const st = R() < .45 ? 2 : 1;
+    L.bld(x0, y0, x1, y1, st * 52, { col: pick(cc), roof: 'container', split: true, tile: TL.BLD });
+  }
+  for (const [x0, y0, x1, y1] of [[5, 4, 9, 5], [5, 8, 9, 9], [41, 4, 45, 5], [41, 8, 45, 9], [49, 4, 53, 5], [14, 6, 15, 10], [20, 4, 21, 8]]) L.bld(x0, y0, x1, y1, 52 * (R() < .5 ? 2 : 1), { col: pick(cc), roof: 'container', tile: TL.BLD });
+  for (const [x, y] of [[11, 12], [17, 11], [38, 7], [46, 12], [24, 31], [52, 25], [8, 25]]) L.bld(x, y, x, y, 22, { col: '#9a6a43', roof: 'crate', tile: TL.CRATE });
+  // floodlights, cranes, ship
+  for (const [x, y] of [[11, 12.5], [42, 12.5], [21, 31], [50, 31]]) { L.deco({ t: 'flood', x: x * T, y: y * T }); L.light(x * T, y * T, 300, '#e6eeff', .85); L.obst.push({ x: x * T, y: y * T, r: 8 }); }
+  for (const [x, w] of [[12, 240], [38, 240]]) { L.deco({ t: 'crane', x: x * T, y: 34.5 * T, w, big: true }); L.obst.push({ x: x * T, y: 34.5 * T - 14, r: 7 }, { x: x * T + w, y: 34.5 * T - 14, r: 7 }); }
+  L.deco({ t: 'boat', x: 30 * T, y: 38.3 * T, a: 0, L: 1300, W: 110, col: '#283244', deck: '#3a2f2a', lit: true, big: true });
+  for (let x = 4; x < 58; x += 5) L.light(x * T, 34.3 * T, 120, '#ffcf8a', .5);
+  for (let y = 3; y < 35; y += 6) L.light(3.5 * T, y * T, 110, '#ffcf8a', .45);
+  L.mark('start', 1, 31); L.mark('hole', 2, 31); L.mark('noor', 0, 30); L.mark('car', 0, 18); L.mark('kesarIn', 29, 12);
+  L.mark('passport', 34, 6); L.mark('laptop', 33, 6); L.mark('door', 29, 10);
+  L.guards = [
+    { route: [[4, 4], [4, 33]] }, { route: [[4, 16], [57, 16]] }, { route: [[57, 24], [4, 24]] }, { route: [[26, 12], [33, 12]], look: true },
+    { route: [[28, 8], [30, 5]], light: false }, { route: [[24, 2], [39, 2]] }, { route: [[5, 33], [55, 33]] }, { route: [[47, 6], [47, 11], [57, 11]] }
+  ];
+  return L;
+}
+
+/* ---------- minimap image ---------- */
+function miniImage(L) {
+  const c = document.createElement('canvas'); c.width = L.w; c.height = L.h; const g = c.getContext('2d'), im = g.createImageData(L.w, L.h);
+  const col = { [TL.ROAD]: [92, 96, 110], [TL.WALK]: [58, 60, 70], [TL.BLD]: [26, 28, 36], [TL.WATER]: [24, 70, 104], [TL.SAND]: [120, 100, 66], [TL.GRASS]: [40, 80, 44], [TL.DECK]: [120, 84, 54], [TL.FLOOR]: [110, 106, 98], [TL.MARKET]: [100, 84, 64], [TL.CRATE]: [70, 54, 40], [TL.LOT]: [66, 68, 76], [TL.RAIL]: [90, 90, 96], [TL.DIRT]: [80, 66, 52], [TL.CARPET]: [90, 40, 50], [TL.FENCE]: [120, 126, 134] };
+  for (let i = 0; i < L.w * L.h; i++) { const k = col[L.t[i]] || [20, 20, 20]; im.data[i * 4] = k[0]; im.data[i * 4 + 1] = k[1]; im.data[i * 4 + 2] = k[2]; im.data[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0); return c;
+}

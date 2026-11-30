@@ -1,0 +1,611 @@
+'use strict';
+/* Paid in Full: story (scene tools, painted cutscene cards, the five chapters) */
+
+const SKIP = { on: false };
+const FAILSYM = Symbol('fail');
+function until(fn) { return new Promise((res, rej) => G.waits.push({ fn, res, rej })); }
+function wait(s) { const t = G.time + s; return until(() => G.time >= t || (G.scene && SKIP.on)); }
+function playWait(s) { const t = G.time + s; return until(() => G.time >= t); }
+
+/* ---------- portraits ---------- */
+function drawPortrait(cnv, key) {
+  const L = LOOK[key] || LOOK.n, g = cnv.getContext('2d'), s = cnv.width;
+  g.clearRect(0, 0, s, s);
+  const bg = g.createLinearGradient(0, 0, 0, s); bg.addColorStop(0, shade(L.col.length === 7 ? L.col : '#888888', .45)); bg.addColorStop(1, '#0d0f1c');
+  g.fillStyle = bg; g.fillRect(0, 0, s, s);
+  const cx = s / 2, k = s / 96;
+  g.fillStyle = L.top; g.beginPath(); g.ellipse(cx, s + 8 * k, 40 * k, 34 * k, 0, 0, TAU); g.fill();
+  if (L.vest) { g.fillStyle = L.vest; g.beginPath(); g.moveTo(cx - 30 * k, s); g.lineTo(cx - 10 * k, 74 * k); g.lineTo(cx - 4 * k, s); g.fill(); g.beginPath(); g.moveTo(cx + 30 * k, s); g.lineTo(cx + 10 * k, 74 * k); g.lineTo(cx + 4 * k, s); g.fill(); }
+  if (L.hood) { g.fillStyle = L.top2; g.beginPath(); g.ellipse(cx, 76 * k, 30 * k, 12 * k, 0, Math.PI, TAU); g.fill(); }
+  g.fillStyle = shade(L.skin, .9); g.fillRect(cx - 7 * k, 62 * k, 14 * k, 14 * k);
+  if (L.scarf) { g.fillStyle = L.scarf; g.beginPath(); g.ellipse(cx, 46 * k, 27 * k, 31 * k, 0, 0, TAU); g.fill(); g.beginPath(); g.moveTo(cx - 24 * k, 60 * k); g.lineTo(cx + 24 * k, 60 * k); g.lineTo(cx + 30 * k, 84 * k); g.lineTo(cx - 30 * k, 84 * k); g.fill(); }
+  g.fillStyle = L.skin; g.beginPath(); g.ellipse(cx, 46 * k, 19 * k, 23 * k, 0, 0, TAU); g.fill();
+  if (!L.scarf) {
+    g.fillStyle = L.cap || L.hair;
+    if (L.cap) { g.beginPath(); g.ellipse(cx, 30 * k, 21 * k, 11 * k, 0, Math.PI, TAU); g.fill(); g.fillRect(cx - 21 * k, 28 * k, 42 * k, 5 * k); g.fillRect(cx - 4 * k, 31 * k, 28 * k, 4 * k); }
+    else if (L.bald) { g.beginPath(); g.ellipse(cx - 18 * k, 44 * k, 4 * k, 10 * k, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(cx + 18 * k, 44 * k, 4 * k, 10 * k, 0, 0, TAU); g.fill(); }
+    else { g.beginPath(); g.ellipse(cx, 30 * k, 21 * k, 13 * k, 0, Math.PI * .95, TAU * 1.02); g.fill(); g.beginPath(); g.ellipse(cx - 12 * k, 30 * k, 12 * k, 8 * k, -.4, 0, TAU); g.fill(); }
+  }
+  g.fillStyle = '#1a1410'; g.beginPath(); g.arc(cx - 7 * k, 46 * k, 2.2 * k, 0, TAU); g.arc(cx + 7 * k, 46 * k, 2.2 * k, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(30,20,15,.6)'; g.lineWidth = 1.5 * k; g.beginPath(); g.moveTo(cx - 10 * k, 41 * k); g.lineTo(cx - 4 * k, 40.5 * k); g.moveTo(cx + 4 * k, 40.5 * k); g.lineTo(cx + 10 * k, 41 * k); g.stroke();
+  g.beginPath(); g.moveTo(cx - 5 * k, 58 * k); g.quadraticCurveTo(cx, 59.5 * k, cx + 5 * k, 58 * k); g.stroke();
+  if (L.beard) { g.fillStyle = L.hair; g.globalAlpha = .85; g.beginPath(); g.ellipse(cx, 60 * k, 15 * k, 9 * k, 0, 0, Math.PI); g.fill(); g.globalAlpha = 1; }
+  if (key === 'kesar') { g.fillStyle = '#d4a63a'; g.fillRect(cx + 20 * k, 88 * k, 8 * k, 5 * k); }
+}
+
+/* ---------- dialogue, captions, toasts ---------- */
+let DLG_KEY = null;
+async function say(who, text, o = {}) {
+  if (SKIP.on) return;
+  const box = $('dlg'), L = who ? LOOK[who] : null;
+  box.classList.remove('hide'); box.classList.toggle('narr', !who);
+  if (who) { $('dlgN').textContent = L.name; box.style.setProperty('--c', L.col); if (DLG_KEY !== who) { drawPortrait($('por'), who); DLG_KEY = who; } }
+  const el = $('dlgT'); el.textContent = ''; $('dlgMore').classList.add('hide');
+  let shown = 0, done = false; const t0 = performance.now(); let skipT = 0;
+  if (o.sfx) AU.sfx(o.sfx);
+  await until(() => {
+    if (SKIP.on) return true;
+    if (!done) {
+      const n = Math.min(text.length, ((performance.now() - t0) / 1000 * 52) | 0);
+      if (n !== shown) { shown = n; el.textContent = text.slice(0, n); if (n % 3 === 0) AU.sfx('type'); }
+      if (shown >= text.length) { done = true; skipT = performance.now(); $('dlgMore').classList.remove('hide'); }
+      if (IN.adv) { shown = text.length; el.textContent = text; done = true; skipT = performance.now(); $('dlgMore').classList.remove('hide'); return false; }
+      return false;
+    }
+    if (o.auto && performance.now() - skipT > o.auto * 1000) return true;
+    return IN.adv;
+  });
+  AU.sfx('ui');
+}
+function hideDlg() { $('dlg').classList.add('hide'); }
+function caption(a, b = '') { const el = $('cap'); el.innerHTML = `<b>${a}</b>${b ? '<span>' + b + '</span>' : ''}`; el.classList.remove('hide'); el.classList.remove('out'); clearTimeout(caption.t); caption.t = setTimeout(() => el.classList.add('out'), 4200); }
+function bark(who, text, dur = 4) { const el = $('bark'), L = LOOK[who]; el.innerHTML = (L ? `<b style="color:${L.col}">${L.name}</b> ` : '') + text; el.classList.remove('out'); clearTimeout(bark.t); bark.t = setTimeout(() => el.classList.add('out'), dur * 1000); }
+function toast(msg, dur = 4.5) { const el = $('toast'); el.innerHTML = msg; el.classList.remove('out'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('out'), dur * 1000); }
+function hint(k, t) { return IN.touch ? t : k; }
+
+async function scene(fn) {
+  G.scene = true; SKIP.on = false; document.body.classList.add('cine'); $('skip').classList.remove('hide');
+  try { await fn(); }
+  finally {
+    G.scene = false; SKIP.on = false; document.body.classList.remove('cine'); $('skip').classList.add('hide'); hideDlg(); CAM.lock = false;
+    for (const p of [P, ...G.npcs]) if (p.goal) { p.x = p.goal.x; p.y = p.goal.y; p.goal = null; }
+  }
+}
+async function camTo(x, y, view = null, dur = 1) {
+  CAM.lock = true; CAM.tx = x; CAM.ty = y; if (view) CAM.tview = view;
+  if (!dur || SKIP.on) { CAM.x = x; CAM.y = y; if (view) CAM.view = view; return; }
+  CAM.speed = 3 / Math.max(.3, dur); await wait(dur); CAM.speed = 4;
+}
+async function walkTo(p, x, y, spd = 92) { p.goal = { x, y, spd }; await until(() => !p.goal || SKIP.on); if (SKIP.on || p.goal) { p.x = x; p.y = y; p.goal = null; } }
+async function walkPath(p, pts, spd = 92) { for (const [x, y] of pts) await walkTo(p, x * T, y * T, spd); }
+function faceTo(p, q) { p.a = Math.atan2(q.y - p.y, q.x - p.x); }
+
+async function card(kind, fn) {
+  $('fade').classList.add('on'); await playWait(.5);
+  G.card = kind; G.cardT = 0; document.body.classList.add('cine', 'carded');
+  $('fade').classList.remove('on');
+  G.scene = true; SKIP.on = false; $('skip').classList.remove('hide');
+  try { await wait(.6); await fn(); await wait(.4); }
+  finally {
+    G.scene = false; SKIP.on = false; $('skip').classList.add('hide'); hideDlg();
+    $('fade').classList.add('on'); await new Promise(r => setTimeout(r, 450));
+    G.card = null; document.body.classList.remove('cine', 'carded'); $('cap').classList.add('out'); $('fade').classList.remove('on');
+  }
+}
+async function chapterCard(n, name, place) {
+  const el = $('chap');
+  el.innerHTML = `<div><div class="n">${n ? 'Chapter ' + n : 'Prologue'}</div><h2>${name}</h2><div class="p">${place}</div><div class="o">Owed <b>${fmtAED(G.debt)}</b></div><div class="tap">${IN.touch ? 'Tap' : 'Press Enter'} to continue</div></div>`;
+  el.classList.remove('hide'); AU.sfx('stamp'); AU.sfx('whoosh');
+  const t0 = performance.now(), was = G.scene; G.scene = true;
+  try { await until(() => (IN.adv && performance.now() - t0 > 500) || performance.now() - t0 > 4200); }
+  finally { G.scene = was; el.classList.add('hide'); }
+}
+async function phone(who, msgs) {
+  const L = LOOK[who] || { name: who, col: '#ccc' };
+  $('phWho').textContent = L.name; $('phAv').style.background = L.col; $('phAv').textContent = L.name[0];
+  const box = $('phMsgs'); box.innerHTML = ''; $('phone').classList.remove('hide'); $('phHint').classList.add('hide');
+  const was = G.scene; G.scene = true;
+  try {
+  const add = m => { const d = document.createElement('div'); d.className = 'bub ' + (m[0] === 'me' ? 'me' : m[0] === 'sys' ? 'sys' : 'them'); d.textContent = m[1]; box.appendChild(d); AU.sfx(m[0] === 'me' ? 'ui' : 'msg'); };
+  AU.sfx('buzz');
+  for (const m of msgs) {
+    if (SKIP.on) { add(m); continue; }
+    if (m[0] === 'them') { const t = document.createElement('div'); t.className = 'bub them typing'; t.innerHTML = '<i></i><i></i><i></i>'; box.appendChild(t); await wait(.75); t.remove(); }
+    else await wait(.45);
+    add(m); await wait(Math.min(1.6, .5 + m[1].length * .02));
+  }
+  $('phHint').classList.remove('hide');
+  if (!SKIP.on) await until(() => IN.adv || SKIP.on);
+  } finally { G.scene = was; if (!was) SKIP.on = false; $('phone').classList.add('hide'); AU.sfx('ui'); }
+}
+
+/* ---------- painted cards ---------- */
+const CCACHE = {};
+function sky(c, w, h, stops) { const g = c.createLinearGradient(0, 0, 0, h); stops.forEach(([o, col]) => g.addColorStop(o, col)); c.fillStyle = g; c.fillRect(0, 0, w, h); }
+function stars(c, w, h, n, t, maxY = 1) { for (let i = 0; i < n; i++) { const x = hash(i, 1) * w, y = hash(i, 2) * h * maxY, s = hash(i, 3) * 1.6 + .3, tw = .5 + .5 * Math.sin(t * (1 + hash(i, 4) * 3) + i); c.globalAlpha = .3 + .7 * tw; c.fillStyle = '#fff'; c.fillRect(x, y, s, s); } c.globalAlpha = 1; }
+function skyline(w, h, seed, base, minH, maxH, col, winCols, spire) {
+  const key = [w, h, seed].join(':'); if (CCACHE[key]) return CCACHE[key];
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); const R = rand(seed);
+  let x = -10;
+  while (x < w + 10) {
+    const bw = (18 + R() * 50) * (w / 900), bh = (minH + R() * (maxH - minH)) * h;
+    g.fillStyle = col; g.fillRect(x, base - bh, bw, bh + 2);
+    if (R() < .3) { g.fillRect(x + bw * .4, base - bh - bh * .12, bw * .2, bh * .12); }
+    if (winCols) for (let yy = base - bh + 6; yy < base - 4; yy += 6 * (h / 600)) for (let xx = x + 3; xx < x + bw - 3; xx += 5 * (w / 900)) if (R() < .22) { g.fillStyle = winCols[Math.floor(R() * winCols.length)]; g.globalAlpha = .5 + R() * .5; g.fillRect(xx, yy, 1.6 * (w / 900), 2.2 * (h / 600)); g.globalAlpha = 1; g.fillStyle = col; }
+    x += bw + R() * 6;
+  }
+  if (spire) {
+    const sx = w * spire, top = base - h * .5;
+    g.fillStyle = col; g.beginPath(); g.moveTo(sx - 26 * w / 900, base); g.lineTo(sx - 12 * w / 900, base - h * .22); g.lineTo(sx - 5 * w / 900, base - h * .36); g.lineTo(sx, top); g.lineTo(sx + 5 * w / 900, base - h * .36); g.lineTo(sx + 12 * w / 900, base - h * .22); g.lineTo(sx + 26 * w / 900, base); g.fill();
+    if (winCols) for (let yy = top + 30; yy < base - 4; yy += 5) if (R() < .5) { g.fillStyle = winCols[0]; g.globalAlpha = .6; g.fillRect(sx - 1, yy, 2, 2); g.globalAlpha = 1; }
+  }
+  return CCACHE[key] = c;
+}
+function sil(c, x, y, s, col, o = {}) {
+  c.save(); if (o.flip) { c.translate(x * 2, 0); c.scale(-1, 1); }
+  c.fillStyle = col;
+  if (o.sit) {
+    c.beginPath(); c.arc(x + s * .02, y - s * .66, s * .1, 0, TAU); c.fill();
+    if (o.scarf) { c.beginPath(); c.arc(x + s * .02, y - s * .64, s * .125, 0, TAU); c.fill(); }
+    c.beginPath(); c.moveTo(x - s * .13, y - s * .52); c.quadraticCurveTo(x, y - s * .58, x + s * .13, y - s * .52); c.lineTo(x + s * .1, y - s * .12); c.lineTo(x - s * .15, y - s * .1); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(x - s * .15, y - s * .16); c.lineTo(x + s * .26, y - s * .3); c.lineTo(x + s * .32, y - s * .24); c.lineTo(x + s * .33, y); c.lineTo(x + s * .24, y); c.lineTo(x + s * .22, y - s * .16); c.lineTo(x - s * .15, y); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(x + s * .08, y - s * .46); c.lineTo(x + s * .26, y - s * .3); c.lineTo(x + s * .22, y - s * .26); c.lineTo(x + s * .04, y - s * .38); c.fill();
+    c.restore(); return;
+  }
+  c.beginPath(); c.arc(x, y - s * .9, s * .1, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(x - s * .15, y - s * .78); c.lineTo(x + s * .15, y - s * .78); c.lineTo(x + s * .12, y - s * .38); c.lineTo(x + s * .1, y); c.lineTo(x + s * .02, y); c.lineTo(x, y - s * .34); c.lineTo(x - s * .02, y); c.lineTo(x - s * .1, y); c.lineTo(x - s * .12, y - s * .38); c.closePath(); c.fill();
+  if (o.scarf) { c.beginPath(); c.arc(x, y - s * .88, s * .13, 0, TAU); c.fill(); }
+  if (o.bag) { c.fillRect(x + s * .12, y - s * .3, s * .18, s * .22); }
+  c.restore();
+}
+function reflect(c, img, horizon, w, h, t, alpha) {
+  const rh = h - horizon;
+  for (let y = 0; y < rh; y += 3) {
+    const sy = horizon - y - 3; if (sy < 0) break;
+    c.globalAlpha = alpha * (1 - y / rh);
+    c.drawImage(img, 0, sy, w, 3, Math.sin(t * 1.6 + y * .13) * (2 + y * .03), horizon + y, w, 3);
+  }
+  c.globalAlpha = 1;
+}
+function windowFrame(c, w, h, inner) {
+  const cx = w / 2, cy = h * .46, rw = Math.min(w * .26, h * .3), rh = rw * 1.45;
+  sky(c, w, h, [[0, '#1b1d26'], [1, '#0c0d12']]);
+  c.save(); c.beginPath(); c.ellipse(cx, cy, rw, rh, 0, 0, TAU); c.clip(); inner(cx - rw, cy - rh, rw * 2, rh * 2); c.restore();
+  c.lineWidth = rw * .14; c.strokeStyle = '#2b2e38'; c.beginPath(); c.ellipse(cx, cy, rw + rw * .07, rh + rw * .07, 0, 0, TAU); c.stroke();
+  c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.ellipse(cx, cy, rw - 2, rh - 2, 0, 0, TAU); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.035)'; c.beginPath(); c.ellipse(cx - rw * .3, cy - rh * .4, rw * .25, rh * .35, -.5, 0, TAU); c.fill();
+}
+const CARDS = {
+  title(c, w, h, t) {
+    sky(c, w, h, [[0, '#06070f'], [.5, '#17123a'], [.7, '#3e2050'], [.76, '#8a3a4f'], [.8, '#d0644a'], [.81, '#0b0a16'], [1, '#05050b']]);
+    stars(c, w, h, 140, t, .55);
+    const hz = h * .8;
+    const far = skyline(w, h, 11, hz, .05, .17, '#2a1d47', null, 0);
+    const near = skyline(w, h, 12, hz, .04, .24, '#0b0a18', ['#ffcf7a', '#9fd8ff', '#ff9fc7'], .7);
+    c.drawImage(far, 0, 0); c.drawImage(near, 0, 0);
+    reflect(c, near, hz, w, h, t, .35);
+    const sx = w * .7, top = hz - h * .5;
+    if ((t % 1.4) < .7) { const g = c.createRadialGradient(sx, top, 0, sx, top, 14); g.addColorStop(0, 'rgba(255,60,60,1)'); g.addColorStop(1, 'rgba(255,60,60,0)'); c.fillStyle = g; c.fillRect(sx - 14, top - 14, 28, 28); }
+    const hg = c.createLinearGradient(0, hz - h * .08, 0, hz + h * .02); hg.addColorStop(0, 'rgba(255,120,90,0)'); hg.addColorStop(1, 'rgba(255,140,100,.18)'); c.fillStyle = hg; c.fillRect(0, hz - h * .08, w, h * .1);
+    const px = (t * 40) % (w + 300) - 150; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(px, h * .18, 2, 2); if ((t * 2 % 1) < .3) { c.fillStyle = '#ff5050'; c.fillRect(px - 4, h * .18, 2, 2); }
+  },
+  bangalore(c, w, h, t) {
+    sky(c, w, h, [[0, '#5f78a8'], [.45, '#c99aa0'], [.68, '#f2c79a'], [.7, '#6f7a80'], [1, '#3d474c']]);
+    const sun = c.createRadialGradient(w * .62, h * .66, 0, w * .62, h * .66, h * .35); sun.addColorStop(0, 'rgba(255,230,180,.95)'); sun.addColorStop(.1, 'rgba(255,210,150,.6)'); sun.addColorStop(1, 'rgba(255,200,150,0)'); c.fillStyle = sun; c.fillRect(0, 0, w, h);
+    const hz = h * .7, far = skyline(w, h, 21, hz, .06, .26, '#6d6f8a', null, 0);
+    c.drawImage(far, 0, 0);
+    c.fillStyle = 'rgba(70,60,50,.28)'; c.fillRect(0, hz - h * .07, w, h * .07);
+    reflect(c, far, hz, w, h, t, .3);
+    for (let i = 0; i < 14; i++) { const x = (hash(i, 9) * w + t * 6 * (hash(i, 8) + .2)) % (w + 40) - 20, y = hz + 10 + hash(i, 7) * (h - hz - 20); c.fillStyle = 'rgba(40,35,30,.55)'; c.fillRect(x, y + Math.sin(t + i) * 1.5, 6 + hash(i, 6) * 18, 3); }
+    c.fillStyle = '#23262b'; c.beginPath(); c.moveTo(0, h * .78); c.lineTo(w * .55, h * .82); c.lineTo(w * .55, h); c.lineTo(0, h); c.fill();
+    c.fillStyle = '#2f6fb2'; c.beginPath(); c.moveTo(w * .05, h * .8); c.lineTo(w * .14, h * .7); c.lineTo(w * .24, h * .81); c.fill();
+    c.fillStyle = '#2a5f99'; c.beginPath(); c.moveTo(w * .2, h * .81); c.lineTo(w * .3, h * .73); c.lineTo(w * .38, h * .815); c.fill();
+    c.fillStyle = '#3a3d44'; c.fillRect(w * .42, h * .7, w * .07, h * .12);
+    sil(c, w * .44, h * .825, h * .2, '#15171b', { sit: true });
+    sil(c, w * .5, h * .83, h * .22, '#111316');
+    for (let i = 0; i < 5; i++) { const bx = (w * .2 + t * 25 + i * 40) % w, by = h * .25 + Math.sin(t + i) * 10 + i * 8; c.strokeStyle = 'rgba(30,30,40,.6)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(bx - 5, by - 3); c.lineTo(bx, by); c.lineTo(bx + 5, by - 3); c.stroke(); }
+  },
+  plane(c, w, h, t) {
+    windowFrame(c, w, h, (x, y, ww, hh) => {
+      sky(c, w, h, [[0, '#04060f'], [.6, '#0d1838'], [1, '#162447']]);
+      stars(c, w, h, 90, t, .7);
+      c.fillStyle = '#e8eef8'; c.beginPath(); c.arc(x + ww * .75, y + hh * .2, ww * .06, 0, TAU); c.fill();
+      for (let i = 0; i < 6; i++) { const cx2 = ((hash(i, 2) * 1.5 - t * .03 * (1 + i * .2)) % 1.5 + 1.5) % 1.5, cy = .55 + hash(i, 3) * .35; c.fillStyle = 'rgba(140,160,200,.12)'; c.beginPath(); c.ellipse(x + cx2 * ww, y + cy * hh, ww * .3, hh * .05, 0, 0, TAU); c.fill(); }
+      for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(255,220,150,.7)'; c.fillRect(x + ((hash(i, 5) - t * .01) % 1 + 1) % 1 * ww, y + hh * (.85 + hash(i, 6) * .1), 2, 2); }
+      c.fillStyle = '#3a404d'; c.beginPath(); c.moveTo(x + ww * .25, y + hh); c.lineTo(x + ww * 1.1, y + hh * .72); c.lineTo(x + ww * 1.1, y + hh * .8); c.lineTo(x + ww * .45, y + hh); c.fill();
+      if ((t % 1.3) < .12) { const g = c.createRadialGradient(x + ww * 1.02, y + hh * .75, 0, x + ww * 1.02, y + hh * .75, 18); g.addColorStop(0, 'rgba(255,60,60,1)'); g.addColorStop(1, 'rgba(255,60,60,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }
+    });
+  },
+  creek(c, w, h, t) {
+    sky(c, w, h, [[0, '#070a18'], [.45, '#1a1638'], [.5, '#0c0a16'], [1, '#05060c']]);
+    stars(c, w, h, 60, t, .4);
+    const hz = h * .5, near = skyline(w, h, 31, hz, .03, .14, '#0f0c1c', ['#ffcf7a', '#ff9fc7', '#7fe8ff', '#ffd36a'], 0);
+    c.drawImage(near, 0, 0);
+    for (let i = 0; i < 40; i++) { const x = hash(i, 4) * w, col = ['#ffcf7a', '#ff7aa8', '#7fe8ff', '#ffb35c'][i % 4]; c.fillStyle = col; for (let y = hz + 4; y < h; y += 6) { c.globalAlpha = .55 * (1 - (y - hz) / (h - hz)) * (.6 + .4 * Math.sin(t * 3 + y * .2 + i)); c.fillRect(x + Math.sin(t * 2 + y * .12 + i) * 4, y, 3 + hash(i, 5) * 4, 2); } }
+    c.globalAlpha = 1;
+    const bx = w * .5, by = h * .78 + Math.sin(t * 1.3) * 3;
+    c.fillStyle = '#6a4a30'; c.beginPath(); c.moveTo(bx - w * .2, by); c.quadraticCurveTo(bx, by + h * .06, bx + w * .22, by - h * .01); c.lineTo(bx + w * .2, by - h * .03); c.lineTo(bx - w * .19, by - h * .03); c.fill();
+    c.fillStyle = '#4a3020'; c.fillRect(bx - w * .19, by - h * .035, w * .39, h * .012);
+    c.fillStyle = '#9c3b2a'; c.beginPath(); c.moveTo(bx - w * .15, by - h * .15); c.lineTo(bx + w * .13, by - h * .15); c.lineTo(bx + w * .15, by - h * .13); c.lineTo(bx - w * .17, by - h * .13); c.fill();
+    c.fillStyle = '#2a1d14'; c.fillRect(bx - w * .13, by - h * .13, 3, h * .1); c.fillRect(bx + w * .11, by - h * .13, 3, h * .1);
+    sil(c, bx - w * .06, by - h * .03, h * .17, '#1d1622', { sit: true });
+    sil(c, bx + w * .05, by - h * .03, h * .17, '#1d1622', { sit: true, scarf: true, flip: true });
+    const lg = c.createRadialGradient(bx + w * .12, by - h * .1, 0, bx + w * .12, by - h * .1, 60); lg.addColorStop(0, 'rgba(255,220,160,.9)'); lg.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = lg; c.fillRect(bx, by - h * .2, w * .25, h * .2);
+  },
+  camp(c, w, h, t) {
+    sky(c, w, h, [[0, '#03040b'], [.6, '#0e1230'], [1, '#1a1730']]);
+    c.save(); c.translate(w * .5, h * .3); c.rotate(-.5); const mw = c.createLinearGradient(0, -h * .12, 0, h * .12); mw.addColorStop(0, 'rgba(160,170,255,0)'); mw.addColorStop(.5, 'rgba(180,180,255,.12)'); mw.addColorStop(1, 'rgba(160,170,255,0)'); c.fillStyle = mw; c.fillRect(-w, -h * .12, w * 2, h * .24); c.restore();
+    stars(c, w, h, 260, t, .75);
+    const layers = [['#231d3a', .62, .04], ['#191429', .7, .05], ['#0f0c19', .8, .06]];
+    layers.forEach(([col, y0, a], i) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 10) c.lineTo(x, h * y0 + Math.sin(x * .004 + i * 2) * h * a + Math.sin(x * .011 + i) * h * a * .4); c.lineTo(w, h); c.fill(); });
+    const fx = w * .5, fy = h * .86, fl = 1 + Math.sin(t * 13) * .08 + Math.sin(t * 7) * .06;
+    const fg = c.createRadialGradient(fx, fy, 0, fx, fy, h * .45 * fl); fg.addColorStop(0, 'rgba(255,170,80,.55)'); fg.addColorStop(.3, 'rgba(255,120,40,.18)'); fg.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = fg; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#100c12'; c.beginPath(); c.moveTo(w * .1, fy + 10); c.lineTo(w * .14, fy - h * .06); c.lineTo(w * .23, fy - h * .07); c.lineTo(w * .26, fy - h * .03); c.lineTo(w * .32, fy - h * .03); c.lineTo(w * .33, fy + 10); c.fill();
+    const fh = h * .07;
+    c.fillStyle = '#2a1a12'; c.fillRect(fx - fh * .7, fy - 3, fh * 1.4, 6);
+    for (let i = 0; i < 4; i++) { c.fillStyle = ['rgba(255,90,30,.85)', 'rgba(255,140,40,.9)', 'rgba(255,190,80,.95)', 'rgba(255,240,170,1)'][i]; const ww = fh * (.55 - i * .1); c.beginPath(); c.moveTo(fx - ww, fy); c.quadraticCurveTo(fx + Math.sin(t * 9 + i) * fh * .2, fy - fh * (1.25 - i * .22) * fl, fx + ww, fy); c.fill(); }
+    for (let i = 0; i < 6; i++) { const k = (t * .6 + i / 6) % 1; c.fillStyle = `rgba(255,180,90,${1 - k})`; c.fillRect(fx + Math.sin(i * 7 + t) * fh * .5 * k, fy - fh - k * h * .2, 2, 2); }
+    sil(c, fx - w * .1, fy + 4, h * .3, '#0c0a0f', { sit: true });
+    sil(c, fx + w * .1, fy + 4, h * .3, '#0c0a0f', { sit: true, scarf: true, flip: true });
+    c.fillStyle = 'rgba(160,220,255,.95)'; c.fillRect(fx - w * .1 + h * .07, fy - h * .14, 4, 7);
+  },
+  dawn(c, w, h, t) {
+    sky(c, w, h, [[0, '#2b3a66'], [.45, '#c97a6a'], [.62, '#f6b26b'], [.63, '#4a4c55'], [1, '#2a2c33']]);
+    const sg = c.createRadialGradient(w * .3, h * .6, 0, w * .3, h * .6, h * .3); sg.addColorStop(0, 'rgba(255,240,200,1)'); sg.addColorStop(.15, 'rgba(255,200,130,.7)'); sg.addColorStop(1, 'rgba(255,180,120,0)'); c.fillStyle = sg; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#3a3c45'; c.fillRect(0, h * .63, w, h * .04);
+    const px = w * .62; c.fillStyle = '#20222a'; c.beginPath(); c.moveTo(px - w * .25, h * .6); c.lineTo(px + w * .2, h * .6); c.lineTo(px + w * .25, h * .56); c.lineTo(px - w * .2, h * .56); c.fill(); c.beginPath(); c.moveTo(px + w * .15, h * .56); c.lineTo(px + w * .2, h * .4); c.lineTo(px + w * .24, h * .4); c.lineTo(px + w * .23, h * .56); c.fill();
+    c.fillStyle = '#121318'; for (let i = 0; i <= 6; i++) c.fillRect(i * w / 6 - 6, 0, 12, h * .72); c.fillRect(0, h * .7, w, h * .3); c.fillRect(0, 0, w, h * .06);
+    const rg = c.createLinearGradient(0, h * .72, 0, h); rg.addColorStop(0, 'rgba(246,178,107,.25)'); rg.addColorStop(1, 'rgba(246,178,107,0)'); c.fillStyle = rg; c.fillRect(0, h * .72, w, h * .28);
+    sil(c, w * .44, h * .92, h * .3, '#08080b', { bag: true });
+    sil(c, w * .55, h * .92, h * .28, '#08080b', { scarf: true });
+  },
+  tear(c, w, h, t) {
+    windowFrame(c, w, h, (x, y, ww, hh) => {
+      sky(c, w, h, [[0, '#2a3f78'], [.5, '#c98f7a'], [.62, '#f0c08a'], [.63, '#2b4f6b'], [1, '#183248']]);
+      for (let i = 0; i < 30; i++) { c.fillStyle = 'rgba(255,230,190,.25)'; c.fillRect(x + hash(i, 3) * ww, y + hh * (.66 + hash(i, 4) * .3), 8 + hash(i, 5) * 20, 1.5); }
+      const g = Math.min(1, t / 9); c.save(); c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = `rgba(210,190,255,${.25 + .2 * Math.sin(t * 2)})`; c.lineWidth = 10 * g + 2; c.beginPath();
+      const pts = []; for (let i = 0; i <= 14; i++) pts.push([x + ww * (.05 + i / 14 * .9), y + hh * (.38 - i / 14 * .12) + (hash(i, 7) - .5) * hh * .04 * (1 + g)]);
+      const n = Math.max(2, Math.ceil(pts.length * Math.min(1, t / 4)));
+      pts.slice(0, n).forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 1.5 + g; c.stroke(); c.restore();
+    });
+  }
+};
+function drawCard(kind, t) {
+  ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  CARDS[kind](ctx, V.W, V.H, t);
+  ctx.drawImage(VIG, 0, 0, V.W, V.H);
+}
+
+/* ---------- chapter helpers ---------- */
+function M(x, y) { return { x: x * T, y: y * T }; }
+function nearP(o, r) { const f = focusObj(); return dist(f.x, f.y, o.x, o.y) < r; }
+function inRect(x0, y0, x1, y1) { return P.x > x0 * T && P.x < (x1 + 1) * T && P.y > y0 * T && P.y < (y1 + 1) * T; }
+
+async function prologue() {
+  AU.mood = 1;
+  await card('bangalore', async () => {
+    caption('Bangalore', 'Two days after the water went down');
+    await wait(1.2);
+    await say('frank', 'The pumps were never free. I knew that when I signed.');
+    await say('leo', 'How much?');
+    await say('frank', 'Enough that they want it paid in dirhams.');
+    await say('frank', "There's a man in Dubai. Kesar. He says you can work it off.");
+    await say('leo', "And if I don't go?");
+    await say('frank', '…');
+    await say('frank', "Take a jacket. It's cold on planes.");
+  });
+  await card('plane', async () => {
+    caption('Somewhere over the Arabian Sea', '23:05');
+    await wait(1.5);
+    await say('leo', 'It looks calm from up here.');
+  });
+}
+
+async function ch1(cp) {
+  const L = setLevel(buildCity()); TRAF.want = 16; AU.mood = 1;
+  addParked(L);
+  const van = addCar('van', 72.5 * T, 51 * T, -Math.PI / 2, { parked: true, enter: true });
+  const suv = addCar('suv', 79 * T, 46.6 * T, Math.PI, { parked: true, col: '#f2f2f2' });
+  setupPosts(L);
+  G.allowExit = false;
+  if (cp <= 0) {
+    await chapterCard(1, 'Arrivals', 'Dubai International · 23:40');
+    placePlayer(86 * T, 47 * T, Math.PI);
+    const kes = addNPC('kesar', 80.6 * T, 47.1 * T, 0), imr = addNPC('imran', 78.9 * T, 47.7 * T, 0);
+    await scene(async () => {
+      await camTo(82 * T, 47 * T, 380, 0);
+      caption('Dubai', 'One month to pay');
+      await walkTo(P, 82 * T, 47.1 * T, 80); faceTo(P, kes); faceTo(kes, P);
+      await say('kesar', "Leo. You have your father's walk.");
+      await say('kesar', 'Passport.');
+      AU.sfx('pick');
+      await say('leo', "I'll need that back.");
+      await say('kesar', 'When the book says zero.');
+      await say('kesar', "Imran will show you the van. Three parcels tonight. Don't open them. Don't speed.");
+      await say('leo', 'I left a better car at home.');
+      await say('kesar', "Then drive this one like it's yours. It isn't.");
+      kes.goal = { x: 79 * T, y: 46.2 * T, spd: 80 }; imr.goal = { x: 80 * T, y: 46.4 * T, spd: 80 };
+      await camTo(80 * T, 47 * T, 480, 1.4);
+    });
+    removeNPC(kes); removeNPC(imr);
+    suv.parked = false; suv.ai = { type: 'leave', x: 56 * T, y: 44.5 * T };
+    checkpoint(1);
+  } else { suv.x = -9999; }
+  if (cp <= 1) {
+    if (cp === 1) placePlayer(82 * T, 47.1 * T, Math.PI);
+    setObj('Get in the van', van);
+    toast(hint('<kbd>WASD</kbd> walk · <kbd>Shift</kbd> run · <kbd>E</kbd> get in', 'Drag on the left to walk. Tap <b>Action</b> by the van.'), 7);
+    await until(() => P.car === van);
+    checkpoint(2);
+  }
+  const start = Math.max(0, G.cp - 2);
+  for (let i = start; i < 3; i++) {
+    if (P.car !== van) {
+      const prev = i === 0 ? { x: 72.5 * T, y: 49 * T, a: -Math.PI / 2 } : { x: L.drops[i - 1].x, y: L.drops[i - 1].y, a: L.drops[i - 1].a || 0 };
+      van.x = prev.x; van.y = prev.y; van.a = prev.a; enterCar(van);
+    }
+    const d = L.drops[i];
+    setObj(`Deliver parcel ${i + 1} of 3 · ${d.name}`, { x: d.x, y: d.y, r: 70 });
+    if (i === 0) { toast(hint('<kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> handbrake', 'Point the stick where you want to go. Hold <b>Brake</b> to slow or drift.'), 7); setTimeout(() => G.ch === 1 && bark('leo', "Police posts are blue on the map. These parcels aren't the kind they wave through.", 6), 8000); }
+    await until(() => !G.pursuit && P.car && dist(P.car.x, P.car.y, d.x, d.y) < 85 && P.car.sp < 45);
+    const rec = addNPC(d.who, d.px, d.py, 0);
+    await scene(async () => {
+      await camTo(d.x, d.y, 420, .8);
+      await walkTo(rec, lerp(d.px, d.x, .55), lerp(d.py, d.y, .55), 70); P.carry = true;
+      if (i === 0) { await say('shop', "You're new."); await say('leo', 'First night.'); await say('shop', "Tell Kesar it's the last one."); await say('leo', "He said you'd say that."); }
+      if (i === 1) { await say('doorman', 'Penthouse.'); await say('doorman', 'They pay him too, you know. Even up there.'); await say('leo', "Who doesn't?"); await say('doorman', 'Drive safe.'); }
+      if (i === 2) { await say('cafe', 'Is it the same every week?'); await say('leo', "It's my first week."); await say('cafe', "It's the same every week."); }
+    });
+    P.carry = false; removeNPC(rec); AU.sfx('cash'); debtTo(G.debt - 500); toast('Parcel delivered · <b>−AED 500</b>');
+    d.a = P.car.a;
+    checkpoint(3 + i);
+  }
+  G.won = true; setObj('');
+  await phone('kesar', [['them', 'Three parcels. AED 1,500 off your father\'s book.'], ['them', 'Interest this week: AED 2,100.'], ['me', "That's more than I made."], ['them', 'Then work faster. Marina tomorrow night.']]);
+  debtTo(180600); await playWait(1.4);
+}
+
+async function ch2(cp) {
+  const L = setLevel(buildMarina()); AU.mood = 2;
+  spawnGuards(L, 'crew'); P.coins = 3;
+  const noor = addNPC('noor', L.marks.noor.x, L.marks.noor.y, Math.PI);
+  [[6, 4], [24, 12.4], [35, 22.4]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
+  const owner = L.doors.find(d => d.key === 'card');
+  let talked = false;
+  addItem({ x: noor.x, y: noor.y, r: 52, label: 'Talk', cond: () => !talked, use: async () => {
+    talked = true;
+    await scene(async () => {
+      faceTo(noor, P); faceTo(P, noor);
+      await say('noor', "You're not crew.");
+      await say('leo', 'Neither are you, I think.');
+      await say('noor', 'I clean. Kesar finds me shifts.');
+      await say('noor', 'The captain keeps the cabin card on the bridge. The one in the salon turns every few seconds. I count them.');
+      await say('leo', 'Why tell me?');
+      await say('noor', 'Because you walk like someone who owes him.');
+    });
+  } });
+  const hasCard = () => G.flags.card;
+  addItem({ x: L.marks.card.x, y: L.marks.card.y - 10, r: 46, label: 'Take the key card', hold: .8, mark: true, cond: () => !hasCard(), use: () => { G.flags.card = true; owner.locked = false; AU.sfx('pick'); toast('Cabin key card'); setObj("Take the phone from the owner's cabin", L.marks.phone); } });
+  addItem({ x: L.marks.phone.x, y: L.marks.phone.y, r: 46, label: 'Take the phone', hold: 1.4, mark: true, cond: () => hasCard() && !G.flags.phone, use: () => { G.flags.phone = true; AU.sfx('pick'); } });
+  if (cp <= 0) {
+    await chapterCard(2, 'The Serenade', 'Dubai Marina · 02:10');
+    placePlayer(L.marks.start.x, L.marks.start.y, 0);
+    await phone('kesar', [['them', "A yacht called the Serenade. The owner's phone is in his cabin."], ['them', 'He stopped paying. He thinks a boat is a country.'], ['me', 'And if someone sees me?'], ['them', "Then you're a burglar. Not my employee."]]);
+    checkpoint(1);
+  }
+  if (G.cp <= 1) {
+    if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
+    setObj('Get aboard the Serenade', L.marks.gang);
+    toast(hint('<kbd>C</kbd> sneak · stay out of torch beams · the eye shows how visible you are', 'Tap <b>Sneak</b> to move quietly. Stay out of torch beams.'), 8);
+    setTimeout(() => G.ch === 2 && toast(hint('Sneak up behind a guard and press <kbd>E</kbd> to knock them out. <kbd>Q</kbd> throws a coin to distract.', 'Sneak up behind a guard and tap <b>Action</b>. <b>Throw</b> tosses a coin to distract.'), 8), 9000);
+    await until(() => nearP(L.marks.gang, 46));
+    checkpoint(2);
+  }
+  if (G.cp <= 2) {
+    if (cp === 2) placePlayer(L.marks.gang.x, L.marks.gang.y, 0);
+    setObj('Find the cabin key card on the bridge', L.marks.card);
+    await until(() => G.flags.phone);
+    checkpoint(3);
+  }
+  if (cp === 3) { G.flags.card = G.flags.phone = true; owner.locked = false; placePlayer(L.marks.phone.x, L.marks.phone.y, 0); }
+  setObj('Get off the boat', L.marks.exit);
+  toast('You have the phone. Get back to the promenade.');
+  await until(() => nearP(L.marks.exit, 60));
+  G.won = true; setObj('');
+  noor.x = L.marks.noorOut.x + 120; noor.y = L.marks.noorOut.y;
+  await scene(async () => {
+    await camTo(P.x + 40, P.y, 360, .6);
+    await walkTo(noor, P.x + 46, P.y + 6, 90); faceTo(noor, P); faceTo(P, noor);
+    await say('noor', 'You looked at it.');
+    await say('leo', "It's a ledger. My dad's name is in it.");
+    await say('noor', 'Mine too. Scroll down.');
+    await say('leo', 'Everyone in here pays more every week than they owe.');
+    await say('noor', "That's the point. A debt you can finish is just a loan.");
+  });
+  toast('You copied the ledger to your phone.');
+  await phone('kesar', [['them', "Spice souk. Four o'clock. Imran will take the phone."], ['sys', 'Job −AED 5,000 · Interest +AED 5,400']]);
+  debtTo(181000); await playWait(1.4);
+}
+
+async function ch3(cp) {
+  const L = setLevel(buildSouk()); AU.mood = 2;
+  let imran = null;
+  if (cp <= 0) {
+    await chapterCard(3, 'Deira', 'Spice Souk · 03:55');
+    placePlayer(L.marks.start.x, L.marks.start.y, 0);
+    imran = addNPC('imran', L.marks.imran.x, L.marks.imran.y, Math.PI);
+    await scene(async () => {
+      await camTo(3.5 * T, 29 * T, 340, 0);
+      faceTo(P, imran);
+      await say('imran', 'Kesar says thank you.');
+      await wait(.6);
+      await say('imran', "It's been unlocked.");
+      await say('leo', 'It came that way.');
+      await say('imran', "Then you won't mind coming to see him.");
+      spawnGuards(L, 'man');
+      AU.sfx('alert'); await camTo(12 * T, 18 * T, 760, 1.2); await wait(.8);
+    });
+    await phone('noor', [['them', 'Abra dock. North side. I have a boat.'], ['them', "Don't bring friends."]]);
+    removeNPC(imran);
+    checkpoint(1);
+  }
+  if (!G.guards.length) spawnGuards(L, 'man');
+  AU.mood = 3;
+  if (G.cp <= 1) {
+    if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
+    const im = makeGuard({ route: [[2, 29], [2, 29]] }, 99, 'imran'); im.flash = true; im.delay = 1.6; im.last = { x: P.x, y: P.y }; G.guards.push(im); guardAlert(im);
+    setObj('Get to the abra dock', L.marks.dock);
+    toast(hint('<kbd>Shift</kbd> sprint. Break their line of sight, then hide.', 'Push the stick all the way to sprint. Break their line of sight, then hide.'), 6);
+    await until(() => P.x > 27 * T && P.y < 22 * T);
+    checkpoint(2);
+  }
+  if (cp === 2) { placePlayer(L.marks.cp.x, L.marks.cp.y, -Math.PI / 2); L.alarm = true; }
+  setObj('Get to the abra dock', L.marks.dock);
+  await until(() => nearP(L.marks.dock, 50));
+  G.won = true; setObj('');
+  await card('creek', async () => {
+    caption('Dubai Creek', '04:20');
+    await wait(1);
+    await say('noor', 'Where do you go when the man with your passport wants to see you?');
+    await say('leo', "Somewhere he isn't.");
+    await say('noor', "He's everywhere in this city.");
+    await say('leo', 'Then we leave the city.');
+    await say('noor', 'My cousin has a camp past the last petrol station. And a truck.');
+  });
+}
+
+async function ch4(cp) {
+  const L = setLevel(buildCity()); TRAF.want = 10; AU.mood = 3;
+  addParked(L);
+  const pick = addCar('pickup', 62 * T, 44.5 * T, Math.PI, { col: '#8a3b2a', sandK: .86, armor: .75 });
+  G.allowExit = false;
+  if (cp <= 0) await chapterCard(4, 'Desert Road', 'Al Ras · 04:30');
+  if (G.cp <= 1) {
+    enterCar(pick);
+    const suvs = [[76, 44.5, Math.PI], [69, 33, Math.PI / 2], [82, 45, Math.PI]].map(([x, y, a]) => addCar('suv', x * T, y * T, a, { col: '#111216', ram: true, sandK: .5, boost: .96 }));
+    if (cp <= 0) {
+      await scene(async () => {
+        await camTo(70 * T, 42 * T, 900, 0);
+        await wait(.6);
+        await say('noor', 'Three of them. White plates.');
+        await say('noor', "Drive. Don't stop for anything.");
+        await camTo(62 * T, 44.5 * T, 820, .8);
+      });
+      checkpoint(1);
+    }
+    startPursuit(suvs, { kind: 'suv', label: 'LOSE THEM IN THE DUNES', needSand: true, bust: false });
+    setObj('Head south to the desert', { x: 44 * T, y: 88 * T, r: 110 });
+    toast('Get to the highway and go south. Their SUVs are heavy in sand.', 6);
+    await until(() => P.car && P.car.y > 86 * T);
+    checkpoint(2);
+  }
+  if (cp === 2) {
+    pick.x = 44 * T; pick.y = 87 * T; pick.a = Math.PI / 2; enterCar(pick);
+    const suvs = [[43, 76, Math.PI / 2], [45, 73, Math.PI / 2], [44, 70, Math.PI / 2]].map(([x, y, a]) => addCar('suv', x * T, y * T, a, { col: '#111216', ram: true, sandK: .5, boost: .96 }));
+    startPursuit(suvs, { kind: 'suv', label: 'LOSE THEM IN THE DUNES', needSand: true, bust: false });
+  }
+  setObj('Lose them in the dunes');
+  await until(() => !G.pursuit);
+  toast('They turned back.');
+  setObj("Find Noor's cousin's camp", L.marks.camp);
+  await until(() => P.car && dist(P.car.x, P.car.y, L.marks.camp.x, L.marks.camp.y) < 120 && P.car.sp < 60);
+  G.won = true; setObj('');
+  await card('camp', async () => {
+    caption('The desert', '05:02');
+    await wait(1);
+    await say('frank', 'Leo? Are you all right?');
+    await say('leo', "I'm fine. Is the Syndicate's office still open?");
+    await say('frank', "Shut. Police tape on the door. People are saying Marigold's gone.");
+    await say('leo', "Then who's holding the book?");
+    await say('frank', '…The man you work for, I suppose.');
+    await say('leo', 'Not for long.');
+    await say('noor', "He keeps the master copy on a laptop. Port office, Jebel Ali. I've taken him lunch there.");
+    await say('leo', "Then I'm taking him lunch.");
+  });
+}
+
+async function ch5(cp) {
+  const L = setLevel(buildPort()); AU.mood = 2;
+  spawnGuards(L, 'guard'); P.coins = 3;
+  [[8, 30], [24, 20.5], [44, 20.5], [30, 13]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
+  const noor = addNPC('noor', L.marks.noor.x, L.marks.noor.y - 20, 0);
+  const openGate = () => { for (const [x, y] of L.gate) L.set(x, y, TL.DIRT); L.blds = L.blds.filter(b => !b.gate); };
+  addItem({ x: L.marks.passport.x, y: L.marks.passport.y, r: 40, label: 'Take your passport', hold: 1.2, mark: true, cond: () => !G.flags.pass, use: () => { G.flags.pass = true; AU.sfx('pick'); toast('Your passport'); setObj("Send the ledger from Kesar's laptop", L.marks.laptop); } });
+  addItem({ x: L.marks.laptop.x, y: L.marks.laptop.y, r: 40, label: 'Send the ledger', holdLabel: 'Sending to 209 numbers…', hold: 4, mark: true, cond: () => G.flags.pass && !G.flags.sent, use: () => { G.flags.sent = true; AU.sfx('ok'); } });
+  if (cp <= 0) {
+    await chapterCard(5, 'Paid in Full', 'Jebel Ali Port · 05:20');
+    placePlayer(L.marks.start.x - 10, L.marks.start.y + 10, 0);
+    await scene(async () => {
+      await camTo(2 * T, 30 * T, 360, 0); faceTo(noor, P); faceTo(P, noor);
+      await say('noor', "The hole's here. I'll bring the car round to the west gate.");
+      await say('noor', 'Shift change at six. After that there are twice as many of them.');
+      await say('leo', "Then I'll be quick.");
+      noor.goal = { x: 0.6 * T, y: 22 * T, spd: 90 };
+      await camTo(29 * T, 14 * T, 900, 1.6); await wait(.8);
+    });
+    noor.x = -999;
+    checkpoint(1);
+  } else noor.x = -999;
+  if (G.cp <= 1) {
+    if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
+    setObj('Get into the port office', L.marks.door);
+    await until(() => inRect(27, 4, 35, 9));
+    setObj('Take your passport from the desk', L.marks.passport);
+    await until(() => G.flags.sent);
+    checkpoint(2);
+  }
+  if (cp >= 2) { G.flags.pass = G.flags.sent = true; placePlayer(L.marks.laptop.x, L.marks.laptop.y + 8, -Math.PI / 2); }
+  if (cp <= 2) {
+    const kes = addNPC('kesar', L.marks.kesarIn.x, L.marks.kesarIn.y, -Math.PI / 2);
+    for (const d of L.doors) d.want = 1;
+    await scene(async () => {
+      await camTo(32 * T, 7.5 * T, 400, .6);
+      await walkPath(kes, [[29.5, 11], [29.5, 8.5], [30.4, 6.5], [32.1, 6.9]], 80); faceTo(kes, P); faceTo(P, kes);
+      await say('kesar', "Lunch was Noor's idea?");
+      await say('leo', 'Mine.');
+      await say('kesar', 'I came here at nineteen. They took my passport for eleven years.');
+      await say('kesar', "I paid every dirham. Here, that's how you know you're a person.");
+      await say('leo', "You don't have to do it to anyone else.");
+      await say('kesar', 'Nobody has to. Everyone does.');
+      AU.sfx('buzz'); await wait(.6); AU.sfx('buzz'); await wait(.6); AU.sfx('buzz');
+      await say('leo', 'I sent the book to everyone in it.');
+      await wait(1.2);
+      await say('kesar', '…Imran.');
+    });
+    checkpoint(3);
+  }
+  L.alarm = true; openGate(); AU.mood = 3; AU.sfx('alert');
+  for (const g of G.guards) { if (dist(g.x, g.y, P.x, P.y) < 700) { g.last = { x: 29.5 * T, y: 11 * T }; g.state = 'search'; g.searchT = 12; g.sus = .5; } }
+  setObj("Get to Noor's car at the west gate", L.marks.car);
+  toast('The gate is open. Get out.', 4);
+  await until(() => nearP(L.marks.car, 60));
+  G.won = true; setObj('');
+  await card('dawn', async () => {
+    caption('Dubai International', '07:05');
+    await wait(1);
+    await say('noor', "Two hundred and nine numbers. My phone hasn't stopped.");
+    await say('leo', 'Are they angry?');
+    await say('noor', "They're comparing columns.");
+    await say('leo', 'Come with me.');
+    await say('noor', 'Somebody has to explain what the columns mean.');
+    await say('noor', 'Go home, Leo.');
+  });
+  await card('tear', async () => {
+    await wait(1.2);
+    await phone('n', [['me', 'Coming home.'], ['them', 'Did you pay it off?'], ['me', 'No. I closed it.']]);
+    await say(null, 'Over the Gulf, a thin line of light split the sky. Nobody on the plane looked up.');
+    await wait(1.5);
+  });
+  debtTo(0);
+}
+
+const CHAPTERS = [
+  { name: 'The Ledger', place: 'Bangalore', run: prologue },
+  { name: 'Arrivals', place: 'Dubai International', run: ch1 },
+  { name: 'The Serenade', place: 'Dubai Marina', run: ch2 },
+  { name: 'Deira', place: 'Spice Souk', run: ch3 },
+  { name: 'Desert Road', place: 'Al Ras to the dunes', run: ch4 },
+  { name: 'Paid in Full', place: 'Jebel Ali Port', run: ch5 }
+];

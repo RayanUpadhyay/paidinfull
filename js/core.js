@@ -1,0 +1,319 @@
+'use strict';
+/* Paid in Full: core (utilities, storage, input, audio, canvas, lights, particles) */
+
+const TAU = Math.PI * 2, T = 40;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
+const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function rand(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash(x, y, z = 0) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(z | 0, 1442695041) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('pif-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pif-' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+};
+const fmtAED = n => 'AED ' + Math.round(n).toLocaleString('en-US');
+function hexRGB(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function shade(h, k) { const c = hexRGB(h); return 'rgb(' + c.map(v => clamp(v * k, 0, 255) | 0).join(',') + ')'; }
+function rgba(h, a) { const c = hexRGB(h); return 'rgba(' + c.join(',') + ',' + a + ')'; }
+
+const SET = { snd: store.get('snd', true), mus: store.get('mus', true), hq: store.get('hq', true), shake: store.get('shake', true), r3d: store.get('r3d', true) };
+
+/* ---------------- input ---------------- */
+const K = {};
+const BTN = { brake: false, act: false };
+const IN = { mx: 0, my: 0, mag: 0, thr: 0, steer: 0, point: false, sprint: false, sneak: false, brake: false, act: false, actHeld: false, throw: false, adv: false, pause: false, touch: false, last: 'key' };
+let tapAct = false, tapThrow = false, tapAdv = false, tapPause = false;
+const NAV = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'];
+addEventListener('keydown', e => {
+  if (NAV.includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  K[e.code] = true; IN.last = 'key'; AU.init();
+  if (IN.touch) { IN.touch = false; document.body.classList.remove('touch'); }
+  switch (e.code) {
+    case 'KeyE': tapAct = true; break;
+    case 'KeyQ': tapThrow = true; break;
+    case 'KeyC': case 'ControlLeft': IN.sneak = !IN.sneak; break;
+    case 'Enter': case 'Space': tapAdv = true; break;
+    case 'Escape': case 'KeyP': tapPause = true; break;
+  }
+});
+addEventListener('keyup', e => { K[e.code] = false; });
+addEventListener('blur', () => { for (const k in K) K[k] = false; BTN.brake = BTN.act = false; });
+
+const STK = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+function setupTouch() {
+  const stick = $('stick'), base = $('stickBase'), knob = $('knob');
+  const home = () => { base.style.left = ''; base.style.top = ''; base.style.bottom = ''; knob.style.transform = ''; };
+  stick.addEventListener('pointerdown', e => {
+    if (STK.id !== null) return;
+    e.preventDefault(); AU.init(); goTouch();
+    STK.id = e.pointerId; STK.ox = e.clientX; STK.oy = e.clientY; STK.x = STK.y = 0;
+    try { stick.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+    base.style.left = (e.clientX - 60) + 'px'; base.style.top = (e.clientY - 60) + 'px'; base.style.bottom = 'auto';
+  });
+  stick.addEventListener('pointermove', e => {
+    if (e.pointerId !== STK.id) return;
+    let dx = e.clientX - STK.ox, dy = e.clientY - STK.oy; const l = Math.hypot(dx, dy), mx = 56;
+    if (l > mx) { dx *= mx / l; dy *= mx / l; }
+    STK.x = dx / mx; STK.y = dy / mx; knob.style.transform = `translate(${dx}px,${dy}px)`;
+  });
+  const end = e => { if (e.pointerId !== STK.id) return; STK.id = null; STK.x = STK.y = 0; home(); };
+  stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+  document.querySelectorAll('[data-btn]').forEach(b => {
+    const k = b.dataset.btn;
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); AU.init(); goTouch();
+      if (k === 'act') { tapAct = true; BTN.act = true; }
+      else if (k === 'throw') tapThrow = true;
+      else if (k === 'sneak') IN.sneak = !IN.sneak;
+      else if (k === 'brake') BTN.brake = true;
+      else if (k === 'pause') tapPause = true;
+      b.classList.add('on');
+    });
+    const up = () => { if (k === 'brake') BTN.brake = false; if (k === 'act') BTN.act = false; b.classList.remove('on'); };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+  });
+}
+function goTouch() { IN.touch = true; IN.last = 'touch'; document.body.classList.add('touch'); }
+if (matchMedia('(pointer: coarse)').matches) { IN.touch = true; }
+
+let padPrev = [];
+function pollInput() {
+  let mx = 0, my = 0;
+  if (K.KeyA || K.ArrowLeft) mx--; if (K.KeyD || K.ArrowRight) mx++;
+  if (K.KeyW || K.ArrowUp) my--; if (K.KeyS || K.ArrowDown) my++;
+  IN.thr = -my; IN.steer = mx;
+  let point = false, sprint = !!(K.ShiftLeft || K.ShiftRight), brake = !!K.Space || BTN.brake, held = !!K.KeyE || BTN.act;
+  if (STK.id !== null) { mx = STK.x; my = STK.y; point = true; if (Math.hypot(mx, my) > .93) sprint = true; }
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let gp = null; for (const p of pads) if (p && p.connected) { gp = p; break; }
+  if (gp) {
+    const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+    const edge = i => b(i) && !padPrev[i];
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    if (Math.hypot(ax, ay) > .22) { mx = ax; my = ay; point = true; IN.last = 'pad'; if (Math.hypot(ax, ay) > .95) sprint = true; }
+    if (edge(0)) { tapAct = true; tapAdv = true; IN.last = 'pad'; }
+    if (edge(1)) IN.sneak = !IN.sneak;
+    if (edge(2)) tapThrow = true;
+    if (edge(9)) tapPause = true;
+    if (b(5)) sprint = true;
+    if (b(6) || b(4)) brake = true;
+    if (b(0)) held = true;
+    padPrev = gp.buttons.map(x => x.pressed);
+  }
+  const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+  IN.mx = mx; IN.my = my; IN.mag = Math.min(1, m); IN.point = point; IN.sprint = sprint; IN.brake = brake; IN.actHeld = held;
+  IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause;
+  tapAct = tapThrow = tapAdv = tapPause = false;
+}
+function advTap() { tapAdv = true; }
+
+/* ---------------- audio (all synthesised, no files) ---------------- */
+const AU = {
+  ac: null, out: null, mus: null, fx: null, nb: null, eng: null, mood: 0, step: 0, nextT: 0, sirenT: 0,
+  init() {
+    if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    try { this.ac = new C(); } catch (e) { return; }
+    const a = this.ac;
+    this.out = a.createGain(); this.out.gain.value = SET.snd ? .9 : 0;
+    const comp = a.createDynamicsCompressor(); this.out.connect(comp); comp.connect(a.destination);
+    this.mus = a.createGain(); this.mus.gain.value = SET.mus ? .34 : 0; this.mus.connect(this.out);
+    this.fx = a.createGain(); this.fx.gain.value = .8; this.fx.connect(this.out);
+    const n = a.createBuffer(1, a.sampleRate, a.sampleRate), d = n.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.nb = n;
+    const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 50;
+    const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300;
+    const g = a.createGain(); g.gain.value = 0;
+    o.connect(f); f.connect(g); g.connect(this.fx); o.start();
+    this.eng = { o, f, g };
+    this.nextT = a.currentTime + .1;
+    setInterval(() => this.tick(), 40);
+  },
+  apply() { if (this.out) this.out.gain.value = SET.snd ? .9 : 0; if (this.mus) this.mus.gain.value = SET.mus ? .34 : 0; },
+  voice(f, d, type = 'sine', v = .2, f2 = 0, t0 = 0, dest = null, atk = .01) {
+    const a = this.ac; if (!a) return;
+    const t = (t0 > 10 ? t0 : a.currentTime + t0);
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + atk); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(dest || this.fx); o.start(t); o.stop(t + d + .05);
+  },
+  noise(d, v = .2, fq = 1000, q = 1, type = 'bandpass', t0 = 0, dest = null) {
+    const a = this.ac; if (!a) return;
+    const t = (t0 > 10 ? t0 : a.currentTime + t0);
+    const s = a.createBufferSource(); s.buffer = this.nb; const f = a.createBiquadFilter(); f.type = type; f.frequency.value = fq; f.Q.value = q;
+    const g = a.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    s.connect(f); f.connect(g); g.connect(dest || this.fx); s.start(t, Math.random() * .5); s.stop(t + d + .05);
+  },
+  sfx(n, k = 1) {
+    if (!this.ac) return;
+    switch (n) {
+      case 'alert': this.voice(880, .16, 'square', .1); this.voice(660, .3, 'square', .09, 0, .13); break;
+      case 'sus': this.voice(500, .18, 'triangle', .1, 760); break;
+      case 'knock': this.noise(.16, .5, 260); this.voice(110, .22, 'sine', .45, 40); break;
+      case 'coin': this.voice(1900, .07, 'square', .05); this.voice(2600, .25, 'sine', .07, 0, .06); break;
+      case 'door': this.noise(.3, .18, 420, 3); this.voice(160, .2, 'triangle', .06, 120); break;
+      case 'crash': this.noise(.4, .55 * k, 650, .7); this.voice(75, .3, 'sine', .5 * k, 35); break;
+      case 'ui': this.voice(700, .06, 'triangle', .07); break;
+      case 'ok': [523, 659, 784].forEach((f, i) => this.voice(f, .3, 'triangle', .09, 0, i * .08)); break;
+      case 'cash': this.voice(1318, .1, 'square', .05); this.voice(1760, .25, 'square', .05, 0, .08); break;
+      case 'fail': this.voice(240, .7, 'sawtooth', .1, 90); break;
+      case 'msg': this.voice(1320, .07, 'sine', .1); this.voice(1760, .12, 'sine', .08, 0, .09); break;
+      case 'step': this.noise(.045, .045 * k, 1600, 1.5); break;
+      case 'type': this.voice(1100 + Math.random() * 400, .025, 'square', .018); break;
+      case 'pick': this.voice(990, .1, 'triangle', .1); this.voice(1480, .16, 'triangle', .09, 0, .07); break;
+      case 'horn': this.voice(392, .28, 'square', .045); this.voice(470, .28, 'square', .04); break;
+      case 'whoosh': this.noise(.6, .12, 500, .6, 'lowpass'); break;
+      case 'hit': this.noise(.08, .3, 900, 1); break;
+      case 'buzz': this.voice(180, .35, 'square', .04); this.voice(180, .35, 'square', .04, 0, .45); break;
+      case 'stamp': this.noise(.2, .6, 200, .8); this.voice(60, .3, 'sine', .6, 30); break;
+    }
+  },
+  engine(on, sp) {
+    if (!this.eng) return; const t = this.ac.currentTime;
+    this.eng.g.gain.setTargetAtTime(on ? .035 + Math.min(sp, 420) / 420 * .06 : 0, t, .12);
+    this.eng.o.frequency.setTargetAtTime(42 + Math.min(sp, 500) * .2 + (on ? 4 : 0), t, .08);
+    this.eng.f.frequency.setTargetAtTime(260 + sp * 1.8, t, .1);
+  },
+  siren(dt) { if (!this.ac) return; this.sirenT -= dt; if (this.sirenT <= 0) { this.sirenT = .5; const hi = (Math.floor(performance.now() / 500) & 1); this.voice(hi ? 960 : 720, .45, 'triangle', .025, 0, 0, null, .05); } },
+  tick() {
+    const a = this.ac; if (!a || a.state !== 'running') return;
+    const spb = 60 / 88 / 4;
+    while (this.nextT < a.currentTime + .25) { this.play(this.step, this.nextT, spb); this.nextT += spb; this.step = (this.step + 1) % 64; }
+  },
+  play(s, t, spb) {
+    const m = this.mood; if (!m) return;
+    const bar = s >> 4, i = s & 15;
+    const prog = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];
+    const ch = prog[bar], mf = n => 440 * Math.pow(2, (n - 69) / 12), M = this.mus;
+    if (i === 0) for (const n of ch) for (const dt of [-5, 5]) {
+      const o = this.ac.createOscillator(), g = this.ac.createGain(), f = this.ac.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.value = mf(n); o.detune.value = dt; f.type = 'lowpass'; f.frequency.value = m >= 3 ? 1100 : 700;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.018, t + .7); g.gain.setValueAtTime(.018, t + spb * 14); g.gain.exponentialRampToValueAtTime(.0001, t + spb * 16 + .4);
+      o.connect(f); f.connect(g); g.connect(M); o.start(t); o.stop(t + spb * 16 + .5);
+    }
+    if (m === 1) {
+      if (i === 0 || i === 8) this.voice(mf(ch[0] - 24), spb * 7, 'triangle', .12, 0, t, M, .02);
+      if (i % 4 === 2) this.voice(mf(ch[(s >> 2) % 3] + 12), .5, 'sine', .028, 0, t, M);
+    } else {
+      if (i % 2 === 0) this.voice(mf(ch[0] - 24 + (i === 14 ? 7 : 0)), spb * 1.6, 'triangle', .13, 0, t, M, .005);
+      if (i % 2 === 1) this.noise(.03, .025, 8000, .7, 'highpass', t, M);
+      if (i === 6 || i === 13) this.voice(mf(ch[1] + 12), .14, 'square', .018, 0, t, M);
+      if (m >= 3) {
+        if (i % 4 === 0) this.voice(130, .22, 'sine', .32, 38, t, M, .003);
+        if (i === 4 || i === 12) this.noise(.14, .13, 1700, .8, 'bandpass', t, M);
+        if (i % 2 === 0) this.noise(.02, .02, 9000, .7, 'highpass', t + spb / 2, M);
+      }
+    }
+  }
+};
+
+/* ---------------- canvas, view and camera ---------------- */
+const cv = $('game'), ctx = cv.getContext('2d', { alpha: false });
+const lc = document.createElement('canvas'), lx = lc.getContext('2d');
+const V = { W: 1, H: 1, dpr: 1, S: 1, LS: 3 };
+const CAM = { x: 0, y: 0, view: 620, tview: 620, D: 1200, shake: 0, sx: 0, sy: 0, lock: false, tx: 0, ty: 0, speed: 4 };
+let VIG = null;
+function resize() {
+  const d = Math.min(window.devicePixelRatio || 1, SET.hq ? 2 : 1.25);
+  V.dpr = d; V.W = innerWidth; V.H = innerHeight;
+  cv.width = Math.round(V.W * d); cv.height = Math.round(V.H * d);
+  lc.width = Math.ceil(cv.width / V.LS); lc.height = Math.ceil(cv.height / V.LS);
+  VIG = document.createElement('canvas'); VIG.width = 256; VIG.height = 256;
+  const g = VIG.getContext('2d'), gr = g.createRadialGradient(128, 128, 60, 128, 128, 182);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+}
+addEventListener('resize', resize);
+function viewScale() { return Math.min(V.W, V.H) / CAM.view; }
+function worldTransform(c, k = 1) {
+  const S = V.S * V.dpr / k;
+  c.setTransform(S, 0, 0, S, (cv.width / k) / 2 - (CAM.x + CAM.sx) * S, (cv.height / k) / 2 - (CAM.y + CAM.sy) * S);
+}
+function viewBounds(m = 0) {
+  const hw = V.W / 2 / V.S + m, hh = V.H / 2 / V.S + m;
+  return { x0: CAM.x - hw, x1: CAM.x + hw, y0: CAM.y - hh, y1: CAM.y + hh };
+}
+function toScreen(x, y) { return [(x - CAM.x - CAM.sx) * V.S + V.W / 2, (y - CAM.y - CAM.sy) * V.S + V.H / 2]; }
+function proj(x, y, z) { const k = CAM.D / (CAM.D - z); return [CAM.x + (x - CAM.x) * k, CAM.y + (y - CAM.y) * k]; }
+function shake(a) { if (SET.shake) CAM.shake = Math.max(CAM.shake, a); }
+function haptic(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
+
+/* ---------------- lights ---------------- */
+const LSPR = {};
+function lightSprite(col) {
+  if (LSPR[col]) return LSPR[col];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, rgba(col, 1)); gr.addColorStop(.3, rgba(col, .6)); gr.addColorStop(.65, rgba(col, .2)); gr.addColorStop(1, rgba(col, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return LSPR[col] = c;
+}
+const GSPR = {};
+function glowSprite(col) {
+  if (GSPR[col]) return GSPR[col];
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.12, rgba(col, .95)); gr.addColorStop(.4, rgba(col, .3)); gr.addColorStop(1, rgba(col, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return GSPR[col] = c;
+}
+function glow(c, x, y, r, col, a = 1) { c.globalAlpha = a; c.drawImage(glowSprite(col), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; }
+let LIGHTS = [], LIGHTS_PREV = [];
+function addLight(x, y, r, col, a = .8, cone = null, sp = .5) { LIGHTS.push({ x, y, r, col, a, cone, sp }); }
+function renderLights(L) {
+  lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = 'source-over';
+  lx.fillStyle = L.ambient; lx.fillRect(0, 0, lc.width, lc.height);
+  worldTransform(lx, V.LS); lx.globalCompositeOperation = 'lighter';
+  for (const l of LIGHTS) {
+    lx.globalAlpha = Math.min(1, l.a); const s = lightSprite(l.col);
+    if (l.cone != null) {
+      lx.save(); lx.beginPath(); lx.moveTo(l.x, l.y); lx.arc(l.x, l.y, l.r, l.cone - l.sp, l.cone + l.sp); lx.closePath(); lx.clip();
+      lx.drawImage(s, l.x - l.r, l.y - l.r, l.r * 2, l.r * 2); lx.restore();
+    } else lx.drawImage(s, l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+  }
+  lx.globalAlpha = 1; lx.globalCompositeOperation = 'source-over';
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply';
+  ctx.drawImage(lc, 0, 0, cv.width, cv.height); ctx.globalCompositeOperation = 'source-over';
+}
+function lightAt(L, x, y) {
+  let v = L.amb;
+  for (const l of LIGHTS_PREV) {
+    const d = dist(x, y, l.x, l.y); if (d > l.r) continue;
+    if (l.cone != null && Math.abs(angDiff(l.cone, Math.atan2(y - l.y, x - l.x))) > l.sp) continue;
+    v += l.a * (1 - d / l.r) * 1.3;
+  }
+  return Math.min(1.4, v);
+}
+
+/* ---------------- particles and skid marks ---------------- */
+const PT = [];
+function puff(x, y, o) { if (PT.length > 600) PT.shift(); PT.push(Object.assign({ x, y, vx: 0, vy: 0, l: 0, L: 1, s: 6, s2: 0, c: '#ffffff', a: .6, add: false, dr: 2 }, o)); }
+function ptStep(dt) {
+  for (let i = PT.length - 1; i >= 0; i--) {
+    const p = PT[i]; p.l += dt; if (p.l >= p.L) { PT.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; const f = Math.exp(-p.dr * dt); p.vx *= f; p.vy *= f;
+  }
+}
+function ptDraw(c, add) {
+  for (const p of PT) {
+    if (p.add !== add) continue; const t = p.l / p.L, s = lerp(p.s, p.s2 || p.s, t);
+    if (add) glow(c, p.x, p.y, s, p.c, p.a * (1 - t));
+    else { c.globalAlpha = p.a * (1 - t); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, s, 0, TAU); c.fill(); }
+  }
+  c.globalAlpha = 1;
+}
+const SKID = [];
+function skid(x0, y0, x1, y1, a = .35) { if (SKID.length > 500) SKID.shift(); SKID.push({ x0, y0, x1, y1, a, t: 0 }); }
+function skidDraw(c, dt) {
+  c.lineCap = 'round'; c.lineWidth = 4;
+  for (let i = SKID.length - 1; i >= 0; i--) {
+    const s = SKID[i]; s.t += dt; const a = s.a * (1 - s.t / 14); if (a <= 0) { SKID.splice(i, 1); continue; }
+    c.strokeStyle = 'rgba(10,10,12,' + a + ')'; c.beginPath(); c.moveTo(s.x0, s.y0); c.lineTo(s.x1, s.y1); c.stroke();
+  }
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
