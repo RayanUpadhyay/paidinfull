@@ -326,6 +326,9 @@ async function ch1(cp) {
       await say('kesar', "Imran will show you the van. Three parcels tonight. Don't open them. Don't speed.");
       await say('leo', 'I left a better car at home.');
       await say('kesar', "Then drive this one like it's yours. It isn't.");
+      await say('kesar', "There's something in the glovebox. Don't use it.");
+      await say('leo', "Then why is it there?");
+      await say('kesar', "So you don't have to call me.");
       kes.goal = { x: 79 * T, y: 46.2 * T, spd: 80 }; imr.goal = { x: 80 * T, y: 46.4 * T, spd: 80 };
       await camTo(80 * T, 47 * T, 480, 1.4);
     });
@@ -338,8 +341,10 @@ async function ch1(cp) {
     setObj('Get in the van', van);
     toast(hint('<kbd>WASD</kbd> walk · <kbd>Shift</kbd> run · <kbd>E</kbd> get in', 'Drag on the left to walk. Tap <b>Action</b> by the van.'), 7);
     await until(() => P.car === van);
+    giveGun(24); toast('The glovebox: a pistol and two spare magazines.', 4);
     checkpoint(2);
   }
+  if (G.cp >= 2) giveGun(24);
   const start = Math.max(0, G.cp - 2);
   for (let i = start; i < 3; i++) {
     if (P.car !== van) {
@@ -348,7 +353,7 @@ async function ch1(cp) {
     }
     const d = L.drops[i];
     setObj(`Deliver parcel ${i + 1} of 3 · ${d.name}`, { x: d.x, y: d.y, r: 70 });
-    if (i === 0) { toast(hint('<kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> handbrake', 'Point the stick where you want to go. Hold <b>Brake</b> to slow or drift.'), 7); setTimeout(() => G.ch === 1 && bark('leo', "Police posts are blue on the map. These parcels aren't the kind they wave through.", 6), 8000); }
+    if (i === 0) { toast(hint('<kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> handbrake · <kbd>V</kbd> camera', 'Stick up and down for speed, left and right to steer. <b>View</b> swaps the camera.'), 7); setTimeout(() => G.ch === 1 && bark('leo', "Police posts are blue on the map. These parcels aren't the kind they wave through.", 6), 8000); }
     await until(() => !G.pursuit && P.car && dist(P.car.x, P.car.y, d.x, d.y) < 85 && P.car.sp < 45);
     const rec = addNPC(d.who, d.px, d.py, 0);
     await scene(async () => {
@@ -369,7 +374,7 @@ async function ch1(cp) {
 
 async function ch2(cp) {
   const L = setLevel(buildMarina()); AU.mood = 2;
-  spawnGuards(L, 'crew'); P.coins = 3;
+  spawnGuards(L, 'crew'); P.coins = 3; giveGun(24);
   const noor = addNPC('noor', L.marks.noor.x, L.marks.noor.y, Math.PI);
   [[6, 4], [24, 12.4], [35, 22.4]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
   const owner = L.doors.find(d => d.key === 'card');
@@ -398,8 +403,8 @@ async function ch2(cp) {
   if (G.cp <= 1) {
     if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
     setObj('Get aboard the Serenade', L.marks.gang);
-    toast(hint('<kbd>C</kbd> sneak · stay out of torch beams · the eye shows how visible you are', 'Tap <b>Sneak</b> to move quietly. Stay out of torch beams.'), 8);
-    setTimeout(() => G.ch === 2 && toast(hint('Sneak up behind a guard and press <kbd>E</kbd> to knock them out. <kbd>Q</kbd> throws a coin to distract.', 'Sneak up behind a guard and tap <b>Action</b>. <b>Throw</b> tosses a coin to distract.'), 8), 9000);
+    toast(hint('Mouse to look · <kbd>WASD</kbd> move · <kbd>C</kbd> crouch · click to fire · <kbd>R</kbd> reload', 'Left side moves, right side looks. <b>Crouch</b> to stay quiet, <b>Fire</b> to shoot.'), 8);
+    setTimeout(() => G.ch === 2 && toast(hint('Quiet way: crouch up behind a guard and press <kbd>E</kbd>. Loud way: shoot, and everyone hears it. <kbd>Q</kbd> throws a coin.', 'Quiet way: crouch up behind a guard and tap <b>Action</b>. Loud way: <b>Fire</b>, and everyone hears it.'), 9), 9000);
     await until(() => nearP(L.marks.gang, 46));
     checkpoint(2);
   }
@@ -430,7 +435,7 @@ async function ch2(cp) {
 }
 
 async function ch3(cp) {
-  const L = setLevel(buildSouk()); AU.mood = 2;
+  const L = setLevel(buildSouk()); AU.mood = 2; giveGun(30);
   let imran = null;
   if (cp <= 0) {
     await chapterCard(3, 'Deira', 'Spice Souk · 03:55');
@@ -455,9 +460,9 @@ async function ch3(cp) {
   AU.mood = 3;
   if (G.cp <= 1) {
     if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
-    const im = makeGuard({ route: [[2, 29], [2, 29]] }, 99, 'imran'); im.flash = true; im.delay = 1.6; im.last = { x: P.x, y: P.y }; G.guards.push(im); guardAlert(im);
+    const im = makeGuard({ route: [[2, 29], [2, 29]], hp: 220 }, 99, 'imran'); im.flash = true; im.delay = 1.6; im.last = { x: P.x, y: P.y }; G.guards.push(im); guardAlert(im);
     setObj('Get to the abra dock', L.marks.dock);
-    toast(hint('<kbd>Shift</kbd> sprint. Break their line of sight, then hide.', 'Push the stick all the way to sprint. Break their line of sight, then hide.'), 6);
+    toast(hint('<kbd>Shift</kbd> sprint. Break their line of sight, or fight it out from cover.', 'Push the stick all the way to sprint. Break their line of sight, or fight from cover.'), 6);
     await until(() => P.x > 27 * T && P.y < 22 * T);
     checkpoint(2);
   }
@@ -477,7 +482,7 @@ async function ch3(cp) {
 }
 
 async function ch4(cp) {
-  const L = setLevel(buildCity()); TRAF.want = 10; AU.mood = 3;
+  const L = setLevel(buildCity()); TRAF.want = 10; AU.mood = 3; giveGun(30);
   addParked(L);
   const pick = addCar('pickup', 62 * T, 44.5 * T, Math.PI, { col: '#8a3b2a', sandK: .86, armor: .75 });
   G.allowExit = false;
@@ -495,7 +500,7 @@ async function ch4(cp) {
       });
       checkpoint(1);
     }
-    startPursuit(suvs, { kind: 'suv', label: 'LOSE THEM IN THE DUNES', needSand: true, bust: false });
+    startPursuit(suvs, { kind: 'suv', label: 'LOSE THEM IN THE DUNES', needSand: true, bust: false, guns: true });
     setObj('Head south to the desert', { x: 44 * T, y: 88 * T, r: 110 });
     toast('Get to the highway and go south. Their SUVs are heavy in sand.', 6);
     await until(() => P.car && P.car.y > 86 * T);
@@ -504,7 +509,7 @@ async function ch4(cp) {
   if (cp === 2) {
     pick.x = 44 * T; pick.y = 87 * T; pick.a = Math.PI / 2; enterCar(pick);
     const suvs = [[43, 76, Math.PI / 2], [45, 73, Math.PI / 2], [44, 70, Math.PI / 2]].map(([x, y, a]) => addCar('suv', x * T, y * T, a, { col: '#111216', ram: true, sandK: .5, boost: .96 }));
-    startPursuit(suvs, { kind: 'suv', label: 'LOSE THEM IN THE DUNES', needSand: true, bust: false });
+    startPursuit(suvs, { kind: 'suv', label: 'LOSE THEM IN THE DUNES', needSand: true, bust: false, guns: true });
   }
   setObj('Lose them in the dunes');
   await until(() => !G.pursuit);
@@ -528,7 +533,7 @@ async function ch4(cp) {
 
 async function ch5(cp) {
   const L = setLevel(buildPort()); AU.mood = 2;
-  spawnGuards(L, 'guard'); P.coins = 3;
+  spawnGuards(L, 'guard'); P.coins = 3; giveGun(36);
   [[8, 30], [24, 20.5], [44, 20.5], [30, 13]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
   const noor = addNPC('noor', L.marks.noor.x, L.marks.noor.y - 20, 0);
   const openGate = () => { for (const [x, y] of L.gate) L.set(x, y, TL.DIRT); L.blds = L.blds.filter(b => !b.gate); };

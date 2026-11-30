@@ -85,17 +85,43 @@ function findPath(L, sx, sy, gx, gy) {
 function walkLine(L, x0, y0, x1, y1) { const d = dist(x0, y0, x1, y1), n = Math.ceil(d / 10); for (let i = 1; i <= n; i++) { const t = i / n; if (circleHits(L, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 10)) return false; } return true; }
 
 /* ---------- guards ---------- */
-const GD = { R: 250, FOV: .62, near: 44, walk: 62, run: 168 };
+const GD = { R: 250, FOV: .62, near: 44, walk: 62, run: 168, shootR: 520 };
+const FX = [];   // short-lived effects for the renderers: tracers ('tr'), muzzle flashes ('mz'), impacts ('hit')
+// first person runs at real-world scale, so people move and stand at human sizes there
+const FPK = () => (typeof R3 !== 'undefined' && R3.use() ? .34 : 1);
+const PR = () => (typeof R3 !== 'undefined' && R3.use() ? 6 : 11);
+function knockDown(g, how) {
+  if (g.state === 'down') return;
+  g.state = 'down'; g.da = g.a + (Math.random() < .5 ? 1.4 : -1.4); g.sus = 0; g.speed = 0; g.mark = 0; g.how = how;
+  if (g.armed) G.pickups.push({ x: g.x + Math.cos(g.da) * 10, y: g.y + Math.sin(g.da) * 10, type: 'ammo', n: 6 + (Math.random() * 6 | 0) });
+}
+function guardFire(g, d, dt) {
+  g.cd = (g.cd ?? .5 + Math.random() * .7) - dt;
+  if (g.cd > 0 || d > GD.shootR || G.scene || G.won || G.failed || P.mode !== 'foot') return;
+  if (Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > .4) return;
+  if (!g.burst) g.burst = 2 + (Math.random() * 3 | 0);
+  g.burst--; g.cd = g.burst > 0 ? .17 : 1.1 + Math.random() * 1.3;
+  const fp = FPK() < 1, mx = g.x + Math.cos(g.a) * (fp ? 5 : 14), my = g.y + Math.sin(g.a) * (fp ? 5 : 14);
+  const cover = losClear(G.level, g.x, g.y, P.x, P.y, true) ? 1 : .35;
+  const p = clamp(.6 - d / (fp ? 700 : 900), .1, .6) * (P.sneak ? .7 : 1) * (P.speed > (fp ? 45 : 150) ? .7 : 1) * cover * (g.acc || 1);
+  const hit = Math.random() < p;
+  const tx = P.x + (hit ? 0 : (Math.random() - .5) * 34), ty = P.y + (hit ? 0 : (Math.random() - .5) * 34);
+  FX.push({ t: 'tr', x0: mx, y0: my, z0: 11.4, x1: tx, y1: ty, z1: hit ? 10 : 4 + Math.random() * 12, l: .08, L: .08, col: '#ffcf8a' });
+  FX.push({ t: 'mz', x: mx, y: my, z: 11.4, l: .06, L: .06 });
+  AU.sfx('shotE', clamp(1 - d / 900, .25, 1));
+  emitNoise(g.x, g.y, 420, false);
+  if (hit) hurtPlayer(8 + Math.random() * 6, g); else if (Math.random() < .35) AU.sfx('ric');
+}
 function makeGuard(def, i, look = 'guard') {
   const r = def.route.map(([x, y]) => ({ x: (x + .5) * T, y: (y + .5) * T }));
   const g = new Person(def.look || look, r[0].x, r[0].y, 0);
-  Object.assign(g, { guard: true, route: r, ri: r.length > 1 ? 1 : 0, state: 'patrol', sus: 0, wait: 0, flash: def.light !== false, path: null, pi: 0, repath: 0, last: null, lost: 0, searchT: 0, lookT: 0, susT: 0, inv: null, heard: false, idx: i, lookAround: !!def.look, mark: 0, found: false, sees: false });
+  Object.assign(g, { guard: true, hp: def.hp || 100, armed: def.armed !== false, route: r, ri: r.length > 1 ? 1 : 0, state: 'patrol', sus: 0, wait: 0, flash: def.light !== false, path: null, pi: 0, repath: 0, last: null, lost: 0, searchT: 0, lookT: 0, susT: 0, inv: null, heard: false, idx: i, lookAround: !!def.look, mark: 0, found: false, sees: false });
   if (r.length > 1) g.a = Math.atan2(r[1].y - r[0].y, r[1].x - r[0].x);
   g.baseA = g.a;
   return g;
 }
 function guardMove(g, tx, ty, spd, dt) {
-  const L = G.level;
+  const L = G.level; spd *= FPK();
   if (dist(g.x, g.y, tx, ty) < 14) { g.speed = 0; return true; }
   g.repath -= dt;
   if (!g.path || g.repath <= 0 || dist(g.ptx, g.pty, tx, ty) > 48) { g.path = findPath(L, g.x, g.y, tx, ty); g.pi = 0; g.ptx = tx; g.pty = ty; g.repath = g.state === 'alert' ? .45 : 2.5; }
@@ -129,6 +155,7 @@ function emitNoise(x, y, r, fromPlayer = true) {
 function guardStep(g, dt) {
   if (g.state === 'down') return;
   if (g.delay > 0) { g.delay -= dt; g.speed = 0; return; }
+  g.r = PR();
   const L = G.level; g.mark = Math.max(0, g.mark - dt);
   let sees = false; const dx = P.x - g.x, dy = P.y - g.y, d = Math.hypot(dx, dy);
   const R = GD.R * (g.state === 'alert' ? 1.35 : g.state === 'search' ? 1.15 : 1) * (L.alarm ? 1.12 : 1);
@@ -142,7 +169,7 @@ function guardStep(g, dt) {
       g.sus = Math.min(1.2, g.sus + rate * dt); g.last = { x: P.x, y: P.y };
     } else g.sus = Math.max(0, g.sus - (g.state === 'alert' ? .1 : .2) * dt);
   }
-  g.sees = sees;
+  g.sees = sees; g.aim = false;
   if (!sees && g.state !== 'alert' && !G.scene) for (const o of G.guards) {
     if (o === g || o.state !== 'down' || o.found) continue;
     const od = dist(g.x, g.y, o.x, o.y);
@@ -171,10 +198,20 @@ function guardStep(g, dt) {
     case 'alert': {
       const tgt = sees ? P : g.last;
       if (!tgt) { g.state = 'search'; g.searchT = 8; break; }
-      if (sees && d < 26 && !G.scene && !G.won && P.mode === 'foot') { G.fail('caught'); return; }
-      const arrived = guardMove(g, tgt.x, tgt.y, GD.run * (L.chaseK || 1), dt);
-      if (!sees) { g.lost += dt; if (arrived || g.lost > 5) { g.state = 'search'; g.searchT = 9; g.path = null; g.sp = null; } }
-      else g.lost = 0;
+      const fp = FPK() < 1;
+      if (sees && d < (fp ? 19 : 28) && !G.scene && !G.won && P.mode === 'foot') {
+        g.speed = 0; g.a += clamp(angDiff(g.a, Math.atan2(dy, dx)), -8 * dt, 8 * dt);
+        g.melee = (g.melee || 0) - dt; if (g.melee <= 0) { g.melee = .9; hurtPlayer(13, g); AU.sfx('hit'); }
+        break;
+      }
+      if (sees && g.armed && d < (fp ? 230 : 280)) { g.speed = 0; g.a += clamp(angDiff(g.a, Math.atan2(dy, dx)), -6 * dt, 6 * dt); g.lost = 0; }
+      else {
+        const arrived = guardMove(g, tgt.x, tgt.y, GD.run * (L.chaseK || 1), dt);
+        if (!sees) { g.lost += dt; if (arrived || g.lost > 5) { g.state = 'search'; g.searchT = 9; g.path = null; g.sp = null; } }
+        else g.lost = 0;
+      }
+      g.aim = sees && g.armed;
+      if (g.aim) guardFire(g, d, dt);
       break;
     }
     case 'search': {

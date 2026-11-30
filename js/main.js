@@ -8,7 +8,16 @@ const G = {
   toast: (m, d) => toast(m, d)
 };
 const P = new Person('leo', 0, 0, 0);
-Object.assign(P, { mode: 'foot', car: null, sneak: false, coins: 0, vis: 1, stepT: 0 });
+Object.assign(P, { mode: 'foot', car: null, sneak: false, coins: 0, vis: 1, stepT: 0, pitch: 0, hp: 100, hurtT: 9, recoil: 0, gun: { has: false, mag: 0, cap: 12, res: 0, reload: 0, cd: 0 } });
+const EYE = 13.4;   // eye height in first person (1 m = 8 units)
+function giveGun(res) { P.gun.has = true; P.gun.mag = P.gun.cap; P.gun.res = res; P.gun.reload = 0; }
+function hurtPlayer(n, from) {
+  if (G.failed || G.won || G.scene) return;
+  P.hp -= n; P.hurtT = 0; AU.sfx('hurt'); haptic(30); shake(3);
+  if (from) { const a = Math.atan2(from.y - P.y, from.x - P.x) - P.a; G.dmgDir = { a, t: 1 }; }
+  const el = $('dmg'); el.style.opacity = Math.min(.9, .35 + (100 - P.hp) / 120);
+  if (P.hp <= 0) { P.hp = 0; G.fail('downed'); }
+}
 const DEBT_AT = [180000, 180000, 180600, 181000, 181000, 181000];
 let SAVE = Object.assign({ unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false }, store.get('save', {}));
 function persist() { store.set('save', SAVE); }
@@ -44,7 +53,7 @@ function checkpoint(n) {
 }
 G.fail = function (reason) {
   if (G.failed || G.won || G.mode !== 'play') return;
-  G.failed = true; abortWaits(); AU.sfx('fail'); haptic([60, 40, 90]);
+  G.failed = true; abortWaits(); AU.sfx('fail'); haptic([60, 40, 90]); unlockPointer();
   G.scene = false; document.body.classList.remove('cine'); hideDlg(); $('phone').classList.add('hide');
   setTimeout(() => { if (G.failed) showFail(reason); }, 900);
 };
@@ -55,9 +64,72 @@ function setLevel(L) {
   PT.length = 0; SKID.length = 0; TRAF.want = 0; G.target = null; setObj('');
   P.mode = 'foot'; P.car = null; P.sneak = false; IN.sneak = false; P.carry = false; P.coins = 0; P.goal = null; P.vx = P.vy = 0;
   L.mini = miniImage(L); LIGHTS = []; LIGHTS_PREV = []; $('pbar').classList.add('hide');
+  P.hp = 100; P.hurtT = 9; P.pitch = 0; FX.length = 0;
+  buildHeights(L);
   return L;
 }
-function placePlayer(x, y, a = 0) { Object.assign(P, { x, y, a, vx: 0, vy: 0, mode: 'foot', car: null, goal: null, speed: 0 }); CAM.x = CAM.tx = x; CAM.y = CAM.ty = y; CAM.view = CAM.tview = 620; }
+function buildHeights(L) {
+  L.hm = new Float32Array(L.w * L.h);
+  for (const b of L.blds) { const x0 = Math.floor(b.x / T), y0 = Math.floor(b.y / T), x1 = Math.floor((b.x + b.w - 1) / T), y1 = Math.floor((b.y + b.h - 1) / T); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (L.inb(x, y)) L.hm[y * L.w + x] = Math.max(L.hm[y * L.w + x], b.roof === 'fence' ? 0 : b.z); }
+  L.hmN = L.blds.length;
+}
+// how far a bullet gets before it hits a wall, a closed door, cover or the ground (z is up)
+function rayWorld(L, ox, oy, oz, dx, dy, dz, max) {
+  if (L.hmN !== L.blds.length) buildHeights(L);
+  for (let t = 4; t < max; t += 3) {
+    const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t;
+    if (z <= 0) return t;
+    const tx = Math.floor(x / T), ty = Math.floor(y / T);
+    if (!L.inb(tx, ty)) return t;
+    const tt = L.t[ty * L.w + tx];
+    if ((tt === TL.BLD || LOWT[tt]) && z < (L.hm[ty * L.w + tx] || 60)) return t;
+    const d = L.dmap.get(ty * 4096 + tx); if (d && d.open < .6 && z < 34) return t;
+  }
+  return max;
+}
+function fpOn() { return R3.use(); }
+function shoot() {
+  const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.cd > 0) return;
+  if (gn.mag <= 0) { AU.sfx('click'); gn.cd = .35; if (gn.res > 0) reload(); else toast('Out of ammo. Guards drop magazines when they go down.', 2.5); return; }
+  gn.mag--; gn.cd = .2; P.recoil = Math.min(.14, P.recoil + .055);
+  const fp = fpOn(), L = G.level, spread = .012 + (P.speed > 50 ? .028 : 0) + P.recoil * .25;
+  const yaw = P.a + (Math.random() - .5) * spread, pit = (fp ? P.pitch : 0) + (Math.random() - .5) * spread;
+  const dx = Math.cos(yaw) * Math.cos(pit), dy = Math.sin(yaw) * Math.cos(pit), dz = Math.sin(pit);
+  const oz = fp ? EYE : 11, R = fp ? 6 : 12, H = fp ? 15.5 : 30;
+  let tEnd = rayWorld(L, P.x, P.y, oz, dx, dy, dz, 1000), hitG = null, head = false;
+  const hl = Math.hypot(dx, dy) || 1e-6;
+  for (const g of G.guards) {
+    if (g.state === 'down') continue;
+    const fx = P.x - g.x, fy = P.y - g.y, a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - R * R, disc = b * b - 4 * a * c;
+    if (disc < 0) continue;
+    const t = (-b - Math.sqrt(disc)) / (2 * a); if (t <= 0 || t >= tEnd) continue;
+    const z = oz + dz * t; if (z < 0 || z > H) continue;
+    tEnd = t; hitG = g; head = fp ? z > 12.4 : Math.random() < .12;
+  }
+  void hl;
+  const ex = P.x + dx * tEnd, ey = P.y + dy * tEnd, ez = oz + dz * tEnd;
+  FX.push({ t: 'tr', x0: P.x + Math.cos(P.a) * 4 - Math.sin(P.a) * 1.6, y0: P.y + Math.sin(P.a) * 4 + Math.cos(P.a) * 1.6, z0: oz - 1.6, x1: ex, y1: ey, z1: ez, l: .06, L: .06, col: '#ffe9b0', mine: true });
+  FX.push({ t: 'mz', x: P.x, y: P.y, z: oz, l: .05, L: .05, mine: true });
+  AU.sfx('shot'); shake(fp ? 1.2 : 2.5); haptic(18);
+  if (hitG) {
+    const dmg = head ? 120 : 40; hitG.hp -= dmg; AU.sfx('hitm'); G.hitT = head ? .35 : .22; G.hitHead = head;
+    for (let i = 0; i < 5; i++) puff(ex, ey, { vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, s: 3, s2: 9, c: '#5a1f1f', a: .6, L: .4 });
+    if (hitG.hp <= 0) { knockDown(hitG, 'shot'); G.downs = (G.downs || 0) + 1; }
+    else { hitG.last = { x: P.x, y: P.y }; guardAlert(hitG); }
+  } else if (tEnd < 1000) { for (let i = 0; i < 6; i++) puff(ex, ey, { vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, s: 2, s2: 1, c: '#ffcf6a', a: 1, add: true, L: .25, dr: 5 }); puff(ex, ey, { s: 3, s2: 14, c: '#9a9590', a: .35, L: .6 }); FX.push({ t: 'hit', x: ex, y: ey, z: ez, l: .3, L: .3 }); }
+  // gunfire is loud: anyone near enough comes for you, anyone further off comes to look
+  for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert') continue; const d = dist(g.x, g.y, P.x, P.y); if (d > 760) continue; g.last = { x: P.x, y: P.y }; if (d < 520 && losClear(L, g.x, g.y, P.x, P.y, false)) guardAlert(g); else { g.state = 'suspect'; g.inv = { x: P.x, y: P.y }; g.heard = true; g.susT = 0; g.lookT = 0; g.sus = Math.max(g.sus, .6); g.mark = 1; } }
+  if (!G.flags.toldShot) { G.flags.toldShot = true; toast('Gunfire brings everyone within earshot. Quiet takedowns don\'t.', 4); }
+}
+function reload() { const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.mag >= gn.cap || gn.res <= 0) return; gn.reload = 1.35; AU.sfx('reload'); }
+function weaponStep(dt) {
+  const gn = P.gun; gn.cd = Math.max(0, gn.cd - dt); P.recoil = Math.max(0, P.recoil - dt * .45);
+  if (gn.reload > 0) { gn.reload -= dt; if (gn.reload <= 0) { gn.reload = 0; const n = Math.min(gn.cap - gn.mag, gn.res); gn.mag += n; gn.res -= n; } }
+  if (G.scene || G.failed || P.mode !== 'foot' || !gn.has) return;
+  if (IN.reload) reload();
+  if (IN.fire) shoot();
+}
+function placePlayer(x, y, a = 0) { Object.assign(P, { x, y, a, vx: 0, vy: 0, mode: 'foot', car: null, goal: null, speed: 0, pitch: 0 }); CAM.x = CAM.tx = x; CAM.y = CAM.ty = y; CAM.view = CAM.tview = 620; }
 function addNPC(look, x, y, a = 0) { const p = new Person(look, x, y, a); p.npc = true; G.npcs.push(p); return p; }
 function removeNPC(p) { G.npcs = G.npcs.filter(q => q !== p); }
 function addCar(kind, x, y, a, o = {}) { const c = new Car(kind, x, y, a, o); if (o.col) c.col = o.col; G.cars.push(c); return c; }
@@ -107,6 +179,14 @@ function pursuitStep(dt) {
   const need = pu.o.needSand ? 4 : 5;
   if (pu.o.bust !== false && P.car) { if (dmin < 80 && P.car.sp < 45) pu.bustT += dt; else pu.bustT = Math.max(0, pu.bustT - dt); if (pu.bustT > 2.4) { G.fail('busted'); return; } }
   if (pu.cars.some(c => c.siren)) AU.siren(dt);
+  if (pu.o.guns && P.car) for (const c of pu.cars) {
+    c.gunCD = (c.gunCD ?? 1 + Math.random()) - dt; const d = dist(c.x, c.y, tg.x, tg.y);
+    if (c.gunCD > 0 || d > 340 || !losClear(G.level, c.x, c.y, tg.x, tg.y, false)) continue;
+    c.gunCD = .9 + Math.random() * .9; const hit = Math.random() < .5;
+    FX.push({ t: 'tr', x0: c.x - Math.sin(c.a) * 10, y0: c.y + Math.cos(c.a) * 10, z0: 16, x1: tg.x + (hit ? 0 : (Math.random() - .5) * 40), y1: tg.y + (hit ? 0 : (Math.random() - .5) * 40), z1: 10, l: .08, L: .08, col: '#ffcf8a' });
+    FX.push({ t: 'mz', x: c.x - Math.sin(c.a) * 10, y: c.y + Math.cos(c.a) * 10, z: 16, l: .06, L: .06 });
+    AU.sfx('shotE', clamp(1 - d / 500, .3, 1)); if (hit) { P.car.hp -= 2.2; AU.sfx('hit'); shake(2); }
+  }
   $('pbarF').style.width = (pu.escT / need * 100).toFixed(1) + '%';
   $('pbar').classList.toggle('warn', pu.bustT > .4);
   $('pbarS').textContent = pu.bustT > .4 ? 'They\'re boxing you in. Keep moving.' : pu.o.needSand && !sand ? 'Get onto the sand' : away ? 'Losing them…' : '';
@@ -135,26 +215,32 @@ function personGoal(p, dt) {
 function playerFoot(dt) {
   const L = G.level;
   if (G.scene || G.failed || P.goal) { personGoal(P, dt); P.vx = P.vy = 0; P.vis = 1; return; }
-  let mx = IN.mx, my = IN.my; const m = Math.hypot(mx, my);
-  P.sneak = IN.sneak;
-  const sprint = IN.sprint && !P.sneak && m > .1;
-  const spd = P.sneak ? 80 : sprint ? 210 : 128 * (IN.point ? clamp(m * 1.3, .4, 1) : 1);
+  let mx = IN.mx, my = IN.my; const m = Math.hypot(mx, my), fp = fpOn();
+  P.sneak = IN.sneak; P.r = fp ? 6 : 11;
+  if (fp) {
+    P.a += IN.lookX; P.pitch = clamp(P.pitch - IN.lookY, -1.25, 1.25);
+    const f = -my, s2 = mx, ca = Math.cos(P.a), sa = Math.sin(P.a);
+    mx = ca * f - sa * s2; my = sa * f + ca * s2;
+  }
+  const sprint = IN.sprint && !P.sneak && m > .1 && (!fp || -IN.my > .3);
+  const spd = (P.sneak ? 80 : sprint ? 210 : 128 * (IN.point ? clamp(m * 1.3, .4, 1) : 1)) * (fp ? (P.sneak ? .3 : sprint ? .32 : .33) : 1);
   const n = m > .05 ? 1 / m : 0;
   const tvx = m > .12 ? mx * n * spd : 0, tvy = m > .12 ? my * n * spd : 0;
   const k = 1 - Math.exp(-14 * dt); P.vx = lerp(P.vx, tvx, k); P.vy = lerp(P.vy, tvy, k);
   moveCircle(L, P, P.vx * dt, P.vy * dt, P.r);
   P.speed = Math.hypot(P.vx, P.vy);
-  if (P.speed > 12) P.a += clamp(angDiff(P.a, Math.atan2(P.vy, P.vx)), -13 * dt, 13 * dt);
+  if (P.speed > 12 && !fp) P.a += clamp(angDiff(P.a, Math.atan2(P.vy, P.vx)), -13 * dt, 13 * dt);
   P.phase += P.speed * dt * .085;
-  P.stepT -= dt * P.speed / 128;
-  if (P.speed > 30 && P.stepT <= 0) { P.stepT = .42; AU.sfx('step', P.sneak ? .25 : sprint ? 1.6 : 1); if (!P.sneak && G.guards.length) emitNoise(P.x, P.y, sprint ? 175 : 62); }
+  P.stepT -= dt * P.speed / (fp ? 42 : 128);
+  if (P.speed > (fp ? 10 : 30) && P.stepT <= 0) { P.stepT = .42; AU.sfx('step', P.sneak ? .25 : sprint ? 1.6 : 1); if (!P.sneak && G.guards.length) emitNoise(P.x, P.y, sprint ? 175 : fp ? 46 : 62); }
   P.vis = clamp(lightAt(L, P.x, P.y), .12, 1.3) * (P.sneak ? .72 : 1);
 }
 function playerCar(dt) {
   const c = P.car;
   if (G.scene || G.failed || G.won) { carDrive(c, 0, 0, true, dt); P.x = c.x; P.y = c.y; return; }
   let thr = 0, steer = 0, hb = IN.brake;
-  if (IN.point) {
+  if (fpOn() && IN.point) { steer = clamp(IN.mx * 1.3, -1, 1); thr = IN.padThr ? IN.padThr : -IN.my; }
+  else if (IN.point) {
     if (IN.mag > .18) {
       const want = Math.atan2(IN.my, IN.mx), diff = angDiff(c.a, want), v = c.fwd();
       if (Math.abs(diff) > 2.5 && v < 40) { thr = -IN.mag; steer = -clamp(angDiff(c.a + Math.PI, want) * 2, -1, 1); }
@@ -166,7 +252,7 @@ function playerCar(dt) {
   AU.engine(true, c.sp);
 }
 function takedown(g) {
-  g.state = 'down'; g.da = g.a + (Math.random() < .5 ? 1.4 : -1.4); g.sus = 0; g.speed = 0; g.mark = 0;
+  knockDown(g, 'quiet');
   AU.sfx('knock'); emitNoise(g.x, g.y, 70); shake(5); haptic(40);
   for (let i = 0; i < 6; i++) puff(g.x, g.y, { vx: (Math.random() - .5) * 80, vy: (Math.random() - .5) * 80, s: 4, s2: 12, c: '#bbb', a: .35, L: .6 });
   if (!G.flags.toldDown) { G.flags.toldDown = true; toast("Out cold. If someone finds him, they'll all look harder."); }
@@ -182,9 +268,9 @@ function interactStep(dt) {
   if (G.scene || G.failed || G.mode !== 'play') { G.hold = null; return; }
   if (P.mode === 'car') { if (G.allowExit && P.car.sp < 40) G.prompt = { label: 'Get out', fn: exitCar }; }
   else {
-    for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert') continue; if (dist(P.x, P.y, g.x, g.y) < 40 && Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > 1.6) { G.prompt = { label: 'Takedown', fn: () => takedown(g), hot: true }; break; } }
+    for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert') continue; if (dist(P.x, P.y, g.x, g.y) < (fpOn() ? 24 : 40) && Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > 1.6) { G.prompt = { label: 'Takedown', fn: () => takedown(g), hot: true }; break; } }
     if (!G.prompt) { let best = null, bd = 1e9; for (const it of G.items) { if (it.cond && !it.cond()) continue; const d = dist(P.x, P.y, it.x, it.y); if (d < it.r && d < bd) { bd = d; best = it; } } if (best) G.prompt = { label: best.label, item: best }; }
-    if (!G.prompt) { for (const d of G.level.doors) if (dist(P.x, P.y, d.x, d.y) < 50) { G.prompt = d.locked ? { label: 'Locked', fn: () => { toast(d.key === 'card' ? 'Locked. The card is on the bridge.' : 'Locked.'); AU.sfx('ui'); } } : { label: d.want ? 'Close door' : 'Open door', fn: () => { d.want = d.want ? 0 : 1; AU.sfx('door'); emitNoise(d.x, d.y, 80); } }; break; } }
+    if (!G.prompt) { for (const d of G.level.doors) if (dist(P.x, P.y, d.x, d.y) < (fpOn() ? 38 : 50)) { G.prompt = d.locked ? { label: 'Locked', fn: () => { toast(d.key === 'card' ? 'Locked. The card is on the bridge.' : 'Locked.'); AU.sfx('ui'); } } : { label: d.want ? 'Close door' : 'Open door', fn: () => { d.want = d.want ? 0 : 1; AU.sfx('door'); emitNoise(d.x, d.y, 80); } }; break; } }
     if (!G.prompt) { for (const c of G.cars) if (c.enter && dist(P.x, P.y, c.x, c.y) < 56) { G.prompt = { label: 'Get in', fn: () => enterCar(c) }; break; } }
   }
   const it = G.prompt && G.prompt.item;
@@ -206,6 +292,10 @@ function update(dt) {
   if (L && !G.card) {
     for (const d of L.doors) d.open = d.want ? Math.min(1, d.open + dt * 3) : Math.max(0, d.open - dt * 3);
     if (P.mode === 'foot') { playerFoot(dt); AU.engine(false, 0); } else playerCar(dt);
+    weaponStep(dt);
+    P.hurtT += dt; if (P.hurtT > 4 && P.hp < 100) P.hp = Math.min(100, P.hp + 14 * dt);
+    for (let i = FX.length - 1; i >= 0; i--) { FX[i].l -= dt; if (FX[i].l <= 0) FX.splice(i, 1); }
+    if (IN.view && P.mode === 'car') { R3.chase = !R3.chase; toast(R3.chase ? 'Chase camera' : 'Driver\'s seat', 1.5); }
     for (const p of G.npcs) personGoal(p, dt);
     if (!G.scene) for (const g of G.guards) guardStep(g, dt);
     const f = focusObj();
@@ -223,7 +313,7 @@ function update(dt) {
     trafficStep(dt); pursuitStep(dt); postsStep(dt);
     if (P.mode === 'foot' && !G.scene && !G.failed && IN.throw && G.guards.length) throwCoin();
     for (let i = G.throws.length - 1; i >= 0; i--) { const t = G.throws[i]; t.t += dt / .55; if (t.t >= 1) { G.throws.splice(i, 1); emitNoise(t.x1, t.y1, 290, false); AU.sfx('coin'); puff(t.x1, t.y1, { s: 3, s2: 26, c: '#ffe6a0', a: .8, add: true, L: .4 }); } }
-    for (let i = G.pickups.length - 1; i >= 0; i--) { const p = G.pickups[i]; if (P.mode === 'foot' && dist(P.x, P.y, p.x, p.y) < 24) { G.pickups.splice(i, 1); P.coins++; AU.sfx('pick'); toast('Coin · press ' + hint('<kbd>Q</kbd>', '<b>Throw</b>') + ' to toss it', 2.5); } }
+    for (let i = G.pickups.length - 1; i >= 0; i--) { const p = G.pickups[i]; if (P.mode === 'foot' && dist(P.x, P.y, p.x, p.y) < (fpOn() ? 16 : 24)) { G.pickups.splice(i, 1); AU.sfx('pick'); if (p.type === 'ammo') { P.gun.res += p.n; toast('+' + p.n + ' rounds', 1.6); } else { P.coins++; toast('Coin · press ' + hint('<kbd>Q</kbd>', '<b>Throw</b>') + ' to toss it', 2.5); } } }
     interactStep(dt);
     if (P.car && P.car.hp <= 0 && !G.failed) { for (let i = 0; i < 20; i++) puff(P.car.x, P.car.y, { vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, s: 6, s2: 30, c: i % 2 ? '#ff8a3a' : '#333', a: .7, add: i % 2 === 0, L: 1 }); G.fail('wrecked'); }
     camStep(dt);
@@ -296,6 +386,7 @@ function render() {
   for (const it of G.items) if (it.mark && (!it.cond || it.cond())) { const s = 1 + .15 * Math.sin(G.time * 4); glow(ctx, it.x, it.y, 18 * s, '#ffd36a', .9); }
   if (G.target) glow(ctx, G.target.x, G.target.y, 26 + 6 * Math.sin(G.time * 3), '#ffb347', .7);
   for (const t of G.throws) { const x = lerp(t.x0, t.x1, t.t), y = lerp(t.y0, t.y1, t.t) - Math.sin(t.t * Math.PI) * 40; glow(ctx, x, y, 8, '#ffe6a0'); }
+  for (const f of FX) { const k = f.l / f.L; if (f.t === 'tr') { ctx.strokeStyle = rgba(f.col, k); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.lineTo(f.x1, f.y1); ctx.stroke(); } else if (f.t === 'mz') glow(ctx, f.x, f.y, 18, '#ffd08a', k); }
   ctx.globalCompositeOperation = 'source-over';
   // overlays in world space
   if (P.mode === 'foot') {
@@ -354,6 +445,17 @@ function hudStep(dt) {
   if (car) { $('hpF').style.width = clamp(car.hp, 0, 100).toFixed(0) + '%'; setCls('hp', 'low', car.hp < 35); }
   setCls('bThrow', 'hide', !stealth); setCls('bSneak', 'hide', !stealth); setCls('bBrake', 'hide', foot); setCls('bSneak', 'on2', P.sneak);
   setCls('bAct', 'hide', !foot && !pr);
+  const fpv = inPlay && fpOn(), aiming = fpv && P.mode === 'foot' && !G.scene;
+  setCls('xh', 'hide', !aiming); setCls('hpP', 'hide', !inPlay || P.mode !== 'foot');
+  $('hpPF').style.width = P.hp.toFixed(0) + '%'; setCls('hpP', 'low', P.hp < 35);
+  setCls('ammo', 'hide', !inPlay || !P.gun.has || P.mode !== 'foot');
+  setText('ammoV', P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>');
+  G.hitT = Math.max(0, (G.hitT || 0) - dt); setCls('xh', 'hit', G.hitT > 0); setCls('xh', 'head', G.hitT > 0 && !!G.hitHead);
+  const dm = $('dmg'); const op = +dm.style.opacity || 0; if (op > 0) dm.style.opacity = Math.max(P.hp < 30 ? .35 : 0, op - dt * .8).toFixed(3);
+  setCls('lockHint', 'hide', !(aiming && !IN.touch && !locked() && !G.paused && !G.failed));
+  setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bView', 'hide', !(inPlay && P.mode === 'car'));
+  setCls('lookpad', 'hide', !(fpv && P.mode === 'foot'));
+  if (G.scene || G.card || !inPlay) unlockPointer();
   if (inPlay) drawMini();
 }
 const mctx = $('mini').getContext('2d');
@@ -391,11 +493,12 @@ function showMenu() {
 function togglePause(on) {
   if (G.mode !== 'play') return;
   G.paused = on ?? !G.paused;
+  if (G.paused) unlockPointer();
   $('pause').classList.toggle('hide', !G.paused); document.body.classList.toggle('paused', G.paused);
   if (G.paused) AU.engine(false, 0);
 }
 function showFail(reason) {
-  const R = { caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."] }[reason] || ['Failed', ''];
+  const R = { caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'] }[reason] || ['Failed', ''];
   $('failT').textContent = R[0]; $('failS').textContent = R[1]; $('fail').classList.remove('hide'); AU.mood = 1;
 }
 function panel(html) { $('panelB').innerHTML = html; $('panel').classList.remove('hide'); }
@@ -404,7 +507,7 @@ function settingsHTML() {
   const q = R3.ok ? R3.quality() : null, seg = ['auto', 'low', 'medium', 'high'].map(k => `<button class="seg ${R3.pref === k ? 'on' : ''}" data-gfx="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('');
   const gfx = R3.ok ? `${row('r3d', '3D world')}<div class="tog"><span>Graphics</span><span class="segs">${seg}</span></div><p class="note">Now: ${q.name}, ${Math.round(R3.gov.fps)} fps. Auto lowers the detail when frames slow down and raises it again when there is room.</p>`
     : `<p class="note">3D isn't available on this device${R3.err ? ' (' + String(R3.err.message || R3.err).slice(0, 60) + ')' : ''}, so the game uses the 2.5D view.</p>`;
-  return `<h3>Settings</h3>${row('snd', 'Sound')}${row('mus', 'Music')}${row('shake', 'Screen shake')}${gfx}${row('hq', 'Sharper 2.5D view')}<button class="pbtn ghost" data-act="reset">Reset progress</button><button class="pbtn" data-act="close">Done</button>`;
+  return `<h3>Settings</h3><label class="tog"><span>Look speed</span><input class="rng" type="range" min=".4" max="2.2" step=".1" value="${SET.sens}" data-sens></label>${row('invert', 'Invert look')}${row('snd', 'Sound')}${row('mus', 'Music')}${row('shake', 'Screen shake')}${gfx}${row('hq', 'Sharper 2.5D view')}<button class="pbtn ghost" data-act="reset">Reset progress</button><button class="pbtn" data-act="close">Done</button>`;
 }
 function controlsHTML() {
   return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
@@ -426,6 +529,7 @@ function showCredits() {
   G.mode = 'credits'; G.level = null; hideOverlays(); document.body.classList.remove('cine', 'carded'); document.body.classList.add('menu');
   $('credits').classList.remove('hide'); AU.mood = 1; AU.engine(false, 0); AU.sfx('stamp');
 }
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.sens != null) { SET.sens = +e.target.value; store.set('sens', SET.sens); } });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act],[data-ch],[data-set],[data-gfx]'); if (!t) return;
   AU.init(); AU.sfx('ui');
@@ -450,6 +554,10 @@ document.addEventListener('click', e => {
   }
 });
 $('skip').addEventListener('click', e => { e.stopPropagation(); SKIP.on = true; });
+document.addEventListener('mousedown', e => {
+  if (e.button === 0 && G.mode === 'play' && !G.paused && !G.scene && !G.card && fpOn() && !locked() && !IN.touch && !e.target.closest('button,.panel,#phone,#chap,#fail,#pause,#panel')) lockPointer();
+});
+document.addEventListener('pointerlockchange', () => { if (!locked() && G.mode === 'play' && !G.paused && !G.scene && !G.card && fpOn() && !IN.touch && !G.failed) togglePause(true); });
 document.addEventListener('pointerdown', e => {
   AU.init();
   if ((G.scene || G.card) && !e.target.closest('button,#touch,.panel')) advTap();
@@ -462,7 +570,7 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = (now - last) / 1000; last = now; if (dt > .05) dt = .05; if (dt <= 0) return;
-  pollInput();
+  pollInput(dt);
   if (G.mode === 'play' && !G.paused) update(dt);
   else if (G.mode === 'play' && G.paused && IN.pause) togglePause(false);
   hudStep(dt);
@@ -477,5 +585,5 @@ function boot() {
   else showMenu();
   requestAnimationFrame(frame);
 }
-window.PIF = { G, P, SAVE: () => SAVE, startChapter, CAM, IN, K, SKIP, R3 };
+window.PIF = { G, P, SAVE: () => SAVE, startChapter, CAM, IN, K, SKIP, R3, FX, giveGun };
 boot();

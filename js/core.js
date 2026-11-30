@@ -19,13 +19,13 @@ function hexRGB(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, 
 function shade(h, k) { const c = hexRGB(h); return 'rgb(' + c.map(v => clamp(v * k, 0, 255) | 0).join(',') + ')'; }
 function rgba(h, a) { const c = hexRGB(h); return 'rgba(' + c.join(',') + ',' + a + ')'; }
 
-const SET = { snd: store.get('snd', true), mus: store.get('mus', true), hq: store.get('hq', true), shake: store.get('shake', true), r3d: store.get('r3d', true) };
+const SET = { snd: store.get('snd', true), mus: store.get('mus', true), hq: store.get('hq', true), shake: store.get('shake', true), r3d: store.get('r3d', true), sens: store.get('sens', 1), invert: store.get('invert', false) };
 
 /* ---------------- input ---------------- */
 const K = {};
-const BTN = { brake: false, act: false };
-const IN = { mx: 0, my: 0, mag: 0, thr: 0, steer: 0, point: false, sprint: false, sneak: false, brake: false, act: false, actHeld: false, throw: false, adv: false, pause: false, touch: false, last: 'key' };
-let tapAct = false, tapThrow = false, tapAdv = false, tapPause = false;
+const BTN = { brake: false, act: false, fire: false };
+const IN = { mx: 0, my: 0, mag: 0, thr: 0, steer: 0, point: false, sprint: false, sneak: false, brake: false, act: false, actHeld: false, throw: false, adv: false, pause: false, touch: false, last: 'key', lookX: 0, lookY: 0, fire: false, reload: false, view: false };
+let tapAct = false, tapThrow = false, tapAdv = false, tapPause = false, tapReload = false, tapView = false, lookAX = 0, lookAY = 0, mouseFire = false;
 const NAV = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'];
 addEventListener('keydown', e => {
   if (NAV.includes(e.code)) e.preventDefault();
@@ -38,10 +38,20 @@ addEventListener('keydown', e => {
     case 'KeyC': case 'ControlLeft': IN.sneak = !IN.sneak; break;
     case 'Enter': case 'Space': tapAdv = true; break;
     case 'Escape': case 'KeyP': tapPause = true; break;
+    case 'KeyR': tapReload = true; break;
+    case 'KeyV': tapView = true; break;
   }
 });
 addEventListener('keyup', e => { K[e.code] = false; });
-addEventListener('blur', () => { for (const k in K) K[k] = false; BTN.brake = BTN.act = false; });
+addEventListener('blur', () => { for (const k in K) K[k] = false; BTN.brake = BTN.act = BTN.fire = false; mouseFire = false; });
+// mouse look (pointer lock) for first person; the game decides when to ask for the lock
+const PLK = { want: false };
+function locked() { return !!document.pointerLockElement; }
+function lockPointer() { try { const el = $('gl'); if (el && el.requestPointerLock && !locked()) { const r = el.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } } catch (e) { /* not allowed here */ } }
+function unlockPointer() { try { if (locked()) document.exitPointerLock(); } catch (e) { /* ignore */ } }
+addEventListener('mousemove', e => { if (!locked()) return; const k = .0022 * SET.sens; lookAX += e.movementX * k; lookAY += e.movementY * k * (SET.invert ? -1 : 1); });
+addEventListener('mousedown', e => { if (e.button === 0 && locked()) { mouseFire = true; IN.last = 'key'; } });
+addEventListener('mouseup', e => { if (e.button === 0) mouseFire = false; });
 
 const STK = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
 function setupTouch() {
@@ -62,6 +72,17 @@ function setupTouch() {
   });
   const end = e => { if (e.pointerId !== STK.id) return; STK.id = null; STK.x = STK.y = 0; home(); };
   stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+  // the look pad: drag on the right half (and while holding Fire) to turn
+  const LK = new Map();
+  const lookDown = e => { LK.set(e.pointerId, [e.clientX, e.clientY]); };
+  const lookMove = e => { const p = LK.get(e.pointerId); if (!p) return; const k = .0058 * SET.sens; lookAX += (e.clientX - p[0]) * k; lookAY += (e.clientY - p[1]) * k * (SET.invert ? -1 : 1); LK.set(e.pointerId, [e.clientX, e.clientY]); };
+  const lookUp = e => LK.delete(e.pointerId);
+  const pad = $('lookpad');
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); AU.init(); goTouch(); try { pad.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } lookDown(e); });
+  pad.addEventListener('pointermove', lookMove); pad.addEventListener('pointerup', lookUp); pad.addEventListener('pointercancel', lookUp);
+  const fb = $('bFire');
+  fb.addEventListener('pointerdown', e => { try { fb.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } lookDown(e); });
+  fb.addEventListener('pointermove', lookMove); fb.addEventListener('pointerup', lookUp); fb.addEventListener('pointercancel', lookUp);
   document.querySelectorAll('[data-btn]').forEach(b => {
     const k = b.dataset.btn;
     b.addEventListener('pointerdown', e => {
@@ -71,9 +92,12 @@ function setupTouch() {
       else if (k === 'sneak') IN.sneak = !IN.sneak;
       else if (k === 'brake') BTN.brake = true;
       else if (k === 'pause') tapPause = true;
+      else if (k === 'fire') BTN.fire = true;
+      else if (k === 'reload') tapReload = true;
+      else if (k === 'view') tapView = true;
       b.classList.add('on');
     });
-    const up = () => { if (k === 'brake') BTN.brake = false; if (k === 'act') BTN.act = false; b.classList.remove('on'); };
+    const up = () => { if (k === 'brake') BTN.brake = false; if (k === 'act') BTN.act = false; if (k === 'fire') BTN.fire = false; b.classList.remove('on'); };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
   });
 }
@@ -81,8 +105,8 @@ function goTouch() { IN.touch = true; IN.last = 'touch'; document.body.classList
 if (matchMedia('(pointer: coarse)').matches) { IN.touch = true; }
 
 let padPrev = [];
-function pollInput() {
-  let mx = 0, my = 0;
+function pollInput(dt = .016) {
+  let mx = 0, my = 0, padFire = false, padThr = 0;
   if (K.KeyA || K.ArrowLeft) mx--; if (K.KeyD || K.ArrowRight) mx++;
   if (K.KeyW || K.ArrowUp) my--; if (K.KeyS || K.ArrowDown) my++;
   IN.thr = -my; IN.steer = mx;
@@ -97,17 +121,25 @@ function pollInput() {
     if (Math.hypot(ax, ay) > .22) { mx = ax; my = ay; point = true; IN.last = 'pad'; if (Math.hypot(ax, ay) > .95) sprint = true; }
     if (edge(0)) { tapAct = true; tapAdv = true; IN.last = 'pad'; }
     if (edge(1)) IN.sneak = !IN.sneak;
-    if (edge(2)) tapThrow = true;
+    if (edge(2)) tapReload = true;
+    if (edge(3)) tapThrow = true;
+    if (edge(8)) tapView = true;
     if (edge(9)) tapPause = true;
-    if (b(5)) sprint = true;
+    if (b(5) || b(10)) sprint = true;
     if (b(6) || b(4)) brake = true;
     if (b(0)) held = true;
+    if (b(7)) padFire = true;
+    const rx = gp.axes[2] || 0, ry = gp.axes[3] || 0, dz = v => Math.abs(v) < .15 ? 0 : (v - Math.sign(v) * .15) / .85;
+    lookAX += dz(rx) * Math.abs(dz(rx)) * 2.6 * SET.sens * dt; lookAY += dz(ry) * Math.abs(dz(ry)) * 1.8 * SET.sens * dt * (SET.invert ? -1 : 1);
+    padThr = (gp.buttons[7] ? gp.buttons[7].value : 0) - (gp.buttons[6] ? gp.buttons[6].value : 0);
     padPrev = gp.buttons.map(x => x.pressed);
   }
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   IN.mx = mx; IN.my = my; IN.mag = Math.min(1, m); IN.point = point; IN.sprint = sprint; IN.brake = brake; IN.actHeld = held;
-  IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause;
-  tapAct = tapThrow = tapAdv = tapPause = false;
+  IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause; IN.reload = tapReload; IN.view = tapView;
+  IN.fire = mouseFire || BTN.fire || padFire || !!K.KeyF; IN.padThr = padThr;
+  IN.lookX = lookAX; IN.lookY = lookAY; lookAX = lookAY = 0;
+  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = false;
 }
 function advTap() { tapAdv = true; }
 
@@ -173,6 +205,13 @@ const AU = {
       case 'hit': this.noise(.08, .3, 900, 1); break;
       case 'buzz': this.voice(180, .35, 'square', .04); this.voice(180, .35, 'square', .04, 0, .45); break;
       case 'stamp': this.noise(.2, .6, 200, .8); this.voice(60, .3, 'sine', .6, 30); break;
+      case 'shot': this.noise(.16, .7, 1400, .6); this.noise(.35, .35, 300, .7, 'lowpass'); this.voice(150, .12, 'square', .2, 50); break;
+      case 'shotE': this.noise(.14, .32 * k, 1100, .6); this.noise(.3, .18 * k, 260, .7, 'lowpass'); break;
+      case 'click': this.voice(2200, .03, 'square', .05); break;
+      case 'reload': this.voice(900, .05, 'square', .05); this.noise(.08, .2, 2500, 2, 'bandpass', .25); this.voice(700, .06, 'square', .05, 0, .9); break;
+      case 'hurt': this.voice(120, .22, 'sawtooth', .14, 60); this.noise(.12, .25, 500); break;
+      case 'hitm': this.voice(1600, .05, 'triangle', .06); break;
+      case 'ric': this.voice(2400, .18, 'sine', .03, 900); break;
     }
   },
   engine(on, sp) {

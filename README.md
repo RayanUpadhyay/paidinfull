@@ -1,6 +1,6 @@
 # Paid in Full
 
-A stealth and driving thriller set in the same world as rayanupadhyay.com. It follows Leo during Season 3, when `SEASON_PLANS.md` says he's in Dubai working off his family's debt to the Marigold Syndicate.
+A first-person stealth, shooting and driving thriller set in the same world as rayanupadhyay.com, and drawn in the same style as the site's 3D city. It follows Leo during Season 3, when `SEASON_PLANS.md` says he's in Dubai working off his family's debt to the Marigold Syndicate.
 
 It's a static web game with no build step. Serve the folder and open `index.html`:
 
@@ -15,11 +15,11 @@ On GitHub Pages it's served at `rayanupadhyay.com/paidinfull/`.
 | # | Chapter | Where | How it plays |
 |---|---|---|---|
 | 0 | The Ledger | Bangalore, then the plane | Painted cutscenes |
-| 1 | Arrivals | Dubai International and the city | Walk to the van, then drive three deliveries around police posts. Get seen and you have to lose the police. |
-| 2 | The Serenade | Dubai Marina | Stealth on a yacht: torch beams, takedowns, coins, a key card and a locked cabin |
-| 3 | Deira | Spice Souk | A chase on foot through the alleys to the abra dock |
-| 4 | Desert Road | City to dunes | A car chase. Kesar's SUVs ram you and lose grip in the sand. |
-| 5 | Paid in Full | Jebel Ali Port | A stealth heist (passport, ledger), the confrontation with Kesar, then the escape |
+| 1 | Arrivals | Dubai International and the city | Walk to the van. There's a pistol in the glovebox. Then drive three deliveries around police posts. Get seen and you have to lose the police. |
+| 2 | The Serenade | Dubai Marina | A yacht full of armed crew. Go quiet (torch beams, takedowns, coins) or loud. Find the key card and the locked cabin. |
+| 3 | Deira | Spice Souk | A chase and gunfight on foot through the alleys to the abra dock |
+| 4 | Desert Road | City to dunes | A car chase. Kesar's SUVs ram you, their gunmen shoot at the pickup, and they lose grip in the sand. |
+| 5 | Paid in Full | Jebel Ali Port | A heist (passport, ledger), the confrontation with Kesar, then a fight to the gate |
 
 Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays, which is the point of the story. The cutscenes follow the bible's dialogue rules: short lines, subtext and no monologues.
 
@@ -35,14 +35,28 @@ Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays
 - `sw.js` and `manifest.webmanifest`: offline support and installing. Bump `VERSION` in `sw.js` whenever a file changes.
 - `vendor/three-0.187.0.min.js`: Three.js r187 as one minified ES module, with its licence alongside.
 
+## First person and shooting
+
+- **Looking:** the mouse after you click the view (pointer lock), a look pad on the right half of a touch screen, or a controller's right stick. Look speed and invert are in Settings.
+- **The pistol:** 12-round magazine, reloading (R or the Reload button) and recoil. Aim at the head for one-shot takedowns. Guards drop magazines.
+- **Gunfire is loud:** guards within earshot come for you. Quiet takedowns from behind still work.
+- **Health:** 100. It comes back after a few seconds out of fire. At 0 the chapter fails with "Down".
+- **Guards:** they fire in bursts. They're less accurate at range, against a crouching or moving target, and when you're behind cover. Up close they hit you.
+- **Driving:** from the driver's seat (left-hand drive). V or the View button switches to a chase camera.
+
 ## 3D and 2.5D
 
 The game logic is all 2D (x, y on the ground). Two renderers read it:
 
-- **3D (default):** Three.js r187 with a tilted top-down camera.
-  - The ground is the 2.5D painter's tiles with the static lights baked into the textures.
-  - Buildings are one merged mesh with lit-window textures, plus neon trims and a dithered see-through hole around Leo.
-  - Characters and cars are low-poly. Torch beams and headlights are additive light fans on the ground.
+- **3D (default):** Three.js r187 in first person, in the style of the site's city:
+  - Real-world scale: 1 m is 8 units.
+  - PBR materials, and the site's night palette (sky dome, stars, fog, moonlight), with reflections from the sky.
+  - Facade shaders with lit windows and shopfronts at street level. Some shops have their shutters down.
+  - Kerbs and traffic lights.
+  - Characters built like the site's avatars.
+  - Leo's hand and pistol, drawn in their own pass.
+  - The ground is the painter's tiles with the street lights baked in as a light map. A few real lights follow the nearest lamps.
+  - Cutscenes switch to a cinematic camera.
   - **Quality:** Auto, Low, Medium or High in Settings.
   - **Frame-rate governor (`R3.govern`):** on Auto it drops a step (pixel ratio first, then shadows and lights) when frames fall below 45 fps, and climbs back after sustained 57+ fps. Phones start at Medium.
 - **2.5D (fallback):** a canvas renderer with pseudo-3D roofs. It's used automatically if WebGL or the Three.js module fails, and you can choose it in Settings (turn off "3D world").
