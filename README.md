@@ -51,6 +51,8 @@ On the title screen under Part 2. It has its own save (`pif-save2`), so it never
 - `js/world.js`: tiles, collision, line of sight, the ground painter and the 2.5D buildings. It also builds the four maps: the city, the marina, the souk and the port.
 - `js/actors.js`: people, guard AI (sight cones, light, hearing, suspicion, search, A* paths), cars, traffic on the road graph, and pursuit.
 - `js/story.js`: dialogue, scenes, phone texts, painted cutscene cards and the six chapters.
+- `js/roam.js`: free roam's fist fights, quests and postcards.
+- `js/life.js`: free roam's city life: the clock and weather, pedestrians and cats, doors and interiors, stalls, transit, encounters, ambient sound and the radio.
 - `js/part2.js`: Part 2: its places (Prime's Bangalore, Block 9, the Registry, Pumphouse 3), people, mechanics (age, switching, the scanner, tripwires, Brine and the flood), painted cards and five chapters.
 - `js/r3d.js`: the 3D renderer.
 - `js/main.js`: game state, chapters and checkpoints, the update loop, the 2.5D renderer, HUD and menus.
@@ -62,6 +64,21 @@ On the title screen under Part 2. It has its own save (`pif-save2`), so it never
 - **Size:** the city is 150 by 150 tiles (about 750 m by 750 m), as big as the site's city.
 - **Districts:** Marina, Downtown and the highway towers, Deira and the creek, the airport and its airfield, new districts to the east, and a desert that fills the south. Mountain ridges along its edges mark where the map ends, so there are no invisible walls.
 - **Free roam:** on the title screen. Leo starts at the airport, armed. You can walk anywhere and take any car with E or Action. The police posts still react.
+
+### Free roam
+
+Free roam has its own save (`pif-roam`): cash, quest steps, postcards and the time of day. Everything here is in `js/roam.js` (fights, quests, postcards) and `js/life.js` (the city around them). The story chapters don't run any of it.
+
+- **Fist fights** (`brawl`): punch with fire (jab, jab, hook), hold to block (right mouse, Q, LB or LT, or the Block button), tap to dodge (Space, B, or the Dodge button). Opponents wind up before they swing. BLOCK means a normal punch is coming, and blocking just before it lands parries it and staggers them. DODGE (in red) means a heavy one you can't block. Hitting someone mid wind-up is a counter.
+- **Fights you're meant to lose:** the first bout with the Accountant at the ring, and the jump in Old Debts. The opponent can't be knocked out and ends it on his own terms.
+- **Quests** (❗ on the map): *The ring in the dunes* (three fights, then a rematch once you've done other work or sparred at the boxing club), *The abra ledger* (a yard full of Kesar's men in Deira), *Night fares* (three taxi fares against the clock) and *Old debts* (the jump, then Daoud in the collectors' garage).
+- **Postcards:** eight, each a small nod to rayanupadhyay.com: Mandalink, AgriBridge, the AftërLyfe review, the site itself, both papers, a pool timetable and the meteor. Six glint in the streets, one is at the record shop's listening post, and one is a laptop in the café.
+- **Doors:** Bin Ali Records (a turntable), Qahwa Corner (karak tea heals), Al Ras Boxing Club (the heavy bag and sparring with Karim), the flat (sleep eight hours, save your spawn point, see your progress) and the collectors' garage (only during Old Debts). The city is kept exactly as it was while you're inside, car and quest included. Doors are locked during a police chase.
+- **The clock:** an hour passes every real minute. Sunrise over the dunes, a hot white afternoon, the city lighting up at dusk. The sky, fog, sun, window lights, street lamps and the floor's baked lighting all follow it. Now and then a sandstorm comes in. The call to prayer sounds from the mosques at five set times.
+- **Streets:** pedestrians (commuters, delivery riders, workers, tourists, and families by the creek at night) walk, stop, talk and scatter from gunfire and fast cars. There's a hard cap of 7, 14 or 22 by graphics quality. There are stray cats in the alleys, street names in Arabic and English, and billboards that cycle their ads.
+- **Places:** six street stalls (shawarma, karak and juice heal you; phone repair fixes your screen), abras across the creek for AED 1, the elevated metro one stop for AED 4, and a tower going up with a crane turning over it.
+- **Sound:** ambient beds by district (traffic hum and horns downtown, water, gulls and engines by the creek, the souk's murmur, desert wind). Footsteps change on sand, stone, metal and wood. In a car, R or the Radio button cycles three made-up stations, all synthesised.
+- **Encounters:** every couple of minutes something may happen: a breakdown on the road ahead, a pickpocket to chase, a street race from a standstill, or a tourist who needs walking somewhere. Each pays a little.
 
 ## First person and shooting
 

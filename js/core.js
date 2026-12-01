@@ -23,7 +23,8 @@ const SET = { snd: store.get('snd', true), mus: store.get('mus', true), hq: stor
 
 /* ---------------- input ---------------- */
 const K = {};
-const BTN = { brake: false, act: false, fire: false };
+const BTN = { brake: false, act: false, fire: false, block: false };
+let tapDodge = false, mouseBlock = false;
 const IN = { mx: 0, my: 0, mag: 0, thr: 0, steer: 0, point: false, sprint: false, sneak: false, brake: false, act: false, actHeld: false, throw: false, adv: false, pause: false, touch: false, last: 'key', lookX: 0, lookY: 0, fire: false, reload: false, view: false };
 let tapSel = 0, tapSw = false, tapSwap = false, tapAct = false, tapThrow = false, tapAdv = false, tapPause = false, tapReload = false, tapView = false, lookAX = 0, lookAY = 0, mouseFire = false;
 const NAV = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'];
@@ -37,7 +38,7 @@ addEventListener('keydown', e => {
     case 'Tab': tapSw = true; break;
     case 'KeyQ': tapThrow = true; break;
     case 'KeyC': case 'ControlLeft': IN.sneak = !IN.sneak; break;
-    case 'Enter': case 'Space': tapAdv = true; break;
+    case 'Enter': case 'Space': tapAdv = true; if (e.code === 'Space') tapDodge = true; break;
     case 'Escape': case 'KeyP': tapPause = true; break;
     case 'KeyR': tapReload = true; break;
     case 'KeyV': tapView = true; break;
@@ -46,15 +47,16 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => { K[e.code] = false; });
-addEventListener('blur', () => { for (const k in K) K[k] = false; BTN.brake = BTN.act = BTN.fire = false; mouseFire = false; });
+addEventListener('blur', () => { for (const k in K) K[k] = false; BTN.brake = BTN.act = BTN.fire = BTN.block = false; mouseFire = false; mouseBlock = false; });
 // mouse look (pointer lock) for first person; the game decides when to ask for the lock
 const PLK = { want: false };
 function locked() { return !!document.pointerLockElement; }
 function lockPointer() { try { const el = $('gl'); if (el && el.requestPointerLock && !locked()) { const r = el.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } } catch (e) { /* not allowed here */ } }
 function unlockPointer() { try { if (locked()) document.exitPointerLock(); } catch (e) { /* ignore */ } }
 addEventListener('mousemove', e => { if (!locked()) return; const k = .0022 * SET.sens; lookAX += e.movementX * k; lookAY += e.movementY * k * (SET.invert ? -1 : 1); });
-addEventListener('mousedown', e => { if (e.button === 0 && locked()) { mouseFire = true; IN.last = 'key'; } });
-addEventListener('mouseup', e => { if (e.button === 0) mouseFire = false; });
+addEventListener('mousedown', e => { if (e.button === 0 && locked()) { mouseFire = true; IN.last = 'key'; } if (e.button === 2 && locked()) mouseBlock = true; });
+addEventListener('mouseup', e => { if (e.button === 0) mouseFire = false; if (e.button === 2) mouseBlock = false; });
+addEventListener('contextmenu', e => { if (locked()) e.preventDefault(); });
 addEventListener('wheel', e => { if (locked()) tapSwap = true; }, { passive: true });
 
 const STK = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
@@ -97,12 +99,14 @@ function setupTouch() {
       else if (k === 'brake') BTN.brake = true;
       else if (k === 'pause') tapPause = true;
       else if (k === 'fire') BTN.fire = true;
+      else if (k === 'block') BTN.block = true;
+      else if (k === 'dodge') tapDodge = true;
       else if (k === 'reload') tapReload = true;
       else if (k === 'view') tapView = true;
       else if (k === 'swap') tapSwap = true;
       b.classList.add('on');
     });
-    const up = () => { if (k === 'brake') BTN.brake = false; if (k === 'act') BTN.act = false; if (k === 'fire') BTN.fire = false; b.classList.remove('on'); };
+    const up = () => { if (k === 'block') BTN.block = false; if (k === 'brake') BTN.brake = false; if (k === 'act') BTN.act = false; if (k === 'fire') BTN.fire = false; b.classList.remove('on'); };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
   });
 }
@@ -116,7 +120,7 @@ function pollInput(dt = .016) {
   if (K.KeyA || K.ArrowLeft) mx--; if (K.KeyD || K.ArrowRight) mx++;
   if (K.KeyW || K.ArrowUp) my--; if (K.KeyS || K.ArrowDown) my++;
   IN.thr = -my; IN.steer = mx;
-  let point = false, sprint = !!(K.ShiftLeft || K.ShiftRight), brake = !!K.Space || BTN.brake, held = !!K.KeyE || BTN.act;
+  let padBlock = false; let point = false, sprint = !!(K.ShiftLeft || K.ShiftRight), brake = !!K.Space || BTN.brake, held = !!K.KeyE || BTN.act;
   if (STK.id !== null) { mx = STK.x; my = STK.y; point = true; if (Math.hypot(mx, my) > .93) sprint = true; }
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   let gp = null; for (const p of pads) if (p && p.connected) { gp = p; break; }
@@ -126,14 +130,14 @@ function pollInput(dt = .016) {
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
     if (Math.hypot(ax, ay) > .22) { mx = ax; my = ay; point = true; IN.last = 'pad'; if (Math.hypot(ax, ay) > .95) sprint = true; }
     if (edge(0)) { tapAct = true; tapAdv = true; IN.last = 'pad'; }
-    if (edge(1)) IN.sneak = !IN.sneak;
+    if (edge(1)) { IN.sneak = !IN.sneak; tapDodge = true; }
     if (edge(2)) tapReload = true;
     if (edge(3)) tapThrow = true;
     if (edge(8)) tapView = true;
     if (edge(12) || edge(13)) tapSwap = true;
     if (edge(9)) tapPause = true;
     if (b(5) || b(10)) sprint = true;
-    if (b(6) || b(4)) brake = true;
+    if (b(6) || b(4)) { brake = true; padBlock = true; }
     if (b(0)) held = true;
     if (b(7)) padFire = true;
     const sy = gp.axes[1] || 0, sx = gp.axes[0] || 0;
@@ -149,8 +153,10 @@ function pollInput(dt = .016) {
   IN.mx = mx; IN.my = my; IN.mag = Math.min(1, m); IN.point = point; IN.sprint = sprint; IN.brake = brake; IN.actHeld = held;
   IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause; IN.reload = tapReload; IN.view = tapView; IN.swap = tapSwap; IN.sel = tapSel; IN.sw = tapSw;
   IN.fire = mouseFire || BTN.fire || padFire || !!K.KeyF; IN.padThr = padThr;
+  // fist fights: hold to block (right mouse, Q, LB/LT, the Block button); tap to dodge (Space, B, the Dodge button)
+  IN.block = mouseBlock || BTN.block || padBlock || !!K.KeyQ; IN.dodge = tapDodge;
   IN.lookX = lookAX; IN.lookY = lookAY; lookAX = lookAY = 0;
-  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = tapSwap = tapSw = false; tapSel = 0;
+  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = tapSwap = tapSw = tapDodge = false; tapSel = 0;
 }
 function advTap() { tapAdv = true; }
 
@@ -228,6 +234,72 @@ const AU = {
       case 'swap': this.voice(500, .05, 'square', .05); this.voice(800, .06, 'square', .04, 0, .06); break;
     }
   },
+  // footsteps that follow the ground: soft on sand, ringing on metal, a tap on stone
+  foot(surf, k = 1) {
+    if (!this.ac) return;
+    if (surf === 'sand') this.noise(.09, .06 * k, 520, .7, 'lowpass');
+    else if (surf === 'metal') { this.voice(1250 + Math.random() * 400, .06, 'triangle', .025 * k); this.noise(.04, .035 * k, 3400, 2); }
+    else if (surf === 'wood') { this.voice(180 + Math.random() * 40, .05, 'sine', .05 * k); this.noise(.03, .03 * k, 1200, 1.2); }
+    else this.noise(.045, .045 * k, 1600, 1.5);
+  },
+  // ambient beds by district: a looped noise layer each, mixed by where you are
+  amb(w) {
+    const a = this.ac; if (!a || a.state !== 'running') return;
+    if (!this.ambL) {
+      this.ambL = {};
+      const layer = (type, f, q, lfo) => { const s = a.createBufferSource(); s.buffer = this.nb; s.loop = true; const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = a.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.fx); s.start(0, Math.random()); if (lfo) { const o = a.createOscillator(), og = a.createGain(); o.frequency.value = lfo; og.gain.value = f * .35; o.connect(og); og.connect(fl.frequency); o.start(); } return g; };
+      this.ambL.city = layer('lowpass', 180, .7); this.ambL.ac = layer('bandpass', 1100, 8); this.ambL.creek = layer('lowpass', 420, .8, .13);
+      this.ambL.souk = layer('bandpass', 650, 1.4, .9); this.ambL.desert = layer('bandpass', 380, .9, .07); this.ambL.storm = layer('bandpass', 700, .6, .21);
+    }
+    const t = a.currentTime, set = (k, v) => this.ambL[k].gain.setTargetAtTime(v, t, .8);
+    set('city', (w.city || 0) * .09); set('ac', (w.city || 0) * .012); set('creek', (w.creek || 0) * .07); set('souk', (w.souk || 0) * .05); set('desert', (w.desert || 0) * .06); set('storm', (w.storm || 0) * .16);
+  },
+  gull() { const t = .0; this.voice(1900, .16, 'sine', .025, 2500, t); this.voice(2300, .2, 'sine', .02, 1700, t + .18); },
+  putt() { for (let i = 0; i < 6; i++) this.noise(.06, .05, 90, 2, 'lowpass', i * .11); },
+  hornFar(k = .5) { this.voice(392, .3, 'square', .03 * k); this.voice(470, .3, 'square', .026 * k); },
+  // the call to prayer, carried on the air: a slow, soft line with an echo off the buildings
+  adhan(v = .05) {
+    const a = this.ac; if (!a) return;
+    const g = a.createGain(); g.gain.value = v; const d = a.createDelay(1); d.delayTime.value = .42; const fb = a.createGain(); fb.gain.value = .38; const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+    g.connect(lp); lp.connect(this.out); lp.connect(d); d.connect(fb); fb.connect(d); d.connect(this.out);
+    const line = [[62, 2.4], [64, .8], [65, 1.6], [64, .7], [62, 2.6], [0, .8], [62, 1.8], [65, 1.2], [67, 2.2], [65, .8], [64, 1], [62, 3]];
+    let t = a.currentTime + .2;
+    for (const [n, dur] of line) {
+      if (n) { const o = a.createOscillator(), og = a.createGain(), vib = a.createOscillator(), vg = a.createGain(); o.type = 'sine'; o.frequency.value = 440 * Math.pow(2, (n - 69) / 12); vib.frequency.value = 5.2; vg.gain.value = 5; vib.connect(vg); vg.connect(o.frequency);
+        og.gain.setValueAtTime(.0001, t); og.gain.exponentialRampToValueAtTime(1, t + .25); og.gain.setValueAtTime(1, t + dur - .3); og.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(og); og.connect(g); o.start(t); vib.start(t); o.stop(t + dur + .1); vib.stop(t + dur + .1); }
+      t += dur;
+    }
+  },
+  // the car radio: made-up stations, played by the same sequencer as the score
+  STATIONS: ['Off', 'Creek 94.1', 'Gulf Drive 101', 'Dune Lo-fi 88.6'],
+  radio(st) {
+    if (!this.ac) return; if (!this.rad) { this.rad = { st: 0, g: this.ac.createGain() }; this.rad.g.gain.value = .22; this.rad.g.connect(this.out); }
+    this.rad.st = st;
+  },
+  radioPlay(s, t, spb) {
+    const st = this.rad.st, mf = n => 440 * Math.pow(2, (n - 69) / 12), G2 = this.rad.g, i = s & 15, bar = s >> 4;
+    const pl = (n, d, type, v, at = 0) => this.voice(mf(n), d, type, v, 0, t + at, G2);
+    if (st === 1) { // the creek station: a plucked line in a hijaz mode over a hand drum
+      const scale = [62, 63, 66, 67, 69, 70, 72, 74]; this.rad.m = this.rad.m ?? 3;
+      if (i % 2 === 0) { this.rad.m = clamp(this.rad.m + (Math.random() < .5 ? -1 : 1) * (Math.random() < .7 ? 1 : 2), 0, 7); pl(scale[this.rad.m], .35, 'triangle', .09); }
+      if (i === 0 || i === 6 || i === 10) this.noise(.18, .14, 110, 1.2, 'lowpass', t, G2);
+      if (i === 4 || i === 12 || i === 14) this.noise(.05, .06, 2600, 2, 'bandpass', t, G2);
+      if (i === 0) pl(50, spb * 14, 'sine', .05);
+    } else if (st === 2) { // the night-drive station: octave bass, a square arpeggio, a drum machine
+      const roots = [45, 41, 43, 40], r = roots[bar];
+      pl(r + (i % 2 ? 12 : 0), spb * .9, 'sawtooth', .045);
+      if (i % 2 === 0) pl(r + 24 + [0, 3, 7, 10][(i / 2) % 4], spb * 1.5, 'square', .02);
+      if (i % 4 === 0) { this.voice(110, .15, 'sine', .14, 40, t, G2); }
+      if (i === 4 || i === 12) this.noise(.12, .09, 1800, .8, 'bandpass', t, G2);
+      if (i % 2 === 1) this.noise(.03, .02, 7000, 1, 'highpass', t, G2);
+    } else if (st === 3) { // the lo-fi station: slow jazz chords and a little crackle
+      const ch = [[57, 60, 64, 67], [50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59]][bar];
+      if (i === 0) for (const n of ch) pl(n, spb * 15, 'triangle', .028);
+      if (i === 8) pl(ch[0] - 12, spb * 6, 'sine', .06);
+      if (i === 0 || i === 10) this.voice(70, .2, 'sine', .08, 40, t, G2); if (i === 4 || i === 12) this.noise(.08, .03, 2400, 1, 'bandpass', t, G2);
+      if (Math.random() < .3) this.noise(.01, .012, 5000, 1, 'highpass', t + Math.random() * spb, G2);
+    }
+  },
   engine(on, sp) {
     if (!this.eng) return; const t = this.ac.currentTime;
     this.eng.g.gain.setTargetAtTime(on ? .035 + Math.min(sp, 420) / 420 * .06 : 0, t, .12);
@@ -247,6 +319,7 @@ const AU = {
     while (this.nextT < a.currentTime + .25) { this.play(this.step, this.nextT, spb); this.nextT += spb; this.step = (this.step + 1) % 64; }
   },
   play(s, t, spb) {
+    if (this.rad && this.rad.st) { this.radioPlay(s, t, spb); return; }
     const m = this.mood; if (!m) return;
     const bar = s >> 4, i = s & 15;
     const prog = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];

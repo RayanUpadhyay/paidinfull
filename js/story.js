@@ -734,7 +734,7 @@ async function freeRoam() {
   addParked(L); setupPosts(L); G.allowExit = true; G.free = true; giveGun(60); P.coins = 3;
   placePlayer(84 * T, 47 * T, Math.PI / 2);
   toast(hint('Free roam. Walk anywhere, press <kbd>E</kbd> by any car to take it, <kbd>Esc</kbd> to quit.', 'Free roam. Walk anywhere, tap <b>Action</b> by any car to take it.'), 7);
-  setObj('Free roam · Dubai');
+  lifeRun(); roamRun();
   await until(() => false);
 }
 

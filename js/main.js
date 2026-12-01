@@ -89,6 +89,8 @@ function setLevel(L) {
   L.mini = miniImage(L); LIGHTS = []; LIGHTS_PREV = []; $('pbar').classList.add('hide');
   P.hp = 100; P.hurtT = 9; P.pitch = 0; FX.length = 0;
   if (G.part !== 2) { P.look = LOOK.leo; P.key = 'leo'; }
+  if (G.brawl) { G.brawl = false; BR.on = false; P.wpn = 'gun'; } $('brawl').classList.add('hide'); G.quest = null; G.carPrompt = null;
+  LIFE.inside = null; LIFE.cityL = null; LIFE.peds = []; LIFE.cats = []; AU.amb({}); if (AU.rad) AU.radio(0); LIFE.record = false;
   buildHeights(L);
   return L;
 }
@@ -134,7 +136,7 @@ function shoot() {
   const ex = P.x + dx * tEnd, ey = P.y + dy * tEnd, ez = oz + dz * tEnd;
   FX.push({ t: 'tr', x0: P.x + Math.cos(P.a) * 4 - Math.sin(P.a) * 1.6, y0: P.y + Math.sin(P.a) * 4 + Math.cos(P.a) * 1.6, z0: oz - 1.6, x1: ex, y1: ey, z1: ez, l: .06, L: .06, col: '#ffe9b0', mine: true });
   FX.push({ t: 'mz', x: P.x, y: P.y, z: oz, l: .05, L: .05, mine: true });
-  AU.sfx('shot'); shake(fp ? 1.2 : 2.5); haptic(18);
+  AU.sfx('shot'); shake(fp ? 1.2 : 2.5); haptic(18); if (G.free) lifePanic(P.x, P.y, 700);
   if (hitG) {
     const dmg = (head ? 120 : 40) * (gn.harpoon ? 3.5 : 1); hitG.hp -= dmg; AU.sfx('hitm'); G.hitT = head ? .35 : .22; G.hitHead = head;
     for (let i = 0; i < 5; i++) puff(ex, ey, { vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, s: 3, s2: 9, c: '#5a1f1f', a: .6, L: .4 });
@@ -160,6 +162,7 @@ function knifeAttack() {
   else { best.hp -= 55; if (best.hp <= 0) knockDown(best, 'knife'); else { best.last = { x: P.x, y: P.y }; guardAlert(best); } emitNoise(best.x, best.y, 90); }
 }
 function weaponStep(dt) {
+  if (G.brawl) return; // fists are handled by the fight itself (roam.js)
   const gn = P.gun; gn.cd = Math.max(0, gn.cd - dt); P.recoil = Math.max(0, P.recoil - dt * .45); P.knifeCD = Math.max(0, P.knifeCD - dt); P.swing = Math.max(0, P.swing - dt);
   if (!G.scene && P.mode === 'foot' && gn.has && (IN.swap || IN.sel)) { const w = IN.sel === 1 ? 'gun' : IN.sel === 2 ? 'knife' : P.wpn === 'gun' ? 'knife' : 'gun'; if (w !== P.wpn) { P.wpn = w; gn.reload = 0; AU.sfx('swap'); } }
   if (gn.reload > 0) { gn.reload -= dt; if (gn.reload <= 0) { gn.reload = 0; const n = Math.min(gn.cap - gn.mag, gn.res); gn.mag += n; gn.res -= n; } }
@@ -287,7 +290,7 @@ function playerFoot(dt) {
   if (P.speed > 12 && !fp) P.a += clamp(angDiff(P.a, Math.atan2(P.vy, P.vx)), -13 * dt, 13 * dt);
   P.phase += P.speed * dt * .085;
   P.stepT -= dt * P.speed / (fp ? 42 : 128);
-  if (P.speed > (fp ? 10 : 30) && P.stepT <= 0) { P.stepT = .42; AU.sfx('step', P.sneak ? .25 : sprint ? 1.6 : 1); if (!P.sneak && G.guards.length) emitNoise(P.x, P.y, sprint ? 175 : fp ? 46 : 62); }
+  if (P.speed > (fp ? 10 : 30) && P.stepT <= 0) { P.stepT = .42; AU.foot(G.free ? surfaceAt(P.x, P.y) : 'stone', P.sneak ? .25 : sprint ? 1.6 : 1); if (!P.sneak && G.guards.length) emitNoise(P.x, P.y, sprint ? 175 : fp ? 46 : 62); }
   P.vis = clamp(lightAt(L, P.x, P.y), .12, 1.3) * (P.sneak ? .72 : 1);
 }
 function playerCar(dt) {
@@ -320,8 +323,9 @@ function throwCoin() {
 }
 function interactStep(dt) {
   G.prompt = null;
+  if (G.brawl) { G.hold = null; return; }
   if (G.scene || G.failed || G.mode !== 'play') { G.hold = null; return; }
-  if (P.mode === 'car') { if (G.allowExit && P.car.sp < 40) G.prompt = { label: 'Get out', fn: exitCar }; }
+  if (P.mode === 'car') { if (G.carPrompt) G.prompt = G.carPrompt; else if (G.allowExit && P.car.sp < 40) G.prompt = { label: 'Get out', fn: exitCar }; }
   else {
     for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert' || g.passive) continue; if (dist(P.x, P.y, g.x, g.y) < (fpOn() ? 24 : 40) && Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > 1.6) { if (P2K.old()) { g._td = g._td || { label: 'Takedown', hold: .9, use: () => takedown(g) }; G.prompt = { label: 'Takedown', item: g._td, hot: true }; } else G.prompt = { label: 'Takedown', fn: () => takedown(g), hot: true }; break; } }
     if (!G.prompt && G.part === 2 && P2.who === 'leo') for (const g of G.guards) { if (!g.talk || g.passive || g.state === 'down' || g.state === 'alert' || dist(P.x, P.y, g.x, g.y) > 54) continue; g._tk = g._tk || { label: 'Talk him round', hold: 1.6, use: () => { g.passive = true; g.state = 'patrol'; g.sus = 0; g.mark = 0; bark('leo', ['You never saw me. Your sister\'s name is still clean.', 'Go and have your tea. I was never here.', 'I forged your father. Walk on.'][g.idx % 3], 3); AU.sfx('ui'); } }; G.prompt = { label: 'Talk him round', item: g._tk }; break; }
@@ -348,7 +352,7 @@ function update(dt) {
   if (L && !G.card) {
     for (const d of L.doors) d.open = d.want ? Math.min(1, d.open + dt * 3) : Math.max(0, d.open - dt * 3);
     if (P.mode === 'foot') { playerFoot(dt); AU.engine(false, 0); } else playerCar(dt);
-    weaponStep(dt); p2Step(dt);
+    weaponStep(dt); p2Step(dt); roamStep(dt); lifeStep(dt);
     P.hurtT += dt; if (P.hurtT > 4 && P.hp < 100) P.hp = Math.min(100, P.hp + 14 * dt);
     for (let i = FX.length - 1; i >= 0; i--) { FX[i].l -= dt; if (FX[i].l <= 0) FX.splice(i, 1); }
     if (IN.view && P.mode === 'car') { R3.chase = !R3.chase; toast(R3.chase ? 'Chase camera' : 'Driver\'s seat', 1.5); }
@@ -361,6 +365,7 @@ function update(dt) {
       if (!c.ai) { carDrive(c, 0, 0, true, dt); continue; }
       const far = dist(c.x, c.y, f.x, f.y);
       if (c.ai.type === 'traffic') { if (far < 1250) trafficAI(c, dt); }
+      else if (c.ai.type === 'race') { if (!G.scene && !G.failed) chaseAI(c, dt, c.ai); else carDrive(c, 0, 0, true, dt); }
       else if (c.ai.type === 'chase') { if (!G.scene && !G.failed) chaseAI(c, dt, f); else carDrive(c, 0, 0, true, dt); }
       else if (c.ai.type === 'leave') { chaseAI(c, dt, c.ai); if (far > 1300 || dist(c.x, c.y, c.ai.x, c.ai.y) < 120) G.cars.splice(i, 1); }
     }
@@ -368,7 +373,7 @@ function update(dt) {
     collideCars(near);
     trafficStep(dt); pursuitStep(dt); postsStep(dt);
     if (G.ch === 1 || G.free) G.guards = G.guards.filter(g => !(g.temp && dist(g.x, g.y, P.x, P.y) > 1600));
-    if (G.part !== 2 && P.mode === 'foot' && !G.scene && !G.failed && IN.throw && G.guards.length) throwCoin();
+    if (G.part !== 2 && !G.brawl && P.mode === 'foot' && !G.scene && !G.failed && IN.throw && G.guards.length) throwCoin();
     for (let i = G.throws.length - 1; i >= 0; i--) { const t = G.throws[i]; t.t += dt / .55; if (t.t >= 1) { G.throws.splice(i, 1); emitNoise(t.x1, t.y1, 290, false); AU.sfx('coin'); puff(t.x1, t.y1, { s: 3, s2: 26, c: '#ffe6a0', a: .8, add: true, L: .4 }); } }
     for (let i = G.pickups.length - 1; i >= 0; i--) { const p = G.pickups[i]; if (P.mode === 'foot' && dist(P.x, P.y, p.x, p.y) < (fpOn() ? 16 : 24)) { G.pickups.splice(i, 1); AU.sfx('pick'); if (p.type === 'ammo') { P.gun.res += p.n; toast('+' + p.n + ' rounds', 1.6); } else { P.coins++; toast('Coin · press ' + hint('<kbd>Q</kbd>', '<b>Throw</b>') + ' to toss it', 2.5); } } }
     interactStep(dt);
@@ -430,7 +435,7 @@ function render() {
   people.sort((a, b) => (a.down ? -1 : 0) - (b.down ? -1 : 0) || a.y - b.y);
   for (const p of people) { p.down = p.state === 'down' ? 1 : 0; if (p.x > vb.x0 && p.x < vb.x1 && p.y > vb.y0 && p.y < vb.y1) drawPerson(ctx, p); }
   for (const c of visCars) drawCar(ctx, c);
-  p2Draw2D(ctx);
+  p2Draw2D(ctx); lifeDraw2D(ctx);
   ptDraw(ctx, false);
   drawBuildings(ctx, L);
   drawDecoHigh(ctx, L);
@@ -484,6 +489,7 @@ function setCls(id, cls, on) { const k = id + '.' + cls; if (HUDC[k] !== on) { H
 function hudStep(dt) {
   G.debtShown = Math.abs(G.debtShown - G.debt) < 1 ? G.debt : lerp(G.debtShown, G.debt, Math.min(1, dt * 3.5));
   if (G.part === 2) { setText('debtL', P2.who === 'leo' ? 'Leo' : 'Traveller'); setText('debtV', P2.who === 'leo' ? 'Age ' + (G.memory ? 19 : Math.floor(P2.age)) + (P2K.old() && P2.stam < .3 ? ' <small>· winded</small>' : '') : 'Scanner ' + (P2.scanCD > 0 ? Math.ceil(P2.scanCD) + 's' : 'ready')); }
+  else if (G.free) { setText('debtL', fmtTod() + ' · Cash'); setText('debtV', fmtAED(ROAM.cash)); }
   else { setText('debtL', 'Owed'); setText('debtV', fmtAED(G.debtShown)); }
   setText('obj', G.obj || '');
   const inPlay = G.mode === 'play' && G.level && !G.card;
@@ -497,7 +503,7 @@ function hudStep(dt) {
   const foot = P.mode === 'foot', stealth = foot && G.guards.length > 0;
   setCls('eye', 'hide', !stealth || !inPlay);
   if (stealth) { const v = clamp((P.vis - .12) / 1.05, 0, 1); $('eyeF').style.width = (v * 100).toFixed(0) + '%'; setText('eyeT', v < .3 ? 'Hidden' : v < .6 ? 'Dim' : 'Lit'); setCls('eye', 'lit', v >= .6); }
-  setCls('coins', 'hide', !stealth || !inPlay || G.part === 2); setText('coinsV', String(P.coins));
+  setCls('coins', 'hide', !stealth || !inPlay || G.part === 2 || !!G.brawl); setCls('eye', 'hide', !stealth || !inPlay || !!G.brawl); setText('coinsV', String(P.coins));
   setCls('sneakChip', 'hide', !stealth || !inPlay || !P.sneak);
   const car = P.car;
   setCls('hp', 'hide', !(car && inPlay && (G.pursuit || car.hp < 100)));
@@ -508,11 +514,12 @@ function hudStep(dt) {
   setCls('xh', 'hide', !aiming); setCls('hpP', 'hide', !inPlay || P.mode !== 'foot');
   $('hpPF').style.width = P.hp.toFixed(0) + '%'; setCls('hpP', 'low', P.hp < 35);
   setCls('ammo', 'hide', !inPlay || !P.gun.has || P.mode !== 'foot');
-  setText('ammoV', P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', P.wpn === 'knife' ? '1 · 2 to switch' : P.gun.harpoon ? 'Harpoon' : 'Pistol');
+  setText('ammoV', G.brawl ? 'Fists' : P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', G.brawl ? 'Hold block · tap dodge' : P.wpn === 'knife' ? '1 · 2 to switch' : P.gun.harpoon ? 'Harpoon' : 'Pistol');
   G.hitT = Math.max(0, (G.hitT || 0) - dt); setCls('xh', 'hit', G.hitT > 0); setCls('xh', 'head', G.hitT > 0 && !!G.hitHead);
   const dm = $('dmg'); const op = +dm.style.opacity || 0; if (op > 0) dm.style.opacity = Math.max(P.hp < 30 ? .35 : 0, op - dt * .8).toFixed(3);
   setCls('lockHint', 'hide', !(aiming && !IN.touch && !locked() && !G.paused && !G.failed));
-  setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bView', 'hide', !(inPlay && (P.mode === 'car' || (G.part === 2 && P2.who === 'trav')))); setText('bViewL', P.mode === 'foot' && G.part === 2 ? 'Scan' : 'View'); setCls('bSwap', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setText('bFireL', P.wpn === 'knife' ? 'Stab' : 'Fire');
+  setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && ((P.mode === 'foot' && P.gun.has) || (P.mode === 'car' && G.free)))); setText('bReloadL', P.mode === 'car' ? 'Radio' : 'Reload'); setCls('bView', 'hide', !(inPlay && (P.mode === 'car' || (G.part === 2 && P2.who === 'trav')))); setText('bViewL', P.mode === 'foot' && G.part === 2 ? 'Scan' : 'View'); setCls('bSwap', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has) || !!G.brawl); setText('bFireL', G.brawl ? 'Punch' : P.wpn === 'knife' ? 'Stab' : 'Fire');
+  setCls('bBlock', 'hide', !(inPlay && G.brawl)); setCls('bDodge', 'hide', !(inPlay && G.brawl)); if (G.brawl) { setCls('bReload', 'hide', true); setCls('bThrow', 'hide', true); setCls('bSneak', 'hide', true); }
   setCls('lookpad', 'hide', !(fpv && P.mode === 'foot'));
   if (G.scene || G.card || !inPlay) unlockPointer();
   if (inPlay) drawMini();
@@ -540,7 +547,7 @@ function drawMini() {
 /* ---------- menus and overlays ---------- */
 function hideOverlays() { for (const id of ['menu', 'pause', 'fail', 'panel', 'credits']) $(id).classList.add('hide'); }
 function showMenu() {
-  abortWaits(); G.run++; G.mode = 'menu'; G.level = null; G.card = null; G.scene = false; hideOverlays(); hideDlg();
+  abortWaits(); AU.amb({}); if (AU.rad) AU.radio(0); G.run++; G.mode = 'menu'; G.level = null; G.card = null; G.scene = false; hideOverlays(); hideDlg();
   for (const id of ['phone', 'chap', 'skip']) $(id).classList.add('hide');
   document.body.classList.remove('cine', 'carded', 'paused'); document.body.classList.add('menu');
   $('menu').classList.remove('hide'); replayLogo($('menu'));
