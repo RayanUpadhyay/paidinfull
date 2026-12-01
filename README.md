@@ -8,7 +8,7 @@ It's a static web game with no build step. Serve the folder and open `index.html
 python3 -m http.server 8000
 ```
 
-On GitHub Pages it's served at `rayanupadhyay.com/paidinfull/`.
+It used to live in the `paidinfull/` folder of rayanupadhyay.com's repo. It now has its own repo; to put it online, host this folder anywhere static (GitHub Pages, Vercel, Netlify) and update the URLs in the install steps below. `STORY.md` has the story notes from the site's bible.
 
 ## The story
 

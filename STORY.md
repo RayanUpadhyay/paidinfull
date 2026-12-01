@@ -1,0 +1,27 @@
+# The story behind Paid in Full
+
+These notes come from the story bible of rayanupadhyay.com (`SEASON_PLANS.md` in RayanUpadhyay/mywebsite), so they stay with the game.
+
+## Part 1
+Season 3: Leo is in Dubai, working off his family's debt to the Marigold Syndicate. The Comet is his car; Frank is his father and Rosa his aunt.
+
+## Part 2 · Borrowed Time (the web game at /paidinfull/)
+Leo's life on Prime's side of the tear, played in five chapters. In Season 8 Prime collects Leo and takes him through. Time runs differently there: for Traveller about a year passes before Season 13, for Leo forty. The tear is only the setting; the story is Leo's life, the family he makes and one villain.
+- **Brine** didn't drown in Season 2. Prime's collectors salvaged him, and now he collects debts in years: three knocks (the street, the building, the door), and in the morning someone is decades older and soaked through, and a pump runs in a building that never had one. He can't cross a door with a clean name over it. Leo's name is on the first page of his book, because Leo got off his ship. His only line is "It was written."
+- **1 · Collected (Leo, 19):** his first night in Block 9; three knocks next door, and in the morning Divya, who was twenty-six, is ninety.
+- **2 · The Fixer (25 to 40):** with Tomas, a mechanic, Leo forges people clean at the Registry, and gets Asha out of a debt camp at ten.
+- **3 · The Cost (45 to 50):** every forged name costs Leo years. Asha begs him to stop. A memory: the Comet with the radio on, and chai with Rosa.
+- **4 · Two Clocks (58):** Traveller arrives, a year older, and the game becomes co-op: switch between them, or the other follows. Traveller is fast and loud (scanner, harpoon, rope launcher); Leo is slow and quiet (forged doors, tripwires, talking people round), with a hand tremor and short breath. A memory of Dubai with Noor. They find Brine's book.
+- **5 · The Last Night (58):** Brine floods Block 9; Traveller holds the tear open while Leo gets Asha, Tomas and Mr. Reddy through. Leo holds the stairwell door: "Go. You've always been the one who gets people out." He dies there. Asha goes through with Traveller, carrying the harpoon.
+- **Epilogue:** in Traveller's Bangalore, Asha plays Leo's last voice note.
+- Traveller is always called Traveller here (they/them), never the site's saved name.
+
+### Plants and payoffs
+| Planted | Where | Pays off |
+|---|---|---|
+| Prime walks through the market choosing, and takes Leo ("You look like my friend." "Somewhere, I am.") | S8, the incursion (told in *Paid in Full* Part 2, chapter 1) | S13: Traveller finds Leo on Prime's side, forty years older |
+| Brine didn't drown: Prime's collectors salvaged him, and now he collects years, not money. Three knocks (street, building, door) | *Paid in Full* Part 2 | S13 and S15: what Prime's collectors do with the people they take |
+| A ledger page nailed to a pump: Leo's name first, "the one who got off the ship" | *Paid in Full* Part 2, chapter 1 | Part 2's finale: the book doesn't tear; Leo holds the stairwell door, as he couldn't on Brine's ship |
+| Brine can't cross a door with a clean name over it | *Paid in Full* Part 2, chapter 2 onwards | Part 2's last night: the doors Leo forged for forty years are what hold Brine back |
+| Asha, a girl Leo pulls out of a debt camp in Prime's city at ten | *Paid in Full* Part 2, chapter 2 | Part 2's ending: she comes through the tear with Traveller, carrying the harpoon. S13 to S15: someone from Prime's side who's on yours |
+| Leo's last voice note: "You didn't owe me a rescue. You came anyway. That's the whole thing." | *Paid in Full* Part 2, epilogue | Answers the S2 dry-bag voice note; Asha keeps his phone dry in a bag, as he taught her |
