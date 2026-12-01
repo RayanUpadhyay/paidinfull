@@ -262,7 +262,14 @@ R3.build = function (L) {
   moon.shadow.mapSize.set(2048, 2048); const sc = moon.shadow.camera; sc.left = -500; sc.right = 500; sc.top = 500; sc.bottom = -500; sc.near = 10; sc.far = 3000; moon.shadow.bias = -.001; moon.shadow.normalBias = .4;
   s.add(moon); s.add(moon.target);
   const base = new THREE.Mesh(new THREE.PlaneGeometry(20000, 20000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: this.outCol(L), roughness: 1 }));
-  base.position.set(L.w * T / 2, -.5, L.h * T / 2); base.receiveShadow = true; s.add(base);
+  base.position.set(L.w * T / 2, -6, L.h * T / 2); base.receiveShadow = true; s.add(base);
+  // past the detailed ground, a low-resolution painting of the whole map, so distant ground matches when it loads
+  try {
+    const px = Math.min(8, Math.floor(2048 / Math.max(L.w, L.h))), fc = this.canvas(L.w * px, L.h * px, g => { g.scale(px / T, px / T); for (let ty = 0; ty < L.h; ty++) for (let tx = 0; tx < L.w; tx++) paintTile(g, L, tx, ty, tx * T, ty * T, L.get(tx, ty)); for (let ty = 0; ty < L.h; ty++) for (let tx = 0; tx < L.w; tx++) if (L.get(tx, ty) === TL.WATER) g.clearRect(tx * T, ty * T, T, T); });
+    const ft = this.ctex(fc, false), fg = new THREE.Mesh(new THREE.PlaneGeometry(L.w * T, L.h * T).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: ft, color: '#8a8a8a', roughness: 1, alphaTest: .5 }));
+    fg.position.set(L.w * T / 2, -.9, L.h * T / 2); fg.receiveShadow = true; s.add(fg); this.farGround = fg;
+  } catch (e) { /* the flat base is enough */ }
+  this.buildWater(L);
   this.chunkGroup = new THREE.Group(); s.add(this.chunkGroup);
   this.staticGroup = new THREE.Group(); s.add(this.staticGroup);
   this.buildStatic(L); this.buildDecor(L);
@@ -279,12 +286,71 @@ R3.makePool = function () {
   for (let i = 0; i < n; i++) { const l = new this.T3.PointLight('#ffb35c', 0, 300, 1.1); l.position.set(0, -999, 0); this.scene.add(l); this.pool.push(l); }
   this.lightT = 0;
 };
+// the real lights move between lamps by fading out and back in, so the floor's lighting never pops as you walk
 R3.poolStep = function (dt) {
-  if (!this.pool.length || (this.lightT -= dt) > 0) return; this.lightT = .3;
-  const cx = this.cam.position.x, cz = this.cam.position.z, best = [];
-  this.L.near(this.L.lgrid, cx, cz, l => { if (l.r < 100) return; best.push([dist(cx, cz, l.x, l.y), l]); });
-  best.sort((a, b) => a[0] - b[0]);
-  this.pool.forEach((pl, i) => { const b = best[i]; if (!b) { pl.intensity = 0; return; } const l = b[1]; pl.position.set(l.x, l.r > 250 ? 110 : 30, l.y); pl.color.set(l.col); pl.distance = l.r * 1.6; pl.intensity = l.a * (l.r > 250 ? 60 : 26); });
+  if (!this.pool.length) return;
+  const full = l => l.a * (l.r > 250 ? 60 : 26), k = 1 - Math.exp(-dt * 4);
+  if ((this.lightT -= dt) <= 0) {
+    this.lightT = .3;
+    const cx = this.cam.position.x, cz = this.cam.position.z, best = [];
+    this.L.near(this.L.lgrid, cx, cz, l => { if (l.r < 100) return; best.push([dist(cx, cz, l.x, l.y), l]); });
+    best.sort((a, b) => a[0] - b[0]); this.want = new Set(best.slice(0, this.pool.length).map(b => b[1]));
+  }
+  const want = this.want || new Set(), held = new Set(this.pool.map(pl => pl.userData.l).filter(Boolean));
+  for (const pl of this.pool) {
+    const l = pl.userData.l;
+    if (l && want.has(l)) { pl.intensity += (full(l) - pl.intensity) * k; continue; }
+    pl.intensity += (0 - pl.intensity) * k * 1.5;
+    if (pl.intensity < .4) {
+      const nl = [...want].find(w => !held.has(w));
+      if (nl) { held.add(nl); pl.userData.l = nl; pl.position.set(nl.x, nl.r > 250 ? 110 : 30, nl.y); pl.color.set(nl.col); pl.distance = nl.r * 1.6; pl.intensity = 0; }
+      else { pl.userData.l = null; pl.intensity = 0; }
+    }
+  }
+};
+/* water: a real surface a little below the ground, stone quay walls, railings on bridges, and seas and creeks that carry on past the map's edge */
+R3.buildWater = function (L) {
+  const THREE = this.T3, W = TL.WATER, wy = -2.2, far = 300, rects = [];
+  let any = false; for (let i = 0; i < L.t.length; i++) if (L.t[i] === W) { any = true; break; }
+  if (!any) return;
+  for (let y = 0; y < L.h; y++) {
+    let x = 0;
+    while (x < L.w) {
+      if (L.t[y * L.w + x] !== W) { x++; continue; }
+      let e = x; while (e + 1 < L.w && L.t[y * L.w + e + 1] === W) e++;
+      const r = { x0: x === 0 ? -far : x, x1: e === L.w - 1 ? L.w + far : e + 1, y0: y === 0 ? -far : y, y1: y === L.h - 1 ? L.h + far : y + 1 };
+      const prev = rects.find(q => q.x0 === r.x0 && q.x1 === r.x1 && q.y1 === y && y !== L.h - 1); if (prev) prev.y1 = r.y1; else rects.push(r);
+      x = e + 1;
+    }
+  }
+  const pos = [], nor = [], idx = [];
+  const quad = (a, b, c, d, n) => { const o = pos.length / 3; pos.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) nor.push(...n); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+  for (const r of rects) quad([r.x0 * T, wy, r.y0 * T], [r.x0 * T, wy, r.y1 * T], [r.x1 * T, wy, r.y1 * T], [r.x1 * T, wy, r.y0 * T], [0, 1, 0]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  const wm = new THREE.MeshStandardMaterial({ color: '#2a6a88', roughness: .22, metalness: .05, emissive: '#0c2c3c', emissiveIntensity: .9, envMapIntensity: 1.6 });
+  // a slow ripple in the normals, so the water catches light as you move
+  wm.onBeforeCompile = sh => { sh.uniforms.uT = this.waterT = { value: 0 }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec3 vWP;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec2 p = vWP.xz * 0.045; float a = sin(p.x * 1.7 + uT * 0.9) + sin(p.y * 2.3 - uT * 0.7) + sin((p.x + p.y) * 3.1 + uT * 1.3); float b = cos(p.x * 2.1 - uT * 0.8) + cos(p.y * 1.6 + uT * 1.1); normal = normalize(normal + (viewMatrix * vec4(a * 0.05, 0.0, b * 0.05, 0.0)).xyz); }'); };
+  const water = new THREE.Mesh(g, wm); water.receiveShadow = true; this.scene.add(water); this.water = water;
+  // quay walls where land meets water, and railings where a road crosses it
+  const qp = [], qn = [], qi = [], rails = [], solidEdge = t => t !== W;
+  const wall = (x0, z0, x1, z1, nx, nz) => { const o = qp.length / 3; qp.push(x0, wy - 4, z0, x1, wy - 4, z1, x1, 0, z1, x0, 0, z0); for (let i = 0; i < 4; i++) qn.push(nx, 0, nz); qi.push(o, o + 1, o + 2, o, o + 2, o + 3, o, o + 2, o + 1, o, o + 3, o + 2); };
+  for (let y = -1; y <= L.h; y++) for (let x = -1; x <= L.w; x++) {
+    const t = L.get(x, y); if (t !== W) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx2 = x + dx, ny2 = y + dy; if (!L.inb(nx2, ny2) && !L.inb(x, y)) continue;
+      const n = L.get(nx2, ny2); if (!solidEdge(n)) continue;
+      const ex = dx > 0 ? x + 1 : dx < 0 ? x : null, ey = dy > 0 ? y + 1 : dy < 0 ? y : null;
+      if (ex !== null) wall(ex * T, y * T, ex * T, (y + 1) * T, -dx, 0); else wall(x * T, ey * T, (x + 1) * T, ey * T, 0, -dy);
+      if (n === TL.ROAD || n === TL.WALK) rails.push(ex !== null ? [ex * T + dx * 1.2, (y + .5) * T, 0] : [(x + .5) * T, ey * T + dy * 1.2, 1]);
+    }
+  }
+  if (qp.length) { const qg = new THREE.BufferGeometry(); qg.setAttribute('position', new THREE.Float32BufferAttribute(qp, 3)); qg.setAttribute('normal', new THREE.Float32BufferAttribute(qn, 3)); qg.setIndex(qi); const q = new THREE.Mesh(qg, new THREE.MeshStandardMaterial({ color: '#6b665c', roughness: .9 })); q.receiveShadow = true; this.scene.add(q); }
+  if (rails.length) {
+    const rg = new THREE.BoxGeometry(T, 1, .8).translate(0, 7, 0), pg2 = new THREE.BoxGeometry(.9, 7, .9).translate(0, 3.5, 0), rm = new THREE.MeshStandardMaterial({ color: '#c9ccd2', metalness: .6, roughness: .35 });
+    const im = new THREE.InstancedMesh(rg, rm, rails.length), ip = new THREE.InstancedMesh(pg2, rm, rails.length), m4 = new THREE.Matrix4();
+    rails.forEach(([x, z, v], i) => { m4.makeRotationY(v ? 0 : Math.PI / 2); m4.setPosition(x, 0, z); im.setMatrixAt(i, m4); m4.makeTranslation(x, 0, z); ip.setMatrixAt(i, m4); });
+    im.castShadow = ip.castShadow = true; this.scene.add(im); this.scene.add(ip);
+  }
 };
 R3.outCol = function (L) {
   const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d');
@@ -521,7 +587,7 @@ R3.clearChunks = function () { for (const m of this.chunks.values()) { this.chun
 R3.groundChunk = function (L, cx, cy) {
   const key = cx + ',' + cy; let m = this.chunks.get(key);
   if (m) { m.userData.used = performance.now(); return m; }
-  const THREE = this.T3, N = CH * T, res = this.chunkRes(), k = res / N;
+  const THREE = this.T3, N = CH * T, res = this.chunkRes(), k = res / N; let hasW = false;
   const base = this.canvas(res, res, g => {
     g.scale(k, k);
     const tx0 = cx * CH, ty0 = cy * CH;
@@ -530,6 +596,8 @@ R3.groundChunk = function (L, cx, cy) {
     g.translate(-cx * N, -cy * N);
     const vb = { x0: cx * N - 200, x1: cx * N + N + 200, y0: cy * N - 200, y1: cy * N + N + 200 };
     L.inView(L.dgrid, vb, d => { if (['dune', 'park', 'rug', 'mat', 'bags', 'safe', 'puddle'].includes(d.t)) decoLowOne(g, d); });
+    g.setTransform(k, 0, 0, k, 0, 0);
+    for (let ty = ty0; ty < ty0 + CH; ty++) for (let tx = tx0; tx < tx0 + CH; tx++) if (L.get(tx, ty) === TL.WATER) { g.clearRect((tx - tx0) * T, (ty - ty0) * T, T, T); hasW = true; }
   });
   const lres = res >> 2, lk = lres / N;
   const light = this.canvas(lres, lres, g => {
@@ -539,10 +607,10 @@ R3.groundChunk = function (L, cx, cy) {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = L.lgrid.get((cx + i) + ',' + (cy + j)); if (a) for (const l of a) { if (seen.has(l)) continue; seen.add(l); g.globalAlpha = Math.min(1, l.a); g.drawImage(lightSprite(l.col), l.x - l.r, l.y - l.r, l.r * 2, l.r * 2); } }
   });
   const tex = this.ctex(base, false), lm = this.ctex(light, false);
-  m = new THREE.Mesh(new THREE.PlaneGeometry(N, N).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, lightMap: lm, lightMapIntensity: 2.2, roughness: .9 }));
+  m = new THREE.Mesh(new THREE.PlaneGeometry(N, N).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, lightMap: lm, lightMapIntensity: 2.2, roughness: .9, alphaTest: hasW ? .5 : 0 }));
   m.position.set(cx * N + N / 2, 0, cy * N + N / 2); m.receiveShadow = true; m.userData.used = performance.now();
   this.chunkGroup.add(m); this.chunks.set(key, m);
-  if (this.chunks.size > 34) { let old = null, ok = null; for (const [k2, v] of this.chunks) if (!old || v.userData.used < old.userData.used) { old = v; ok = k2; } this.chunkGroup.remove(old); this.disposeChunk(old); this.chunks.delete(ok); }
+  if (this.chunks.size > (this.chunkCap || 48)) { let old = null, ok = null; for (const [k2, v] of this.chunks) if (!old || v.userData.used < old.userData.used) { old = v; ok = k2; } this.chunkGroup.remove(old); this.disposeChunk(old); this.chunks.delete(ok); }
   return m;
 };
 R3.updateGround = function (L) {
@@ -551,7 +619,7 @@ R3.updateGround = function (L) {
     if (cx * N > L.w * T + N || cy * N > L.h * T + N || (cx + 1) * N < -N || (cy + 1) * N < -N) continue;
     const d = Math.hypot((cx + .5) * N - cx0, (cy + .5) * N - cz0); if (d > r + N * .7) continue; want.push([cx, cy, d]);
   }
-  want.sort((a, b) => a[2] - b[2]); let made = 0;
+  want.sort((a, b) => a[2] - b[2]); let made = 0; this.chunkCap = Math.max(48, want.length + 10);
   for (const [cx, cy] of want) { if (!this.chunks.has(cx + ',' + cy)) { if (made >= (this.chunks.size < 4 ? 9 : 1)) continue; made++; } this.groundChunk(L, cx, cy); }
 };
 
@@ -787,8 +855,12 @@ R3.camera = function (dt) {
   cam.near = 1.2; cam.far = far + 400; cam.updateProjectionMatrix();
   const ss = Math.min(1, cam.far * .9 / this.skyR); this.sky.scale.setScalar(ss); this.stars.scale.setScalar(ss);
   this.sky.position.copy(cam.position); this.stars.position.copy(cam.position);
-  const tx = 1000 / 1024, sx0 = Math.round(cam.position.x / tx) * tx, sz0 = Math.round(cam.position.z / tx) * tx;
-  this.moon.position.set(sx0 - 300, 900, sz0 - 450); this.moon.target.position.set(sx0, 0, sz0);
+  // snap the shadow camera to its texel grid in the light's own space, so shadows don't swim over the floor as you move
+  const ms = this.moon.shadow, tex = (ms.camera.right - ms.camera.left) / ms.mapSize.x, lb = this.lb || (this.lb = (() => { const d = [300, -900, 450], n = Math.hypot(...d); const D = d.map(v => v / n), Rt = [D[2], 0, -D[0]], rn = Math.hypot(...Rt); const Rr = Rt.map(v => v / rn), U = [Rr[1] * D[2] - Rr[2] * D[1], Rr[2] * D[0] - Rr[0] * D[2], Rr[0] * D[1] - Rr[1] * D[0]]; return { D, Rr, U }; })());
+  const c0 = [cam.position.x, 0, cam.position.z], dt3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const ru = Math.round(dt3(c0, lb.Rr) / tex) * tex, uu = Math.round(dt3(c0, lb.U) / tex) * tex, dd = dt3(c0, lb.D);
+  const cx3 = lb.Rr[0] * ru + lb.U[0] * uu + lb.D[0] * dd, cy3 = lb.Rr[1] * ru + lb.U[1] * uu + lb.D[1] * dd, cz3 = lb.Rr[2] * ru + lb.U[2] * uu + lb.D[2] * dd;
+  this.moon.target.position.set(cx3, cy3, cz3); this.moon.position.set(cx3 - lb.D[0] * 1000, cy3 - lb.D[1] * 1000, cz3 - lb.D[2] * 1000);
 };
 const _v3 = { v: null };
 R3.toScreen = function (x, h, y) { const v = _v3.v || (_v3.v = new this.T3.Vector3()); v.set(x, h, y).project(this.cam); return [(v.x + 1) / 2 * V.W, (1 - v.y) / 2 * V.H, v.z < 1 && v.z > -1]; };
@@ -797,7 +869,7 @@ R3.frame = function (dt) {
   if (this.L !== L) this.build(L); else if (this.bldN !== L.blds.length) this.rebuildStatic(L);
   this.applyQuality();
   this.camera(dt);
-  this.updateGround(L); this.poolStep(dt);
+  this.updateGround(L); this.poolStep(dt); if (this.waterT) this.waterT.value = G.time;
   this.frameDyn(dt);
   const sc = this.rnd.domElement.height / (2 * Math.tan(this.cam.fov / 2 * deg));
   this.scene.traverse(o => { if (o.isPoints && o.material.uniforms && o.material.uniforms.uScale) o.material.uniforms.uScale.value = sc; });

@@ -85,7 +85,8 @@ The game logic is all 2D (x, y on the ground). Two renderers read it:
   - Dubai: towers of 50 to 300 m, with the highway lined by skyscrapers and a 375 m spire. An elevated metro with stations and a moving train. Mosques with domes and minarets, wind towers on old Deira roofs, palm-lined roads and Arabic signage. A warm glow of city light on the horizon.
   - The airport: a terminal with two gates and jet bridges, real-size planes (about 40 m), a parking garage, a control tower, and a runway that runs on past the city with a plane coming in to land.
   - Kerbs and traffic lights.
-  - Against flicker: a logarithmic depth buffer, a shadow camera snapped to its texel grid, and window detail that softens with distance.
+  - Against flicker: a logarithmic depth buffer, a shadow camera snapped to its texel grid in the light's own space (so shadows don't swim over the floor), street-lamp lights that fade between lamps instead of jumping, enough ground tiles loaded that none pop in and out, a low-resolution painting of the whole map under the detailed ground, and window detail that softens with distance.
+  - Water is a real surface a little below the ground, with ripples, stone quay walls and railings where roads cross it. A sea or creek that reaches the map's edge carries on past it.
   - Characters built like the site's avatars.
   - Leo's hand and pistol, drawn in their own pass.
   - The ground is the painter's tiles with the street lights baked in as a light map. A few real lights follow the nearest lamps.
@@ -93,6 +94,10 @@ The game logic is all 2D (x, y on the ground). Two renderers read it:
   - **Quality:** Auto, Low, Medium or High in Settings.
   - **Frame-rate governor (`R3.govern`):** on Auto it drops a step (pixel ratio first, then shadows and lights) when frames fall below 45 fps, and climbs back after sustained 57+ fps. Phones start at Medium.
 - **2.5D (fallback):** a canvas renderer with pseudo-3D roofs. It's used automatically if WebGL or the Three.js module fails, and you can choose it in Settings (turn off "3D world").
+
+## Promo art
+
+`promo/` has key art for both parts, each at 1920×1080 (16:9) and 1080×1350 (4:5 for social posts). It's drawn from the game's own painted scenes and logo.
 
 ## Installing
 

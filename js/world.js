@@ -17,7 +17,7 @@ class Level {
     });
   }
   inb(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
-  get(x, y) { return this.inb(x, y) ? this.t[y * this.w + x] : this.outT; }
+  get(x, y) { if (this.inb(x, y)) return this.t[y * this.w + x]; const cx = x < 0 ? 0 : x >= this.w ? this.w - 1 : x, cy = y < 0 ? 0 : y >= this.h ? this.h - 1 : y; return this.t[cy * this.w + cx] === TL.WATER ? TL.WATER : this.outT; }
   set(x, y, v) { if (this.inb(x, y)) this.t[y * this.w + x] = v; }
   rect(x0, y0, x1, y1, v) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.set(x, y, v); }
   bld(x0, y0, x1, y1, z, o = {}) {
