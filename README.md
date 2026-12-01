@@ -1,14 +1,24 @@
 # Paid in Full
 
-A first-person stealth, shooting and driving thriller set in the same world as rayanupadhyay.com, and drawn in the same style as the site's 3D city. It follows Leo during Season 3, when `SEASON_PLANS.md` says he's in Dubai working off his family's debt to the Marigold Syndicate.
+![Paid in Full](promo/paidinfull-part1-wide.png)
 
-It's a static web game with no build step. Serve the folder and open `index.html`:
+A first-person stealth, shooting and driving thriller set in the same world as rayanupadhyay.com, and drawn in the same style as the site's 3D city.
+
+- **Part 1:** Leo in Dubai during Season 3, working off his family's debt. A prologue, six chapters and an epilogue.
+- **Part 2 · Borrowed Time:** forty years of Leo's life on the other side of the tear, set during Season 13. Five chapters, with Traveller.
+- **Free roam:** Dubai after Part 1, with side jobs, fist fights, doors to go through, a day and night, and people on the streets.
+
+The story notes are in `STORY.md`.
+
+## Play it
+
+It's a static web game with no build step. Serve the folder and open it in a browser:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-It used to live in the `paidinfull/` folder of rayanupadhyay.com's repo. It now has its own repo; to put it online, host this folder anywhere static (GitHub Pages, Vercel, Netlify) and update the URLs in the install steps below. `STORY.md` has the story notes from the site's bible.
+Then go to http://localhost:8000. The game used to live in the `paidinfull/` folder of the site's repo. To put it online, host this folder anywhere static (GitHub Pages, Vercel, Netlify) and update the URLs in the install steps below. From 13 January 2027 (Season 3), rayanupadhyay.com offers Part 1 as a single-file download (see *The Part 1 download*).
 
 ## The story
 
@@ -139,4 +149,24 @@ This builds `dist/paid-in-full.html`: Part 1 as one self-contained file (about 1
 
 ## Testing
 
-There's no test suite. For a quick check, open `index.html?ch=N&cp=M` to jump to a chapter and checkpoint, and add `&part=2` for Part 2 (its chapters are numbered from 0 there). `window.PIF` exposes the state for headless runs.
+There's no test suite, but there are three headless playthroughs in `tests/`. Each one plays through, mostly by teleporting, and prints each step and any page errors. They need Node and Playwright with Chromium. Serve the folder first (`python3 -m http.server 8000`), then run any of:
+
+```bash
+node tests/part1.js
+```
+
+```bash
+node tests/part2.js
+```
+
+```bash
+node tests/freeroam.js
+```
+
+- **`part1.js`:** the prologue to the credits.
+- **`part2.js`:** all five chapters. Pass a chapter number as a second argument to start later.
+- **`freeroam.js`:** every quest (with both scripted losses and the rematch), the postcards, every interior, stalls, the abra, the metro, the radio, the call to prayer and the four encounters.
+
+Set `BASE` to test somewhere other than localhost:8000. Screenshots go to the folder given as the first argument. Software rendering is slow, so each one takes 10 to 25 minutes.
+
+For a quick look, `index.html?ch=N&cp=M` jumps to a chapter and checkpoint, and `&part=2` switches to Part 2 (whose chapters are numbered from 0 there). `window.PIF` exposes the game state.
