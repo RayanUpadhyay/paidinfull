@@ -547,7 +547,10 @@ function showMenu() {
   const cont = SAVE.started && !(SAVE.done && SAVE.ch === LAST_CH && SAVE.cp === 0);
   $('mCont').classList.toggle('hide', !cont);
   $('mContS').textContent = cont ? (SAVE.ch === 0 ? 'Prologue' : 'Chapter ' + SAVE.ch) + ' · ' + CHAPTERS[SAVE.ch].name + (SAVE.cp ? ' · checkpoint' : '') : '';
-  $('mP2S').textContent = SAVE2.started && !SAVE2.done ? 'Chapter ' + (SAVE2.ch + 1) + ' · ' + CHAPTERS2[SAVE2.ch].name : 'New';
+  // the Part 1 download has no Part 2, and a copy with no manifest can't be installed as an app
+  document.querySelectorAll('.p2b').forEach(b => b.classList.toggle('hide', !CHAPTERS2.length));
+  document.querySelectorAll('[data-act="install"]').forEach(b => b.classList.toggle('hide', !document.querySelector('link[rel="manifest"]')));
+  if (CHAPTERS2.length) $('mP2S').textContent = SAVE2.started && !SAVE2.done && CHAPTERS2[SAVE2.ch] ? 'Chapter ' + (SAVE2.ch + 1) + ' · ' + CHAPTERS2[SAVE2.ch].name : 'New';
   G.part = 1; document.body.classList.remove('p2', 'memory'); G.memory = false;
   AU.mood = 1; AU.engine(false, 0); AU.siren(false);
 }
@@ -694,7 +697,7 @@ function boot() {
   if (IN.touch) document.body.classList.add('touch');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
   const q = new URLSearchParams(location.search);
-  if (q.has('ch')) { const p2 = q.get('part') === '2'; startChapter(clamp(+q.get('ch') || 0, 0, (p2 ? CHAPTERS2 : CHAPTERS).length - 1), +q.get('cp') || 0, p2 ? 2 : 1); }
+  if (q.has('ch')) { const p2 = q.get('part') === '2' && CHAPTERS2.length > 0; startChapter(clamp(+q.get('ch') || 0, 0, (p2 ? CHAPTERS2 : CHAPTERS).length - 1), +q.get('cp') || 0, p2 ? 2 : 1); }
   else showMenu();
   requestAnimationFrame(frame);
 }

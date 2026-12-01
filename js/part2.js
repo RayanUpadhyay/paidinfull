@@ -159,17 +159,17 @@ function buildRed(o = {}) {
   const special = {};
   const place = (bx, by, fn) => { special[bx + ',' + by] = fn; };
   // Block 9, where Leo lives; the Registry; Tomas's garage; the market square; the pumphouse
-  place(1, 1, (x0, y0, x1, y1) => { L.bld(x0 + 1, y0 + 1, x1 - 1, y1 - 2, 120, { col: '#7a5a4a', win: 1, lit: .55, roof: 'flat' }); L.mark('block', (x0 + x1) / 2, y1); L.deco({ t: 'sign', x: ((x0 + x1) / 2 + .5) * T, y: (y1 - .2) * T, text: mem ? 'GREEN VIEW APTS' : 'BLOCK 9', col: '#ffcf7a', size: 13, z: 30 }); });
-  place(3, 1, (x0, y0, x1, y1) => { L.bld(x0 + 1, y0 + 1, x1 - 1, y1 - 2, 90, { col: '#8a8478', roofCol: '#6a665e', win: 1, lit: .3 }); L.mark('registry', (x0 + x1) / 2, y1); L.deco({ t: 'sign', x: ((x0 + x1) / 2 + .5) * T, y: (y1 - .2) * T, text: 'REGISTRY', col: '#ff8a8a', size: 14, z: 34 }); });
-  place(1, 3, (x0, y0, x1, y1) => { L.bld(x0 + 1, y0 + 2, x1 - 1, y1 - 1, 44, { col: '#5e6670', roof: 'ware' }); L.mark('garage', (x0 + x1) / 2, y0); L.deco({ t: 'sign', x: ((x0 + x1) / 2 + .5) * T, y: (y0 + 1.2) * T, text: "TOMAS · REPAIRS", col: '#ffd36a', size: 13, z: 26 }); });
+  place(1, 1, (x0, y0, x1, y1) => { L.bld(x0 + 1, y0 + 1, x1 - 1, y1 - 2, 120, { col: '#7a5a4a', win: 1, lit: .55, roof: 'flat' }); L.mark('block', (x0 + x1) / 2, y1); L.deco({ t: 'sign', x: ((x0 + x1) / 2 + .5) * T, y: (y1 - 1) * T + 3, text: mem ? 'GREEN VIEW APTS' : 'BLOCK 9', col: '#ffcf7a', size: 8, z: 34 }); });
+  place(3, 1, (x0, y0, x1, y1) => { L.bld(x0 + 1, y0 + 1, x1 - 1, y1 - 2, 90, { col: '#8a8478', roofCol: '#6a665e', win: 1, lit: .3 }); L.mark('registry', (x0 + x1) / 2, y1); L.deco({ t: 'sign', x: ((x0 + x1) / 2 + .5) * T, y: (y1 - 1) * T + 3, text: 'REGISTRY', col: '#ff8a8a', size: 9, z: 36 }); });
+  place(1, 3, (x0, y0, x1, y1) => { L.bld(x0 + 1, y0 + 2, x1 - 1, y1 - 1, 44, { col: '#5e6670', roof: 'ware' }); L.mark('garage', (x0 + x1) / 2, y0); L.deco({ t: 'sign', x: ((x0 + x1) / 2 + .5) * T, y: (y0 + 2) * T - 3, text: "TOMAS · REPAIRS", col: '#ffd36a', size: 8, z: 30 }); });
   place(2, 2, (x0, y0, x1, y1) => {
     L.mark('market', (x0 + x1) / 2, (y0 + y1) / 2 + 2); L.mark('chai', (x0 + x1) / 2 + 2, (y0 + y1) / 2);
     L.bld(Math.round((x0 + x1) / 2) + 2, Math.round((y0 + y1) / 2) - 1, Math.round((x0 + x1) / 2) + 2, Math.round((y0 + y1) / 2) - 1, 24, { col: '#c0392b', roof: 'stall', tile: TL.CRATE });
     for (let i = 0; i < 6; i++) L.deco({ t: 'tree', x: (x0 + 1 + R() * (x1 - x0 - 1)) * T, y: (y0 + 1 + R() * (y1 - y0 - 1)) * T, s: 1.2, r: R() * 6 });
     if (!mem) { L.deco({ t: 'statue', x: ((x0 + x1) / 2 + .5) * T, y: ((y0 + y1) / 2 - 2) * T, big: true }); L.obst.push({ x: ((x0 + x1) / 2 + .5) * T, y: ((y0 + y1) / 2 - 2) * T, r: 22 }); }
-    L.light(((x0 + x1) / 2 + .5) * T, ((y0 + y1) / 2) * T, 260, mem ? '#ffe2b0' : '#ff8a6a', .7);
+    L.light(((x0 + x1) / 2 + .5) * T, ((y0 + y1) / 2) * T, 260, mem ? '#ffe2b0' : '#ff8a6a', mem ? .15 : .7);
   });
-  place(4, 4, (x0, y0, x1, y1) => { L.bld(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 70, { col: '#4a5a62', roof: 'ware' }); L.mark('pump', (x0 + x1) / 2, y0 - .5); L.deco({ t: 'sign', x: ((x0 + x1) / 2 + .5) * T, y: (y0 + .8) * T, text: 'PUMPHOUSE 3', col: '#7fd8ff', size: 13, z: 30 }); });
+  place(4, 4, (x0, y0, x1, y1) => { L.bld(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 70, { col: '#4a5a62', roof: 'ware' }); L.mark('pump', (x0 + x1) / 2, y0 - .5); L.deco({ t: 'sign', x: ((x0 + x1) / 2 + .5) * T, y: (y0 + 1) * T + 3, text: 'PUMPHOUSE 3', col: '#7fd8ff', size: 8, z: 34 }); });
   for (let by = 0; by < 5; by++) for (let bx = 0; bx < 5; bx++) {
     const x0 = VX[bx] + 2, x1 = VX[bx + 1] - 1, y0 = VX[by] + 2, y1 = VX[by + 1] - 1;
     if (special[bx + ',' + by]) { special[bx + ',' + by](x0, y0, x1, y1); continue; }
@@ -188,7 +188,7 @@ function buildRed(o = {}) {
 }
 // Block 9 from the inside: a corridor of flats, the stairwell, the pump room, and the courtyard at the end
 function buildBlockIn(o = {}) {
-  const L = new Level(44, 28, { fill: TL.FLOOR, outT: TL.BLD, ambient: o.flood ? '#2a3448' : '#3a3040', amb: .3, kind: 'block', name: 'Block 9', under: TL.FLOOR, seed: 31, floorCol: '#8c7e6a' });
+  const L = new Level(44, 28, { fill: TL.FLOOR, outT: TL.BLD, ambient: o.flood ? '#2a3448' : '#3a3040', amb: .3, kind: 'block', name: 'Block 9', under: TL.FLOOR, seed: 31, floorCol: '#8c7e6a' }); L.ceil = 46;
   const W = (a, b, c, d) => L.wall(a, b, c, d, 46, '#9a8a78');
   W(0, 0, 43, 0); W(0, 27, 43, 27); W(0, 1, 0, 26); W(43, 1, 43, 26);
   // north flats (doors onto the corridor at row 11) and south rooms (doors at row 15)
@@ -214,7 +214,7 @@ function buildBlockIn(o = {}) {
 }
 // the Registry: archive shelves, offices with forged-name desks, collectors on the night shift
 function buildRegistry() {
-  const L = new Level(50, 32, { fill: TL.FLOOR, outT: TL.BLD, ambient: '#3a3444', amb: .26, kind: 'registry', name: 'The Registry', under: TL.FLOOR, seed: 41, floorCol: '#a89c88' });
+  const L = new Level(50, 32, { fill: TL.FLOOR, outT: TL.BLD, ambient: '#3a3444', amb: .26, kind: 'registry', name: 'The Registry', under: TL.FLOOR, seed: 41, floorCol: '#a89c88' }); L.ceil = 54;
   const W = (a, b, c, d) => L.wall(a, b, c, d, 54, '#b8ae9a');
   W(0, 0, 49, 0); W(0, 31, 23, 31); W(27, 31, 49, 31); W(0, 1, 0, 30); W(49, 1, 49, 30);
   L.door(25, 31, { col: '#4a3a2a' }); L.rect(24, 31, 26, 31, TL.FLOOR); L.set(24, 31, TL.BLD); L.set(26, 31, TL.BLD);
@@ -233,7 +233,7 @@ function buildRegistry() {
 }
 // Pumphouse 3: Brine's book is kept past a flooded channel. It takes both of them.
 function buildPump() {
-  const L = new Level(54, 34, { fill: TL.FLOOR, outT: TL.BLD, ambient: '#24303e', amb: .22, kind: 'pump', name: 'Pumphouse 3', under: TL.FLOOR, seed: 47, floorCol: '#7a7e84' });
+  const L = new Level(54, 34, { fill: TL.FLOOR, outT: TL.BLD, ambient: '#24303e', amb: .22, kind: 'pump', name: 'Pumphouse 3', under: TL.FLOOR, seed: 47, floorCol: '#7a7e84' }); L.ceil = 60;
   const W = (a, b, c, d) => L.wall(a, b, c, d, 60, '#6a7078');
   W(0, 0, 53, 0); W(0, 33, 53, 33); W(0, 1, 0, 32); W(53, 1, 53, 32);
   // the west hall, then a wall with a forged lock
@@ -644,7 +644,7 @@ const P2TITLE = 'Borrowed Time';
 /* ---------- Part 2 in the 3D view: the flood, tripwires, the tear, scanned guards ---------- */
 function p2Frame(R, dt) {
   const THREE = R.T3, L = G.level; if (!L) return;
-  if (R.tears) for (const t of R.tears) { const k = .75 + .25 * Math.sin(G.time * 4); t.m.material.opacity = .7 + .3 * k; t.h2.scale.x = 1 + .15 * Math.sin(G.time * 2.3); t.m.lookAt(R.cam.position.x, 60, R.cam.position.z); t.h2.lookAt(R.cam.position.x, 60, R.cam.position.z); }
+  if (R.tears) for (const t of R.tears) { const k = .75 + .25 * Math.sin(G.time * 4); t.m.material.opacity = .75 + .25 * k; t.h2.scale.x = 1 + .15 * Math.sin(G.time * 2.3); t.m.lookAt(R.cam.position.x, t.ty, R.cam.position.z); t.h2.lookAt(R.cam.position.x, t.ty, R.cam.position.z); }
   if (L.flood) R.sync('p2flood', () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(L.w * T, L.h * T).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#1e4a66', roughness: .15, metalness: .3, transparent: true, opacity: .72 })); R.dynGroup.add(m); return { o: m }; }, e => { e.o.position.set(L.w * T / 2, Math.max(.3, L.flood.h * .5) + Math.sin(G.time * 1.3) * .2, L.h * T / 2); });
   if (G.part !== 2) return;
   for (const t of P2.traps) {

@@ -21,10 +21,10 @@ const PAL3 = {
   port: { top: '#02040C', fog: '#0c1220', hs: '#7888b8', hg: '#1a1c22', moon: '#B8C8FF', far: 1500, hi: 1.35 },
   // Part 2: Prime's red city, Leo's memories in daylight, and the interiors
   red: { top: '#1a0206', fog: '#4a1418', hs: '#c86a5a', hg: '#2a0e10', moon: '#ff9a8a', far: 1800, glow: '#8a2a20', hi: 1.1 },
-  memory: { top: '#7aa6d8', fog: '#e8d6b8', hs: '#fff2d8', hg: '#8a7a5a', moon: '#fff2d0', far: 1800, hi: 1.6 },
-  block: { top: '#06060c', fog: '#141218', hs: '#a08a7a', hg: '#1a1416', moon: '#ffd2b0', far: 900, hi: 1.2 },
-  registry: { top: '#06060c', fog: '#16141c', hs: '#a8a4b8', hg: '#1a181c', moon: '#e8eef8', far: 900, hi: 1.2 },
-  pump: { top: '#02060c', fog: '#0c1620', hs: '#6a98b8', hg: '#0e161c', moon: '#9fd8ff', far: 900, hi: 1.2 }
+  memory: { top: '#7aa6d8', fog: '#d8c6a8', hs: '#f2e4c8', hg: '#6a5a40', moon: '#fff2d0', far: 1800, hi: .8 },
+  block: { top: '#06060c', fog: '#141218', hs: '#b8a08a', hg: '#2a2220', moon: '#ffd2b0', far: 900, hi: 1.6 },
+  registry: { top: '#06060c', fog: '#16141c', hs: '#c0bccc', hg: '#2a282c', moon: '#e8eef8', far: 900, hi: 1.6 },
+  pump: { top: '#02060c', fog: '#0c1620', hs: '#7aa8c8', hg: '#1a2630', moon: '#9fd8ff', far: 900, hi: 1.5 }
 };
 
 R3.use = () => R3.ok && SET.r3d !== false;
@@ -273,6 +273,7 @@ R3.build = function (L) {
   this.chunkGroup = new THREE.Group(); s.add(this.chunkGroup);
   this.staticGroup = new THREE.Group(); s.add(this.staticGroup);
   this.buildStatic(L); this.buildDecor(L);
+  this.sky.visible = this.stars.visible = !L.ceil; this.moon.intensity = L.ceil ? .12 : .75; if (L.ceil) this.buildCeiling(L);
   this.dynGroup = new THREE.Group(); s.add(this.dynGroup);
   this.carSpot = new THREE.SpotLight('#fff0cc', 900, 640, .5, .6, 1.2); s.add(this.carSpot); s.add(this.carSpot.target);
   this.flashL = new THREE.PointLight('#ffb35c', 0, 260, 1.2); s.add(this.flashL);
@@ -352,6 +353,18 @@ R3.buildWater = function (L) {
     im.castShadow = ip.castShadow = true; this.scene.add(im); this.scene.add(ip);
   }
 };
+// indoor levels get a ceiling with light fittings, and no sky
+R3.buildCeiling = function (L) {
+  const THREE = this.T3, y = L.ceil - .4;
+  const c = new THREE.Mesh(new THREE.PlaneGeometry(L.w * T, L.h * T).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#6a645c', roughness: .95 }));
+  c.position.set(L.w * T / 2, y, L.h * T / 2); c.receiveShadow = true; this.scene.add(c);
+  const fit = L.lights.filter(l => l.r <= 200 && !L.solidAt(l.x, l.y));
+  if (fit.length) {
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(10, .6, 3), new THREE.MeshBasicMaterial({ color: '#fff4dc' }), fit.length), m4 = new THREE.Matrix4();
+    fit.forEach((l, i) => { m4.makeTranslation(l.x, y - .4, l.y); im.setMatrixAt(i, m4); }); this.scene.add(im);
+  }
+  this.scene.background = new THREE.Color('#0c0b0d');
+};
 R3.outCol = function (L) {
   const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d');
   paintTile(g, L, -50, -50, 0, 0, L.outT); const d = g.getImageData(0, 0, 1, 1).data;
@@ -369,7 +382,8 @@ R3.buildStatic = function (L) {
   const C = c => new THREE.Color(c), halos = [], beacons = []; this.domes = [];
   for (const b of L.blds) {
     const x0 = b.x, z0 = b.y, x1 = b.x + b.w, z1 = b.y + b.h, h = b.z, cw = C(b.col), cr = C(b.cR);
-    mb.cur = [(x0 + x1) / 2 / M8, (z0 + z1) / 2 / M8];
+    // whole numbers: the shader rounds this to pick each building's window layout, and a centre on .5 flickered between two layouts pixel by pixel (streaks and static on facades)
+    mb.cur = [Math.round((x0 + x1) / 2 / M8), Math.round((z0 + z1) / 2 / M8)];
     switch (b.roof) {
       case 'rail': {
         const t = 1.2, vert = b.vert != null ? b.vert : b.h > b.w, hh = b.gate ? 18 : Math.min(h, 9);
@@ -566,11 +580,14 @@ R3.buildDecor = function (L) {
   }
   this.tears = [];
   for (const d of by('tear')) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 120), new THREE.MeshBasicMaterial({ color: '#e8dcff', transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    m.position.set(d.x, 60, d.y); g.add(m);
-    const h2 = new THREE.Mesh(new THREE.PlaneGeometry(60, 140), new THREE.MeshBasicMaterial({ color: '#a08aff', transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    h2.position.set(d.x, 60, d.y); g.add(h2); this.tears.push({ m, h2 });
-    const pl = new THREE.PointLight('#c8b8ff', 160, 520, 1.2); pl.position.set(d.x, 50, d.y); g.add(pl);
+    const th = L.ceil ? L.ceil - 6 : 120, ty = th / 2 + .5;
+    const rift = this.canvas(32, 256, gg => { const gr = gg.createLinearGradient(0, 0, 32, 0); gr.addColorStop(0, 'rgba(160,130,255,0)'); gr.addColorStop(.42, 'rgba(210,190,255,.7)'); gr.addColorStop(.5, 'rgba(255,255,255,1)'); gr.addColorStop(.58, 'rgba(210,190,255,.7)'); gr.addColorStop(1, 'rgba(160,130,255,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 32, 256); const v = gg.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(.12, 'rgba(0,0,0,0)'); v.addColorStop(.88, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)'); gg.globalCompositeOperation = 'destination-out'; gg.fillStyle = v; gg.fillRect(0, 0, 32, 256); });
+    const rt = this.ctex(rift, false);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(6, th), new THREE.MeshBasicMaterial({ map: rt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    m.position.set(d.x, ty, d.y); g.add(m);
+    const h2 = new THREE.Mesh(new THREE.PlaneGeometry(26, th * 1.05), new THREE.MeshBasicMaterial({ map: rt, color: '#a08aff', transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    h2.position.set(d.x, ty, d.y); g.add(h2); this.tears.push({ m, h2, ty });
+    const pl = new THREE.PointLight('#c8b8ff', 120, 420, 1.2); pl.position.set(d.x, Math.min(50, ty), d.y); g.add(pl);
   }
   if (halos.length) g.add(this.points(halos));
 };
@@ -744,7 +761,7 @@ R3.viewModel = function () {
 /* ---------- each frame ---------- */
 R3.buildFx = function () {
   const THREE = this.T3, s = this.scene;
-  this.target = new THREE.Group(); const ring = new THREE.Mesh(this.geo.ring, this.mats.ring); ring.position.y = 1; this.target.add(ring); this.target.add(new THREE.Mesh(this.geo.beam, this.mats.beam)); this.target.visible = false; this.targetRing = ring; s.add(this.target);
+  this.target = new THREE.Group(); const ring = new THREE.Mesh(this.geo.ring, this.mats.ring); ring.position.y = 1; this.target.add(ring); this.targetBeam = new THREE.Mesh(this.geo.beam, this.mats.beam.clone()); this.target.add(this.targetBeam); this.target.visible = false; this.targetRing = ring; s.add(this.target);
   const mk = (n, add) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('size', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute('alpha', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setDrawRange(0, 0); const p = new THREE.Points(g, this.glowMat(add, add)); p.frustumCulled = false; s.add(p); return p; };
   this.ptAdd = mk(700, true); this.ptNorm = mk(700, false); this.dynGlow = mk(400, true);
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(120 * 6), 3)); tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(120 * 6), 3)); tg.setDrawRange(0, 0);
@@ -804,6 +821,8 @@ R3.frameDyn = function (dt) {
   for (const pk of G.pickups) this.sync(pk, () => { const m = new THREE.Mesh(pk.type === 'ammo' ? this.geo.ammo : this.geo.coin, pk.type === 'ammo' ? this.mats.ammo : this.mats.coin); this.dynGroup.add(m); return { o: m }; }, e => { e.o.position.set(pk.x, 1.6 + Math.sin(G.time * 4 + pk.x) * .4, pk.y); if (pk.type !== 'ammo') { e.o.rotation.x = Math.PI / 2; e.o.rotation.z = G.time * 3; } else e.o.rotation.y = G.time; });
   for (const [k, e] of this.dyn) if (!this.seen.has(k)) { this.dynGroup.remove(e.o); e.o.traverse(o => { if (o.isMesh && o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); this.dyn.delete(k); }
   const tg = G.target; this.target.visible = !!tg && !G.scene;
+  // the waypoint's beam fades as you walk into it, so you never look at its texture from the inside
+  if (tg) { const cd = Math.hypot(this.cam.position.x - tg.x, this.cam.position.z - tg.y), bk = clamp((cd - tg.r * .6) / (tg.r * 1.4), 0, 1); this.targetBeam.material.opacity = .55 * bk; this.targetBeam.visible = bk > .01; }
   if (tg) { this.target.position.set(tg.x, 0, tg.y); const s = tg.r * (.92 + .08 * Math.sin(G.time * 3)); this.targetRing.scale.set(s, 1, s); this.targetRing.rotation.y = G.time * .6; }
   // particles, glows, tracers and muzzle flashes
   const add = [], norm = [], glowL = [];
