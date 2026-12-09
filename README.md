@@ -131,6 +131,8 @@ python3 tools/build-download.py
 
 This builds `dist/paid-in-full.html`: Part 1 as one self-contained file (about 1.2 MB) that runs by double-clicking it, offline, in any modern browser. Every script is inlined, Three.js goes into an inline module, the manifest and service worker are left out, and Part 2 is swapped for `tools/part2-stub.js`. Its menu entry, credits and any line that names Part 2's characters are stripped too, and the build fails if any are left. rayanupadhyay.com serves a copy at `downloads/paid-in-full.html` from 13 January 2027 (Season 3). Rebuild and copy it there after any change to Part 1.
 
+`python3 tools/build-download.py --part2` builds the Part 2 download, `dist/paid-in-full-part2.html`: the whole game in one file, with Part 2 kept in (about 1.3 MB). rayanupadhyay.com serves a copy at `downloads/paid-in-full-part2.html` from 20 October 2027, when Season 13 starts.
+
 ## Promo art
 
 `promo/` has key art for both parts, each at 1920×1080 (16:9) and 1080×1350 (4:5 for social posts). It's drawn from the game's own painted scenes and logo.
