@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.rayanupadhyay.paidinfull",
+    "sha256_cert_fingerprints": ["1A:92:EE:3D:F9:71:D0:EB:06:F1:E5:96:0E:3C:5E:4A:99:BC:1F:9A:03:05:EB:E3:FE:08:72:8B:C7:C6:E5:64"]
+  }
+}]

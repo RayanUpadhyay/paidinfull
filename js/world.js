@@ -88,11 +88,22 @@ function paintTile(g, L, tx, ty, x, y, t) {
   if (t === TL.CRATE || t === TL.RAIL || t === TL.FENCE) t = L.under;
   const h = hash(tx, ty, L.seed), h2 = hash(ty + 31, tx, 7);
   switch (t) {
-    case TL.ROAD: g.fillStyle = '#34363e'; g.fillRect(x, y, T, T); speck(g, x, y, '#2c2e35', '#3f424b', 7, tx, ty); break;
+    case TL.ROAD: {
+      g.fillStyle = '#34363e'; g.fillRect(x, y, T, T); speck(g, x, y, '#2c2e35', '#3f424b', 7, tx, ty);
+      // patches of newer asphalt and the odd crack
+      if (h > .86) { g.fillStyle = 'rgba(20,21,26,.45)'; g.fillRect(x + h2 * 14, y + h * 10, 14 + h2 * 12, 10 + h * 8); g.strokeStyle = 'rgba(80,82,90,.35)'; g.lineWidth = .8; g.strokeRect(x + h2 * 14, y + h * 10, 14 + h2 * 12, 10 + h * 8); }
+      if (h2 < .12) { g.strokeStyle = 'rgba(15,15,18,.5)'; g.lineWidth = .9; g.beginPath(); let cx2 = x + h * T, cy2 = y; g.moveTo(cx2, cy2); for (let n = 0; n < 5; n++) { cx2 += (hash(tx, n, ty) - .5) * 14; cy2 += 8; g.lineTo(cx2, cy2); } g.stroke(); }
+      break;
+    }
     case TL.LOT: g.fillStyle = '#3e4048'; g.fillRect(x, y, T, T); speck(g, x, y, '#36383f', '#474a52', 6, tx, ty); break;
     case TL.WALK: {
-      g.fillStyle = shade(L.walkCol, .94 + h * .1); g.fillRect(x, y, T, T);
-      g.strokeStyle = 'rgba(0,0,0,.13)'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, T / 2, T / 2); g.strokeRect(x + T / 2 + .5, y + T / 2 + .5, T / 2 - 1, T / 2 - 1);
+      // paving slabs, a quarter of a tile each, every one a slightly different shade, with joints, wear and the odd stain
+      g.fillStyle = shade(L.walkCol, .96 + h * .06); g.fillRect(x, y, T, T);
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const r = hash(tx * 4 + i, ty * 4 + j, 3); g.fillStyle = r > .5 ? `rgba(255,255,255,${(r - .5) * .12})` : `rgba(0,0,0,${(.5 - r) * .14})`; g.fillRect(x + i * 10, y + j * 10, 10, 10); }
+      g.strokeStyle = 'rgba(0,0,0,.1)'; g.lineWidth = .6; g.beginPath(); for (let i = 0; i <= 4; i++) { g.moveTo(x + i * 10, y); g.lineTo(x + i * 10, y + T); g.moveTo(x, y + i * 10); g.lineTo(x + T, y + i * 10); } g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.07)'; g.beginPath(); for (let i = 0; i < 4; i++) { g.moveTo(x + i * 10 + 1, y); g.lineTo(x + i * 10 + 1, y + T); } g.stroke();
+      if (h2 > .82) { const gr = g.createRadialGradient(x + h * T, y + h2 * 30, 0, x + h * T, y + h2 * 30, 6 + h * 6); gr.addColorStop(0, 'rgba(30,24,18,.22)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); g.fillStyle = gr; g.fillRect(x, y, T, T); }
+      if (h > .7) { g.fillStyle = 'rgba(20,20,20,.25)'; for (let n = 0; n < 3; n++) g.fillRect(x + hash(tx, ty, n + 9) * 36, y + hash(ty, tx, n + 4) * 36, 1.6, 1.6); }
       g.fillStyle = '#c9c3b6';
       if (L.get(tx, ty - 1) === TL.ROAD) g.fillRect(x, y, T, 3);
       if (L.get(tx, ty + 1) === TL.ROAD) g.fillRect(x, y + T - 3, T, 3);
@@ -378,6 +389,7 @@ function drawDecoHigh(c, L) {
       }
       case 'statue': { const k = d.small ? .55 : 1; c.fillStyle = '#5a4a48'; c.fillRect(d.x - 13 * k, d.y - 13 * k, 26 * k, 26 * k); const [px, py] = proj(d.x, d.y, 60 * k); c.strokeStyle = '#3a1418'; c.lineWidth = 7 * k; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(px, py); c.stroke(); c.fillStyle = '#3a1418'; c.beginPath(); c.arc(px, py, 6 * k, 0, TAU); c.fill(); break; }
       case 'sign': break;
+      case 'board': { const [px, py] = proj(d.x, d.y, 22); c.strokeStyle = '#3a3d44'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(px, py); c.stroke(); c.fillStyle = '#f2efe6'; c.fillRect(px - 9, py - 7, 18, 13); c.fillStyle = '#0F6CBD'; c.fillRect(px - 9, py - 7, 18, 3); break; }
     }
   });
 }
@@ -686,6 +698,44 @@ function buildSouk() {
   L.guards = [
     { route: [[2, 12], [26, 12]] }, { route: [[18, 5], [18, 27]] }, { route: [[30, 20], [52, 20]] },
     { route: [[37, 5], [37, 27]] }, { route: [[30, 4], [53, 4]] }, { route: [[46, 13], [46, 27]] }, { route: [[11, 20], [27, 21]] }
+  ];
+  return L;
+}
+
+/* ---------- the dhow wharf at Al Ras: cargo stacks between the creek and the street ---------- */
+function buildWharf() {
+  const L = new Level(52, 36, { fill: TL.LOT, outT: TL.BLD, ambient: '#3f4a78', amb: .26, kind: 'port', name: 'Dhow Wharf', under: TL.LOT, seed: 21, floorCol: '#b9ad98' });
+  const R = rand(4242), pick = a => a[Math.floor(R() * a.length)];
+  L.rect(0, 0, 51, 4, TL.WATER); L.rect(0, 5, 51, 5, TL.RAIL); L.rect(0, 6, 51, 7, TL.DECK);
+  L.rect(3, 5, 5, 5, TL.DECK);
+  L.runs(TL.RAIL, 14, { col: '#7a6a55', roof: 'rail' });
+  // the fence and gate onto the street
+  L.rect(0, 29, 51, 29, TL.FENCE); L.rect(24, 29, 27, 29, TL.WALK);
+  L.runs(TL.FENCE, 30, { col: '#8e959e', roof: 'fence' });
+  L.rect(0, 30, 51, 31, TL.WALK); L.rect(0, 32, 51, 35, TL.ROAD);
+  // cargo: tall stacks of containers and low pallets of sacks, tyres and crates to hide behind
+  const cc = ['#8a3b2a', '#2e5f8a', '#b8862b', '#3a7a55', '#6e3f8a', '#a39a88'], wood = ['#8a6a43', '#7a5a38', '#9a7a4e', '#6e5a40'];
+  const cols = [[3, 6], [9, 12], [15, 18], [21, 24], [27, 30], [33, 36], [39, 42], [45, 48]], rows = [[10, 12], [15, 17], [20, 22], [25, 26]];
+  for (const [y0, y1] of rows) for (const [x0, x1] of cols) {
+    if (y0 === 25 && x0 >= 21 && x0 <= 27) continue;   // leave the yard by the gate open
+    if (R() < .16) continue;
+    if (R() < .45) L.bld(x0, y0, x1, y1, 52 * (R() < .4 ? 2 : 1), { col: pick(cc), roof: 'container', split: true, tile: TL.BLD });
+    else { const lots = []; splitLots(x0, y0, x1, y1, 1, R, lots); for (const [a, b, c, d] of lots) if (R() < .8) L.bld(a, b, c, d, 18 + R() * 14, { col: pick(wood), roof: 'crate', tile: TL.CRATE }); }
+  }
+  for (const [x, y] of [[8, 8], [20, 8], [31, 8], [43, 8], [14, 19], [38, 24], [26, 23], [22, 27], [30, 27], [10, 27], [44, 27]]) L.bld(x, y, x, y, 22, { col: pick(wood), roof: 'crate', tile: TL.CRATE });
+  // dhows along the quay, lights, signs
+  [[9, '#8a5d3b', '#b4432f'], [20, '#7a4f33', '#2f6a8a'], [32, '#8e6440', '#c9a227'], [44, '#6e4a2f', '#8a3b2a']].forEach(([x, col, roofc]) => L.deco({ t: 'boat', x: x * T, y: 2.2 * T, a: 0, L: 300, W: 70, lit: true, col, deck: '#5e3f28', roofc }));
+  L.deco({ t: 'boat', x: 4 * T, y: 4 * T, a: 0, L: 90, W: 32, col: '#6e5a40', deck: '#5a4630', roofc: '#2f6a8a' });
+  for (let x = 3; x < 51; x += 6) L.light(x * T, 6.6 * T, 140, '#ffcf8a', .55);
+  for (const [x, y] of [[13.5, 14], [37.5, 14], [25.5, 19.5], [8, 24], [43, 24]]) { L.deco({ t: 'flood', x: x * T, y: y * T }); L.light(x * T, y * T, 260, '#e6eeff', .7); L.obst.push({ x: x * T, y: y * T, r: 8 }); }
+  for (let x = 2; x < 51; x += 8) L.light(x * T, 31 * T, 120, '#ffb35c', .5);
+  L.deco({ t: 'sign', x: 25.5 * T, y: 29.6 * T, text: 'AL RAS WHARF  ميناء', col: '#ffd36a', size: 13, z: 40 });
+  L.deco({ t: 'sign', x: 9 * T, y: 5.6 * T, text: 'NO 4 BERTH', col: '#9fe0ff', size: 11, z: 28 });
+  L.mark('start', 4, 6); L.mark('mid', 25, 18); L.mark('gate', 25.5, 28); L.mark('exit', 25.5, 32); L.mark('imran', 25.5, 30); L.mark('edge', 25.5, 7);
+  L.guards = [
+    { route: [[8, 13], [8, 24]] }, { route: [[14, 7], [40, 7]] }, { route: [[19, 9], [19, 27]], kind: 'dog' }, { route: [[44, 13], [44, 23]], kind: 'runner' },
+    { route: [[31, 13], [31, 23]] }, { route: [[49, 7]], kind: 'spotter', a: Math.PI * .85 }, { route: [[2, 18], [13, 18]], knife: true }, { route: [[36, 19], [48, 19]] },
+    { route: [[25, 24], [25, 9]], kind: 'dog' }
   ];
   return L;
 }

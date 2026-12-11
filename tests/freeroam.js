@@ -15,7 +15,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   const talk = async id => { await ev(id => { const g = PIF.G.npcs.find(n => n.giver === id); PIF.P.x = g.x + 12; PIF.P.y = g.y; }, id); await p.waitForTimeout(400); await p.keyboard.press('KeyE'); await p.waitForTimeout(300); };
   const winBrawl = async () => { await until(() => PIF.G.brawl, 30000); const c0 = await ev(() => ROAM.cash); await ev(() => { BR.foes.forEach(f => foeTakeHit(f, 999)); }); await until(c0 => !PIF.G.brawl || ROAM.cash > c0, 20000, false, c0); };
   await p.goto(BASE + '/index.html'); await ev(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); });
-  await p.goto(BASE + '/index.html?ch=7'); await p.waitForTimeout(3000);
+  await p.goto(BASE + '/index.html?ch=9'); await p.waitForTimeout(3000);
   for (let i = 0; i < 6; i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(150); }
   await ev(() => { GD.R = 0; GD.near = 0; PIF.G.posts = null; LIFE.encT = 1e9; LIFE.stormT = 1e9; });
   console.log('start', JSON.stringify(await st()), await ev(() => PIF.G.items.length + ' items, givers ' + PIF.G.npcs.filter(n => n.giver).length));

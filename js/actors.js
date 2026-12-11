@@ -16,15 +16,100 @@ const LOOK = {
   doorman: { name: 'Doorman', skin: '#8e5d3d', hair: '#111', top: '#20283a', top2: '#2a3550', legs: '#161b26', cap: '#20283a', col: '#7aa2ff' },
   cafe: { name: 'Café owner', skin: '#c99772', hair: '#5a3a24', top: '#9b3d3d', top2: '#7f3131', legs: '#2c2c34', col: '#ff8a7a' },
   dad: { name: 'Dad', skin: '#b07a54', hair: '#8a8a8a', top: '#6b5a45', top2: '#5a4b3a', legs: '#3b3f4a', beard: true, col: '#d9c7a7' },
+  heavy: { name: 'Heavy', skin: '#9a6644', hair: '#141414', top: '#2a2a2e', top2: '#222226', legs: '#18181c', vest: '#4a4434', beard: true, scale: 1.2, col: '#ff5a5a' },
+  spotter: { name: 'Spotter', skin: '#a8714b', hair: '#141414', top: '#3d3f30', top2: '#33352a', legs: '#24261e', cap: '#2a2c22', col: '#ff5a5a' },
+  runner: { name: 'Runner', skin: '#b07a54', hair: '#141414', top: '#5c2a2a', top2: '#4a2222', legs: '#1d1d22', hood: true, col: '#ff5a5a' },
+  dog: { name: 'Dog', dog: true, coat: '#6b4a2e', coat2: '#3a2816', col: '#ff5a5a' },
+  hamid: { name: 'Hamid', skin: '#a8714b', hair: '#1a1410', top: '#c9b99a', top2: '#b5a585', legs: '#5a4b3a', beard: true, scarf: '#8a3b2a', col: '#f0a060' },
+  // Rayan's character from rayanupadhyay.com: a blocky figure built from Rayan's photo. No name, ever
+  boss: { name: "Rayan's character", blocky: true, skin: '#a8735f', hair: '#2a2527', top: '#7e534b', top2: '#977666', legs: '#7b3c30', shoe: '#591816', col: '#ffd36a' },
   n: { name: 'N', skin: '#b5835c', hair: '#141010', top: '#333', legs: '#222', col: '#c9b8ff' }
 };
 
+// Rayan's character's skin (64x64) and cape (10x16), as pixel data: six hex digits a pixel, row by row; ff00ff is see-through
+const SKIN64 = [
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff95876880756a716c6e4e4d535d585f3631374d474f68594da96c4eab6a54b06e57a4634d985f4790573b8a51398a584aff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff96896b746a606a65684e4d525b555c39343a4a434b65564ba96c4ead6b55b06f58a4644d99604891583c8b51398a584aff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff988b6f695e56645e614e4c525852593d383e474048615248a96c4eae6d57b17059a5644e99614892593d8b52398a584aff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff998c725d534d5d575a4e4c52564f57403b41433d445d4f46a96c4eaf6e58b1705aa5654e9a6249935a3e8c52398a584aff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff988b74534a445550534d4a50544c54403b41403a415a4c45a86c4fae6e58b06f59a5664f9a6249945c3f8c533a8a594bff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff9286704d433e4d474a474449524a523733383f383f594b45a86c4fae6f59ae6f58a5674f9b634a965d418c533b8a594bff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff8d806c463d39443e41413f435148502f2a2f3d373d584a46a86c4fae7059ad6e58a467509b644a975f438c543c8b5a4cff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff877b694037333b35383b393d50464e2722263b353a574a46a86c50ad705aac6e57a468509c644b9860458c543d8b5a4cff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '857861887b648b7e688c7e6a897c69877a688578678276657b6f613e36352a25272f2b2e43383f322c2f312b2e5043425b4d436455496c5d4f7565557d6e5b8576628d7e6896866f504342312b2e322c2f43383f2f2b2e2a25273e36357b6f61ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '635e5d615c5c5f5a5b5a5456504a4c4640423c36383731344641443c333627212219151530282c2a2525443e3f4a4849434144403e403d3a3d3a36393f3a3d484244504a4c5952544a4849443e3f2a252530282c1915152721223c3336464144ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '4442473d3b40353338302e332e2c312d2b2e2b292c2b292c3533342a2120322a2b817e7f534a4f635d5f42393c4442433c3c3d39393b36353833323633313634323736343937353a44424342393c635d5f534a4f817e7f322a2b2a2120353334ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '161213141011130f101410111813141b16171f191b20191b130b0c3024233d35332b2525382d31372e313e33371e1a1b1d1b1c1c191a1b17181a16171a16161b16171b17181c18191e1a1b3e3337372e31382d312b25253d3533302423130b0cff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '40312d4536314a3a364c3c374b3b364b39354a38344836323f2c285d48482c1c1c1309081b0f0f3f31312c1d1d1b11121b13111b12101b110f1a100d1a0f0d1b100e1b100e1b100e1b11122c1d1d3f31311b0f0f1309082c1c1c5d48483f2c28ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '875e52865d51855c50875e528d635793695d986f639c72679a70669368607a4e446a4132683f2f8a5b5174453b69443c65453e664740674942684a45674a4566494464484363474369443c74453b8a5b51683f2f6a41327a4e449368609a7066ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ba826dba826dbb836dbb836dbd846fbe8570bf8672c08774c48a78c29082ab7a6b8c594589523d834f3783513a825847825b4d835b4e835b4e835b4f825a4f81594d80584c7f574b82584783513a834f3789523d8c5945ab7a6bc29082c48a78ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'b27254b27355b37456b47557b37557b37558b37558b27659b17559aa6f57b4755ba7674f9b5b458750388a513e895950875b54865b53865a52855a51855a51865c53885d54895e558959508a513e8750389b5b45a7674fb4755baa6f57b17559ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ff99604b8c48429d4e518533395a13148d23216908045a140cff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffa96c4eac6b55b06f58a4634d99604790573c8b51398a584a99604b8c48429d4e5185333983343a95525796605f996357ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffaaa48d533c39c7866ca96d4ba79b7d978a679b755f9e624aff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ff995f4a8d4842af5f628a353c621313982b2679130d5b1009ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffa96c4eae6d57b1705aa5644e9a6249935a3d8b52398a584a995f4a8d4842af5f628a353c8f3f459b565d9e68679d6658ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffaaa58e59413dc7856ba86d4ba5987a998c699f7963a0634cff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ff9a6049914c46b7686b903a42691313a4332c891e175c0c05ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffa86c4fae6f58af6f59a5664f9b634a955d408c533b8a594b9a6049914c46b7686b903a4297464c9a545ca26c6a9f6658ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffaca6925e4541c5856aa76c4ba396789b8e6ca47e6aa1634cff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ff9b61499c5750b3636699424a751514a6332b97272069120cff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffa86c50ad705aac6e57a468509c644b985f448c543c8b5a4c9b61499c5750b3636699424a99484e904a52a26b699e6556ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffafa896634a46c28569a66b4ba294769d906fac8673a06149ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '975b4094593e95593f965a409c6148a45e57a9585b9f484fa04b529e4a519b494f9b494f9f484fa9585ba45e579c6148a76c4ea86d50a96d50a96e51a96d52ae735cab6f57a56a529b654b9b63488d563f8d5d508f64569166579267589369598d5d508d563f9b63489b654ba56a52ab6f57ae735ca96d52b7ae94b6ae97b6af9ab6af9cb4ae9e654c47bf856aa66b4ca76c4ea86d50a96d50a96e51a66b4cbf856a654c47b4ae9eff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '9d59409e5b3f9d5e3f9d613f9c6341a863559c5d4e8e53468e54488f554a90564b91574c8e53469c5d4ea863559c6341b47056b47157b67459b8775cba7c60c89376bc7f68b1705ab5755eab6d4fa16c56996e5e9a7060996e5e996e5f9a6f60996e5ea16c56ab6d4fb5755eb1705abc7f68c89376ba7c60ddd7ccdcd7cedbd6d0d8d3cfd1cdcc6b4e41b98564b47156b47056b47157b67459b8775cb47156b985646b4e41d1cdccff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '84503a8650378752368954348e5837a5604d9a5e48955e4a965f4d965f4e97604e955f4d955e4a9a5e48a5604d8e58379d75619c735f9c725f9c715f9f7260b07963a86d55a1654d9a654b8e614e6e514a554240513e3b503e3a53403c5845415542406e514a8e614e9a654ba1654da86d55b079639f7260b7b192b5af92b4ae92b2ad91ada98ea67f6bb9866fa57c689d75619c735f9c725f9c715fa57c68b9866fa67f6bada98eff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '8c534a8b5045864c3d8247367b422d8d5540955d49935f4b8c59488b59488a59488b5a49935f4b955d498d55407b422d2321252422252523262723263734342c1e206b42357b524059332e2b18202e232b322d35362d383e323f423542433441322d352e232b2b182059332e7b52406b42352c1e20373434b4a486b5a688b6a889b6a98bb7ab8da08772453e40232225232125242225252326272326232225453e40a08772b7ab8dff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '70544579584981594a8a5a4c8d534675402573402b75443477483877483878493978493975443473402b7540258d53466f515d7054606b505c664c58654a58523f472c2c3329282c201d25463d41392b3239262f48363e4e3c4452404855424a39262f392b32463d41201d2529282c2c2c33523f47654a58a69a7f867c646b624e6c65555f5b525150658051527c58606f515d7054606b505c664c587c58608051525150655f5b52ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '592a1a5c32216439286b402f73483775462e75412b74412b7a48337b48337b49347b493474412b75412b75462e7348377f717f7367756054634d41513d324357434d4a3f4a62433e3f303d5942514836413e32395340445840445c41456042453e32394836415942513f303d62433e4a3f4a57434d3d32439d9a8595928489877f6d6a694a464f8c666c8460605e48537f717f7367756054634d41515e48538460608c666c4a464fff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '9739309f443b9a3f37943a328f37306435236c3f2c693a266737216939236b3b256c3c26693a266c3f2c6435238f37308b5a558959558455537f51508458597c545b634c49e29e8d5838317e646582505179504c7c56517e5651825854875c5879504c8250517e6465583831e29e8d634c497c545b845859b19871b39674b49576b49379ac87758c6469c68e818d594e8b5a558959558455537f51508d594ec68e818c6469ac8775ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '93211992201895211b99231da22d288d3e333d1c0a4f2b1b582e1e582f1d572f1d58311e4f2b1b3d1c0a8d3e33a22d28e1ac9fe1ada0e0aea1dfafa3d6a79a9e7e7ba87a7cecb5a1a6716c71545691695da9735fb9806dbe8572bd8471b8806da9735f91695d715456a6716cecb5a1a87a7c9e7e7bd6a79ab2a679b6a97cbaac7fbead83c3af89755550d49c8de5ad9ee1ac9fe1ada0e0aea1dfafa3e5ad9ed49c8d755550c3af89ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'b7362bbb3a30b5342aaf2d24ae2c24a92a2d5e1517320d0639160b39170a39170939180a320d065e1517a92a2dae2c24694b4d7052546d4f516a4c4d715355896157cb8476c78367b6766da2716b3d211d3d1f21452629482a2e482b2f452a2d3d1f213d211da2716bb6766dc78367cb8476896157715355a39275a59374a79473aa9473ad9473bd8d7aa57f7f715151694b4d7052546d4f516a4c4d715151a57f7fbd8d7aad9473ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'c7392ec5372dc53a31c53d35b8362f642827644045301c1d42282c50353962454a694a4f301c1d644045642827b8362f9e614e9b5e4b975a469256428e513d904a3a6a3927ac645864424086514b93594f935740a1644ba2634da4644fa6655293574093594f86514b644240ac64586a3927904a3a8e513d9e9f919b9b8d98988896958397917db08a6aa45f41a1624a9e614e9b5e4b975a46925642a1624aa45f41b08a6a97917dff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ba3a31b93c35b53e38b03f3b9d373422010055090966322b57392d5e41346a4d416b4f4266322b5509092201009d373488523c84503a814e387e4c367f4c389152477f423a7d433a8f534f8b5453905a56814f3f8854408b54418d55428f5543814f3f905a568b54538f534f7d433a7f423a9152477f4c38a5a089a49f88a29e86a29e85a29e83b0987b9f694a91533b88523c84503a814e387e4c3691533b9f694ab0987ba29e83ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  '3904023403023303023202023502026014165d0b0c602d258749488240407c343674282b602d255d0b0c60141635020287503b844e397f4b377b473474402f6a2725853c3f8f4549883f44703034703e3d79493f8452428754428b57448f5b4679493f703e3d703034883f448f4549853c3f6a272574402fb4a98fb3a98db1a88baba283a59b7b9c8b6492674d985e4887503b844e397f4b377b4734985e4892674d9c8b64a59b7bff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff83343a95525796605f9963577c0a17611114631113570b06ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff936b5fa174737357576555539d65539c645799675d977c63ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff8f3f459b565d9e68679d66587c0c17580d10631214580b07ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff926b5ea174747154565d4c499e66549d64579b685d967862ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff97464c9a545ca26c6a9f66587c0e174f090b6212145a0b07ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff936b5da274757658595e4c499f66549d63579b675d967561ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff99484e904a52a26b699e65567a11174f10106214155d0c09ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff946b5da374757b5c5d614e4a9f66549d63579c675d987561ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffa04b529e4a519b494f9b494f9b494f8e4850a069669f63559b604e9b614f9c63509e65529f6355a069668e48509b494f8f6456916657926758936959966b5da575748262635944405a4e505b50535a5054585055594440826263a57574966b5dff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff8e54488f554a90564b91574c92584d9c6153a46a5ca46c5ba26455a46254a46153a36153a46c5ba46a5c9c615392584d9a7060996e5e996e5f9a6f609b7061a57672a77f7c9572676d564b64514757473e4f423a957267a77f7ca576729b7061ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff965f4d965f4e97604e955f4d935e4ca16859a26b5c9c685a985f52985d52975c50965b4e9c685aa26b5ca16859935e4c513e3b503e3a53403c584541614e4a927674af887fcaa094816758725d4d625040574839caa094af887f927674614e4aff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff8c59488b59488a59488b5a498c5b4a976250935f5284534a824e43804b3f7f493d7e493d84534a935f529762508c5b4a362d383e323f42354243344143333e695858a1807abb90825e483d4f3c33483830443830bb9082a1807a69585843333eff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff774838774838784939784939784a3a7a4c3f71413772433b804a41844a42874a42894a4172433b7141377a4c3f784a3a48363e4e3c4452404855424a513b437158642e2e406f5c4ba48d7799836e836c5a715b4a6f5c4b2e2e40715864513b43ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff7a48337b48337b49347b49347b493475443679473c7e4c437a4e43765042745041734f3f7e4c4379473c7544367b49345340445840445c4145604245684848745353382c39ae9082aa847098715f845b49784e3dae9082382c39745353684848ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff6737216939236b3b256c3c266d3d286c3d2d6c3d2e693a2e66352c66352d62312a5c2b24693a2e6c3d2e6c3d2d6d3d287c56517e5651825854875c58865c58a583835c3b35ac7f6ab78775b07f6ea06d5e945f52ac7f6a5c3b35a58383865c58ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff582e1e582f1d572f1d58311e5b35205e3726572d1f44221046190a460f054e0f065c170d442210572d1f5e37265b3520b9806dbe8572bd8471b8806db7816fac827d956d68be9484bc9382b78c7da67b6c976b5ebe9484956d68ac827db7816fff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff39160b39170a39170939180a3a190b3f1a0b3a1c0a6c1e1c9a394093393f923c419641456c1e1c3a1c0a3f1a0b3a190b452629482a2e482b2f452a2d412629987375b18075b98579b08072ab7b6da57567a17163b98579b18075987375412629ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff42282c50353962454a694a4f6c4b50421a11782c2973443e46201d391212330d0e340e0f73443e782c29421a116c4b50a1644ba2634da4644fa66552a66553a5685ca57668ab8774aa8d76a489709c8267967d61ab8774a57668a5685ca66553ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff57392d5e41346a4d416b4f426c50446223236b161758070f3e01033c020338020235010258070f6b16176223236c50448854408b54418d55428f55439258469e675a95695ca68678a6917da3907a9f8e769b8b71a6867895695c9e675a925846ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
+  'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff8749488240407c343674282b6a171c771719680f0f520906540c0b580f0f570e0f530c0d520906680f0f7717196a171c8452428754428b57448f5b46935f4b9a6557926559978169a49d7da29d7c9d9b789998759781699265599a6557935f4bff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff'
+].join('');
+const CAPE16 = 'e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4ceeeea415656e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4415656e2f7f4e2f7f4e2f7f4ceeeeaceeeeae2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4ceeeea506767e2f7f4e2f7f4e2f7f4e2f7f4ceeeeaceeeeaceeeeae2f7f4e2f7f4e2f7f4415656e2f7f4e2f7f4506767415656e2f7f4ceeeeaceeeeae2f7f4e2f7f4e2f7f4506767415656e2f7f4e2f7f4e2f7f4ceeeeabee5e0e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f4e2f7f495c8c9bee5e095c8c995c8c995c8c995c8c995c8c995c8c9bee5e095c8c995c8c9bee5e0ceeeeaceeeeae2f7f4648484506767e2f7f4e2f7f4bee5e0bee5e0bee5e0e2f7f4e2f7f4e2f7f4506767415656e2f7f4e2f7f4ceeeeabee5e0bee5e0e2f7f4e2f7f4e2f7f4e2f7f4ceeeeae2f7f4ceeeeaceeeeabee5e0bee5e0bee5e0ceeeeaceeeea648484506767ceeeeaceeeeaceeeeabee5e0bee5e095c8c9bee5e0bee5e050676741565695c8c9bee5e0ceeeeabee5e095c8c995c8c995c8c9bee5e0bee5e095c8c995c8c995c8c9bee5e0bee5e0';
+// a canvas of those pixels (cached), for the 3D model's texture and the portraits
+function skinCanvas(hex, w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) { const v = hex.substr(i * 6, 6); if (v === 'ff00ff') continue; im.data[i * 4] = parseInt(v.slice(0, 2), 16); im.data[i * 4 + 1] = parseInt(v.slice(2, 4), 16); im.data[i * 4 + 2] = parseInt(v.slice(4, 6), 16); im.data[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0); return c;
+}
+const SKINC = { skin: null, cape: null, get s() { return this.skin || (this.skin = skinCanvas(SKIN64, 64, 64)); }, get c() { return this.cape || (this.cape = skinCanvas(CAPE16, 10, 16)); } };
+// the face as the site's flat view draws it: the head's front, then the hat layer over it
+function drawFace8(g, x, y, s) { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(SKINC.s, 8, 8, 8, 8, x, y, 8 * s, 8 * s); g.drawImage(SKINC.s, 40, 8, 8, 8, x, y, 8 * s, 8 * s); g.imageSmoothingEnabled = sm; }
 class Person {
   constructor(look, x, y, a = 0) { Object.assign(this, { look: LOOK[look] || look, key: look, x, y, a, vx: 0, vy: 0, r: 11, phase: 0, speed: 0, down: 0, goal: null, hidden: false }); }
 }
 
 function drawPerson(c, p) {
   const L = p.look; c.save(); c.translate(p.x, p.y); if (L.scale) c.scale(L.scale, L.scale);
+  if (L.dog) { drawDog(c, p, L); c.restore(); return; }
   c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(3, 4, 13, 10, 0, 0, TAU); c.fill();
   if (p.down) {
     c.rotate(p.da || 0);
@@ -51,6 +136,19 @@ function drawPerson(c, p) {
   else { c.fillStyle = L.hair; c.beginPath(); c.arc(0, 0, 6.4, Math.PI * .38, Math.PI * 1.62); c.lineTo(1, 0); c.fill(); }
   if (L.beard) { c.fillStyle = L.hair; c.beginPath(); c.arc(4.2, 0, 3.4, -1.25, 1.25); c.fill(); }
   c.restore();
+}
+
+// a dog from above: long body, four legs, head and ears, a tail
+function drawDog(c, p, L) {
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(2, 3, 13, 7, 0, 0, TAU); c.fill();
+  c.rotate(p.down ? (p.da || 0) : p.a);
+  const sw = p.down ? 0 : Math.sin(p.phase * 1.6) * Math.min(1, p.speed / 60);
+  c.fillStyle = L.coat2;
+  for (const [x, y, k] of [[6, -4.5, 1], [6, 4.5, -1], [-6, -4.5, -1], [-6, 4.5, 1]]) { c.beginPath(); c.ellipse(x + sw * 4 * k, y * (p.down ? 1.6 : 1), 2.6, 1.8, 0, 0, TAU); c.fill(); }
+  c.fillStyle = L.coat; c.beginPath(); c.ellipse(0, 0, 11, 5, 0, 0, TAU); c.fill();
+  c.strokeStyle = L.coat; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-10, 0); c.quadraticCurveTo(-15, sw * 5, -17, Math.sin(G.time * 12) * (p.down ? 0 : 2)); c.stroke();
+  c.beginPath(); c.ellipse(12, 0, 4.6, 4, 0, 0, TAU); c.fill();
+  c.fillStyle = L.coat2; c.beginPath(); c.ellipse(16.4, 0, 2.6, 2, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(10.5, -3.6, 2, 1.3, .5, 0, TAU); c.fill(); c.beginPath(); c.ellipse(10.5, 3.6, 2, 1.3, -.5, 0, TAU); c.fill();
 }
 
 /* ---------- pathfinding (A* on the tile grid) ---------- */
@@ -96,9 +194,16 @@ const PR = () => (typeof R3 !== 'undefined' && R3.use() ? 6 : 11);
 function knockDown(g, how) {
   if (g.state === 'down') return;
   g.state = 'down'; g.da = g.a + (Math.random() < .5 ? 1.4 : -1.4); g.sus = 0; g.speed = 0; g.mark = 0; g.how = how;
-  if (g.armed) G.pickups.push({ x: g.x + Math.cos(g.da) * 10, y: g.y + Math.sin(g.da) * 10, type: 'ammo', n: 6 + (Math.random() * 6 | 0) });
+  const px = g.x + Math.cos(g.da) * 10, py = g.y + Math.sin(g.da) * 10;
+  if (g.kind === 'heavy') G.pickups.push({ x: px, y: py, type: 'gun', kind: 'shotgun', n: 8 });
+  else if (g.kind === 'spotter') G.pickups.push({ x: px, y: py, type: 'gun', kind: 'carbine', n: 30 });
+  else if (g.armed) G.pickups.push({ x: px, y: py, type: 'ammo', n: 6 + (Math.random() * 6 | 0) });
+  if (g.kind === 'dog') AU.sfx('hurt');
 }
+// how each kind shoots: the heavy's shotgun is short and wide, the spotter's rifle shows its red line before it fires
 function guardFire(g, d, dt) {
+  if (g.kind === 'heavy') return heavyFire(g, d, dt);
+  if (g.kind === 'spotter') return spotterFire(g, d, dt);
   g.cd = (g.cd ?? .5 + Math.random() * .7) - dt;
   if (g.cd > 0 || d > GD.shootR || G.scene || G.won || G.failed) return;
   if (Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > .4) return;
@@ -116,12 +221,61 @@ function guardFire(g, d, dt) {
   if (hit && P.mode === 'car' && P.car) { P.car.hp -= 1.4; AU.sfx('hit'); shake(2); }
   else if (hit) hurtPlayer(8 + Math.random() * 6, g); else if (Math.random() < .35) AU.sfx('ric');
 }
+function heavyFire(g, d, dt) {
+  g.cd = (g.cd ?? .8) - dt;
+  if (g.cd > 0 || d > 250 || G.scene || G.won || G.failed) return;
+  if (Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > .5) return;
+  g.cd = 1.35 + Math.random() * .5;
+  const fp = FPK() < 1, mx = g.x + Math.cos(g.a) * (fp ? 5 : 14), my = g.y + Math.sin(g.a) * (fp ? 5 : 14);
+  const cover = losClear(G.level, g.x, g.y, P.x, P.y, true) ? 1 : .3;
+  let dmg = 0;
+  for (let i = 0; i < 6; i++) {
+    const hit = Math.random() < clamp(.95 - d / 240, .04, .85) * cover * (P.sneak ? .8 : 1);
+    if (hit) dmg += 4.5;
+    FX.push({ t: 'tr', x0: mx, y0: my, z0: 11, x1: P.x + (Math.random() - .5) * (hit ? 8 : 50), y1: P.y + (Math.random() - .5) * (hit ? 8 : 50), z1: 3 + Math.random() * 10, l: .07, L: .07, col: '#ffbf7a' });
+  }
+  FX.push({ t: 'mz', x: mx, y: my, z: 11.4, l: .09, L: .09 });
+  AU.sfx('shotE', clamp(1.3 - d / 600, .4, 1)); shake(1.5); emitNoise(g.x, g.y, 480, false);
+  if (dmg && P.mode === 'car' && P.car) { P.car.hp -= dmg * .2; AU.sfx('hit'); }
+  else if (dmg) hurtPlayer(dmg, g);
+}
+function spotterFire(g, d, dt) {
+  const fp = FPK() < 1, mx = g.x + Math.cos(g.a) * (fp ? 5 : 14), my = g.y + Math.sin(g.a) * (fp ? 5 : 14);
+  if (g.tele > 0) {
+    g.tele -= dt;
+    FX.push({ t: 'tr', x0: mx, y0: my, z0: 11.6, x1: P.x, y1: P.y, z1: fp ? EYE - 1 : 10, l: .03, L: .03, col: '#ff2b2b', laser: true });
+    if (g.tele > 0) return;
+    g.cd = 2 + Math.random() * .8;
+    const cover = losClear(G.level, g.x, g.y, P.x, P.y, true) ? 1 : .25, moving = P.speed > (fp ? 45 : 150);
+    const hit = Math.random() < .8 * cover * (moving ? .5 : 1);
+    FX.push({ t: 'tr', x0: mx, y0: my, z0: 11.6, x1: P.x + (hit ? 0 : (Math.random() - .5) * 30), y1: P.y + (hit ? 0 : (Math.random() - .5) * 30), z1: 10, l: .12, L: .12, col: '#ffe0e0' });
+    FX.push({ t: 'mz', x: mx, y: my, z: 11.6, l: .07, L: .07 });
+    AU.sfx('shotE', 1); emitNoise(g.x, g.y, 700, false);
+    if (hit && P.mode === 'car' && P.car) { P.car.hp -= 4; AU.sfx('hit'); }
+    else if (hit) hurtPlayer(26, g); else AU.sfx('ric');
+    return;
+  }
+  g.cd = (g.cd ?? 1) - dt;
+  if (g.cd > 0 || d > 760 || G.scene || G.won || G.failed) return;
+  if (Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > .25) return;
+  g.tele = .95; AU.sfx('sus');
+  if (!G.flags.toldLaser) { G.flags.toldLaser = true; G.toast('A red line means a rifle is about to fire. Move, or get behind something.', 4.5); }
+}
+const KINDS = {
+  heavy: { hp: 260, look: 'heavy', run: .72, R: 1 },
+  spotter: { hp: 90, look: 'spotter', run: .9, R: 1.4 },
+  runner: { hp: 80, look: 'runner', run: 1.15, R: 1 },
+  dog: { hp: 45, look: 'dog', run: 1.55, R: .8, armed: false, light: false }
+};
 function makeGuard(def, i, look = 'guard') {
   const r = def.route.map(([x, y]) => ({ x: (x + .5) * T, y: (y + .5) * T }));
-  const g = new Person(def.look || look, r[0].x, r[0].y, 0);
+  const g = new Person(typeof def.look === 'string' ? def.look : look, r[0].x, r[0].y, 0);
   Object.assign(g, { guard: true, hp: def.hp || 100, armed: def.armed !== false && !def.knife, knife: !!def.knife, route: r, ri: r.length > 1 ? 1 : 0, state: 'patrol', sus: 0, wait: 0, flash: def.light !== false, path: null, pi: 0, repath: 0, last: null, lost: 0, searchT: 0, lookT: 0, susT: 0, inv: null, heard: false, idx: i, lookAround: !!def.look, mark: 0, found: false, sees: false });
   if (r.length > 1) g.a = Math.atan2(r[1].y - r[0].y, r[1].x - r[0].x);
+  if (def.a != null) g.a = def.a;
   g.baseA = g.a;
+  const K = KINDS[def.kind];
+  if (K) { const lk = typeof def.look === 'string' ? def.look : K.look; g.kind = def.kind; g.look = LOOK[lk]; g.key = lk; g.hp = def.hp || K.hp; if (K.armed === false) { g.armed = false; g.knife = false; } if (K.light === false) g.flash = false; }
   return g;
 }
 function guardMove(g, tx, ty, spd, dt) {
@@ -163,10 +317,11 @@ function guardStep(g, dt) {
   g.r = PR();
   const L = G.level; g.mark = Math.max(0, g.mark - dt);
   let sees = false; const dx = P.x - g.x, dy = P.y - g.y, d = Math.hypot(dx, dy);
-  const R = GD.R * (g.state === 'alert' ? 1.35 : g.state === 'search' ? 1.15 : 1) * (L.alarm ? 1.12 : 1);
+  const KD = KINDS[g.kind];
+  const R = GD.R * (g.state === 'alert' ? 1.35 : g.state === 'search' ? 1.15 : 1) * (L.alarm ? 1.12 : 1) * (KD ? KD.R : 1);
   if (!G.scene && P.mode === 'foot' && !G.won) {
     if (d < R) {
-      const inFov = Math.abs(angDiff(g.a, Math.atan2(dy, dx))) < GD.FOV * (g.state === 'alert' ? 1.4 : 1) || d < GD.near * (P.sneak ? .55 : 1);
+      const inFov = Math.abs(angDiff(g.a, Math.atan2(dy, dx))) < GD.FOV * (g.state === 'alert' ? 1.4 : 1) * (g.kind === 'dog' ? 1.8 : 1) || d < GD.near * (P.sneak ? .55 : 1) * (g.kind === 'dog' ? 1.8 : 1);
       if (inFov && losClear(L, g.x, g.y, P.x, P.y, P.sneak && d > 64)) sees = true;
     }
     if (sees) {
@@ -204,6 +359,7 @@ function guardStep(g, dt) {
       break;
     }
     case 'alert': {
+      if (KD && kindAlert(g, KD, sees, d, dx, dy, dt)) break;
       const tgt = sees ? P : g.last;
       if (!tgt) { g.state = 'search'; g.searchT = 8; break; }
       const fp = FPK() < 1;
@@ -236,6 +392,58 @@ function guardStep(g, dt) {
       break;
     }
   }
+}
+// alert behaviour for the special kinds; returns false to fall back to the ordinary guard's
+function kindAlert(g, KD, sees, d, dx, dy, dt) {
+  const L = G.level, fp = FPK() < 1, foot = !G.scene && !G.won && P.mode === 'foot', face = k => { g.a += clamp(angDiff(g.a, Math.atan2(dy, dx)), -k * dt, k * dt); };
+  if (g.kind === 'dog') {
+    // dogs follow your scent, not just their eyes
+    const tgt = d < 520 && foot ? P : g.last;
+    if (!tgt) { g.state = 'search'; g.searchT = 6; return true; }
+    if (foot && d < (fp ? 16 : 25)) { g.speed = 0; face(10); g.melee = (g.melee || 0) - dt; if (g.melee <= 0) { g.melee = .65; hurtPlayer(9, g); AU.sfx('slash'); } return true; }
+    guardMove(g, tgt.x, tgt.y, GD.run * KD.run * (L.chaseK || 1), dt);
+    if (d > 520 && !sees) { g.lost += dt; if (g.lost > 6) { g.state = 'search'; g.searchT = 8; g.path = null; } } else g.lost = 0;
+    return true;
+  }
+  if (g.kind === 'heavy') {
+    // the heavy walks straight at you, firing, and shoves you off your feet up close
+    const tgt = sees ? P : g.last;
+    if (!tgt) { g.state = 'search'; g.searchT = 8; return true; }
+    if (sees && foot && d < (fp ? 20 : 30)) {
+      g.speed = 0; face(8); g.melee = (g.melee || 0) - dt;
+      if (g.melee <= 0) { g.melee = 1.1; hurtPlayer(15, g); AU.sfx('hit'); shake(5); const k = 34 / (d || 1); moveCircle(L, P, dx * k, dy * k, P.r || 11); }
+      return true;
+    }
+    const arrived = guardMove(g, tgt.x, tgt.y, (sees && d < 260 ? GD.walk * .9 : GD.run * KD.run), dt);
+    if (sees) { face(9); g.lost = 0; } else { g.lost += dt; if (arrived || g.lost > 6) { g.state = 'search'; g.searchT = 9; g.path = null; } }
+    g.aim = sees; if (sees) guardFire(g, d, dt);
+    return true;
+  }
+  if (g.kind === 'spotter') {
+    // the spotter keeps its distance and its rifle on you
+    const tgt = sees ? P : g.last;
+    if (!tgt) { g.state = 'search'; g.searchT = 8; return true; }
+    if (sees && d < 760) { g.speed = 0; if (!(g.tele > 0)) face(4); g.lost = 0; g.aim = true; guardFire(g, d, dt); return true; }
+    g.tele = 0;
+    const arrived = guardMove(g, tgt.x, tgt.y, GD.run * KD.run, dt);
+    if (!sees) { g.lost += dt; if (arrived || g.lost > 6) { g.state = 'search'; g.searchT = 9; g.path = null; } }
+    return true;
+  }
+  if (g.kind === 'runner') {
+    // the runner goes round the side of you, shooting as it goes
+    if (!sees || !foot) return false;
+    if (d < (fp ? 19 : 28)) return false;
+    g.flT = (g.flT || 0) - dt;
+    if (!g.fl || g.flT <= 0 || dist(g.x, g.y, g.fl.x, g.fl.y) < 20) {
+      const base = Math.atan2(g.y - P.y, g.x - P.x), side = g.idx % 2 ? 1 : -1;
+      for (let i = 0; i < 6; i++) { const a = base + side * (1.1 + i * .25), r = 150 + Math.random() * 60, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; if (!L.solidAt(x, y)) { g.fl = { x, y }; break; } }
+      g.flT = 2.2;
+    }
+    if (g.fl) guardMove(g, g.fl.x, g.fl.y, GD.run * KD.run * (L.chaseK || 1), dt);
+    g.a = Math.atan2(dy, dx); g.lost = 0; g.aim = true; guardFire(g, d, dt);
+    return true;
+  }
+  return false;
 }
 function guardLight(g) {
   if (g.state === 'down' || !g.flash) return;

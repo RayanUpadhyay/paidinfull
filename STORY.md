@@ -5,6 +5,12 @@ These notes come from the story bible of rayanupadhyay.com (`SEASON_PLANS.md` in
 ## Part 1
 Season 3: Leo is in Dubai, working off his family's debt to the Marigold Syndicate. The Comet is his car; Frank is his father and Rosa his aunt.
 
+The prologue and eight chapters: Arrivals, The Serenade, Deira, Dhow Wharf, Karama, Desert Road, The Camp, Paid in Full. Notes on the two added chapters and the threads they carry:
+- **Imran** is Kesar's collector. At the wharf he says he was sent to bring Leo in, not to hurt him, and that he has collected from Frank twice ("He apologised both times"). At the port gate, beaten a second time, his phone fills with the ledger Leo sent, and he finds himself on page twelve. Kesar never told him.
+- **The camp** is Hamid's, Noor's cousin. Leo and Noor hide there two nights; on the second the cars come. Hamid gives Leo his father's shotgun. This is the "two nights" before the port.
+- **Kesar** is never fought. At the end he stands between Leo and the door, and the player chooses: put the gun away and walk past him ("You'd turn your back on me?" "You're not the one I'm worried about."), or not. Either way, the book is already sent.
+- **The debt** rises at chapter ends: damages after the souk, interest after Karama, costs after the camp, until Leo sends the book and it reads zero.
+
 ## Part 2 · Borrowed Time (the web game at /paidinfull/)
 Leo's life on Prime's side of the tear, played in five chapters. In Season 8 Prime collects Leo and takes him through. Time runs differently there: for Traveller about a year passes before Season 13, for Leo forty. The tear is only the setting; the story is Leo's life, the family he makes and one villain.
 - **Brine** didn't drown in Season 2. Prime's collectors salvaged him, and now he collects debts in years: three knocks (the street, the building, the door), and in the morning someone is decades older and soaked through, and a pump runs in a building that never had one. He can't cross a door with a clean name over it. Leo's name is on the first page of his book, because Leo got off his ship. His only line is "It was written."
