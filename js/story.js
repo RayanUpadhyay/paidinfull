@@ -14,6 +14,9 @@ function drawPortrait(cnv, key) {
   const bg = g.createLinearGradient(0, 0, 0, s); bg.addColorStop(0, shade(L.col.length === 7 ? L.col : '#888888', .45)); bg.addColorStop(1, '#0d0f1c');
   g.fillStyle = bg; g.fillRect(0, 0, s, s);
   const cx = s / 2, k = s / 96;
+  if (L.blocky) { const q = 6.5 * k, S = SKINC.s, d = (sx, sy, w, h, dx, dy) => g.drawImage(S, sx, sy, w, h, dx, dy, w * q, h * q); g.imageSmoothingEnabled = false;
+    d(20, 20, 8, 12, cx - 4 * q, 72 * k); d(20, 36, 8, 12, cx - 4 * q, 72 * k); d(44, 20, 4, 12, cx - 8 * q, 72 * k); d(44, 36, 4, 12, cx - 8 * q, 72 * k); d(36, 52, 4, 12, cx + 4 * q, 72 * k); d(52, 52, 4, 12, cx + 4 * q, 72 * k);
+    drawFace8(g, cx - 4 * q, 20 * k, q); g.imageSmoothingEnabled = true; return; }
   g.fillStyle = L.top; g.beginPath(); g.ellipse(cx, s + 8 * k, 40 * k, 34 * k, 0, 0, TAU); g.fill();
   if (L.vest) { g.fillStyle = L.vest; g.beginPath(); g.moveTo(cx - 30 * k, s); g.lineTo(cx - 10 * k, 74 * k); g.lineTo(cx - 4 * k, s); g.fill(); g.beginPath(); g.moveTo(cx + 30 * k, s); g.lineTo(cx + 10 * k, 74 * k); g.lineTo(cx + 4 * k, s); g.fill(); }
   if (L.hood) { g.fillStyle = L.top2; g.beginPath(); g.ellipse(cx, 76 * k, 30 * k, 12 * k, 0, Math.PI, TAU); g.fill(); }
@@ -37,6 +40,8 @@ function drawPortrait(cnv, key) {
 let DLG_KEY = null;
 async function say(who, text, o = {}) {
   if (SKIP.on) return;
+  cineLine(who); tapeEv('say', who, text);
+  if (o.beat) await beat(o.beat);
   const box = $('dlg'), L = who ? LOOK[who] : null;
   box.classList.remove('hide'); box.classList.toggle('narr', !who);
   if (who) { $('dlgN').textContent = L.name; box.style.setProperty('--c', L.col); if (DLG_KEY !== who) { drawPortrait($('por'), who); DLG_KEY = who; } }
@@ -58,25 +63,27 @@ async function say(who, text, o = {}) {
   AU.sfx('ui');
 }
 function hideDlg() { $('dlg').classList.add('hide'); }
-function caption(a, b = '') { const el = $('cap'); el.innerHTML = `<b>${a}</b>${b ? '<span>' + b + '</span>' : ''}`; el.classList.remove('hide'); el.classList.remove('out'); clearTimeout(caption.t); caption.t = setTimeout(() => el.classList.add('out'), 4200); }
+function caption(a, b = '') { tapeEv('cap', a, b); const el = $('cap'); el.innerHTML = `<b>${a}</b>${b ? '<span>' + b + '</span>' : ''}`; el.classList.remove('hide'); el.classList.remove('out'); clearTimeout(caption.t); caption.t = setTimeout(() => el.classList.add('out'), 4200); }
 function bark(who, text, dur = 4) { const el = $('bark'), L = LOOK[who]; el.innerHTML = (L ? `<b style="color:${L.col}">${L.name}</b> ` : '') + text; el.classList.remove('out'); clearTimeout(bark.t); bark.t = setTimeout(() => el.classList.add('out'), dur * 1000); }
 function toast(msg, dur = 4.5) { const el = $('toast'); el.innerHTML = msg; el.classList.remove('out'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('out'), dur * 1000); }
 function hint(k, t) { return IN.touch ? t : k; }
 
 async function scene(fn) {
   G.scene = true; SKIP.on = false; document.body.classList.add('cine'); $('skip').classList.remove('hide');
+  cineReset(); tapeStart();
   try { await fn(); }
   finally {
+    tapeEnd();
     G.scene = false; SKIP.on = false; document.body.classList.remove('cine'); $('skip').classList.add('hide'); hideDlg(); CAM.lock = false;
     for (const p of [P, ...G.npcs]) if (p.goal) { p.x = p.goal.x; p.y = p.goal.y; p.goal = null; }
   }
 }
 async function camTo(x, y, view = null, dur = 1) {
-  CAM.lock = true; CAM.tx = x; CAM.ty = y; if (view) CAM.tview = view;
-  if (!dur || SKIP.on) { CAM.x = x; CAM.y = y; if (view) CAM.view = view; return; }
+  CAM.lock = true; CAM.tx = x; CAM.ty = y; if (view) CAM.tview = view; shot('wide');
+  if (!dur || SKIP.on || RM) { if (RM && dur && !SKIP.on) { CAM.x = x; CAM.y = y; if (view) CAM.view = view; await wait(Math.min(dur, .6)); return; } CAM.x = x; CAM.y = y; if (view) CAM.view = view; return; }
   CAM.speed = 3 / Math.max(.3, dur); await wait(dur); CAM.speed = 4;
 }
-async function walkTo(p, x, y, spd = 92) { p.goal = { x, y, spd }; await until(() => !p.goal || SKIP.on); if (SKIP.on || p.goal) { p.x = x; p.y = y; p.goal = null; } }
+async function walkTo(p, x, y, spd = 92) { cineWalk(p, x, y); p.goal = { x, y, spd }; await until(() => !p.goal || SKIP.on); if (SKIP.on || p.goal) { p.x = x; p.y = y; p.goal = null; } }
 async function walkPath(p, pts, spd = 92) { for (const [x, y] of pts) await walkTo(p, x * T, y * T, spd); }
 function faceTo(p, q) { p.a = Math.atan2(q.y - p.y, q.x - p.x); }
 
@@ -84,10 +91,10 @@ async function card(kind, fn) {
   $('fade').classList.add('on'); await playWait(.5);
   G.card = kind; G.cardT = 0; document.body.classList.add('cine', 'carded');
   $('fade').classList.remove('on');
-  G.scene = true; SKIP.on = false; $('skip').classList.remove('hide');
+  G.scene = true; SKIP.on = false; $('skip').classList.remove('hide'); tapeStart(kind);
   try { await wait(.6); await fn(); await wait(.4); }
   finally {
-    G.scene = false; SKIP.on = false; $('skip').classList.add('hide'); hideDlg();
+    tapeEnd(); G.scene = false; SKIP.on = false; $('skip').classList.add('hide'); hideDlg();
     $('fade').classList.add('on'); await new Promise(r => setTimeout(r, 450));
     G.card = null; document.body.classList.remove('cine', 'carded'); $('cap').classList.add('out'); $('fade').classList.remove('on');
   }
@@ -104,7 +111,8 @@ async function phone(who, msgs) {
   const L = LOOK[who] || { name: who, col: '#ccc' };
   $('phWho').textContent = L.name; $('phAv').style.background = L.col; $('phAv').textContent = L.name[0];
   const box = $('phMsgs'); box.innerHTML = ''; $('phone').classList.remove('hide'); $('phHint').classList.add('hide');
-  const was = G.scene; G.scene = true;
+  tapeEv('ph', who, msgs);
+  const was = G.scene, skWas = !$('skip').classList.contains('hide'); G.scene = true; $('skip').classList.remove('hide');
   try {
   const add = m => { const d = document.createElement('div'); d.className = 'bub ' + (m[0] === 'me' ? 'me' : m[0] === 'sys' ? 'sys' : 'them'); d.textContent = m[1]; box.appendChild(d); AU.sfx(m[0] === 'me' ? 'ui' : 'msg'); };
   AU.sfx('buzz');
@@ -116,7 +124,7 @@ async function phone(who, msgs) {
   }
   $('phHint').classList.remove('hide');
   if (!SKIP.on) await until(() => IN.adv || SKIP.on);
-  } finally { G.scene = was; if (!was) SKIP.on = false; $('phone').classList.add('hide'); AU.sfx('ui'); }
+  } finally { tapeEv('phx'); if (!skWas) $('skip').classList.add('hide'); G.scene = was; if (!was) SKIP.on = false; $('phone').classList.add('hide'); AU.sfx('ui'); }
 }
 
 async function voiceNote(lines) { await phone('dad', [...lines.map(l => ['me', l]), ['sys', 'Voice note to Dad · not sent']]); }
@@ -325,6 +333,10 @@ function drawCard(kind, t) {
 /* ---------- chapter helpers ---------- */
 function M(x, y) { return { x: x * T, y: y * T }; }
 function nearP(o, r) { const f = focusObj(); return dist(f.x, f.y, o.x, o.y) < r; }
+function side(fn) { fn().catch(() => {}); }
+function spawnKind(def, look, alert) { const g = makeGuard(def, 100 + G.guards.length, look); if (alert) { g.last = { x: P.x, y: P.y }; guardAlert(g, 'relay'); } G.guards.push(g); return g; }
+function tileNear(L, x, y) { const w = walkNear(L, Math.round(x / T), Math.round(y / T)); return [w.tx, w.ty]; }
+const allDown = gs => gs.every(g => g.state === 'down');
 function inRect(x0, y0, x1, y1) { return P.x > x0 * T && P.x < (x1 + 1) * T && P.y > y0 * T && P.y < (y1 + 1) * T; }
 
 async function prologue() {
@@ -335,9 +347,13 @@ async function prologue() {
     await say('frank', 'The pumps were never free. I knew that when I signed.');
     await say('leo', 'How much?');
     await say('frank', 'Enough that they want it paid in dirhams.');
+    await say('frank', 'Your friend came by. The one who got you off that ship.');
+    await say('leo', 'The Traveller?');
+    await say('frank', "They're busy. There's a marigold on every shutter on our street.");
     await say('frank', "There's a man in Dubai. Kesar. He says you can work it off.");
     await say('leo', "And if I don't go?");
     await say('frank', '…');
+    await beat(1.2);
     await say('frank', "Take a jacket. It's cold on planes.");
   });
   await card('plane', async () => {
@@ -349,7 +365,7 @@ async function prologue() {
 
 async function ch1(cp) {
   const L = setLevel(buildCity()); TRAF.want = 16; AU.mood = 1;
-  addParked(L);
+  addParked(L); refHear(walkNear(L, 70, 46), 'My uncle checks prices on AgriBridge now.');
   const van = addCar('van', 73 * T, 46.8 * T, Math.PI, { parked: true, enter: true });
   const suv = addCar('suv', 79 * T, 46.6 * T, Math.PI, { parked: true, col: '#f2f2f2' });
   setupPosts(L);
@@ -411,14 +427,34 @@ async function ch1(cp) {
     d.a = P.car.a;
     checkpoint(3 + i);
   }
+  // the third drop was watched: someone else wants what's in the parcels
+  if (start >= 3) { const d = L.drops[2]; van.x = d.x; van.y = d.y; van.a = d.a || 0; enterCar(van); }
+  {
+    const d = L.drops[2], ax = van.x + Math.cos(van.a) * 150, ay = van.y + Math.sin(van.a) * 150;
+    const amb = addCar('suv', ax, ay, van.a + Math.PI, { parked: true, col: '#2a2b31' });
+    await scene(async () => {
+      await camTo(lerp(van.x, ax, .5), lerp(van.y, ay, .5), 520, .7);
+      await say('cafe', "That car's been outside since before you parked.");
+      await say('leo', 'Whose is it?');
+      await say('cafe', 'Not his. Go.');
+    });
+    const men = [[1, -1, 'runner'], [1, 1, null], [.6, 0, 'heavy'], [1.4, 0, null]].map(([f, sd, kind]) => {
+      const x = lerp(van.x, ax, f) - Math.sin(van.a) * sd * 46, y = lerp(van.y, ay, f) + Math.cos(van.a) * sd * 46;
+      const g = spawnKind({ route: [tileNear(L, x, y)], kind }, 'man', true); g.temp = true; g.delay = .4 + Math.random() * .6; return g;
+    });
+    setObj('They want the van. Take them down or drive away');
+    toast("These aren't Kesar's men. Fight from cover, or put your foot down.", 5);
+    await until(() => allDown(men) || (P.car === van && dist(van.x, van.y, d.x, d.y) > 700));
+    void amb;
+  }
   G.won = true; setObj('');
-  await phone('kesar', [['them', 'Three parcels. AED 1,500 off your father\'s book.'], ['them', 'Interest this week: AED 2,100.'], ['me', "That's more than I made."], ['them', 'Then work faster. Marina tomorrow night.']]);
+  await phone('kesar', [['them', 'The men at the café think my parcels are theirs.'], ['me', 'You could have told me.'], ['them', 'Now you know what you carry.'], ['them', 'Three parcels. AED 1,500 off your father\'s book.'], ['them', 'Interest this week: AED 2,100.'], ['me', "That's more than I made."], ['them', 'Then work faster. Marina tomorrow night.']]);
   debtTo(180600); await playWait(1.4);
   await voiceNote(["Dad. I landed. It's hot even at night.", "He took my passport. I didn't say that part on the phone.", "Don't worry. Worry a bit."]);
 }
 
 async function ch2(cp) {
-  const L = setLevel(buildMarina()); AU.mood = 2;
+  const L = setLevel(buildMarina()); AU.mood = 2; refAt(L, walkNear(L, Math.round(L.marks.noor.x / T) - 3, Math.round(L.marks.noor.y / T) + 2), 'dps');
   spawnGuards(L, 'crew'); P.coins = 3; giveGun(24);
   const noor = addNPC('noor', L.marks.noor.x, L.marks.noor.y, Math.PI);
   [[6, 4], [24, 12.4], [35, 22.4]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
@@ -439,6 +475,14 @@ async function ch2(cp) {
   const hasCard = () => G.flags.card;
   addItem({ x: L.marks.card.x, y: L.marks.card.y - 10, r: 46, label: 'Take the key card', hold: .8, mark: true, cond: () => !hasCard(), use: () => { G.flags.card = true; owner.locked = false; AU.sfx('pick'); toast('Cabin key card'); setObj("Take the phone from the owner's cabin", L.marks.phone); } });
   addItem({ x: L.marks.phone.x, y: L.marks.phone.y, r: 46, label: 'Take the phone', hold: 1.4, mark: true, cond: () => hasCard() && !G.flags.phone, use: () => { G.flags.phone = true; AU.sfx('pick'); } });
+  // if anyone raises the alarm, the crew radio the marina and more come up the gangway
+  side(async () => {
+    await until(() => G.spotted > 0 && !G.scene);
+    await wait(9); if (G.won) return;
+    toast('The crew radioed the marina. More are coming up the gangway.', 4.5); AU.sfx('alert');
+    const g0 = L.marks.gang;
+    [['heavy', 0], ['runner', 30], [null, -30]].forEach(([kind, o]) => { const g = spawnKind({ route: [tileNear(L, g0.x + o, g0.y)], kind }, 'crew', false); g.last = { x: P.x, y: P.y }; g.state = 'search'; g.searchT = 25; g.sus = .5; });
+  });
   if (cp <= 0) {
     await chapterCard(2, 'The Serenade', 'Dubai Marina · 02:10');
     placePlayer(L.marks.start.x, L.marks.start.y, 0);
@@ -481,7 +525,7 @@ async function ch2(cp) {
 }
 
 async function ch3(cp) {
-  const L = setLevel(buildSouk()); AU.mood = 2; giveGun(30);
+  const L = setLevel(buildSouk()); AU.mood = 2; giveGun(30); refAt(L, walkNear(L, Math.round(L.marks.start.x / T) + 3, Math.round(L.marks.start.y / T) - 2), 'mandalink');
   let imran = null;
   if (cp <= 0) {
     await chapterCard(3, 'Deira', 'Spice Souk · 03:55');
@@ -526,6 +570,71 @@ async function ch3(cp) {
     await say('noor', 'My cousin has a camp past the last petrol station. And a truck.');
     await say('noor', "But first my grandmother. If Kesar's men can't find you, they'll go and find her.");
   });
+  await phone('kesar', [['them', 'Four stallholders sent me their bills for tonight.'], ['them', "They're on your father's page now."], ['sys', 'Damages +AED 2,400']]);
+  debtTo(183400); await playWait(1.2);
+}
+
+// Chapter 4: the abra puts in at the dhow wharf, and Imran is already there
+async function chWharf(cp) {
+  const L = setLevel(buildWharf()); AU.mood = 3; giveGun(30); P.coins = 3; refAt(L, walkNear(L, Math.round(L.marks.start.x / T) - 2, Math.round(L.marks.start.y / T) + 3), 'paper');
+  spawnGuards(L, 'man');
+  [[7, 9], [26, 14], [42, 18], [15, 27]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
+  G.pickups.push({ x: 33.5 * T, y: 9 * T, type: 'gun', kind: 'shotgun', n: 12 });
+  const noor = addNPC('noor', L.marks.start.x + 20, L.marks.start.y - 6, 0);
+  if (cp <= 0) {
+    await chapterCard(4, 'Dhow Wharf', 'Al Ras · 04:35');
+    placePlayer(L.marks.start.x, L.marks.start.y, 0);
+    await scene(async () => {
+      await camTo(L.marks.start.x + 120, L.marks.start.y, 460, 0);
+      faceTo(noor, P); faceTo(P, noor);
+      await say('noor', "That boat behind us isn't a water taxi.");
+      await say('leo', 'How do you know?');
+      await say('noor', "Water taxis don't turn their lights off.");
+      await say('noor', "Karama's past the street at the end of the wharf. I'll find us a taxi.");
+      await say('leo', "And if they're already here?");
+      await say('noor', 'Then be quicker than them.');
+      noor.goal = { x: 25.5 * T, y: 33 * T, spd: 120 };
+      await camTo(25 * T, 18 * T, 900, 1.4); await wait(.6);
+    });
+    noor.x = -999;
+    checkpoint(1);
+  } else noor.x = -999;
+  if (G.cp <= 1) {
+    if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
+    setObj('Get through the cargo yard', L.marks.mid);
+    toast(hint("Dogs smell you before they see you. The red line is a rifle: move when you see it.", "Dogs smell you before they see you. The red line is a rifle: move when you see it."), 6);
+    await until(() => P.y > 18 * T);
+    checkpoint(2);
+  }
+  if (cp === 2) placePlayer(L.marks.mid.x, L.marks.mid.y, Math.PI / 2);
+  // Imran holds the gate with a heavy
+  const im = spawnKind({ route: [[25, 30]], kind: 'runner', look: 'imran', hp: 340 }, 'imran', false);
+  const hv = spawnKind({ route: [[23, 30]], kind: 'heavy' }, 'man', false);
+  setObj('Get to the street', L.marks.exit);
+  await until(() => P.y > 23.5 * T || im.state === 'alert');
+  if (im.state !== 'down') {
+    await scene(async () => {
+      await camTo(lerp(P.x, im.x, .5), lerp(P.y, im.y, .5), 520, .6); faceTo(im, P);
+      await say('imran', 'He sent me to bring you in. Not to hurt you.');
+      await say('imran', "I'll be honest with him about which one I did.");
+    });
+    im.last = hv.last = { x: P.x, y: P.y }; guardAlert(im); guardAlert(hv);
+  }
+  setObj('Imran is at the gate', im);
+  await until(() => im.state === 'down' || im.hp < 80);
+  for (const g of G.guards) g.passive = true;
+  if (im.state !== 'down') knockDown(im, 'shot');
+  G.won = true; setObj('');
+  const getaway = addCar('suv', 40 * T, 33.5 * T, Math.PI, { parked: true, col: '#f2f2f2' });
+  await scene(async () => {
+    await camTo(im.x, im.y, 420, .6);
+    await say('imran', 'You shoot like your father drives.');
+    await say('leo', "You've met him?");
+    await say('imran', "I've collected from him. Twice. He apologised both times.");
+    await say(null, 'A white SUV braked in the street. Imran got up slowly, and got in without looking back.');
+    im.x = -9999; getaway.parked = false; getaway.ai = { type: 'leave', x: -40 * T, y: 33.5 * T };
+    await wait(.8);
+  });
 }
 
 // Chapter 4: hiding at Noor's family flat, a walk for Nani's medicine, and what Leo hasn't said to his father
@@ -534,10 +643,11 @@ async function chKarama(cp) {
   const home = walkNear(L, 31, 50), pharm = walkNear(L, 23, 60);
   L.deco({ t: 'sign', x: pharm.x, y: pharm.y - 26, text: '+ PHARMACY  صيدلية', col: '#5aff8a', size: 15, z: 34 }); L.light(pharm.x, pharm.y, 180, '#5aff8a', .7);
   L.deco({ t: 'sign', x: home.x + 28, y: home.y, text: 'KARAMA  كرامة', col: '#ffcf7a', size: 12, z: 40 });
+  bossCorner(L, walkNear(L, 26, 54)); refAt(L, walkNear(L, 21, 61), 'medcon');
   const routes = [[[28, 46], [28, 57]], [[19, 57], [28, 57]], [[19, 60], [27, 60]], [[31, 56], [41, 56]], [[17, 47], [17, 56]], [[30, 43], [40, 43]]];
-  const spawnMen = () => { G.guards = routes.map((r, i) => { const pts = r.map(([x, y]) => { const w = walkNear(L, x, y); return [w.tx, w.ty]; }); const g = makeGuard({ route: pts, light: true, knife: i % 2 === 1 }, i, 'man'); return g; }); };
+  const spawnMen = () => { G.guards = routes.map((r, i) => { const pts = r.map(([x, y]) => { const w = walkNear(L, x, y); return [w.tx, w.ty]; }); const g = makeGuard(i === 2 ? { route: pts, kind: 'dog' } : i === 4 ? { route: pts, kind: 'runner' } : { route: pts, light: true, knife: i % 2 === 1 }, i, 'man'); return g; }); };
   if (cp <= 0) {
-    await chapterCard(4, 'Karama', "Noor's family · 04:50");
+    await chapterCard(5, 'Karama', "Noor's family · 04:50");
     await card('flat', async () => {
       caption('Karama', '04:50');
       await wait(1);
@@ -579,19 +689,54 @@ async function chKarama(cp) {
     await say('nani', 'Is it fine?');
     await say('leo', 'No.');
     await say('nani', 'Then call him and say that. A son is allowed.');
-    AU.sfx('knock'); await wait(.5); AU.sfx('knock');
+    await beat(1.2); AU.sfx('knock'); await wait(.5); AU.sfx('knock');
     await say('noor', 'They found us.');
     await say('nani', 'Go. Both of you. Old women are boring to men like that.');
     await say('noor', "Back stairs. My cousin's truck is down by the creek.");
   });
+  await phone('kesar', [['them', "Interest doesn't stop because you ran."], ['sys', 'Interest +AED 5,600']]);
+  debtTo(189000); await playWait(1.2);
 }
+
+// Rayan's character runs a corner in Karama: tea, carrom and a book it writes in pencil. It has no name, it talks about
+// Rayan in the third person, and for a coin (or nothing) it gets two of Kesar's men a long tea break
+function bossCorner(L, at) {
+  const boss = addNPC('boss', at.x, at.y, 0);
+  L.deco({ t: 'sign', x: at.x - 30, y: at.y - 20, text: 'TEA · CARROM  شاي', col: '#ffcf7a', size: 9, z: 30 }); L.light(at.x, at.y, 150, '#ffb35c', .6);
+  addItem({ x: at.x, y: at.y, r: 50, label: 'Talk', cond: () => !G.flags.boss && !G.scene, use: async () => {
+    G.flags.boss = true; const paid = P.coins > 0;
+    await scene(async () => {
+      faceTo(boss, P); faceTo(P, boss); await camTo((boss.x + P.x) / 2, (boss.y + P.y) / 2, 320, 0);
+      await say('boss', "Careful. You're standing on my corner.");
+      await say('leo', 'This corner?');
+      await say('boss', 'Small corner. Tea, carrom, two uncles. I run all of it.');
+      await say('leo', 'You look like someone.');
+      await say('boss', "I was built from Rayan's photo. I'm not him.");
+      await say('leo', 'What do I call you?');
+      await say('boss', "Nothing. I don't have a name. It keeps me out of books.");
+      await say('boss', "Kesar's men stop here for tea at the half hour. I can make it a long tea.");
+      await say('leo', 'For what?');
+      if (paid) { await say('boss', "One coin. It's not the money. Everyone on this corner owes me something."); P.coins--; AU.sfx('coin'); }
+      else await say('boss', "You've got nothing. Fine. You owe me.");
+      await say('boss', 'I write it in pencil. On Fridays I rub it all out.', { beat: .8 });
+      await say('leo', "Kesar doesn't.");
+      await say('boss', "No. That's why his corner's bigger.");
+    });
+    const near = G.guards.filter(g => g.state !== 'down' && g.state !== 'alert').sort((a, b) => dist(a.x, a.y, at.x, at.y) - dist(b.x, b.y, at.x, at.y)).slice(0, 2);
+    for (const g of near) g.passive = true;
+    toast("Two of Kesar's men sat down for a long tea.", 4);
+    side(async () => { await wait(50); for (const g of near) if (g.state !== 'down') g.passive = false; });
+  } });
+  return boss;
+}
+const BOSS_LINES = ['Business is slow. I like it slow.', "Rayan built a whole room into his site. I live there when I'm not working.", 'Tea is free. Advice costs a coin. Nobody has paid yet.', "No name. Names end up in ledgers.", "Safest corner in Karama. Also the smallest.", "I sat out the flood on a shelf. Water and blocks don't mix.", "The Traveller doesn't need me this month. Bangalore has enough trouble without me.", 'Two hundred and nine phones went off at once. The uncles still talk about it.'];
 
 async function chDesert(cp) {
   const L = setLevel(buildCity()); TRAF.want = 10; AU.mood = 3; giveGun(30);
   addParked(L);
   const pick = addCar('pickup', 62 * T, 44.5 * T, Math.PI, { col: '#8a3b2a', sandK: .86, armor: .75 });
   G.allowExit = false;
-  if (cp <= 0) await chapterCard(5, 'Desert Road', 'Al Ras · 05:40');
+  if (cp <= 0) await chapterCard(6, 'Desert Road', 'Al Ras · 05:40');
   if (G.cp <= 1) {
     enterCar(pick);
     const suvs = [[76, 44.5, Math.PI], [69, 33, Math.PI / 2], [82, 45, Math.PI]].map(([x, y, a]) => addCar('suv', x * T, y * T, a, { col: '#111216', ram: true, sandK: .5, boost: .96 }));
@@ -618,7 +763,7 @@ async function chDesert(cp) {
   }
   setObj('Lose them in the dunes');
   await until(() => !G.pursuit);
-  toast('They turned back.');
+  bark('noor', "They won't follow us into the sand. They'll wait for us to come out.", 5);
   setObj("Find Noor's cousin's camp", L.marks.camp);
   await until(() => P.car && dist(P.car.x, P.car.y, L.marks.camp.x, L.marks.camp.y) < 120 && P.car.sp < 60);
   G.won = true; setObj('');
@@ -630,8 +775,7 @@ async function chDesert(cp) {
     await say('frank', 'Twelve. One went to a man in Mysuru. He was very nice about it.');
     await say('leo', "Dad. It's not fine. What you signed.");
     await say('frank', 'I know.');
-    await wait(.8);
-    await say('leo', "I'd have signed it too.");
+    await beat(1.4); await say('leo', "I'd have signed it too.");
     await say('frank', '…');
     await say('frank', "The Syndicate's office is shut. Police tape on the door. People are saying Marigold's gone.");
     await say('leo', "Then who's holding the book?");
@@ -640,6 +784,60 @@ async function chDesert(cp) {
     await say('noor', "He keeps the master copy on a laptop. Port office, Jebel Ali. I've taken him lunch there.");
     await say('leo', "Then I'm taking him lunch.");
   });
+}
+
+// Chapter 7: two nights hiding at Hamid's camp, until the headlights slow down
+async function chCamp(cp) {
+  const L = setLevel(buildCity()); TRAF.want = 0; AU.mood = 3; giveGun(30); P.coins = 2;
+  const camp = L.marks.camp, fire = L.marks.fire;
+  const pick = addCar('pickup', camp.x + 110, camp.y + 30, 0, { col: '#8a3b2a', sandK: .86, armor: .75, parked: true, enter: true });
+  const noor = addNPC('noor', fire.x - 30, fire.y + 10, 0), hamid = addNPC('hamid', fire.x + 30, fire.y + 10, Math.PI);
+  G.allowExit = true;
+  if (cp <= 0) {
+    await chapterCard(7, 'The Camp', 'The desert · the second night, 01:40');
+    await card('camp', async () => {
+      caption('The desert', 'The second night · 01:40');
+      await wait(1);
+      await say('hamid', 'Two nights out here and you still look up at every headlight.');
+      await say('leo', 'Only the ones that slow down.');
+      await say('hamid', "Nobody slows down out here. There's nothing to slow down for.");
+      await say('noor', "Sleep, Leo. I'll watch.");
+      await say('leo', 'You said that last night.');
+      await say('noor', 'I watched last night.');
+      await beat(1.6);
+      await say('hamid', '…Those are slowing down.');
+    });
+    checkpoint(1);
+  }
+  placePlayer(fire.x, fire.y + 40, -Math.PI / 2); faceTo(noor, P); faceTo(hamid, P);
+  const at = (dx, dy) => tileNear(L, camp.x + dx * T, camp.y + dy * T);
+  const WAVES = [
+    [[at(14, -9), 'runner'], [at(12, -11), 'dog'], [at(16, -6), null], [at(-12, -10), 'runner']],
+    [[at(18, 2), 'heavy'], [at(-16, -4), null], [at(15, 6), null], [at(-22, -14), 'spotter']],
+    [[at(-14, 8), 'dog'], [at(-12, 10), 'dog'], [at(16, -10), 'heavy'], [at(-18, 4), 'runner'], [at(20, -4), null]]
+  ];
+  const start = Math.max(0, G.cp - 1);
+  for (let w = start; w < WAVES.length; w++) {
+    if (w === 1) {
+      await scene(async () => { faceTo(hamid, P); await say('hamid', "My father's. It kicks."); });
+      pickGun({ kind: 'shotgun', n: 14 });
+    }
+    setObj(`Hold the camp · ${['the first car', 'the second car', 'the last of them'][w]}`);
+    if (w === 0) toast('Keep them away from the fire. Use the dunes and the truck for cover.', 5);
+    const gs = WAVES[w].map(([pt, kind]) => { const g = spawnKind({ route: [pt], kind }, 'man', false); g.delay = .6 + Math.random(); g.last = { x: P.x, y: P.y }; guardAlert(g, 'relay'); return g; });
+    await until(() => allDown(gs));
+    for (let i = 0; i < 3; i++) G.pickups.push({ x: P.x + (Math.random() - .5) * 80, y: P.y + (Math.random() - .5) * 80, type: 'ammo', n: 8 });
+    checkpoint(2 + w);
+    if (w < WAVES.length - 1) { bark(w ? 'noor' : 'hamid', w ? 'More lights. Last ones, I think.' : 'Another car. Get down.', 3.5); await wait(3); }
+  }
+  setObj('Get in the truck', pick);
+  await scene(async () => { faceTo(noor, P); await say('noor', "They'll send more. We don't wait for them."); await say('hamid', "Go. I'll tell them I sold you the truck."); });
+  await until(() => P.car === pick);
+  setObj('Drive out before more come');
+  await until(() => P.car && dist(P.car.x, P.car.y, camp.x, camp.y) > 700);
+  G.won = true; setObj('');
+  await phone('kesar', [['them', 'Every man you leave in the sand goes on the book.'], ['sys', 'Costs +AED 9,000'], ['me', 'Keep counting. Count it out loud this time.']]);
+  debtTo(198000); await playWait(1.2);
 }
 
 async function chPort(cp) {
@@ -651,7 +849,7 @@ async function chPort(cp) {
   addItem({ x: L.marks.passport.x, y: L.marks.passport.y, r: 40, label: 'Take your passport', hold: 1.2, mark: true, cond: () => !G.flags.pass, use: () => { G.flags.pass = true; AU.sfx('pick'); toast('Your passport'); setObj("Send the ledger from Kesar's laptop", L.marks.laptop); } });
   addItem({ x: L.marks.laptop.x, y: L.marks.laptop.y, r: 40, label: 'Send the ledger', holdLabel: 'Sending to 209 numbers…', hold: 4, mark: true, cond: () => G.flags.pass && !G.flags.sent, use: () => { G.flags.sent = true; AU.sfx('ok'); } });
   if (cp <= 0) {
-    await chapterCard(6, 'Paid in Full', 'Jebel Ali Port · two nights later, 05:20');
+    await chapterCard(8, 'Paid in Full', 'Jebel Ali Port · 05:20');
     placePlayer(L.marks.start.x - 10, L.marks.start.y + 10, 0);
     await scene(async () => {
       await camTo(2 * T, 30 * T, 360, 0); faceTo(noor, P); faceTo(P, noor);
@@ -665,9 +863,21 @@ async function chPort(cp) {
     await voiceNote(["If this goes wrong, it wasn't your fault.", "That's a lie. Some of it was.", "I'd still have come."]);
     checkpoint(1);
   } else noor.x = -999;
+  // six o'clock: the day shift comes in through the north side, and there are twice as many of them
+  const SHIFT = [[[24, 2], [39, 2]], [[47, 6], [47, 11]], [[14, 12], [40, 12]], [[52, 20], [52, 30]], [[20, 29], [40, 29]]], SHIFT_K = ['spotter', 'dog', 'heavy', 'runner', 'dog'];
+  const shift = () => { if (G.flags.shift) return; G.flags.shift = true; SHIFT.forEach((r, i) => spawnKind({ route: r, kind: SHIFT_K[i] }, 'guard', false)); };
+  if (cp >= 2) shift();
+  else side(async () => {
+    const t0 = G.time;
+    await until(() => G.time - t0 > 120 || G.flags.sent); if (G.flags.shift || G.flags.sent) return;
+    toast("Half an hour to six. The day shift's cars are already in the lot.", 4);
+    await until(() => G.time - t0 > 180 || G.flags.sent); if (G.flags.sent) return;
+    shift(); AU.sfx('alert'); toast("Six o'clock. The day shift is on, with dogs and a rifle on the north wall.", 5);
+  });
   if (G.cp <= 1) {
     if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
     setObj('Get into the port office', L.marks.door);
+    toast("The shift changes in three minutes. Get in before it does.", 4.5);
     await until(() => inRect(27, 4, 35, 9));
     setObj('Take your passport from the desk', L.marks.passport);
     await until(() => G.flags.sent);
@@ -688,15 +898,58 @@ async function chPort(cp) {
       await say('kesar', 'Nobody has to. Everyone does.');
       AU.sfx('buzz'); await wait(.6); AU.sfx('buzz'); await wait(.6); AU.sfx('buzz');
       await say('leo', 'I sent the book to everyone in it.');
-      await wait(1.2);
+      await beat(1.6);
       await say('kesar', '…Imran.');
     });
+    removeNPC(kes);
     checkpoint(3);
   }
+  // Kesar stands between Leo and the door: put the gun away and walk past, or don't
+  if (cp <= 3) {
+    if (cp === 3) placePlayer(L.marks.laptop.x, L.marks.laptop.y + 8, -Math.PI / 2);
+    const kg = makeGuard({ route: [[32, 7]], hp: 150, light: false }, 98, 'kesar'); kg.x = 32.1 * T; kg.y = 6.9 * T; kg.passive = true; faceTo(kg, P); G.guards.push(kg);
+    setObj('Kesar is between you and the door', { x: kg.x, y: kg.y, r: 26 });
+    toast(hint('Put the gun away (<kbd>2</kbd>) and walk past him. Or don\'t.', 'Tap <b>Swap</b> to put the gun away and walk past him. Or don\'t.'), 7);
+    await until(() => kg.state === 'down' || (dist(P.x, P.y, kg.x, kg.y) < 34 && P.wpn !== 'gun') || !inRect(27, 4, 35, 9));
+    if (kg.state === 'down') {
+      G.flags.kesar = 'down';
+      await scene(async () => { await camTo(kg.x, kg.y, 380, .5); await say(null, 'Kesar sat down against the desk. He was still breathing.'); await say('leo', 'Eleven years, you said. You could have let it stop with you.'); });
+    } else if (inRect(27, 4, 35, 9)) {
+      G.flags.kesar = 'spared';
+      await scene(async () => {
+        faceTo(kg, P); faceTo(P, kg);
+        await say('kesar', "You'd turn your back on me?");
+        await say('leo', "You're not the one I'm worried about.");
+        await wait(.6);
+        await say('kesar', '…No. I suppose I\'m not.');
+      });
+    } else bark('kesar', 'Run, then. Everyone does.', 4);
+    setObj(''); checkpoint(4);
+  }
+  if (cp >= 4) placePlayer(29.5 * T, 11 * T, Math.PI / 2);
   L.alarm = true; openGate(); AU.mood = 3; AU.sfx('alert');
   for (const g of G.guards) { if (dist(g.x, g.y, P.x, P.y) < 700) { g.last = { x: 29.5 * T, y: 11 * T }; g.state = 'search'; g.searchT = 12; g.sus = .5; } }
+  // Imran answers the call, at the west gate
+  const im = spawnKind({ route: [[6, 19]], kind: 'runner', look: 'imran', hp: 380 }, 'imran', false);
+  const hv = spawnKind({ route: [[6, 22]], kind: 'heavy' }, 'guard', false), gd = spawnKind({ route: [[7, 16]] }, 'guard', false);
+  side(async () => { await until(() => dist(P.x, P.y, im.x, im.y) < 600 || im.state === 'alert'); for (const g of [im, hv, gd]) { g.last = { x: P.x, y: P.y }; guardAlert(g, 'relay'); } });
+  setObj('Imran is at the west gate', im);
+  toast('The gate is open, and Imran is in it.', 4);
+  await until(() => im.state === 'down' || im.hp < 80);
+  if (im.state !== 'down') knockDown(im, 'shot');
+  hv.passive = gd.passive = true;
+  await scene(async () => {
+    await camTo(im.x, im.y, 400, .6);
+    await say('imran', 'Twice.');
+    AU.sfx('buzz'); await wait(.5); AU.sfx('buzz');
+    await say(null, 'His phone kept buzzing. He looked at it for a long time.');
+    await beat(1.4);
+    await say('imran', '…Page twelve.');
+    await say('leo', "Everyone's in it. You too.");
+    await say('imran', 'He never said.');
+    await say('leo', "He wouldn't.");
+  });
   setObj("Get to Noor's car at the west gate", L.marks.car);
-  toast('The gate is open. Get out.', 4);
   await until(() => nearP(L.marks.car, 60));
   G.won = true; setObj('');
   await card('dawn', async () => {
@@ -722,7 +975,7 @@ async function chPort(cp) {
     await say('leo', "You're older.");
     await say('frank', "I'm sorry, Leo.");
     await say('leo', "I know. Say it again next week. I'll be ready then.");
-    await wait(.6);
+    await beat(1.2);
     await say('frank', 'Your friend kept your harpoon. Said you would want it back.');
     await say('leo', 'I do.');
   });
@@ -733,6 +986,8 @@ async function freeRoam() {
   const L = setLevel(buildCity()); TRAF.want = 18; AU.mood = 1;
   addParked(L); setupPosts(L); G.allowExit = true; G.free = true; giveGun(60); P.coins = 3;
   placePlayer(84 * T, 47 * T, Math.PI / 2);
+  { const at = walkNear(L, 31, 53), b = addNPC('boss', at.x, at.y, 0); let n = 0; L.deco({ t: 'sign', x: at.x - 30, y: at.y - 20, text: 'TEA · CARROM  شاي', col: '#ffcf7a', size: 9, z: 30 }); L.light(at.x, at.y, 150, '#ffb35c', .6);
+    addItem({ x: at.x, y: at.y, r: 50, label: 'Talk', use: () => { faceTo(b, P); bark('boss', BOSS_LINES[n++ % BOSS_LINES.length], 4.5); AU.sfx('ui'); } }); }
   toast(hint('Free roam. Walk anywhere, press <kbd>E</kbd> by any car to take it, <kbd>Esc</kbd> to quit.', 'Free roam. Walk anywhere, tap <b>Action</b> by any car to take it.'), 7);
   lifeRun(); roamRun();
   await until(() => false);
@@ -743,9 +998,62 @@ const CHAPTERS = [
   { name: 'Arrivals', place: 'Dubai International', run: ch1 },
   { name: 'The Serenade', place: 'Dubai Marina', run: ch2 },
   { name: 'Deira', place: 'Spice Souk', run: ch3 },
+  { name: 'Dhow Wharf', place: 'Al Ras', run: chWharf },
   { name: 'Karama', place: "Noor's family", run: chKarama },
   { name: 'Desert Road', place: 'Al Ras to the dunes', run: chDesert },
+  { name: 'The Camp', place: 'The desert, the second night', run: chCamp },
   { name: 'Paid in Full', place: 'Jebel Ali Port', run: chPort },
   { name: 'Free roam', place: 'Dubai', run: freeRoam, free: true }
 ];
 const LAST_CH = CHAPTERS.length - 2;
+
+// Small references to Rayan's real projects: one prop or line each, no effect on the plot.
+const REFS = {
+  mandalink: 'A poster: <b>Learn Chinese with Mandalink</b> · mandalink.org',
+  paper: 'The science page: <b>Emotion-associated representations in the feed forward gates of a language model</b>. Rayan Upadhyay and Sankar Balasubramanian, Journal of High School Science.',
+  dps: 'A whiteboard: <b>Dependency Preservation Score</b>, circled twice.',
+  medcon: 'A flyer: <b>MedCon 2026</b>. India’s first student-led medical conference.'
+};
+function refWrap(g, text, x, y, w, lh, max = 9) {
+  const words = text.split(' '); let line = '', n = 0;
+  for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (g.measureText(t).width > w && line) { g.fillText(line, x, y + n * lh); line = wd; if (++n >= max) return n; } else line = t; }
+  if (line) g.fillText(line, x, y + n * lh); return n + 1;
+}
+function refDraw(g, k, W, H) {
+  const F = (wt, px, fam = 'Barlow, Arial, sans-serif') => { g.font = `${wt} ${px}px ${fam}`; };
+  g.textBaseline = 'top'; g.textAlign = 'left';
+  if (k === 'mandalink') {
+    g.fillStyle = '#f7f9fc'; g.fillRect(0, 0, W, H); g.fillStyle = '#0F6CBD'; g.fillRect(0, 0, W, 70);
+    F(800, 34); g.fillStyle = '#fff'; g.fillText('Mandalink', 26, 18);
+    F(400, 190, '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", serif'); g.fillStyle = '#0F6CBD'; g.textAlign = 'center'; g.fillText('学', W * .73, 96);
+    g.textAlign = 'left'; F(800, 50); g.fillStyle = '#1b2430'; refWrap(g, 'Learn Chinese with Mandalink', 26, 100, 270, 56);
+    F(700, 38); g.fillStyle = '#0F6CBD'; g.fillText('mandalink.org', 26, H - 62);
+  } else if (k === 'paper') {
+    g.fillStyle = '#ece6d8'; g.fillRect(0, 0, W, H); g.fillStyle = '#1d1b18';
+    F(800, 30, 'Georgia, serif'); g.textAlign = 'center'; g.fillText('THE MORNING PAPER · SCIENCE', W / 2, 14); g.fillRect(20, 54, W - 40, 3); g.textAlign = 'left';
+    F(700, 31, 'Georgia, serif'); const n = refWrap(g, 'Emotion-associated representations in the feed forward gates of a language model', 22, 70, W - 44, 36, 4);
+    F(400, 22, 'Georgia, serif'); g.fillStyle = '#3a352e'; const y2 = 80 + n * 36; refWrap(g, 'Rayan Upadhyay and Sankar Balasubramanian', 22, y2, W - 44, 26, 2);
+    F(400, 20, 'Georgia, serif'); g.fillText('Journal of High School Science', 22, y2 + 58);
+    g.fillStyle = 'rgba(40,36,30,.28)'; for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) g.fillRect(22 + c * 240, y2 + 96 + r * 16, 222 - (r === 3 ? 80 : 0), 6);
+  } else if (k === 'dps') {
+    g.fillStyle = '#f4f6f7'; g.fillRect(0, 0, W, H); g.strokeStyle = '#9aa3ab'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
+    g.fillStyle = '#1f4fa8'; F(700, 38, '"Comic Sans MS", "Segoe Print", cursive'); g.textAlign = 'center'; refWrap(g, 'Dependency Preservation Score', W / 2, 60, W - 80, 46, 2);
+    g.strokeStyle = '#c8322b'; g.lineWidth = 4; for (const r of [0, 9]) { g.beginPath(); g.ellipse(W / 2, 106, 220 + r, 68 + r * .6, -.03, 0, TAU); g.stroke(); }
+    g.strokeStyle = '#1f4fa8'; g.lineWidth = 3; for (const [x, y] of [[90, 260], [256, 230], [420, 270]]) { g.strokeRect(x - 44, y - 22, 88, 44); }
+    g.beginPath(); g.moveTo(134, 260); g.lineTo(212, 236); g.moveTo(300, 236); g.lineTo(376, 266); g.stroke();
+  } else if (k === 'medcon') {
+    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#0d3b4f'); gr.addColorStop(1, '#127a74'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(W - 150, 40, 40, 120); g.fillRect(W - 190, 80, 120, 40);
+    g.fillStyle = '#fff'; F(800, 70); g.fillText('MedCon 2026', 28, 60);
+    F(500, 28); g.fillStyle = '#cdeeea'; refWrap(g, 'India’s first student-led medical conference', 30, 160, W - 70, 34, 3);
+  }
+}
+function refAt(L, at, k) {
+  L.deco({ t: 'board', x: at.x, y: at.y, k });
+  addItem({ x: at.x, y: at.y, r: 40, label: 'Read', use: () => { toast(REFS[k], 6); AU.sfx('ui'); } });
+}
+// an overheard line, once, when Leo walks past
+function refHear(at, text) {
+  let done = false;
+  addItem({ x: at.x, y: at.y, r: 1, label: '', cond: () => { if (!done && !G.scene && P.mode !== 'car' && dist(P.x, P.y, at.x, at.y) < 70) { done = true; bark('x', '<i>A man on his phone:</i> ' + text, 5); } return false; } });
+}

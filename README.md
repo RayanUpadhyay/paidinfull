@@ -4,7 +4,7 @@
 
 A first-person stealth, shooting and driving thriller set in the same world as rayanupadhyay.com, and drawn in the same style as the site's 3D city.
 
-- **Part 1:** Leo in Dubai during Season 3, working off his family's debt. A prologue, six chapters and an epilogue.
+- **Part 1:** Leo in Dubai during Season 3, working off his family's debt. A prologue, eight chapters and an epilogue.
 - **Part 2 · Borrowed Time:** forty years of Leo's life on the other side of the tear, set during Season 13. Five chapters, with Traveller.
 - **Free roam:** Dubai after Part 1, with side jobs, fist fights, doors to go through, a day and night, and people on the streets.
 
@@ -25,16 +25,18 @@ Then go to http://localhost:8000. The game used to live in the `paidinfull/` fol
 | # | Chapter | Where | How it plays |
 |---|---|---|---|
 | 0 | The Ledger | Bangalore, then the plane | Painted cutscenes |
-| 1 | Arrivals | Dubai International and the city | Walk to the van. There's a pistol in the glovebox. Then drive three deliveries around police posts. Get seen and the police chase and shoot. If they box you in, officers get out, and you can drive or fight. |
-| 2 | The Serenade | Dubai Marina | A yacht full of armed crew. Go quiet (torch beams, takedowns, coins) or loud. Find the key card and the locked cabin. |
+| 1 | Arrivals | Dubai International and the city | Walk to the van. There's a pistol in the glovebox. Then drive three deliveries around police posts. Get seen and the police chase and shoot. If they box you in, officers get out, and you can drive or fight. At the third drop, a crew who want the parcels box the van in: fight them or drive away. |
+| 2 | The Serenade | Dubai Marina | A yacht full of armed crew. Go quiet (torch beams, takedowns, coins) or loud. Find the key card and the locked cabin. Raise the alarm and the crew radio the marina: a heavy and a runner come up the gangway. |
 | 3 | Deira | Spice Souk | A chase and gunfight on foot through the alleys to the abra dock |
-| 4 | Karama | Noor's family flat | Hide at Nani's. Walk the streets past Kesar's men (some with knives) to the all-night pharmacy for her medicine, then come back. Quiet scenes about Leo and his father. |
-| 5 | Desert Road | City to dunes | A car chase. Kesar's SUVs ram you, their gunmen shoot at the pickup, and they lose grip in the sand. |
-| 6 | Paid in Full | Jebel Ali Port | A heist (passport, ledger), the confrontation with Kesar, then a fight to the gate |
+| 4 | Dhow Wharf | Al Ras | The abra puts in at the dhow wharf with Imran's crew already there: dogs, a spotter with a rifle on the quay and a runner. Get through the cargo yard, then fight Imran and a heavy at the gate. |
+| 5 | Karama | Noor's family flat | Hide at Nani's. Walk the streets past Kesar's men (some with knives) to the all-night pharmacy for her medicine, then come back. Quiet scenes about Leo and his father. |
+| 6 | Desert Road | City to dunes | A car chase. Kesar's SUVs ram you, their gunmen shoot at the pickup, and they lose grip in the sand. |
+| 7 | The Camp | Hamid's camp in the desert | The second night, the headlights slow down. Hold the camp through three cars of Kesar's men (Hamid gives you his father's shotgun after the first), then drive out in the truck. |
+| 8 | Paid in Full | Jebel Ali Port | A heist (passport, ledger) against the clock: at six the day shift comes on with dogs, a heavy and a rifle. Then Kesar stands between you and the door: put the gun away and walk past him, or don't. Imran holds the west gate. |
 
 Then an epilogue at Bangalore arrivals, where Frank is waiting.
 
-Leo's own thread runs through it all: voice notes to his dad that he records and never sends, Nani asking why he didn't pick up his father's call, the call he finally takes in the desert, and the homecoming. Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays, which is the point of the story. The cutscenes follow the bible's dialogue rules: short lines, subtext and no monologues.
+Leo's own thread runs through it all: voice notes to his dad that he records and never sends, Nani asking why he didn't pick up his father's call, the call he finally takes in the desert, and the homecoming. Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays (damages after the souk, interest after Karama, costs after the camp), which is the point of the story. Saves from before the two new chapters move along to the same chapter. The cutscenes follow the bible's dialogue rules: short lines, subtext and no monologues.
 
 ## Part 2 · Borrowed Time
 
@@ -94,9 +96,11 @@ Free roam has its own save (`pif-roam`): cash, quest steps, postcards and the ti
 
 - **Looking:** the mouse after you click the view (pointer lock), a look pad on the right half of a touch screen, or a controller's right stick. Look speed and invert are in Settings.
 - **The pistol:** 12-round magazine, reloading (R or the Reload button) and recoil. Aim at the head for one-shot takedowns. Guards drop magazines.
+- **Picked-up guns** (`GUNS`, `pickGun` in `main.js`): heavies drop a shotgun (6 shells, seven pellets that lose punch with distance) and spotters a carbine (30 rounds, fast). Picking one up swaps it for what you hold, which is left on the floor to come back for. Each chapter starts you with the pistol again.
 - **Gunfire is loud:** guards within earshot come for you. Quiet takedowns from behind still work.
 - **Health:** 100. It comes back after a few seconds out of fire. At 0 the chapter fails with "Down".
 - **Guards:** they fire in bursts. They're less accurate at range, against a crouching or moving target, and when you're behind cover. Up close they hit you.
+- **Other kinds** (`KINDS`, `kindAlert` in `actors.js`): **heavies** (big, 260 health, a shotgun; they walk straight at you firing and shove you back up close), **spotters** (a rifle at long range; a red line shows for about a second before each shot, so move or get behind something), **runners** (fast; they circle round your side, shooting as they go) and **dogs** (no torch; they see wide and follow your scent once they're onto you, and bite). Imran fights as a runner with a lot more health.
 - **The knife:** press 1 or 2, scroll the mouse wheel, or tap Swap to switch. It's silent and drops a guard at once from behind or before they've noticed you. Some of Kesar's men in the souk carry knives and rush you.
 - **Police:** two armed officers stand at every post. In a chase they shoot at the van, and if they box you in, officers get out (`deployOfficers`).
 - **Driving:** from the driver's seat (left-hand drive). V or the View button switches to a chase camera.

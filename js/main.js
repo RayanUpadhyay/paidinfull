@@ -10,7 +10,25 @@ const G = {
 const P = new Person('leo', 0, 0, 0);
 Object.assign(P, { mode: 'foot', car: null, sneak: false, coins: 0, vis: 1, stepT: 0, pitch: 0, hp: 100, hurtT: 9, recoil: 0, gun: { has: false, mag: 0, cap: 12, res: 0, reload: 0, cd: 0 }, wpn: 'gun', swing: 0, knifeCD: 0 });
 const EYE = 13.4;   // eye height in first person (1 m = 8 units)
-function giveGun(res) { P.wpn = 'gun'; P.gun.has = true; P.gun.mag = P.gun.cap; P.gun.res = res; P.gun.reload = 0; }
+// the guns Leo can carry: the pistol from the glovebox, and whatever the heavies and spotters drop
+const GUNS = {
+  pistol: { name: 'Pistol', cap: 12, cd: .2, dmg: 40, head: 120, pel: 1, spr: .012, rl: 1.35 },
+  shotgun: { name: 'Shotgun', cap: 6, cd: .8, dmg: 24, head: 34, pel: 7, spr: .11, rl: 2, range: 360 },
+  carbine: { name: 'Carbine', cap: 30, cd: .1, dmg: 32, head: 96, pel: 1, spr: .018, rl: 1.7 }
+};
+function gunSpec() { return GUNS[P.gun.kind] || GUNS.pistol; }
+function setGun(kind, mag, res) { const S = GUNS[kind]; Object.assign(P.gun, { kind, cap: S.cap, mag, res, reload: 0, cd: 0 }); }
+function giveGun(res) { if (G.part !== 2 && P.gun.harpoon) P.gun = { has: false, mag: 0, cap: 12, res: 0, reload: 0, cd: 0 }; P.wpn = 'gun'; P.gun.has = true; if (!P.gun.harpoon) setGun('pistol', GUNS.pistol.cap, res); else { P.gun.mag = P.gun.cap; P.gun.res = res; P.gun.reload = 0; } }
+function pickGun(p) {
+  if (P.gun.harpoon) return;
+  const S = GUNS[p.kind];
+  if (P.gun.kind === p.kind) { P.gun.res += p.n; toast('+' + p.n + ' ' + S.name.toLowerCase() + ' rounds', 1.6); return; }
+  // swap: the gun in your hands goes on the floor, where you can come back for it
+  const old = P.gun.kind || 'pistol', left = P.gun.mag + P.gun.res;
+  if (left > 0) G.pickups.push({ x: P.x - Math.cos(P.a) * 14, y: P.y - Math.sin(P.a) * 14, type: 'gun', kind: old, n: left, lock: true });
+  setGun(p.kind, Math.min(S.cap, p.n), Math.max(0, p.n - S.cap)); P.wpn = 'gun'; AU.sfx('swap');
+  toast(S.name + (p.kind === 'shotgun' ? ' · close range, wide spread' : ' · fast, accurate') + '. Your ' + GUNS[old].name.toLowerCase() + ' is on the floor if you want it back.', 3.5);
+}
 function hurtPlayer(n, from) {
   if (G.failed || G.won || G.scene) return;
   P.hp -= n; P.hurtT = 0; AU.sfx('hurt'); haptic(30); shake(3);
@@ -18,8 +36,10 @@ function hurtPlayer(n, from) {
   const el = $('dmg'); el.style.opacity = Math.min(.9, .35 + (100 - P.hp) / 120);
   if (P.hp <= 0) { P.hp = 0; G.fail('downed'); }
 }
-const DEBT_AT = [180000, 180000, 180600, 181000, 181000, 181000, 181000, 181000];
+const DEBT_AT = [180000, 180000, 180600, 181000, 183400, 183400, 189000, 189000, 198000, 198000];
 let SAVE = Object.assign({ unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false }, store.get('save', {}));
+// v2 added the Dhow Wharf (4) and the Camp (7): move older saves' chapter numbers along
+if ((SAVE.v || 1) < 2) { const MV = [0, 1, 2, 3, 5, 6, 8, 9]; SAVE.ch = MV[SAVE.ch] ?? SAVE.ch; SAVE.unlocked = MV[SAVE.unlocked] ?? SAVE.unlocked; if (SAVE.ch === 8 || SAVE.ch === 6) SAVE.cp = 0; SAVE.v = 2; }
 // Part 2 keeps its own save, so starting it never touches Part 1's progress
 let SAVE2 = Object.assign({ unlocked: 0, ch: 0, cp: 0, age: 19, started: false }, store.get('save2', {}));
 function persist() { store.set('save', SAVE); store.set('save2', SAVE2); }
@@ -38,7 +58,7 @@ function checkWaits() {
 function startChapter(i, cp = 0, part) {
   if (part) G.part = part; if (!G.part) G.part = 1;
   if (G.part === 2) return startChapter2(i, cp);
-  abortWaits(); const run = ++G.run; document.body.classList.remove('p2', 'memory'); G.memory = false;
+  abortWaits(); const run = ++G.run; document.body.classList.remove('p2', 'memory'); G.memory = false; TAPE.k = 0;
   hideOverlays(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.scene = false; G.flags = {}; G.ch = i; G.cp = cp; G.card = null; SKIP.on = false;
   document.body.classList.remove('cine', 'carded', 'menu', 'paused');
   G.free = !!CHAPTERS[i].free;
@@ -48,7 +68,7 @@ function startChapter(i, cp = 0, part) {
   CHAPTERS[i].run(cp).then(() => { if (run === G.run) chapterDone(i); }).catch(e => { if (e !== FAILSYM) console.error(e); });
 }
 function startChapter2(i, cp) {
-  abortWaits(); const run = ++G.run;
+  abortWaits(); const run = ++G.run; TAPE.k = 0;
   hideOverlays(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.scene = false; G.flags = {}; G.ch = i; G.cp = cp; G.card = null; SKIP.on = false; G.free = false; G.memory = false;
   document.body.classList.remove('cine', 'carded', 'menu', 'paused', 'memory'); document.body.classList.add('p2');
   P2.age = cp > 0 && SAVE2.ch === i && SAVE2.age ? SAVE2.age : AGE_AT[i];
@@ -69,8 +89,8 @@ function chapterDone(i) {
 }
 function checkpoint(n) {
   if (G.free) return;
-  if (G.part === 2) { G.cp = n; SAVE2.ch = G.ch; SAVE2.cp = n; SAVE2.age = P2.age; persist(); }
-  else { G.cp = n; SAVE.ch = G.ch; SAVE.cp = n; SAVE.debt = G.debt; persist(); }
+  if (G.part === 2) { TAPE.k = 0; G.cp = n; SAVE2.ch = G.ch; SAVE2.cp = n; SAVE2.age = P2.age; persist(); }
+  else { TAPE.k = 0; G.cp = n; SAVE.ch = G.ch; SAVE.cp = n; SAVE.debt = G.debt; persist(); }
   const el = $('saved'); el.classList.remove('out'); clearTimeout(checkpoint.t); checkpoint.t = setTimeout(() => el.classList.add('out'), 1800);
 }
 G.fail = function (reason) {
@@ -117,37 +137,48 @@ function fpOn() { return R3.use(); }
 function shoot() {
   const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.cd > 0) return;
   if (gn.mag <= 0) { AU.sfx('click'); gn.cd = .35; if (gn.res > 0) reload(); else toast('Out of ammo. Guards drop magazines when they go down.', 2.5); return; }
-  gn.mag--; gn.cd = gn.harpoon ? .6 : .2; P.recoil = Math.min(.14, P.recoil + .055);
-  const fp = fpOn(), L = G.level, spread = .012 + (P.speed > 50 ? .028 : 0) + P.recoil * .25;
-  const tr = P2K.tremor(), yaw = P.a + (Math.random() - .5) * (spread + tr * .05), pit = (fp ? P.pitch : 0) + (Math.random() - .5) * spread;
-  const dx = Math.cos(yaw) * Math.cos(pit), dy = Math.sin(yaw) * Math.cos(pit), dz = Math.sin(pit);
-  const oz = fp ? EYE : 11, R = fp ? 6 : 12, H = fp ? 15.5 : 30;
-  let tEnd = rayWorld(L, P.x, P.y, oz, dx, dy, dz, 1000), hitG = null, head = false;
-  const hl = Math.hypot(dx, dy) || 1e-6;
-  for (const g of G.guards) {
-    if (g.state === 'down') continue;
-    const fx = P.x - g.x, fy = P.y - g.y, a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - R * R, disc = b * b - 4 * a * c;
-    if (disc < 0) continue;
-    const t = (-b - Math.sqrt(disc)) / (2 * a); if (t <= 0 || t >= tEnd) continue;
-    const z = oz + dz * t; if (z < 0 || z > H) continue;
-    tEnd = t; hitG = g; head = fp ? z > 12.4 : Math.random() < .12;
-  }
-  void hl;
-  const ex = P.x + dx * tEnd, ey = P.y + dy * tEnd, ez = oz + dz * tEnd;
-  FX.push({ t: 'tr', x0: P.x + Math.cos(P.a) * 4 - Math.sin(P.a) * 1.6, y0: P.y + Math.sin(P.a) * 4 + Math.cos(P.a) * 1.6, z0: oz - 1.6, x1: ex, y1: ey, z1: ez, l: .06, L: .06, col: '#ffe9b0', mine: true });
+  const S = gn.harpoon ? null : gunSpec();
+  gn.mag--; gn.cd = gn.harpoon ? .6 : S.cd; P.recoil = Math.min(.14, P.recoil + (S && S.pel > 1 ? .12 : .055));
+  const fp = fpOn(), L = G.level, oz = fp ? EYE : 11, R = fp ? 6 : 12, H = fp ? 15.5 : 30;
+  const pel = S ? S.pel : 1, tr = P2K.tremor();
   FX.push({ t: 'mz', x: P.x, y: P.y, z: oz, l: .05, L: .05, mine: true });
-  AU.sfx('shot'); shake(fp ? 1.2 : 2.5); haptic(18); if (G.free) lifePanic(P.x, P.y, 700);
-  if (hitG) {
-    const dmg = (head ? 120 : 40) * (gn.harpoon ? 3.5 : 1); hitG.hp -= dmg; AU.sfx('hitm'); G.hitT = head ? .35 : .22; G.hitHead = head;
-    for (let i = 0; i < 5; i++) puff(ex, ey, { vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, s: 3, s2: 9, c: '#5a1f1f', a: .6, L: .4 });
-    if (hitG.hp <= 0) { knockDown(hitG, 'shot'); G.downs = (G.downs || 0) + 1; }
-    else { hitG.last = { x: P.x, y: P.y }; guardAlert(hitG); }
-  } else if (tEnd < 1000) { for (let i = 0; i < 6; i++) puff(ex, ey, { vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, s: 2, s2: 1, c: '#ffcf6a', a: 1, add: true, L: .25, dr: 5 }); puff(ex, ey, { s: 3, s2: 14, c: '#9a9590', a: .35, L: .6 }); FX.push({ t: 'hit', x: ex, y: ey, z: ez, l: .3, L: .3 }); }
+  AU.sfx('shot'); shake((fp ? 1.2 : 2.5) * (pel > 1 ? 2 : 1)); haptic(pel > 1 ? 34 : 18); if (G.free) lifePanic(P.x, P.y, 700);
+  const hits = new Map(); let anyHead = false;
+  for (let k = 0; k < pel; k++) {
+    const spread = (S ? S.spr : .012) + (P.speed > 50 ? .028 : 0) + P.recoil * .25;
+    const yaw = P.a + (Math.random() - .5) * (spread + tr * .05), pit = (fp ? P.pitch : 0) + (Math.random() - .5) * spread * (pel > 1 ? .5 : 1);
+    const dx = Math.cos(yaw) * Math.cos(pit), dy = Math.sin(yaw) * Math.cos(pit), dz = Math.sin(pit);
+    let tEnd = rayWorld(L, P.x, P.y, oz, dx, dy, dz, S && S.range ? S.range : 1000), hitG = null, head = false;
+    for (const g of G.guards) {
+      if (g.state === 'down') continue;
+      const gr = g.look && g.look.dog ? R * .8 : R * (g.look && g.look.scale || 1), gh = g.look && g.look.dog ? H * .45 : H * (g.look && g.look.scale || 1);
+      const fx = P.x - g.x, fy = P.y - g.y, a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - gr * gr, disc = b * b - 4 * a * c;
+      if (disc < 0) continue;
+      const t = (-b - Math.sqrt(disc)) / (2 * a); if (t <= 0 || t >= tEnd) continue;
+      const z = oz + dz * t; if (z < 0 || z > gh) continue;
+      tEnd = t; hitG = g; head = !(g.look && g.look.dog) && (fp ? z > 12.4 * (g.look && g.look.scale || 1) : Math.random() < .12);
+    }
+    const ex = P.x + dx * tEnd, ey = P.y + dy * tEnd, ez = oz + dz * tEnd;
+    FX.push({ t: 'tr', x0: P.x + Math.cos(P.a) * 4 - Math.sin(P.a) * 1.6, y0: P.y + Math.sin(P.a) * 4 + Math.cos(P.a) * 1.6, z0: oz - 1.6, x1: ex, y1: ey, z1: ez, l: .06, L: .06, col: '#ffe9b0', mine: true });
+    if (hitG) {
+      // shotgun pellets lose punch with distance
+      const fall = S && S.range ? clamp(1.25 - tEnd / S.range, .3, 1) : 1;
+      const dmg = (head ? (S ? S.head : 120) : (S ? S.dmg : 40)) * (gn.harpoon ? 3.5 : 1) * fall;
+      hits.set(hitG, (hits.get(hitG) || 0) + dmg); if (head) anyHead = true;
+      for (let i = 0; i < (pel > 1 ? 2 : 5); i++) puff(ex, ey, { vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, s: 3, s2: 9, c: '#5a1f1f', a: .6, L: .4 });
+    } else if (tEnd < 1000 && (!S || !S.range || tEnd < S.range - 1)) { for (let i = 0; i < (pel > 1 ? 2 : 6); i++) puff(ex, ey, { vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, s: 2, s2: 1, c: '#ffcf6a', a: 1, add: true, L: .25, dr: 5 }); puff(ex, ey, { s: 3, s2: 14, c: '#9a9590', a: .35, L: .6 }); FX.push({ t: 'hit', x: ex, y: ey, z: ez, l: .3, L: .3 }); }
+  }
+  if (hits.size) { AU.sfx('hitm'); G.hitT = anyHead ? .35 : .22; G.hitHead = anyHead; }
+  for (const [g, dmg] of hits) {
+    g.hp -= dmg;
+    if (g.hp <= 0) { knockDown(g, 'shot'); G.downs = (G.downs || 0) + 1; }
+    else { g.last = { x: P.x, y: P.y }; guardAlert(g); if (g.kind === 'heavy' && !G.flags.toldHeavy) { G.flags.toldHeavy = true; toast('Heavies take a lot of rounds. Aim for the head, or keep your distance.', 4); } }
+  }
   // gunfire is loud: anyone near enough comes for you, anyone further off comes to look
   for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert') continue; const d = dist(g.x, g.y, P.x, P.y); if (d > 760) continue; g.last = { x: P.x, y: P.y }; if (d < 520 && losClear(L, g.x, g.y, P.x, P.y, false)) guardAlert(g); else { g.state = 'suspect'; g.inv = { x: P.x, y: P.y }; g.heard = true; g.susT = 0; g.lookT = 0; g.sus = Math.max(g.sus, .6); g.mark = 1; } }
   if (!G.flags.toldShot) { G.flags.toldShot = true; toast('Gunfire brings everyone within earshot. Quiet takedowns don\'t.', 4); }
 }
-function reload() { const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.mag >= gn.cap || gn.res <= 0) return; gn.reload = 1.35; AU.sfx('reload'); }
+function reload() { const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.mag >= gn.cap || gn.res <= 0) return; gn.reload = gn.harpoon ? 1.35 : gunSpec().rl; AU.sfx('reload'); }
 // the knife: silent; from behind (or on someone who hasn't noticed you) it drops them at once
 function knifeAttack() {
   if (P.knifeCD > 0) return; P.knifeCD = .45; P.swing = .3; AU.sfx('slash');
@@ -375,12 +406,12 @@ function update(dt) {
     if (G.ch === 1 || G.free) G.guards = G.guards.filter(g => !(g.temp && dist(g.x, g.y, P.x, P.y) > 1600));
     if (G.part !== 2 && !G.brawl && P.mode === 'foot' && !G.scene && !G.failed && IN.throw && G.guards.length) throwCoin();
     for (let i = G.throws.length - 1; i >= 0; i--) { const t = G.throws[i]; t.t += dt / .55; if (t.t >= 1) { G.throws.splice(i, 1); emitNoise(t.x1, t.y1, 290, false); AU.sfx('coin'); puff(t.x1, t.y1, { s: 3, s2: 26, c: '#ffe6a0', a: .8, add: true, L: .4 }); } }
-    for (let i = G.pickups.length - 1; i >= 0; i--) { const p = G.pickups[i]; if (P.mode === 'foot' && dist(P.x, P.y, p.x, p.y) < (fpOn() ? 16 : 24)) { G.pickups.splice(i, 1); AU.sfx('pick'); if (p.type === 'ammo') { P.gun.res += p.n; toast('+' + p.n + ' rounds', 1.6); } else { P.coins++; toast('Coin · press ' + hint('<kbd>Q</kbd>', '<b>Throw</b>') + ' to toss it', 2.5); } } }
+    for (let i = G.pickups.length - 1; i >= 0; i--) { const p = G.pickups[i]; const pd = dist(P.x, P.y, p.x, p.y); if (p.lock) { if (pd > 50) p.lock = false; continue; } if (P.mode === 'foot' && pd < (fpOn() ? 16 : 24)) { G.pickups.splice(i, 1); AU.sfx('pick'); if (p.type === 'gun') pickGun(p); else if (p.type === 'ammo') { P.gun.res += p.n; toast('+' + p.n + ' rounds', 1.6); } else { P.coins++; toast('Coin · press ' + hint('<kbd>Q</kbd>', '<b>Throw</b>') + ' to toss it', 2.5); } } }
     interactStep(dt);
     if (P.car && P.car.hp <= 0 && !G.failed) { for (let i = 0; i < 20; i++) puff(P.car.x, P.car.y, { vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, s: 6, s2: 30, c: i % 2 ? '#ff8a3a' : '#333', a: .7, add: i % 2 === 0, L: 1 }); G.fail('wrecked'); }
     camStep(dt);
   }
-  ptStep(dt);
+  ptStep(dt); tapeStep(dt);
   checkWaits();
 }
 function camStep(dt) {
@@ -428,7 +459,7 @@ function render() {
   skidDraw(ctx, rdt);
   drawDecoLow(ctx, L);
   for (const d of L.doors) drawDoor(ctx, d);
-  for (const p of G.pickups) { ctx.fillStyle = '#d9b24a'; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, TAU); ctx.fill(); }
+  for (const p of G.pickups) { if (p.type === 'gun') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(G.time); ctx.fillStyle = '#2a2d33'; ctx.fillRect(-9, -2.5, 18, 5); ctx.strokeStyle = '#ffd36a'; ctx.lineWidth = 1; ctx.strokeRect(-9, -2.5, 18, 5); ctx.restore(); continue; } ctx.fillStyle = '#d9b24a'; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, TAU); ctx.fill(); }
   if (G.target) { const t = G.time; ctx.strokeStyle = 'rgba(255,200,80,.7)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(G.target.x, G.target.y, G.target.r * (.9 + .1 * Math.sin(t * 3)), 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   const people = [...G.guards.filter(g => g.state === 'down'), ...G.guards.filter(g => g.state !== 'down'), ...G.npcs];
   if (P.mode === 'foot') people.push(P);
@@ -514,7 +545,7 @@ function hudStep(dt) {
   setCls('xh', 'hide', !aiming); setCls('hpP', 'hide', !inPlay || P.mode !== 'foot');
   $('hpPF').style.width = P.hp.toFixed(0) + '%'; setCls('hpP', 'low', P.hp < 35);
   setCls('ammo', 'hide', !inPlay || !P.gun.has || P.mode !== 'foot');
-  setText('ammoV', G.brawl ? 'Fists' : P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', G.brawl ? 'Hold block · tap dodge' : P.wpn === 'knife' ? '1 · 2 to switch' : P.gun.harpoon ? 'Harpoon' : 'Pistol');
+  setText('ammoV', G.brawl ? 'Fists' : P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', G.brawl ? 'Hold block · tap dodge' : P.wpn === 'knife' ? '1 · 2 to switch' : P.gun.harpoon ? 'Harpoon' : gunSpec().name);
   G.hitT = Math.max(0, (G.hitT || 0) - dt); setCls('xh', 'hit', G.hitT > 0); setCls('xh', 'head', G.hitT > 0 && !!G.hitHead);
   const dm = $('dmg'); const op = +dm.style.opacity || 0; if (op > 0) dm.style.opacity = Math.max(P.hp < 30 ? .35 : 0, op - dt * .8).toFixed(3);
   setCls('lockHint', 'hide', !(aiming && !IN.touch && !locked() && !G.paused && !G.failed));
@@ -631,12 +662,26 @@ function chaptersHTML() {
   CHAPTERS.forEach((c, i) => { if (c.free) return; const ok = i <= SAVE.unlocked; h += `<button class="chb" ${ok ? '' : 'disabled'} data-ch="${i}"><span>${i ? 'Chapter ' + i : 'Prologue'}</span><b>${ok ? c.name : 'Locked'}</b><small>${ok ? c.place : ''}</small></button>`; });
   return h + '</div><button class="pbtn" data-act="close">Back</button>';
 }
+// where Paid in Full sits in the seasons on rayanupadhyay.com (no spoilers past what the game itself says)
+function storyHTML() {
+  return '<h3>The story so far</h3><div class="sty">'
+    + '<p>Paid in Full happens in the world of rayanupadhyay.com, where a new season starts every month. You don\'t need to have played them.</p>'
+    + '<p><b>Season 2 · High Water.</b> A wave came through the tear over the sea and drowned Bangalore. Leo was in his flat when it hit. A raider captain\'s crew pulled him out of the water and put him to work on their ship\'s pumps, until the Traveller freed him. Frank, his father, had given the Traveller Leo\'s harpoon, for when he wanted it back.</p>'
+    + '<p><b>Season 3 · The Syndicate.</b> When the water drained, the Marigold Syndicate owned half the city: they had sold pumps, boats and protection to the rooftop camps, and their marigold stamp went on every shutter. Frank had signed for pumps. The Traveller stayed to fight the Syndicate. Leo went to Dubai to pay.</p>'
+    + '<p><b>Rayan\'s character</b>, the blocky figure built from Rayan\'s photo, sat out the flood on a shelf. It has no name. This month it has a corner in Karama.</p>'
+    + '</div><button class="pbtn" data-act="close">Back</button>';
+}
 function installHTML() {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), droid = /Android/.test(navigator.userAgent);
+  const apk = 'https://rayanupadhyay.com/downloads/paid-in-full-1.0.apk';
   let h = '<h3>Install</h3>';
-  if (ios) h += '<p>On iPhone or iPad, open this page in <b>Safari</b>, tap the <b>Share</b> button, then <b>Add to Home Screen</b>. It opens full screen like an app and works offline.</p>';
-  else if (window.__bip) h += '<p>Install Paid in Full as an app on this device.</p><button class="pbtn" data-act="bip">Install</button>';
-  else h += '<p>On Android, open the menu in Chrome and choose <b>Install app</b>. On Windows, use the install icon in Edge or Chrome\'s address bar.</p>';
+  if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) h += '<p>You are already playing the installed app.</p>';
+  else if (ios) h += '<p>On iPhone or iPad:</p><ol class="steps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p>It opens full screen from your home screen and works offline.</p>';
+  else {
+    if (droid) h += `<p>Get the Android app:</p><a class="pbtn" href="${apk}" download>Download for Android</a><p class="dim">Open the file and allow your browser to install apps if it asks.</p>`;
+    if (window.__bip) h += '<p>Or install it straight from this page.</p><button class="pbtn ghost" data-act="bip">Install from the browser</button>';
+    else if (!droid) h += '<p>On Windows, Mac or Chromebook, use the install icon in Chrome or Edge\'s address bar. On Android, there is an app: <a href="' + apk + '">download it here</a>.</p>';
+  }
   return h + '<button class="pbtn ghost" data-act="close">Close</button>';
 }
 function showCredits() {
@@ -653,19 +698,21 @@ document.addEventListener('click', e => {
   if (t.dataset.ch) { const i = +t.dataset.ch; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 1)); return; }
   if (t.dataset.ch2) { const i = +t.dataset.ch2; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 2)); return; }
   switch (t.dataset.act) {
-    case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true }); persist(); stampTo(() => startChapter(0, 0, 1)); break;
+    case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true, v: 2 }); persist(); stampTo(() => startChapter(0, 0, 1)); break;
     case 'cont': stampTo(() => startChapter(SAVE.ch, SAVE.cp, 1)); break;
     case 'free': stampTo(() => startChapter(CHAPTERS.length - 1, 0, 1)); break;
     case 'part2': panel(part2HTML()); break;
     case 'p2cont': $('panel').classList.add('hide'); stampTo(() => startChapter(SAVE2.ch, SAVE2.cp, 2)); break;
     case 'p2new': if (SAVE2.started && !confirm('Start Part 2 again? Your Part 2 checkpoint will be replaced.')) return; SAVE2 = Object.assign(SAVE2, { ch: 0, cp: 0, age: 19, started: true, done: false }); persist(); $('panel').classList.add('hide'); stampTo(() => startChapter(0, 0, 2)); break;
     case 'chapters': panel(chaptersHTML()); break;
+    case 'scenes': panel(scenesHTML()); break;
     case 'settings': panel(settingsHTML()); break;
     case 'controls': panel(controlsHTML()); break;
     case 'install': panel(installHTML()); break;
+    case 'story': panel(storyHTML()); break;
     case 'bip': if (window.__bip) { window.__bip.prompt(); window.__bip = null; } $('panel').classList.add('hide'); break;
     case 'close': $('panel').classList.add('hide'); break;
-    case 'reset': if (confirm('Erase all progress?')) { SAVE = { unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false }; SAVE2 = { unlocked: 0, ch: 0, cp: 0, age: 19, started: false }; persist(); $('panel').classList.add('hide'); showMenu(); } break;
+    case 'reset': if (confirm('Erase all progress?')) { SAVE = { unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false, v: 2 }; SAVE2 = { unlocked: 0, ch: 0, cp: 0, age: 19, started: false }; persist(); $('panel').classList.add('hide'); showMenu(); } break;
     case 'resume': togglePause(false); break;
     case 'restart': togglePause(false); startChapter(G.ch, G.cp); break;
     case 'retry': startChapter(G.ch, G.cp); break;
@@ -708,5 +755,5 @@ function boot() {
   else showMenu();
   requestAnimationFrame(frame);
 }
-window.PIF = { G, P, P2, SAVE: () => SAVE, SAVE2: () => SAVE2, startChapter, CAM, IN, K, SKIP, R3, FX, giveGun };
+window.PIF = { G, P, P2, SAVE: () => SAVE, SAVE2: () => SAVE2, startChapter, CAM, IN, K, SKIP, R3, FX, giveGun, setGun, GUNS };
 boot();

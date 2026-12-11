@@ -306,15 +306,37 @@ const AU = {
     this.eng.o.frequency.setTargetAtTime(42 + Math.min(sp, 500) * .2 + (on ? 4 : 0), t, .08);
     this.eng.f.frequency.setTargetAtTime(260 + sp * 1.8, t, .1);
   },
+  // the police siren: one voice only, however many cars are chasing (the nearest sets the volume). A wail that rises
+  // and falls, broken by a short yelp now and then, filtered by distance. It's refreshed every frame by the pursuit and
+  // fades out on its own if nothing asks for it (a scene, a skip or a level change can never leave it sounding).
   siren(on, d = 300) {
-    if (!this.ac) return;
-    if (!this.sir) { const a = this.ac, o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain(); o.type = 'sine'; f.type = 'lowpass'; f.frequency.value = 1800; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(this.fx); o.start(); this.sir = { o, g }; }
-    const t = this.ac.currentTime, w = (Math.sin(t * Math.PI * .55) + 1) / 2;
-    this.sir.o.frequency.setTargetAtTime(640 + w * 520, t, .08);
-    this.sir.g.gain.setTargetAtTime(on ? .018 * clamp(1 - d / 1100, .15, 1) : 0, t, .25);
+    const a = this.ac; if (!a) return;
+    if (on) { this.sirD = d; this.sirSeen = a.currentTime; if (!this.sir) this.sirBuild(); }
+    else this.sirSeen = -9;
+  },
+  sirBuild() {
+    const a = this.ac, o1 = a.createOscillator(), o2 = a.createOscillator(), m2 = a.createGain(), bp = a.createBiquadFilter(), lp = a.createBiquadFilter(), g = a.createGain();
+    o1.type = 'sawtooth'; o2.type = 'triangle'; o1.frequency.setValueAtTime(600, a.currentTime); o2.frequency.setValueAtTime(1206, a.currentTime); m2.gain.value = .6; bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = .6; lp.type = 'lowpass'; lp.frequency.value = 2400; g.gain.value = 0;
+    o1.connect(bp); o2.connect(m2); m2.connect(bp); bp.connect(lp); lp.connect(g); g.connect(this.fx); o1.start(); o2.start();
+    this.sir = { o1, o2, lp, g, t0: a.currentTime, off: 0 };
+  },
+  sirTick() {
+    const S = this.sir; if (!S) return; const a = this.ac, t = a.currentTime;
+    const live = t - (this.sirSeen ?? -9) < .35 && !G.paused;
+    const k = clamp(1 - (this.sirD ?? 999) / 1100, .12, 1);
+    S.g.gain.setTargetAtTime(live ? .016 * k : 0, t, live ? .12 : .18);
+    S.lp.frequency.setTargetAtTime(700 + 2600 * k, t, .2);
+    if (!live) { S.off += .04; if (S.off > 1.6) { try { S.o1.stop(); S.o2.stop(); S.g.disconnect(); } catch (e) { /* already stopped */ } this.sir = null; } return; }
+    S.off = 0;
+    const ph = (t - S.t0) % 13; let w;
+    if (ph < 9.5 || ph >= 12.2) { const q = ((ph >= 12.2 ? ph - 12.2 : ph) % 4.3) / 4.3; w = q < .58 ? Math.sin(q / .58 * Math.PI / 2) : Math.cos((q - .58) / .42 * Math.PI / 2); w = w * w * (3 - 2 * w); }
+    else w = ((ph - 9.5) % .34) / .34;
+    const f = 600 + w * 820;
+    S.o1.frequency.linearRampToValueAtTime(f, t + .045); S.o2.frequency.linearRampToValueAtTime(f * 2.01, t + .045);
   },
   tick() {
     const a = this.ac; if (!a || a.state !== 'running') return;
+    this.sirTick();
     const spb = 60 / 88 / 4;
     while (this.nextT < a.currentTime + .25) { this.play(this.step, this.nextT, spb); this.nextT += spb; this.step = (this.step + 1) % 64; }
   },

@@ -2,7 +2,7 @@
   "name": "Paid in Full",
   "short_name": "Paid in Full",
   "description": "A Leo story. One month in Dubai, one debt that keeps growing.",
-  "id": "/paidinfull/",
+  "id": "/",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
