@@ -68,7 +68,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await until(() => PIF.G.ch === 5 && /pharmacy/.test(PIF.G.obj), 240000);
   console.log('karama start', JSON.stringify(await st()));
   await p.waitForTimeout(1200); await p.screenshot({ path: out + '/q_karama.png' });
-  await ev(() => { GD.R = 0; GD.near = 0; const it = PIF.G.items[0]; PIF.P.x = it.x; PIF.P.y = it.y + 4; });
+  await ev(() => { GD.R = 0; GD.near = 0; const it = PIF.G.items.find(i => /medicine/.test(i.label)); PIF.P.x = it.x; PIF.P.y = it.y + 4; });
   await p.waitForTimeout(300); await hold(1900);
   await until(() => /back to Noor/.test(PIF.G.obj), 8000, false);
   await ev(() => { const t = PIF.G.target; PIF.P.x = t.x; PIF.P.y = t.y; });
