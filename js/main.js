@@ -577,6 +577,9 @@ function drawMini() {
 
 /* ---------- menus and overlays ---------- */
 function hideOverlays() { for (const id of ['menu', 'pause', 'fail', 'panel', 'credits']) $(id).classList.add('hide'); }
+// the web site is Part 1 only (its page has <meta name="pif-site" content="part1">): Part 2 is being rewritten,
+// so its menu entry stays hidden there; ?part=2&ch=N still opens it for testing
+const P2ON = CHAPTERS2.length > 0 && !document.querySelector('meta[name="pif-site"][content="part1"]');
 function showMenu() {
   abortWaits(); AU.amb({}); if (AU.rad) AU.radio(0); G.run++; G.mode = 'menu'; G.level = null; G.card = null; G.scene = false; hideOverlays(); hideDlg();
   for (const id of ['phone', 'chap', 'skip']) $(id).classList.add('hide');
@@ -586,9 +589,9 @@ function showMenu() {
   $('mCont').classList.toggle('hide', !cont);
   $('mContS').textContent = cont ? (SAVE.ch === 0 ? 'Prologue' : 'Chapter ' + SAVE.ch) + ' · ' + CHAPTERS[SAVE.ch].name + (SAVE.cp ? ' · checkpoint' : '') : '';
   // the Part 1 download has no Part 2, and a copy with no manifest can't be installed as an app
-  document.querySelectorAll('.p2b').forEach(b => b.classList.toggle('hide', !CHAPTERS2.length));
+  document.querySelectorAll('.p2b').forEach(b => b.classList.toggle('hide', !P2ON));
   document.querySelectorAll('[data-act="install"]').forEach(b => b.classList.toggle('hide', !document.querySelector('link[rel="manifest"]')));
-  if (CHAPTERS2.length) $('mP2S').textContent = SAVE2.started && !SAVE2.done && CHAPTERS2[SAVE2.ch] ? 'Chapter ' + (SAVE2.ch + 1) + ' · ' + CHAPTERS2[SAVE2.ch].name : 'New';
+  if (P2ON) $('mP2S').textContent = SAVE2.started && !SAVE2.done && CHAPTERS2[SAVE2.ch] ? 'Chapter ' + (SAVE2.ch + 1) + ' · ' + CHAPTERS2[SAVE2.ch].name : 'New';
   G.part = 1; document.body.classList.remove('p2', 'memory'); G.memory = false;
   AU.mood = 1; AU.engine(false, 0); AU.siren(false);
 }
@@ -648,7 +651,7 @@ function settingsHTML() {
   return `<h3>Settings</h3><label class="tog"><span>Look speed</span><input class="rng" type="range" min=".4" max="2.2" step=".1" value="${SET.sens}" data-sens></label>${row('invert', 'Invert look')}${row('snd', 'Sound')}${row('mus', 'Music')}${row('shake', 'Screen shake')}${gfx}${row('hq', 'Sharper 2.5D view')}<button class="pbtn ghost" data-act="reset">Reset progress</button><button class="pbtn" data-act="close">Done</button>`;
 }
 function controlsHTML() {
-  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause<br>Part 2: <kbd>Tab</kbd> switch Leo and Traveller · <kbd>V</kbd> scan</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
+  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause${P2ON ? '<br>Part 2: <kbd>Tab</kbd> switch Leo and Traveller · <kbd>V</kbd> scan' : ''}</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
 }
 function part2HTML() {
   let h = `<h3>Part 2 · ${P2TITLE}</h3><p class="p2s">Prime's Bangalore, on the other side of the tear. Forty years of Leo's life, and one night with Traveller.</p>`;
