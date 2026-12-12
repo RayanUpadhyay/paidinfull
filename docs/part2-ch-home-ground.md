@@ -1,95 +1,135 @@
-# Part 2, new opening chapter: Home Ground (plan, build after the release)
+# Past Due (the new Part 2): plan
 
-Part 2 currently opens on "Collected" (Prime's Bangalore, the tear). This chapter goes in front of it, so Part 2 becomes
-six chapters: **1 Home Ground**, then Collected, The Fixer, The Cost, Two Clocks and The Last Night (renumbered 2 to 6).
-The prologue/eight chapters/epilogue count is Part 1's and doesn't change.
+Past Due replaces Borrowed Time as Part 2. It's built one chapter per session, beside the old Part 2 code, which stays
+untouched until Past Due can replace it. Status is at the end.
 
-Rules for this chapter:
-- No tear, no time or ageing mechanic (Leo stays 19, `p2SetAge(19)` once, no `AGE_AT` step), and no debt plot.
-  Nobody mentions what Leo owes; the enforcers only want *him*.
-- Nothing graphic: enforcers are knocked down, tied up, dropped in water or locked out. No blood and no deaths.
-- Rayan's character keeps every rule: no name ("Rayan's character" in captions and the speaker label), Rayan in the
-  third person ("This is Rayan's room", never "my room"), its own voice, short lines. Rayan himself never appears.
-- Dialogue follows SEASON_PLANS.md: short lines, subtext, no monologues, no catchphrases.
-- All new code goes in the game (a new `js/part2home.js`, loaded after `part2.js`). mywebsite's frozen Mandalink
-  regions aren't touched or copied; the island is rebuilt from scratch in the game's engine to *look* like the site's.
+## Rules for every chapter
+- **No explicit or gory words anywhere** (text, comments, ids, file names). The downloads are copied into
+  rayanupadhyay.com, and the school's web filter blocks the whole site over a single word. Scan before every commit.
+- Nothing graphic. Registry agents who lose fold back into the seam of white light they came out of; their slates go
+  dark. Leo's end in Chapter 7 cuts to black before the blast lands.
+- **Rayan's character** keeps the site's rules: no name ("Rayan's character" in captions and the speaker label), it
+  talks about Rayan in the third person ("This is Rayan's room"), short lines in its own voice, never hurt, never dies.
+  Rayan himself never appears.
+- **Sun Wukong** speaks as he does on the site: short, simple Mandarin, with pinyin and English under it.
+- Dialogue follows SEASON_PLANS.md's rules: short lines, subtext, no monologues, no catchphrases, every villain has a
+  reason.
+- Reduced motion: cuts instead of camera moves, no shake, no head bob, every line kept. Phones and touch controls work.
+- Everything original: the Registry, Prime and the Season 15 team. Only the site's own places, its character and its
+  Monkey King appear.
 
-## Why it fits the story
-- Plant: Prime's enforcers (`LOOK.collector`, already in Part 2) followed Leo from Dubai. They fail here.
-- Payoff: Collected opens with Prime walking through the market himself, choosing. The new reading: he comes in
-  person because his men couldn't bring Leo in. Collected's "That one." now lands harder; no line there changes.
-- Rayan's character meets Leo here first, so its role in the Traveller's seasons has a quiet origin.
+## The Registry
+Prime's servants, an agency that closes files. Charcoal suits, grey gloves, blank brass badges, slates that glow
+white. They step out of seams of white light that open in walls. They're polite, and they never raise their voices.
+- **Stamp:** a slate pressed to a door or a person freezes it in place for a few seconds (a white seal on it).
+- **Seal:** locks a door or a doorway for good, until the agent who sealed it is gone.
+- **Assessor Vance** leads them. Grey at the temples, a heavier slate. "Reconciling file" is his only habit.
+- Their reason: Leo paid off a debt that was meant never to be paid. A zero balance is an error in Prime's books,
+  and errors get reconciled.
+- They text as "Registry": "Please remain where you are. Your file is under review."
 
-## Beats (about 15 to 20 minutes)
+## Story
 
-### 1. BLR, arrivals (cold open, then play)
-- Scene `blrland`: wide on the runway at night, a plane's lights; cut to Leo at the window, close; cut on movement as
-  he stands. Letterbox, Skip, replayable from Scenes.
-- Kempegowda arrivals hall built in the engine: a long hall, the belt, glass to the kerb, a taxi rank outside.
-- Leo spots two men from the Dubai flight at the belt who don't wait for bags. Silence, then:
-  - Leo: "They were on my flight."
-- Play: get out of the hall without being seen (the existing sight cones), using crowds as cover, out to an auto.
-- Line from the driver: "Where to?" / Leo: "Just go."
+### Prologue: Zero
+Dubai airport, departures, night. Leo checks his banking app at the gate: the balance ticks down to **AED 0**. Paid in
+full. He breathes out. Cut to a white room full of slates, every one dark but one. It lights: LEO, a red line, AED 0.
+An alarm, soft and polite. A gloved hand picks the slate up.
 
-### 2. The ride and the tower
-- Short driving scene (reuse the car/auto code) with a black SUV behind; lose it in traffic or it rams the auto
-  (a stun, no injury), and Leo runs.
-- He ducks into a residential tower (the site's tower: lobby, the steel lift). The lift only goes to floor 7.
-- Floor 7 is the site's hallway, rebuilt from the same look: 3 x 6 m, floor #3A3530, walls #2A2D35, the warm light,
-  the attic hatch and cord, the steel lift doors, the ladder at the end, and the yellow "Rayan's room" door in its
-  white frame. It's the only door on the floor, and it's open a crack.
+### Chapter 1: A Room to Chill
+Leo flies into Bangalore. A taxi from the airport through the night to a residential tower, the lobby, the lift to
+floor 7, the top floor. Floor 7 is one short hallway with one yellow door: "Rayan's room". Rayan's character knocks on
+it and opens it, the way it does on the site.
 
-### 3. Rayan's room
-- Rebuilt to match the site's bedroom: desk with the laptop and papers, the bookshelf, the record crate and
-  turntable, the window onto Bangalore, the wall clock, the swim medals, the portrait frame (a blank frame here,
-  no photo), the AgriBridge map on the wall. Everything drawn on canvases.
-- Rayan's character is on the bottom shelf (its little figure) and climbs down.
-  - Rayan's character: "Hi. This is Rayan's room."
-  - Leo: "Is he here?"
-  - Rayan's character: "He's out. You look like you're being followed."
-- A short, quiet beat: Leo looks round (one of the existing project references can sit here as a prop, at most one).
-- Knock. Then the door gives. Enforcers invade: a fight in a small room with the existing melee, furniture as cover,
-  the character throwing blocks from the shelf (as on the site: it never gets hurt, it ducks when Leo's health is low).
-- The character opens the bookshelf (the red book): "Rayan keeps a back way. Come on."
+Free time in the room, exactly as it is on rayanupadhyay.com: the records and the turntable, the two papers, the
+build corner, the window, the beanbag, the lo-fi from the speakers. Night falls on the wall clock. After midnight
+Rayan's character yawns. Leo dozes off on the beanbag.
 
-### 4. The passage, the server room and the courtyard
-- Chase sequence, the enforcers a few seconds behind:
-  - the dark corridor with warm and cool sconces;
-  - the **server room**: racks of blinking lights; pull a rack door shut behind you, or knock a cable tray down to
-    block the way (a timed button prompt; reduced motion keeps the prompt, drops the shake);
-  - the **courtyard**: wooden floor, the grey tiled roof edge, the white wall with the **moon gate** and its plaque.
-- Rayan's character bows at the moon gate, as it does on the site. Leo, after a beat, bows too.
-- Through the circle: the sky and floating islands.
+### Chapter 2: The Knock
+Morning. Leo's phone: a text from "Registry": "Please remain where you are. Your file is under review." A knock at
+the yellow door that doesn't stop. Leo shuts the door and switches off the speakers. A seam of white light opens in
+the hallway wall. The door is Stamped.
 
-### 5. Mandalink island: the fight and the finale
-- A new open level in the engine in the site's Mandalink look: a warm peach sky (fog #F7C9B0), a green hub island with
-  a cream plaza, pink-blossom trees, the stone Mandalink tablet, a shrine with a yellow crystal, and smaller islands
-  you hop between. No radical game, no Hanzi data; the tablet just reads "Mandalink" and "mandalink.org".
-- The enforcers come through after them. The fight uses the islands: hop between them, knock enforcers off the edge
-  into the soft clouds below (they drift down and are gone; nobody is hurt), use the blossom trees as cover.
-- The boss: the enforcers' lead from the Dubai belt. Three phases: he holds the shrine; he cuts the hop between two
-  islands so you go round; he and two others on the hub. He ends tied to the tablet, not hurt.
-- Finale scene `mlfinal`: quiet. Wide on the islands at dusk. Close on the character.
-  - Leo: "Who are you?"
-  - Rayan's character: "Rayan's character. That's all."
-  - Leo: "They'll send someone else."
-  - Rayan's character: "Then don't be here when they do."
-- Back through the moon gate to an empty room. Leo leaves the room tidy. Cut to black: the sky over the city turns a
-  shade too red for one frame, and Collected begins.
+Leo hides by position only, no gadgets: the corner by the floor lamp, behind the beanbag, flat against the wall beside
+the bookshelf. Agents come in and search the room with their slates, one sweep at a time. Being seen fails.
 
-## Engine work (new code only)
-- `js/part2home.js`: `buildBlrArrivals()`, `buildTowerHall()`, `buildRayanRoom()`, `buildVaultRun()`,
-  `buildMlIsland()` as level builders in the same shape as Part 2's (`marks`, `guards`, `traps`).
-- r3d.js: an island deco (a cylinder top, a tapering underside, blossom trees), a sky gradient and fog per level, a
-  "fall off the edge" rule for enforcers (a drift-down tween, then removed).
-- The character: `R3.blocky` (already built from the full 64x64 skin) as an ally (`P2.buddy`), with block throws
-  reusing the thrown-item code.
-- Scenes on the cine.js director (`blrland`, `roomknock`, `moongate`, `mlfinal`), all with letterbox, Skip, replay
-  and reduced-motion cuts.
-- Chapter list: insert before `p2c1`; renumber the chapter cards and the Story panel.
+### Chapter 3: Behind the Bookshelf
+Leo bolts. Rayan's character pulls the red book and the bookshelf swings open. A chase through the passage behind
+it: the corridor with its warm and cool sconces, past the alcove, to the fork. Straight on is the server room, a dead
+end: they loop round the console and swing Rack 07's door into the agents' path to slow them, then double back across
+the fork, past the greenhouse's glass door, and left into the courtyard. Cornered at the moon gate. Leo is Stamped.
+Assessor Vance raises his slate: "Reconciling file." Rayan's character grabs Leo and they fall through the moon gate.
 
-## Checks before it ships
-- tests/part2.js gets a run to the end of Home Ground and into Collected.
-- Screenshots at 390px and desktop of the room, the server room, the moon gate and the island.
-- Scan for filtered words.
-- mywebsite: Latest's Part 2 card says six chapters (done now, with this plan).
+### Chapter 4: Mandalink World
+They land in Mandalink world: floating islands in a warm peach sky, a green hub island with a cream plaza, pink
+blossom trees, the stone Mandalink tablet, the shrine with its yellow crystal, and six smaller islands in a ring, one
+for each radical (氵 木 女 日月 亻 口). The hub's two doorways won't open: the blue portal home and the Mandalink door are
+both Sealed from the room's side.
+
+Sun Wukong lives here now. He came out of his book because it was boring, took the radicals, lost the cloud duel, and
+stayed as a friend. He thinks Leo is here to play. When the first seams open in the sky over the hub, he decides the
+Registry is the most boring thing he's ever seen, and he joins in. The chapter is the build-up: hopping between
+islands with him, learning what Stamp and Seal do, and getting the islands ready while the Registry forces its way in.
+
+### Chapter 5: The Siege
+A long, hard fight across the islands, hard through the gameplay. Sun Wukong's red staff and his clones (七十二变),
+Rayan's character throwing blocks from cover (never hurt, ducks out of sight when things get close), and Leo standing
+his ground. Waves come through seams over every island, then Vance's lieutenants, then Vance on the hub. Vance falls
+last. Every agent is gone, folded back into the light.
+
+### Chapter 6: A Life on the Island
+Quiet. Leo builds a small life on the hub: a lean-to by the blossom trees, tea with the people of the outer ring,
+lessons from Sun Wukong, blocks with Rayan's character. Short scenes over days, no fights. The first time the story
+lets him rest.
+
+### Chapter 7: Collected
+Sunset over the islands. Prime steps onto the sandy top of the far island, the one where Sun Wukong's cloud duel was.
+This is the only time he's seen: a sovereign-level genius with dark magic, calm, unhurried, entirely original.
+"You're the error." One blast. Cut to black before it lands. Leo is gone. Prime takes the body and leaves.
+
+### Epilogue: Undelivered
+Only Leo's phone is left on the sand. His contact greys out in Mum's thread. The last text reads "Undelivered". Cut
+to Prime's lab: a table, a white light, and Leo's eyes open. That sets up his return with an original team in Season 15.
+
+## What I checked against the site, and changed
+- **Where the moon gate goes.** On rayanupadhyay.com the moon gate, in the courtyard behind the bookshelf, leads to
+  **Mandalink world**: floating islands in the sky, not an island in a sea. So Chapter 4 is "Mandalink World" and the
+  siege is across the hub and the ring of radical islands.
+- **What it looks like.** A warm peach sky and fog (#F7C9B0), a green hub island with a cream plaza, pink blossom
+  trees, the Mandalink tablet, the shrine and its crystal, the blue portal home, the Mandalink door, six radical islands
+  in a ring, and the outer ring road with its tea garden and bamboo grove further out. There's no beach, so Prime
+  doesn't step onto "the sand": he steps onto the sandy top of the far island where the cloud duel happens.
+- **The doorways.** "The doorways can't open" became the hub's two real doorways (the portal home and the Mandalink
+  door), Sealed by the Registry.
+- **Sun Wukong's role.** In 猴王闹海岛 he isn't a guardian waiting for help. He came out of his book because it was
+  boring, took all the radicals, played tricks through seven chapters, lost the cloud duel and became the visitor's
+  friend ("I just wanted a friend"), and he lives there now. So he teams up with Leo as a bored friend glad of company,
+  not as a protector. His kit is the site's: a red staff with gold caps, the somersault cloud (筋斗云) and his clones.
+- **The chase route.** On the site the server room is straight on from the fork and the courtyard is to the left; the
+  server room is a dead end. So the chase goes into the server room, round the console, Rack 07's door swung into the
+  agents, then back across the fork past the greenhouse door to the courtyard.
+- **The bookshelf.** It opens when the red book is pulled, so Rayan's character pulls the red book.
+- **Floor 7.** It's the tower's top floor and it's only the hallway: Rayan's flat is the only door on it.
+
+## Chapter 1: how it's built
+- `js/pd-room-data.js` is the site's own scene (the bedroom, its hallway and the passage behind the bookshelf), saved
+  from rayanupadhyay.com by `tools/export-room.js`: every mesh, colour, canvas texture, light and click tag, with the
+  textures re-encoded as WebP. The companion, the view hands and the December extras are left out.
+- `js/pd-room.js` loads it in r187 the way r128 drew it (colours as they are, lights times π, r128's light falloff).
+- `js/pastdue.js` is the chapter: its own scene and first-person walking, the taxi ride, the tower lobby and lift,
+  the floor 7 hallway and the yellow door, Rayan's character, the free time and the night.
+- The old Part 2 code (`js/part2.js`) isn't touched. Past Due starts from the menu (Past Due) or `?pd=1`.
+
+## Status
+| Part | Status |
+| --- | --- |
+| Story plan | Done (this file) |
+| Prologue: Zero | To build |
+| 1 A Room to Chill | Built |
+| 2 The Knock | Next |
+| 3 Behind the Bookshelf | To build (the passage is already in the export) |
+| 4 Mandalink World | To build (a new world in the site's look) |
+| 5 The Siege | To build |
+| 6 A Life on the Island | To build |
+| 7 Collected | To build |
+| Epilogue: Undelivered | To build |
+| Replace Borrowed Time, downloads, site cards | Last |
