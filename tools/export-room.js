@@ -2,7 +2,7 @@
 /* Save Rayan's room from rayanupadhyay.com as js/pdroomdata.js, for Past Due.
 
    It opens the site's room headlessly (Three.js r128, as the site uses), waits for it to finish building, and saves
-   the scene with three.js's own toJSON: every mesh, colour, light, canvas texture and click tag. Kept: the bedroom,
+   the scene with three.js's own toJSON: every mesh, colour, light, canvas texture and tag. Kept: the bedroom,
    its hallway and the passage behind the bookshelf. Left out: Rayan's character itself, the view hands, anything
    outside the house, and the December extras (it's saved on an October evening, so the window shows a clear dusk).
    Textures are re-encoded as WebP, and userData keeps only plain values.
@@ -47,16 +47,9 @@ if (!T128) { console.error('Set THREE128 to three.js r128 build/three.min.js'); 
     for (const e of j.images || []) { const u = typeof e.url === 'string' ? e.url : null; if (!u || !u.startsWith('data:')) continue;
       const img = new Image(); img.src = u; await img.decode(); const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; cv.getContext('2d').drawImage(img, 0, 0);
       const w = cv.toDataURL('image/webp', .82); if (w.length < u.length) e.url = w; }
-    // what each section is, in the site's own words (its heading and first line), for the room's click cards
-    const secs = {}; document.querySelectorAll('#simple section.sec[data-s]').forEach(sec => { const h = sec.querySelector('h2'), q = sec.querySelector('p.sub, p'); secs[sec.dataset.s] = [h ? h.textContent.trim() : '', q ? q.textContent.trim().replace(/\s+/g, ' ') : '']; });
-    return { j, info, secs };
+    return { j, info };
   });
-  // the site's own labels for things you can click (plain object literals in its source)
-  const src = await (await fetch(SITE + '/index.html')).text(), labels = {};
-  const lit = s => Function('"use strict"; return (' + s + ')')();
-  const m = src.match(/const LABELS = (\{[^\n]*?\});/); if (m) Object.assign(labels, lit(m[1]));
-  for (const a of src.matchAll(/Object\.assign\(LABELS, (\{[^\n]*?\})\);/g)) try { Object.assign(labels, lit(a[1])); } catch (e) {}
-  const data = { scene: out.j, labels, secs: out.secs };
+  const data = { scene: require('./prune-room.js')({ scene: out.j }).scene };   // see tools/prune-room.js for what's left out
   fs.writeFileSync(OUT, "'use strict';\n/* Rayan's room from rayanupadhyay.com, saved by tools/export-room.js. Don't edit by hand. */\nconst PD_ROOM = " + JSON.stringify(data) + ';\n');
   console.log(OUT, (fs.statSync(OUT).size / 1e6).toFixed(2) + ' MB', 'dropped', out.info.drop.length);
   await b.close();
