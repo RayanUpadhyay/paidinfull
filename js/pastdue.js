@@ -57,11 +57,53 @@ const PD_NOTE = {
 };
 const pdEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+/* ---------- Past Due's own title screen (the app at pastdue/index.html) ---------- */
+// the Android app's file, once it's on rayanupadhyay.com; until then the Install panel only offers the browser's install
+const PD_APK = null;
+function pdMenu() {
+  const d = PD_SAVE(), mid = d.started && !d.done;
+  $('mCont').classList.toggle('hide', !mid);
+  $('mContS').textContent = mid ? 'Chapter 1 · ' + ['The taxi', 'Floor 7', 'Rayan’s room'][d.cp || 0] : '';
+  $('mNewS').textContent = d.done ? 'Chapter 1 played · Chapter 2 is on its way' : '';
+  document.querySelectorAll('[data-act="install"]').forEach(b => b.classList.toggle('hide', !document.querySelector('link[rel="manifest"]')));
+}
+function pdGo(cp) { $('panel').classList.add('hide'); stampTo(() => startChapter(0, cp, 'pd')); }
+function pdMenuAct(a) {
+  const d = PD_SAVE();
+  switch (a) {
+    case 'pdcont': pdGo(d.cp || 0); return true;
+    case 'pdnew': if (d.started && !d.done && !confirm('Start again? Your checkpoint will be replaced.')) return true; pdSaveSet({ cp: 0, started: true, done: false }); pdGo(0); return true;
+    case 'pdch': panel('<h3>Chapters</h3><div class="chl"><button class="chb" data-act="pdnew"><span>Chapter 1</span><b>A Room to Chill</b><small>Bangalore</small></button><button class="chb" disabled><span>Chapter 2</span><b>The Knock</b><small>On its way</small></button></div><button class="pbtn" data-act="close">Back</button>'); return true;
+    case 'story': panel('<h3>The story</h3><div class="sty"><p>Past Due is set in the world of rayanupadhyay.com. You don’t need to have played Paid in Full.</p><p>Leo is back in Bangalore. Rayan’s character meets him at the tower on the lake road and lets him into Rayan’s room on floor 7, the top floor. Rayan isn’t there. The room is.</p><p>Chapter 1 is out now. Chapter 2, The Knock, is on its way.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
+    case 'controls': panel('<h3>Controls</h3><div class="ctl"><div><h4>Keyboard and mouse</h4><p><kbd>WASD</kbd> walk · mouse to look (click to start)<br>Click or <kbd>E</kbd> to use what’s under the dot<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p></div><div><h4>Touch</h4><p>Drag on the left half to walk. Drag on the right half to look, and tap there to use what you’re looking at. <b>Action</b> uses it too. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick walk · right stick look · <b>A</b> use · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>'); return true;
+    case 'settings': {
+      const row = (k, l) => `<label class="tog" tabindex="0"><span>${l}</span><input type="checkbox" data-set="${k}" ${SET[k] ? 'checked' : ''}><i></i></label>`;
+      const seg = R3.ok ? ['auto', 'low', 'medium', 'high'].map(k => `<button class="seg ${R3.pref === k ? 'on' : ''}" data-gfx="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('') : '';
+      panel(`<h3>Settings</h3><label class="tog"><span>Look speed</span><input class="rng" type="range" min=".4" max="2.2" step=".1" value="${SET.sens}" data-sens></label>${row('invert', 'Invert look')}${row('snd', 'Sound')}${row('mus', 'Music')}${R3.ok ? `<div class="tog"><span>Graphics</span><span class="segs">${seg}</span></div>` : ''}<button class="pbtn ghost" data-act="pdreset">Reset Past Due</button><button class="pbtn" data-act="close">Done</button>`);
+      return true;
+    }
+    case 'pdreset': if (confirm('Erase your Past Due progress?')) { store.set('pd', { cp: 0, started: false, done: false }); $('panel').classList.add('hide'); showMenu(); } return true;
+    case 'install': {
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), droid = /Android/.test(navigator.userAgent);
+      let h = '<h3>Install</h3>';
+      if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) h += '<p>You are already playing the installed app.</p>';
+      else if (ios) h += '<p>On iPhone or iPad:</p><ol class="steps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p>Past Due opens full screen from your home screen, as its own app, and works offline.</p>';
+      else {
+        if (droid && PD_APK) h += `<p>Get the Android app:</p><a class="pbtn" href="${PD_APK}" download>Download for Android</a><p class="dim">Open the file and allow your browser to install apps if it asks.</p>`;
+        if (window.__bip) h += '<p>' + (droid && PD_APK ? 'Or install' : 'Install') + ' it straight from this page, as its own app.</p><button class="pbtn ghost" data-act="bip">Install from the browser</button>';
+        else h += '<p>Use the install icon in Chrome or Edge’s address bar' + (droid ? ', or <b>Add to Home screen</b> in the browser’s menu' : '') + '. Past Due installs as its own app, separate from Paid in Full.</p>';
+      }
+      panel(h + '<button class="pbtn ghost" data-act="close">Close</button>'); return true;
+    }
+  }
+  return false;
+}
+
 /* ---------- starting and stopping ---------- */
 function pdLoadData() {
   return new Promise((res, rej) => {
     if (typeof PD_ROOM !== 'undefined') return res();
-    const s = document.createElement('script'); s.src = 'js/pdroomdata.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+    const s = document.createElement('script'); s.src = (document.querySelector('meta[name="pif-app"]') ? '../' : '') + 'js/pdroomdata.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s);
   });
 }
 function pdUI() {

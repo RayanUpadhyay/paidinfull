@@ -101,7 +101,7 @@ async function card(kind, fn) {
 }
 async function chapterCard(n, name, place) {
   const el = $('chap');
-  el.innerHTML = `<div><div class="n">${n ? 'Chapter ' + n : 'Prologue'}</div><h2>${name}</h2><div class="p">${place}</div><div class="o">Owed <b>${fmtAED(G.debt)}</b></div><div class="tap">${IN.touch ? 'Tap' : 'Press Enter'} to continue</div></div>`;
+  el.innerHTML = `<div><div class="n">${n ? 'Chapter ' + n : 'Prologue'}</div><h2>${name}</h2><div class="p">${place}</div>${G.part === 'pd' ? '' : `<div class="o">Owed <b>${fmtAED(G.debt)}</b></div>`}<div class="tap">${IN.touch ? 'Tap' : 'Press Enter'} to continue</div></div>`;
   el.classList.remove('hide'); AU.sfx('stamp'); AU.sfx('whoosh');
   const t0 = performance.now(), was = G.scene; G.scene = true;
   try { await until(() => (IN.adv && performance.now() - t0 > 500) || performance.now() - t0 > 4200); }

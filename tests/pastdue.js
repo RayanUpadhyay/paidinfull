@@ -14,8 +14,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   const st = () => ev(() => ({ where: PD.where, free: PD.free, obj: PIF.G.obj, scene: PIF.G.scene, hr: +PD.hr.toFixed(2), x: +PD.x.toFixed(2), z: +PD.z.toFixed(2), sit: PD.sit }));
   async function until(fn, ms = 30000, adv = true, arg) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(fn, arg)) return true; if (adv) await p.keyboard.press('Enter'); await p.waitForTimeout(250); } throw new Error('timeout: ' + fn.toString().slice(0, 90) + ' ' + JSON.stringify(await st())); }
   const shot = n => p.screenshot({ path: out + '/pd_' + (mode ? mode + '_' : '') + n + '.png' });
-  await p.goto(BASE + '/index.html'); await ev(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); });
-  await p.goto(BASE + '/index.html?pd=1');
+  await p.goto(BASE + '/pastdue/index.html'); await ev(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); });
+  await p.goto(BASE + '/pastdue/index.html?pd=1');
   await until(() => PD.where === 'taxi', 60000); await p.waitForTimeout(2600); await shot('1taxi');
   await until(() => !!document.querySelector('.bub.them'), 60000, false); await p.waitForTimeout(1500); await shot('1phone');
   await until(() => /First time/.test(document.getElementById('dlgT').textContent), 90000, true); await p.waitForTimeout(1500); await shot('1cab');

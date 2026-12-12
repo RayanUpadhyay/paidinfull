@@ -436,7 +436,7 @@ function camStep(dt) {
 let lastRender = performance.now();
 function render() {
   const now = performance.now(), rdt = Math.min(.05, (now - lastRender) / 1000); lastRender = now;
-  if (G.mode === 'menu' || G.mode === 'credits') { R3.show(false); drawCard('title', now / 1000); return; }
+  if (G.mode === 'menu' || G.mode === 'credits') { R3.show(false); if (!PDAPP) drawCard('title', now / 1000); return; }
   if (G.card) { R3.show(false); drawCard(G.card, G.cardT); return; }
   if (typeof PD !== 'undefined' && PD.on) { pdRender(); return; }
   const L = G.level;
@@ -585,12 +585,15 @@ function hideOverlays() { for (const id of ['menu', 'pause', 'fail', 'panel', 'c
 // the web site is Part 1 only (its page has <meta name="pif-site" content="part1">): Part 2 is being rewritten,
 // so its menu entry stays hidden there; ?part=2&ch=N still opens it for testing
 const P2ON = CHAPTERS2.length > 0 && !document.querySelector('meta[name="pif-site"][content="part1"]');
+// the new game in pastdue/ is its own app (<meta name="pif-app" content="pastdue">): the same engine, its own title screen
+const PDAPP = typeof PD !== 'undefined' && !!document.querySelector('meta[name="pif-app"][content="pastdue"]');
 function showMenu() {
   if (typeof PD !== 'undefined') pdStop();
   abortWaits(); AU.amb({}); if (AU.rad) AU.radio(0); G.run++; G.mode = 'menu'; G.level = null; G.card = null; G.scene = false; hideOverlays(); hideDlg();
   for (const id of ['phone', 'chap', 'skip']) $(id).classList.add('hide');
   document.body.classList.remove('cine', 'carded', 'paused'); document.body.classList.add('menu');
   $('menu').classList.remove('hide'); replayLogo($('menu'));
+  if (PDAPP) { pdMenu(); G.part = 'pd'; AU.mood = 1; AU.engine(false, 0); AU.siren(false); return; }
   const cont = SAVE.started && !(SAVE.done && SAVE.ch === LAST_CH && SAVE.cp === 0);
   $('mCont').classList.toggle('hide', !cont);
   $('mContS').textContent = cont ? (SAVE.ch === 0 ? 'Prologue' : 'Chapter ' + SAVE.ch) + ' · ' + CHAPTERS[SAVE.ch].name + (SAVE.cp ? ' · checkpoint' : '') : '';
@@ -604,7 +607,7 @@ function showMenu() {
 }
 function replayLogo(el) {
   el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
-  setTimeout(() => { if (!el.classList.contains('hide')) { AU.sfx('stamp'); shake(0); } }, 900);
+  if (!PDAPP) setTimeout(() => { if (!el.classList.contains('hide')) { AU.sfx('stamp'); shake(0); } }, 900);
   setTimeout(() => { if (!el.classList.contains('hide') && !IN.touch) focusFirst(); }, 60);
 }
 // a red PAID stamp thuds over the screen between the menu and a chapter
@@ -612,7 +615,7 @@ let stamping = false;
 function stampTo(fn) {
   if (stamping) return; stamping = true;
   const el = $('stampT'); el.classList.remove('hide', 'out'); void el.offsetWidth;
-  setTimeout(() => AU.sfx('stamp'), 220);
+  setTimeout(() => AU.sfx(PDAPP ? 'whoosh' : 'stamp'), 220);
   setTimeout(() => { try { fn(); } finally { el.classList.add('out'); setTimeout(() => { el.classList.add('hide'); stamping = false; }, 450); } }, 620);
 }
 /* keyboard and controller navigation for every menu, with a visible focus */
@@ -703,10 +706,11 @@ document.addEventListener('input', e => { if (e.target.dataset && e.target.datas
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act],[data-ch],[data-ch2],[data-set],[data-gfx]'); if (!t) return;
   AU.init(); AU.sfx('ui');
-  if (t.dataset.gfx) { R3.setPref(t.dataset.gfx); panel(settingsHTML()); return; }
+  if (t.dataset.gfx) { R3.setPref(t.dataset.gfx); if (PDAPP) pdMenuAct('settings'); else panel(settingsHTML()); return; }
   if (t.dataset.set) { SET[t.dataset.set] = t.checked; store.set(t.dataset.set, t.checked); AU.apply(); if (t.dataset.set === 'hq') resize(); return; }
   if (t.dataset.ch) { const i = +t.dataset.ch; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 1)); return; }
   if (t.dataset.ch2) { const i = +t.dataset.ch2; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 2)); return; }
+  if (PDAPP && pdMenuAct(t.dataset.act)) return;
   switch (t.dataset.act) {
     case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true, v: 2 }); persist(); stampTo(() => startChapter(0, 0, 1)); break;
     case 'cont': stampTo(() => startChapter(SAVE.ch, SAVE.cp, 1)); break;
