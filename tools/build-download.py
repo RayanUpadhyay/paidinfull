@@ -18,6 +18,7 @@ read = lambda p: open(os.path.join(ROOT, p), encoding='utf-8').read()
 safe = lambda js: js.replace('</script', '<\\/script')
 
 html = read('index.html')
+html = re.sub(r'\s*<meta name="pif-site"[^>]*>', '', html)  # the downloads aren't the site
 html = re.sub(r'\s*<link rel="manifest"[^>]*>', '', html)
 html = re.sub(r'\s*<link rel="apple-touch-icon"[^>]*>', '', html)
 icon = base64.b64encode(open(os.path.join(ROOT, 'icons', 'icon-192.png'), 'rb').read()).decode()
