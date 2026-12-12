@@ -54,8 +54,8 @@ the bookshelf. Agents come in and search the room with their slates, one sweep a
 
 ### Chapter 3: Behind the Bookshelf
 Leo bolts. Rayan's character pulls the red book and the bookshelf swings open. A chase through the passage behind
-it: the corridor with its warm and cool sconces, past the alcove, to the fork. Straight on is the server room, a dead
-end: they loop round the console and swing Rack 07's door into the agents' path to slow them, then double back across
+it: the corridor with its warm and cool sconces, past the alcove, to the fork. Straight on is the server room, with no
+other way out: they loop round the console and swing Rack 07's door into the agents' path to slow them, then double back across
 the fork, past the greenhouse's glass door, and left into the courtyard. Cornered at the moon gate. Leo is Stamped.
 Assessor Vance raises his slate: "Reconciling file." Rayan's character grabs Leo and they fall through the moon gate.
 
@@ -105,19 +105,19 @@ to Prime's lab: a table, a white light, and Leo's eyes open. That sets up his re
   friend ("I just wanted a friend"), and he lives there now. So he teams up with Leo as a bored friend glad of company,
   not as a protector. His kit is the site's: a red staff with gold caps, the somersault cloud (筋斗云) and his clones.
 - **The chase route.** On the site the server room is straight on from the fork and the courtyard is to the left; the
-  server room is a dead end. So the chase goes into the server room, round the console, Rack 07's door swung into the
+  server room has no other way out. So the chase goes into the server room, round the console, Rack 07's door swung into the
   agents, then back across the fork past the greenhouse door to the courtyard.
 - **The bookshelf.** It opens when the red book is pulled, so Rayan's character pulls the red book.
 - **Floor 7.** It's the tower's top floor and it's only the hallway: Rayan's flat is the only door on it.
 
 ## Chapter 1: how it's built
-- `js/pd-room-data.js` is the site's own scene (the bedroom, its hallway and the passage behind the bookshelf), saved
+- `js/pdroomdata.js` is the site's own scene (the bedroom, its hallway and the passage behind the bookshelf), saved
   from rayanupadhyay.com by `tools/export-room.js`: every mesh, colour, canvas texture, light and click tag, with the
   textures re-encoded as WebP. The companion, the view hands and the December extras are left out.
-- `js/pd-room.js` loads it in r187 the way r128 drew it (colours as they are, lights times π, r128's light falloff).
+- `js/pdroom.js` loads it in r187 the way r128 drew it (colours as they are, lights times π, r128's light falloff).
 - `js/pastdue.js` is the chapter: its own scene and first-person walking, the taxi ride, the tower lobby and lift,
   the floor 7 hallway and the yellow door, Rayan's character, the free time and the night.
-- The old Part 2 code (`js/part2.js`) isn't touched. Past Due starts from the menu (Past Due) or `?pd=1`.
+- The old Part 2 code (`js/part2.js`) isn't touched. Past Due starts from the menu (Past Due) or `?pd=1` (`&cp=1` the hallway, `&cp=2` the room). `tests/pastdue.js` plays it through.
 
 ## Status
 | Part | Status |

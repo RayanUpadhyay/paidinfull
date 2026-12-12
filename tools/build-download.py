@@ -32,7 +32,9 @@ if not P2:
 
 def inline(m):
     src = m.group(1)
+    if src in ('js/pdroom.js', 'js/pastdue.js') and not P2: return ''  # Past Due is Part 2
     js = read('tools/part2-stub.js') if src == 'js/part2.js' and not P2 else read(src)
+    if src == 'js/pastdue.js': js = read('js/pdroomdata.js') + '\n' + js  # the room, inlined, so the file works on its own
     return '<script>\n' + safe(js) + '\n</script>'
 html = re.sub(r'<script src="(js/[a-z0-9]+\.js)"></script>', inline, html)
 for old in ([] if P2 else [r"<br>Part 2: <kbd>Tab</kbd> switch Leo and Traveller · <kbd>V</kbd> scan",
@@ -43,7 +45,7 @@ if P2:
     assert 'Borrowed Time' in html and 'function p2Step' in html, 'Part 2 missing from the Part 2 download'
 else:
     html = html.replace("P2.who === 'leo' ? 'Leo' : 'Traveller'", "'Leo'")
-    assert not re.search(r'Asha|Brine|Borrowed', html), 'Part 2 text left in the page'
+    assert not re.search(r'Asha|Brine|Borrowed|Past Due|PD_ROOM', html), 'Part 2 text left in the page'
 
 three = read('vendor/three-0.187.0.min.js')
 m = list(re.finditer(r'export\s*\{([^}]*)\}\s*;?', three))
