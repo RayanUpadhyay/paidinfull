@@ -113,6 +113,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
         else if (d > .4 && !(cp === 2 && B.ri === R.length - 1 && d < 1.2)) mv = [w[0] - PD.x, w[1] - PD.z];
         if (mv) { if (d < B.best - .05) { B.best = d; B.bt = now; } else if (now - B.bt > 4 && pdSgGapNear() && S.pw[1].cd <= 0) { t.pw[1] = 1; B.bt = now; } }
       }
+      // a patch kit or ammo on the ground nearby, when it's needed: go and get it
+      if (!mv) { const ammoLow = S.g.rifle.res + S.g.rifle.mag < 30; for (const o of S.pk) { if (!o.on || !o.land) continue; if (o.k === 'kit' ? S.hp > S.hpMax * .8 : !ammoLow) continue; const dx = o.m.position.x - PD.x, dz = o.m.position.z - PD.z; if (Math.hypot(dx, dz) < 7) { mv = [dx, dz]; break; } } }
       const V = S.boss; if (V && V.wave && !V.out) { const r = Math.hypot(PD.x - V.x, PD.z - V.z); if (r - V.wave.r > 0 && r - V.wave.r < 1 && S.rollCd <= 0) t.roll = true; }
       // aim and fire; while walking, only at agents who are close, otherwise look where it goes
       if (tg && (!mv || tg.boss || tg.d < 14)) {

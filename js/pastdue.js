@@ -2261,7 +2261,7 @@ function pdSgFx(dt) {
       o.t += dt;
       if (o.k === 'block') { o.m.position.y -= dt * 3; if (o.t > .5) { o.on = false; o.m.visible = false; } continue; }
       o.m.rotation.y += dt * 1.5;
-      if (Math.hypot(PD.x - o.m.position.x, PD.z - o.m.position.z) < 1.25 && PD.free) {
+      if (Math.hypot(PD.x - o.m.position.x, PD.z - o.m.position.z) < 1.7 && PD.free) {
         o.on = false; o.m.visible = false; AU.sfx('pick');
         if (o.k === 'kit') { S.hp = Math.min(S.hpMax, S.hp + 40); toast('+40 health', 1.4); }
         else { for (const id of PD_GUNS) { const A = S.g[id]; A.res = Math.min(PD_GUN[id].max, A.res + PD_GUN[id].cap * 2); } toast('Ammo', 1.2); }
