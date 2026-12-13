@@ -1330,6 +1330,7 @@ async function pdChapter4(cp) {
       // from the side, so both of them are in the shot
       const mx = (PD.x + W.x) / 2, mz = (PD.z + W.z) / 2, dx = W.x - PD.x, dz = W.z - PD.z, dl = Math.hypot(dx, dz) || 1;
       pdShot([mx - dz / dl * 2.6, 1.7 + PD.gy, mz + dx / dl * 2.6], [mx, 1.0 + PD.gy, mz]);
+      F.tgt = null; F.x = PD.x + dz / dl * 1.1 - dx / dl * .5; F.z = PD.z - dx / dl * 1.1 - dz / dl * .5;
       await wsay('哈哈！你好快！', 'Hāhā! Nǐ hǎo kuài!', 'Haha! You’re fast!');
       await say('vox', 'This is Leo. He’s Rayan’s guest');
     });
@@ -1366,7 +1367,7 @@ async function pdChapter4(cp) {
     // 定身法: Wukong's own Stamp, turned back on the Registry; then the staff knocks the seam shut
     PD.free = false; G.obj = ''; a.chase = false; a.frz = 1; AU.sfx('stamp'); pdFlash();
     await scene(async () => {
-      pdShot([W.x + 1.2, 2.0, W.z + 4.2], [(a.x + W.x) / 2, 1.0, (a.z + W.z) / 2]);
+      pdShot([W.x + .4, 4.6, W.z + 4.6], [(a.x + W.x) / 2, .9, (a.z + W.z) / 2]);
       await wsay('定！', 'Dìng!', 'Freeze!');
       await say('leo', 'He stopped.');
       await wsay('你的“印”，我也会。', 'Nǐ de “yìn”, wǒ yě huì.', 'Your “stamp”? I can do it too.');
