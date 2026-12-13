@@ -18,7 +18,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   async function line(re) { const t0 = Date.now(); let k = 0; while (Date.now() - t0 < 150000) { const r = await ev(r => { const on = !document.getElementById('dlg').classList.contains('hide'); return { hit: on && new RegExp(r).test(document.getElementById('dlgT').textContent), done: on && !document.getElementById('dlgMore').classList.contains('hide'), other: !on && PIF.G.scene }; }, re); if (r.hit) return; if ((r.done && ++k % 4 === 0) || (r.other && ++k % 12 === 0)) await advance(); await p.waitForTimeout(100); } throw new Error('line timeout ' + re + ' ' + JSON.stringify(await st())); }
   // on a phone, read on by tapping the screen (a key press would switch the game to keyboard controls)
   const advance = () => phone ? p.touchscreen.tap(195, 300).catch(() => {}) : p.keyboard.press('Enter');
-  const use = async () => { if (phone) await p.tap('#bAct'); else await p.keyboard.press('KeyE'); };
+  // on a phone, tap the Use button where it is, as a finger would (its pulse when lit can upset Playwright's own checks)
+  const use = async () => { if (phone) { const r = await ev(() => { const b = document.getElementById('bAct').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }); await p.touchscreen.tap(r[0], r[1]); } else await p.keyboard.press('KeyE'); };
   await p.goto(BASE + '/pastdue/index.html'); await ev(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); });
   await p.goto(BASE + '/pastdue/index.html?pd=1');
   // Chapter 1: the taxi (a cutscene), then the room and dinner
