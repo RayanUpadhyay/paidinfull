@@ -15,10 +15,10 @@ const pdSaveSet = o => store.set('pd', Object.assign(PD_SAVE(), o));
 LOOK.cabbie = { name: 'Cab driver', skin: '#9c6a46', hair: '#141414', top: '#e9e6dc', top2: '#d6d2c4', legs: '#2c2c34', col: '#ffd23f' };
 LOOK.courier = { name: 'Delivery', skin: '#a8714b', hair: '#141414', top: '#d9832b', top2: '#c4731f', legs: '#2c2c34', cap: '#c4731f', col: '#ffb347' };
 LOOK.saffron = { name: 'Saffron Table', col: '#e9a23b' };
-// Vox is Vox, Rayan's assistant, for the whole of Past Due (Part 2 is set after Season 4, where he tells
-// the player his name). Paid in Full's Part 1 keeps its own unnamed 'vox'; Vox is the same figure under his name.
+// Rayan's character is Vox, Rayan's assistant, for the whole of Past Due (Part 2 is set after Season 4, where he tells
+// the player his name). Paid in Full's Part 1 keeps its own unnamed 'boss'; Vox is the same figure under his name.
 LOOK.vox = Object.assign({}, LOOK.boss, { name: 'Vox' });
-LOOK.registry = { name: 'Registry', col: '#dfe6ee' };
+LOOK.registry = { name: 'Registry', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
 LOOK.agent = { name: 'Registry agent', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
 
 // what Vox says, from the site companion's own pool (RUFP) where there's a line for it
@@ -32,12 +32,12 @@ const pdEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 /* ---------- Past Due's own title screen (the app at pastdue/index.html) ---------- */
 // the Android app's file, once it's on rayanupadhyay.com; until then the Install panel only offers the browser's install
 const PD_APK = null;
-const PD_CPNAME = [['The taxi', 'Rayan’s room'], ['Morning', 'Hiding'], ['The bookshelf', 'The passage', 'Back to the fork']];
+const PD_CPNAME = [['The taxi', 'Rayan’s room'], ['Morning', 'Hiding'], ['The bookshelf', 'The passage', 'Back to the fork'], ['The landing', 'Seams in the sky', 'Getting ready']];
 function pdMenu() {
   const d = PD_SAVE(), mid = d.started && !d.done, ch = d.ch || 0;
   $('mCont').classList.toggle('hide', !mid);
   $('mContS').textContent = mid ? 'Chapter ' + (ch + 1) + ' · ' + PD_CPNAME[ch][d.cp || 0] : '';
-  $('mNewS').textContent = d.done ? 'Chapters 1 to 3 played · Chapter 4 is on its way' : '';
+  $('mNewS').textContent = d.done ? 'Chapters 1 to 4 played · Chapter 5 is on its way' : '';
   document.querySelectorAll('[data-act="install"]').forEach(b => b.classList.toggle('hide', !document.querySelector('link[rel="manifest"]')));
 }
 function pdGo(ch, cp) { $('panel').classList.add('hide'); stampTo(() => startChapter(ch, cp, 'pd')); }
@@ -47,13 +47,15 @@ function pdMenuAct(a) {
     case 'pdcont': pdGo(d.ch || 0, d.cp || 0); return true;
     case 'pdnew': if (d.started && !d.done && !confirm('Start again? Your checkpoint will be replaced.')) return true; pdSaveSet({ ch: 0, cp: 0, started: true, done: false }); pdGo(0, 0); return true;
     case 'pdch1': pdSaveSet({ ch: 0, cp: 0, started: true, done: false }); pdGo(0, 0); return true;
+    case 'pdch4': if (!d.ch3) return true; pdSaveSet({ ch: 3, cp: 0, started: true, done: false }); pdGo(3, 0); return true;
     case 'pdch3': if (!d.ch2) return true; pdSaveSet({ ch: 2, cp: 0, started: true, done: false }); pdGo(2, 0); return true;
     case 'pdch2': if (!d.ch1) return true; pdSaveSet({ ch: 1, cp: 0, started: true, done: false }); pdGo(1, 0); return true;
     case 'pdch': panel('<h3>Chapters</h3><div class="chl"><button class="chb" data-act="pdch1"><span>Chapter 1</span><b>A Room to Chill</b><small>Rayan’s room</small></button>' +
       `<button class="chb" data-act="pdch2" ${d.ch1 ? '' : 'disabled'}><span>Chapter 2</span><b>${d.ch1 ? 'The Knock' : 'Locked'}</b><small>${d.ch1 ? 'Rayan’s room' : 'Play Chapter 1 first'}</small></button>` +
       `<button class="chb" data-act="pdch3" ${d.ch2 ? '' : 'disabled'}><span>Chapter 3</span><b>${d.ch2 ? 'Behind the Bookshelf' : 'Locked'}</b><small>${d.ch2 ? 'The passage and the server room' : 'Play Chapter 2 first'}</small></button>` +
-      '<button class="chb" disabled><span>Chapter 4</span><b>On its way</b><small></small></button></div><button class="pbtn" data-act="close">Back</button>'); return true;
-    case 'story': panel('<h3>The story</h3><div class="sty"><p>Past Due is set in the world of rayanupadhyay.com. You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Vox lets him stay the night in Rayan’s room. Rayan isn’t there. The room is.</p><p>Chapters 1 to 3 are out now. Chapter 4 is on its way.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
+      `<button class="chb" data-act="pdch4" ${d.ch3 ? '' : 'disabled'}><span>Chapter 4</span><b>${d.ch3 ? 'Mandalink Island' : 'Locked'}</b><small>${d.ch3 ? 'Mandalink world' : 'Play Chapter 3 first'}</small></button>` +
+      '<button class="chb" disabled><span>Chapter 5</span><b>On its way</b><small></small></button></div><button class="pbtn" data-act="close">Back</button>'); return true;
+    case 'story': panel('<h3>The story</h3><div class="sty"><p>Past Due is set in the world of rayanupadhyay.com. You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Vox lets him stay the night in Rayan’s room. Rayan isn’t there. The room is.</p><p>Vox is Rayan’s assistant. By morning the Registry has come for Leo’s file, and the only way out is through the moon gate behind the bookshelf, into Mandalink world, where Sun Wukong lives now.</p><p>Chapters 1 to 4 are out now. Chapter 5 is on its way.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
     case 'controls': panel('<h3>Controls</h3><div class="ctl"><div><h4>Keyboard and mouse</h4><p><kbd>WASD</kbd> walk · mouse to look (click to start) · <kbd>Shift</kbd> run<br><kbd>C</kbd> crouch · <kbd>E</kbd> use<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p></div><div><h4>Touch</h4><p>Drag on the left half to walk and on the right half to look. <b>Sneak</b> crouches, <b>Action</b> uses. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick walk · right stick look · <b>A</b> use · <b>B</b> crouch · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>'); return true;
     case 'settings': {
       const row = (k, l) => `<label class="tog" tabindex="0"><span>${l}</span><input type="checkbox" data-set="${k}" ${SET[k] ? 'checked' : ''}><i></i></label>`;
@@ -85,13 +87,20 @@ function pdLoadData() {
     const s = document.createElement('script'); s.src = (document.querySelector('meta[name="pif-app"]') ? '../' : '') + 'js/pdroomdata.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s);
   });
 }
+// Mandalink world, for Chapter 4 (loaded only then)
+function pdLoadMl() {
+  return new Promise((res, rej) => {
+    if (typeof PD_MLW !== 'undefined') return res();
+    const s = document.createElement('script'); s.src = (document.querySelector('meta[name="pif-app"]') ? '../' : '') + 'js/pdmlwdata.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+  });
+}
 function pdUI() {
   if ($('pdHint')) return;
   const st = document.createElement('style');
   st.textContent = 'body.pd #debt,body.pd #tr,body.pd #br,body.pd #xh,body.pd #lockHint{display:none!important}body.pd #btns .tb:not(#bAct):not(#bSneak){display:none!important}' +
     '#pdHint{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 32px);color:rgba(255,255,255,.6);font:500 12px Barlow,sans-serif;text-align:center;z-index:3;pointer-events:none}' +
     'body:not(.pd) #pdHint,body.cine #pdHint,body.paused #pdHint,body.touch #pdHint{display:none}' +
-    '#pdFlash{position:fixed;inset:0;background-color:#f4f8ff;opacity:0;pointer-events:none;z-index:6;transition:opacity .12s}#pdFlash.on{opacity:.92}';
+    'body.pd #dlgT{white-space:pre-line}#pdFlash{position:fixed;inset:0;background-color:#f4f8ff;opacity:0;pointer-events:none;z-index:6;transition:opacity .12s}#pdFlash.on{opacity:.92}';
   document.head.appendChild(st);
   const d = document.createElement('div'); d.id = 'pdHint'; d.className = 'hide'; document.body.appendChild(d);
   const fl = document.createElement('div'); fl.id = 'pdFlash'; document.body.appendChild(fl);
@@ -109,7 +118,8 @@ async function pdStart(i, cp) {
   try { await pdLoadData(); } catch (e) { panel('<h3>Couldn’t load the room</h3><p>Check the connection and try again.</p><button class="pbtn" data-act="menu">Title screen</button>'); return; }
   if (G.run !== run) return;
   pdCam(); pdRoomInit(); pdReset();
-  [pdChapter1, pdChapter2, pdChapter3][i](G.cp).catch(e => { if (e !== FAILSYM) console.error(e); });
+  if (i === 3) { try { await pdLoadMl(); } catch (e) { panel('<h3>Couldn’t load Mandalink world</h3><p>Check the connection and try again.</p><button class="pbtn" data-act="menu">Title screen</button>'); return; } if (G.run !== run) return; }
+  [pdChapter1, pdChapter2, pdChapter3, pdChapter4][i](G.cp).catch(e => { if (e !== FAILSYM) console.error(e); });
 }
 function pdStop() {
   if (!PD.on) return; PD.on = false; PD.free = false; PD.sc = null; pdLofi(false); clearInterval(PD.knockT); IN.sneak = false;
@@ -123,9 +133,9 @@ function pdCam() {
 function pdTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = R3.ctex(c, rep); t.userData.cv = c; return t; }
 const pdYaw = (dx, dz) => Math.atan2(-dz, dx); // the models' forward is +x
 // a person from the game's own builder, at a size in metres
-function pdPerson(look, h) {
+function pdPerson(look, h, par) {
   const was = R3.dynGroup, hold = new R3.T3.Group(); R3.dynGroup = hold; const e = R3.person({ look }); R3.dynGroup = was;
-  e.o.scale.setScalar((h || 1.78) / 1.8 / M8); PD.room.root.add(e.o); e.o.traverse(o => { o.castShadow = true; }); return e;
+  e.o.scale.setScalar((h || 1.78) / 1.8 / M8); (par || PD.room.root).add(e.o); e.o.traverse(o => { o.castShadow = true; }); return e;
 }
 
 /* ---------- the room: the site's scene, and what moves in it ---------- */
@@ -191,7 +201,8 @@ function pdReset() {
   R.door.rotation.y = 0; R.doorTw = null; pdFoodHide(); pdRegReset();
   R.leo.o.visible = false; R.courier.o.visible = false; pdLofi(false); clearInterval(PD.knockT); pdPassReset();
   Object.assign(F, { tgt: null, route: null, face: null, act: null, actT: 0, cr: 0, crW: 0, hold: 0 }); F.e.o.visible = true;
-  PD.sc = R.root; PD.where = 'room'; PD.hid = -1; PD.shot = null; PD.lock = true; PD.free = false; PD.eye = 1.6;
+  if (F.e.o.parent !== R.root) R.root.add(F.e.o);
+  PD.sc = R.root; PD.where = 'room'; PD.area = 'room'; PD.hid = -1; PD.shot = null; PD.lock = true; PD.free = false; PD.eye = 1.6; PD.gy = 0; PD.hop = null;
 }
 
 function pdPhaseOf(t) { return t < 5 || t >= 19.5 ? 'night' : t < 7 ? 'dawn' : t < 17 ? 'day' : 'dusk'; }
@@ -348,12 +359,14 @@ function pdOkRoom(x, z, r = .22) {
 }
 function pdMove(dt) {
   if (!PD.free || G.scene || !$('panel').classList.contains('hide')) return;
-  PD.yaw -= IN.lookX; PD.pitch = clamp(PD.pitch - IN.lookY, -1.3, 1.3);
+  PD.yaw -= IN.lookX;
+  if (PD.hop || PD.stampT > 0) { PD.pitch = clamp(PD.pitch - IN.lookY, -1.3, 1.3); return; } PD.pitch = clamp(PD.pitch - IN.lookY, -1.3, 1.3);
   let f = -IN.my, s = IN.mx; const m = Math.hypot(f, s);
   if (m < .05) return;
   const sp = (IN.sneak ? 1.3 : IN.sprint ? 3.4 : 2.2) * (IN.point ? clamp(m * 1.3, .4, 1) : 1) / Math.max(1, m), ca = Math.cos(PD.yaw), sa = Math.sin(PD.yaw);
   const dx = (-sa * f + ca * s) * sp * dt, dz = (-ca * f - sa * s) * sp * dt;
-  if (pdOk(PD.x + dx, PD.z + dz)) { PD.x += dx; PD.z += dz; } else if (pdOk(PD.x + dx, PD.z)) PD.x += dx; else if (pdOk(PD.x, PD.z + dz)) PD.z += dz;
+  if (pdOk(PD.x + dx, PD.z + dz)) { PD.x += dx; PD.z += dz; } else if (PD.area === 'ml' && pdHop(dx, dz)) { /* hopping to the next island */ }
+  else if (pdOk(PD.x + dx, PD.z)) PD.x += dx; else if (pdOk(PD.x, PD.z + dz)) PD.z += dz;
   if ((PD.stepT -= dt) <= 0) { PD.stepT = IN.sneak ? .62 : IN.sprint ? .32 : .46; AU.sfx('step', IN.sneak ? .35 : .8); }
 }
 // a camera move for the scenes: from one position and point of view to another (a cut with reduced motion)
@@ -368,6 +381,12 @@ function pdRufAct(a, d) { const F = PD.ruf; F.act = a; F.actT = d; }
 function pdRufStep(dt) {
   const F = PD.ruf; if (!F) return; const e = F.e, o = e.o, Rg = PD.room.reg;
   // in Chapter 2 it keeps with Leo, and when he hides it gets down beside him; the Registry pays it no attention
+  if (PD.ch === 3 && PD.free && !G.scene && !F.hold) {
+    F.crW = 0; F.face = null;
+    const ca = Math.cos(PD.yaw), sa = Math.sin(PD.yaw), tx = PD.x + sa * .9 + ca * .8, tz = PD.z + ca * .9 - sa * .8;
+    if (Math.hypot(F.x - PD.x, F.z - PD.z) > 2.1) F.tgt = pdOkMl(tx, tz, 1) ? [tx, tz] : [PD.x + sa * 1.1, PD.z + ca * 1.1];
+    if (Math.hypot(F.x - PD.x, F.z - PD.z) > 14) { F.x = PD.x + sa * 1.2; F.z = PD.z + ca * 1.2; F.tgt = null; }
+  }
   if (PD.ch === 1 && PD.free && !G.scene) {
     if (PD.hid >= 0) { const b = PD_SPOT[PD.hid].buddy; F.tgt = b; F.face = [PD.x, PD.z]; F.crW = 1; }
     else {
@@ -381,12 +400,13 @@ function pdRufStep(dt) {
   if (F.tgt) {
     const dx = F.tgt[0] - F.x, dz = F.tgt[1] - F.z, d = Math.hypot(dx, dz);
     if (d < .05 || RM) { F.x = F.tgt[0]; F.z = F.tgt[1]; F.tgt = null; }
-    else { const s = Math.min(d, (F.cr > .5 ? 1.5 : 1.9) * dt); F.x += dx / d * s; F.z += dz / d * s; walking = true; F.want = pdYaw(dx, dz); }
+    else { const s = Math.min(d, (F.cr > .5 ? 1.5 : PD.ch === 3 ? 3.2 : 1.9) * dt); F.x += dx / d * s; F.z += dz / d * s; walking = true; F.want = pdYaw(dx, dz); }
   }
   if (!walking) { const fp = F.face || [PD.x, PD.z]; F.want = pdYaw(fp[0] - F.x, fp[1] - F.z); }
   F.yaw += angDiff(F.yaw, F.want) * (RM ? 1 : Math.min(1, dt * 8));
   F.cr += (F.crW - F.cr) * (RM ? 1 : Math.min(1, dt * 6));
-  o.position.set(F.x, -.22 * F.cr, F.z); o.rotation.y = F.yaw;
+  if (PD.where === 'ml') { const ok = pdOkMl(F.x, F.z, 1); F.gy += ((ok ? pdMlGround(F.x, F.z) : pdMlGround(F.x, F.z) + .3) - F.gy) * (RM ? 1 : Math.min(1, dt * 10)); } else F.gy = 0;
+  o.position.set(F.x, F.gy - .22 * F.cr, F.z); o.rotation.y = F.yaw;
   // the walk and its little acts (none with reduced motion, but its lines still show)
   F.walk += walking ? dt * 9 : 0; const sw = walking && !RM ? Math.sin(F.walk) : 0;
   let aL = -sw * .45, aR = sw * .45, legs = sw * .6, head = 0, bob = 0;
@@ -554,6 +574,7 @@ function pdStep(dt) {
   if (!PD.on) return; if (G.scene || !$('panel').classList.contains('hide')) unlockPointer();
   if (G.paused) return;
   if (PD.where === 'taxi') pdTaxiStep(dt);
+  if (PD.where === 'ml' && PD.ml) pdMlStep(dt);
   pdMove(dt);
   if (PD.shot) PD.shot.t += dt;
   if (PD.where === 'room' && PD.room) {
@@ -571,6 +592,7 @@ function pdStep(dt) {
   if (PD.free && !G.scene && $('panel').classList.contains('hide') && IN.act) { const pr = pdPrompt(); if (pr) pr.fn(); }
 }
 function pdPrompt() {
+  if (PD.free && PD.where === 'ml') return pdMlPrompt();
   if (!PD.free || PD.where !== 'room') return null;
   const near = (x, z, r) => Math.hypot(PD.x - x, PD.z - z) < r;
   if (PD.task === 'door' && near(-.15, 4.35, 1.4)) return { label: 'Shut the door', fn: () => { PD.task = 'speakers'; pdDoor(false); } };
@@ -592,7 +614,7 @@ function pdRender() {
   if (!sc || !PD.cam) { R3.show(false); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
   if (!R3.shown) { R3.show(true); R3.octx.setTransform(1, 0, 0, 1, 0, 0); R3.octx.clearRect(0, 0, R3.ov.width, R3.ov.height); }
   const c = PD.cam; c.aspect = V.W / V.H; c.fov = V.H > V.W ? 82 : 68; c.updateProjectionMatrix();
-  if (!PD.lock) { c.position.set(PD.x, PD.eye, PD.z); c.rotation.set(PD.pitch, PD.yaw, 0); }
+  if (!PD.lock) { c.position.set(PD.x, PD.eye + (PD.gy || 0), PD.z); c.rotation.set(PD.pitch, PD.yaw, 0); }
   else if (PD.shot) {
     const s = PD.shot, f = s.d ? Math.min(1, s.t / s.d) : 1, k = f * f * (3 - 2 * f), L = (a, b) => a + (b - a) * k;
     c.position.set(L(s.p0[0], s.p1[0]), L(s.p0[1], s.p1[1]), L(s.p0[2], s.p1[2])); c.lookAt(L(s.l0[0], s.l1[0]), L(s.l0[1], s.l1[1]), L(s.l0[2], s.l1[2]));
@@ -794,7 +816,7 @@ function pdOkPass(x, z, who) {
   else if (C && C.ph !== 'back' && z < -1.3) return false;                       // the courtyard, while a seam is opening there
   return PD_PASS.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
 }
-function pdOk(x, z) { return PD.area === 'pass' ? pdOkPass(x, z) : pdOkRoom(x, z); }
+function pdOk(x, z) { return PD.area === 'pass' ? pdOkPass(x, z) : PD.area === 'ml' ? pdOkMl(x, z) : pdOkRoom(x, z); }
 const pdClear = (x0, z0, x1, z1) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .15); for (let i = 1; i < n; i++) if (!pdOkPass(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, 1)) return false; return true; };
 // a little map of the passage for when they can't follow Leo's trail (the corridor, the fork, the courtyard, round the console)
 const PD_NAV = { n: [[5.2, .3], [7.3, .3], [10.2, .2], [10.2, -1.9], [10.6, -4.0], [10.6, -5.4], [12.0, .3], [12.0, -.38], [14.08, -.38], [14.08, 1.02], [12.0, 1.02]],
@@ -817,10 +839,10 @@ function pdRegDress(e, big) {
   const sl = new T.Mesh(new T.BoxGeometry(big ? .14 : .11, big ? .02 : .012, big ? .2 : .16), new T.MeshBasicMaterial({ color: 0xd8ecff })); sl.position.set(.08, -.07, 0); e.arms[1].hd.add(sl);
 }
 // a seam of white light on a wall (a plane that opens from a line), with a little light of its own
-function pdSeam(x, z, ry, w) {
+function pdSeam(x, z, ry, w, par) {
   const T = R3.T3, m = new T.Mesh(new T.PlaneGeometry(w || 1, 2.3), new T.MeshBasicMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }));
-  m.position.set(x, 1.15, z); m.rotation.y = ry; m.visible = false; PD.room.root.add(m);
-  const l = new T.PointLight(0xe8f0ff, 0, 4.5, 2); l.position.set(x - Math.sin(ry) * -.4, 1.4, z + Math.cos(ry) * .4); PD.room.root.add(l);
+  m.position.set(x, 1.15, z); m.rotation.y = ry; m.visible = false; (par || PD.room.root).add(m);
+  const l = new T.PointLight(0xe8f0ff, 0, 4.5, 2); l.position.set(x - Math.sin(ry) * -.4, 1.4, z + Math.cos(ry) * .4); (par || PD.room.root).add(l);
   return { m, l, k: 0, to: 0 };
 }
 function pdSeamStep(s, dt) {
@@ -1012,7 +1034,421 @@ async function pdCornered(run) {
   await wait(.05); fd.style.transition = '';
   if (PD.run !== run) return;
   for (const a of C.ag) a.e.o.visible = false; L.o.visible = false; F.act = null;
-  pdSaveSet({ ch: 2, cp: 0, done: true, ch3: true });
-  await pdNext('Mandalink Island', 'Chapter 4 is on its way');
+  pdSaveSet({ ch: 3, cp: 0, ch3: true });
+  startChapter(3, 0, 'pd');
+}
+
+/* ---------- Chapter 4: Mandalink Island ---------- */
+// The site's Mandalink world (js/pdmlwdata.js, saved by tools/export-mandalink.js), as it is after its own story: Sun
+// Wukong lost the cloud duel and stays as a friend. Everything the site has stays where it is; what's new is what the
+// story brings (the seals on the two doorways, the seams, the agents, and the defences Leo builds out on the ring road
+// and the far-off island past it). Wukong speaks short, simple Mandarin, with the pinyin and the English under it.
+LOOK.wukong = { name: 'Sun Wukong', skin: '#f6d7b0', hair: '#a0643c', top: '#e4572e', top2: '#c8442a', legs: '#a0643c', col: '#e8b930' };
+const pdWk = (zh, py, en) => zh + '\n' + py + '\n' + en;
+// where you can walk, worked out the way the site does it (its plats.hub): the hub, the stepping stones, the six radical
+// islands, the Hall of Fame island and its bridge, the far island of the cloud duel, the outer ring road, the golden
+// paths out to it and the six outer islands
+const PD_MLP = (() => {
+  const P = [{ x: 0, z: 0, r: 5 }];
+  for (let i = 0; i < 6; i++) {
+    const an = -Math.PI / 2 + i * Math.PI / 3, c = Math.cos(an), s = Math.sin(an);
+    P.push({ x: c * 6.1, z: s * 6.1, r: .55 }, { x: c * 7.5, z: s * 7.5, r: .55 }, { x: c * 11.5, z: s * 11.5, r: 3 });
+  }
+  P.push({ x: 0, z: -31, r: 3.6 }, { ax: 0, az: -14.3, bx: 0, bz: -27.7, w: 1 }, { x: 0, z: 24, r: 3.4 }, { x: 0, z: 0, r: 33.9, hole: 32.2 });
+  for (const an of [-30, 30, 90, 150, 210]) { const a = an * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); P.push({ ax: c * 14.3, az: s * 14.3, bx: c * 32.4, bz: s * 32.4, w: 1.1 }); }
+  for (const an of [-60, 0, 60, 120, 180, 240]) { const a = an * Math.PI / 180; P.push({ x: Math.cos(a) * 38, z: Math.sin(a) * 38, r: 4.6 }); }
+  return P;
+})();
+// one of the far-off islands the site floats past the ring road "just for the view" (its buildOuter, k = 9): the lookout
+const PD_FAR = (() => { const a = .9 * Math.PI * 2 + .3; return { a, x: Math.cos(a) * 54, z: Math.sin(a) * 54, r: 2.5, y: -.5 }; })();
+// Wukong's staff, grown from the ring road out to it
+const PD_STAFF = (() => { const c = Math.cos(PD_FAR.a), s = Math.sin(PD_FAR.a), r0 = 33.45, r1 = 54 - PD_FAR.r + .45; return { ax: c * r0, az: s * r0, bx: c * r1, bz: s * r1, w: .7, y0: -.02, y1: PD_FAR.y }; })();
+// where the fiery eyes see seams opening: the ring road where the three golden paths on the east side meet it
+const PD_MARK = [30, 0, -30].map(an => { const a = an * Math.PI / 180; return { an: a, x: Math.cos(a) * 33.15, z: Math.sin(a) * 33.15 }; });
+function pdOnPlat(x, z, p) {
+  if (p.ax !== undefined) { const dx = p.bx - p.ax, dz = p.bz - p.az, t = Math.max(0, Math.min(1, ((x - p.ax) * dx + (z - p.az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - (p.ax + dx * t), z - (p.az + dz * t)) < p.w / 2; }
+  const d = Math.hypot(x - p.x, z - p.z); return d < p.r - .1 && !(p.hole && d < p.hole);
+}
+function pdOkMl(x, z) {
+  if (PD_MLP.some(p => pdOnPlat(x, z, p)) || pdOnPlat(x, z, PD_FAR)) return true;
+  return !!(PD.ml && PD.ml.staffK > .99 && pdOnPlat(x, z, PD_STAFF));
+}
+function pdMlGround(x, z) {
+  if (pdOnPlat(x, z, PD_FAR)) return PD_FAR.y + .3;
+  if (PD.ml && PD.ml.staffK > .99 && pdOnPlat(x, z, PD_STAFF) && !PD_MLP.some(p => pdOnPlat(x, z, p))) {
+    const S = PD_STAFF, dx = S.bx - S.ax, dz = S.bz - S.az, t = clamp(((x - S.ax) * dx + (z - S.az) * dz) / (dx * dx + dz * dz), 0, 1); return S.y0 + (S.y1 + .3 - S.y0) * t + .09;
+  }
+  return 0;
+}
+// walking off an edge towards the next stone or island hops across, as Space does on the site (a gap up to about 1.3 m)
+function pdHop(dx, dz) {
+  const d = Math.hypot(dx, dz); if (!d || !pdOkMl(PD.x, PD.z)) return false; const ux = dx / d, uz = dz / d;
+  for (let k = .25; k <= 1.35; k += .1) {
+    if (!pdOkMl(PD.x + ux * k, PD.z + uz * k)) continue;
+    const e = pdOkMl(PD.x + ux * (k + .3), PD.z + uz * (k + .3)) ? k + .3 : k;
+    PD.hop = { x0: PD.x, z0: PD.z, x1: PD.x + ux * e, z1: PD.z + uz * e, t: 0, d: RM ? 0 : .38 + e * .08 }; AU.sfx('whoosh', .25); return true;
+  }
+  return false;
+}
+// new materials take their colours as they are, like the exported scene's (r128 didn't convert them)
+function pdMat(Ty, o) { const T = R3.T3, cm = T.ColorManagement.enabled; T.ColorManagement.enabled = false; try { return new T[Ty](o); } finally { T.ColorManagement.enabled = cm; } }
+function pdMlInit() {
+  if (PD.ml) return; const T = R3.T3;
+  const root = pdRoomLoad(T, R3.rnd, PD_MLW.scene), M = PD.ml = { root, bob: [], drift: [], seams: [], ag: [], bar: [], staffK: 0, staffTo: 0 };
+  root.userData.tm = T.NoToneMapping; root.userData.sh = false;
+  root.traverse(o => {
+    if (o.isMesh && o.material && o.material.side === T.BackSide && o.geometry.type === 'SphereGeometry') o.material.fog = false;   // the site's sky ignores the fog
+    const u = o.userData || {};
+    if (u.mk === 'wk') M.wkO = o;
+    if (u.home) M.home = o;
+    if (u.mldoor) M.door = o;
+    if (u.base != null && o.isMesh) M.bob.push([o, u.base, Math.random() * 6]);
+    if (u.a != null && u.r != null && u.y != null) M.drift.push(o);
+    if (o.isMesh && o.material && o.material.side === T.BackSide && o.geometry.type === 'SphereGeometry') M.sky = o;
+  });
+  // Sun Wukong: the site's own chibi figure, its eyes (for the fiery golden eyes) and the staff in its hand
+  const W = M.wk = { o: M.wkO, x: 0, z: 0, y: 0, tgt: null, face: null, sp: 4.5, eyes: [], fly: 0, lift: 0 };
+  W.o.traverse(c => { if (!c.isMesh) return; const g = c.geometry, p = g.parameters || {};
+    if (g.type === 'SphereGeometry' && Math.abs(p.radius - .05) < .001) W.eyes.push(c);
+    if (g.type === 'CylinderGeometry' && Math.abs(p.height - 1.3) < .001) W.hand = c; });
+  W.eyeM = W.eyes.length ? W.eyes[0].material : null; W.gold = pdMat('MeshBasicMaterial', { color: 0xffd23f });
+  W.x = W.o.position.x; W.z = W.o.position.z;
+  // the staff that grows (如意金箍棒): red, with gold caps, as the site draws it
+  const red = pdMat('MeshStandardMaterial', { color: 0xC0271C, roughness: .5 }), gold = pdMat('MeshStandardMaterial', { color: 0xE8B930, roughness: .35, metalness: .6 });
+  M.staff = new T.Group(); const rod = new T.Mesh(new T.CylinderGeometry(.09, .09, 1, 14), red); rod.rotation.z = Math.PI / 2; rod.position.x = .5; M.staff.add(rod); M.staffRod = rod;
+  M.staffCap = [0, 1].map(k => { const c = new T.Mesh(new T.CylinderGeometry(.115, .115, .28, 14), gold); c.rotation.z = Math.PI / 2; M.staff.add(c); return c; });
+  M.staff.visible = false; root.add(M.staff);
+  // the two doorways, Sealed from the room's side: the seal on each, and a thin seam of light round it
+  const sealT = PD.room.reg.seal.material.map, sealM = () => new T.MeshBasicMaterial({ map: sealT, transparent: true, depthWrite: false, side: T.DoubleSide });
+  M.seal1 = new T.Mesh(new T.CircleGeometry(.3, 40), sealM()); M.seal1.position.set(0, 1.25, -.05); M.home.add(M.seal1);
+  M.seal2 = new T.Mesh(new T.CircleGeometry(.24, 40), sealM()); M.seal2.position.set(0, 1.05, .05); M.door.add(M.seal2);
+  const rim = pdMat('MeshBasicMaterial', { color: 0xf4f8ff, transparent: true, opacity: .75, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+  M.rim1 = new T.Mesh(new T.TorusGeometry(.86, .025, 8, 64), rim); M.rim1.position.set(0, 1.25, 0); M.home.add(M.rim1);
+  M.rim2 = new T.Group(); [[-.47, 1.05, .03, 2.05], [.47, 1.05, .03, 2.05]].forEach(([x, y, w, h]) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), rim); m.position.set(x, y, .06); M.rim2.add(m); });
+  const top = new T.Mesh(new T.PlaneGeometry(.97, .03), rim); top.position.set(0, 2.07, .06); M.rim2.add(top); M.door.add(M.rim2);
+  // seams in the sky: long white tears, high over the islands
+  const seamM = () => new T.MeshBasicMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
+  for (let k = 0; k < 14; k++) {
+    const a = k / 14 * Math.PI * 2 + .2, r = k < 4 ? 3 + k * 1.5 : 12 + (k % 5) * 5, m = new T.Mesh(new T.PlaneGeometry(.4, 5 + (k % 3) * 2.5), seamM());
+    m.position.set(Math.cos(a) * r, 11 + (k % 4) * 2.5, Math.sin(a) * r); m.rotation.set(0, -a, (k % 2 ? .25 : -.2)); m.visible = false; root.add(m);
+    M.seams.push({ m, k: 0, to: 0, w: .03 });
+  }
+  // the fiery eyes' marks: a gold ring on the road and a column of light over it
+  M.marks = PD_MARK.map(p => {
+    const g = new T.Group(); g.position.set(p.x, 0, p.z); g.visible = false; root.add(g);
+    const ring = new T.Mesh(new T.RingGeometry(.55, .75, 40), pdMat('MeshBasicMaterial', { color: 0xFFC93C, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = .02; g.add(ring);
+    const col = new T.Mesh(new T.CylinderGeometry(.5, .5, 9, 24, 1, true), pdMat('MeshBasicMaterial', { color: 0xFFC93C, transparent: true, opacity: .16, side: T.DoubleSide, depthWrite: false }));
+    col.position.y = 4.5; g.add(col); return { g, ring, col, p, done: false };
+  });
+  // Vox's blocks, for the barricades and the lookout
+  M.blockG = new T.BoxGeometry(.42, .42, .42); M.blockM = [0xC9BFAC, 0xD9B48A, 0xB8AE9C, 0xE4C79E].map(c => pdMat('MeshStandardMaterial', { color: c, roughness: 1 }));
+  M.woodM = pdMat('MeshStandardMaterial', { color: 0x8A5A2B, roughness: .9 }); M.clothM = pdMat('MeshStandardMaterial', { color: 0xE4572E, roughness: .8, side: T.DoubleSide });
+  // the Registry: agents with their slates, and the seam on the 木 island they step out of
+  for (let k = 0; k < 2; k++) { const e = pdPerson(LOOK.agent, 1.84, root); pdRegDress(e); e.o.visible = false; M.ag.push({ e, x: 0, z: 0, yaw: 0, on: false, walk: 0, frz: 0, fold: 0, aim: 0, rest: 0 }); }
+  const ia = -Math.PI / 2 + Math.PI / 3, sx = Math.cos(ia) * 13.2, sz = Math.sin(ia) * 13.2;
+  M.seamA = pdSeam(sx, sz, -ia - Math.PI / 2, 1, root); M.seamA.m.position.y = 1.15; M.seamAt = [sx, sz];
+  M.aura = new T.Mesh(new T.TorusGeometry(.5, .03, 8, 40), W.gold); M.aura.rotation.x = Math.PI / 2; M.aura.visible = false; root.add(M.aura);
+  // Leo, for Wukong's seventy-two transformations (a decoy that looks just like him)
+  M.decoy = pdPerson(LOOK.leo, 1.76, root); M.decoy.o.visible = false;
+  M.puffs = []; M.clones = [];
+  M.lookout = null;
+}
+function pdMlReset() {
+  const M = PD.ml, W = M.wk; M.staffK = M.staffTo = 0; M.staff.visible = false; if (W.hand) W.hand.visible = true;
+  for (const s of M.seams) { s.k = s.to = 0; s.m.visible = false; }
+  for (const k of M.marks) { k.g.visible = false; k.done = false; }
+  for (const b of M.bar) M.root.remove(b.g); M.bar = []; if (M.lookout) { M.root.remove(M.lookout.g); M.lookout = null; }
+  for (const a of M.ag) { a.on = false; a.frz = 0; a.fold = 0; a.e.o.visible = false; a.e.o.scale.setScalar(1.84 / 1.8 / M8); }
+  M.seamA.to = M.seamA.k = 0; pdSeamStep(M.seamA, 0); M.aura.visible = false; M.decoy.o.visible = false;
+  for (const c of M.clones) M.root.remove(c); M.clones = []; for (const p of M.puffs) M.root.remove(p.m); M.puffs = [];
+  pdWkEyes(false); M.seal1.visible = M.seal2.visible = M.rim1.visible = M.rim2.visible = true;
+  W.tgt = null; W.face = null; W.o.visible = true; W.x = 1.6; W.z = -2.9; W.fly = 0;
+}
+function pdWkEyes(on) { const W = PD.ml.wk; for (const e of W.eyes) e.material = on ? W.gold : W.eyeM; }
+function pdWkGo(x, z, sp) { const W = PD.ml.wk; W.tgt = [x, z]; W.sp = sp || 4.5; }
+// a puff of cloud, for a transformation or a clone
+function pdPuff(x, y, z) {
+  const T = R3.T3, M = PD.ml, m = new T.Mesh(new T.SphereGeometry(.5, 14, 10), pdMat('MeshBasicMaterial', { color: 0xFFFFFF, transparent: true, opacity: .9, depthWrite: false }));
+  m.position.set(x, y, z); M.root.add(m); M.puffs.push({ m, t: 0 }); AU.sfx('whoosh', .5);
+}
+// Vox stacks a barricade of blocks along the outer edge of the road, facing out to where the seam will open
+function pdBarricade(mk) {
+  const T = R3.T3, M = PD.ml, g = new T.Group(), a = mk.p.an, tx = -Math.sin(a), tz = Math.cos(a), x = Math.cos(a) * 33.5, z = Math.sin(a) * 33.5;
+  g.position.set(x, 0, z); g.rotation.y = Math.atan2(-tz, tx) + 0; M.root.add(g);
+  const blocks = [];
+  const put = (lx, y, m) => { const b = new T.Mesh(M.blockG, M.blockM[m % 4]); b.position.set(lx, y + .21, 0); b.rotation.y = (m % 3 - 1) * .04; b.scale.setScalar(.001); g.add(b); blocks.push(b); };
+  for (let i = 0; i < 5; i++) put(-.88 + i * .44, 0, i); for (let i = 0; i < 4; i++) put(-.66 + i * .44, .42, i + 1); for (let i = 0; i < 2; i++) put(-.22 + i * .44, .84, i + 2);
+  for (const sx of [-1.25, 1.25]) { const p = new T.Mesh(new T.CylinderGeometry(.06, .07, 1.7, 8), M.woodM); p.position.set(sx, .85, 0); g.add(p); }
+  const cl = new T.Mesh(new T.PlaneGeometry(2.5, .34), M.clothM); cl.position.set(0, 1.55, 0); g.add(cl);
+  const B = { g, blocks, t: 0 }; M.bar.push(B); return B;
+}
+function pdLookout() {
+  const T = R3.T3, M = PD.ml, g = new T.Group(), cx = PD_FAR.x - Math.cos(PD_FAR.a) * 1.3, cz = PD_FAR.z - Math.sin(PD_FAR.a) * 1.3;
+  g.position.set(cx, PD_FAR.y + .3, cz); M.root.add(g); const blocks = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const b = new T.Mesh(M.blockG, M.blockM[(i + j) % 4]); b.position.set(-.44 + i * .44, .21 + j * .42, .9); b.scale.setScalar(.001); g.add(b); blocks.push(b); }
+  const pole = new T.Mesh(new T.CylinderGeometry(.05, .06, 3.2, 8), M.woodM); pole.position.set(.9, 1.6, .6); g.add(pole);
+  const lan = new T.Mesh(new T.SphereGeometry(.2, 14, 10), pdMat('MeshStandardMaterial', { color: 0xFFD27A, emissive: 0xFFB84A, emissiveIntensity: .7 })); lan.scale.y = 1.3; lan.position.set(.9, 3.05, .6); g.add(lan);
+  const fl = new T.Mesh(new T.PlaneGeometry(.7, .4), M.clothM); fl.position.set(1.27, 2.7, .6); g.add(fl);
+  g.lookAt(0, PD_FAR.y + .3, 0);
+  M.lookout = { g, blocks, t: 0 }; M.bar.push(M.lookout);
+}
+function pdMlStep(dt) {
+  const M = PD.ml, W = M.wk, t = G.time;
+  // a hop across a gap
+  if (PD.hop) { const h = PD.hop; h.t += dt; const k = h.d ? Math.min(1, h.t / h.d) : 1; PD.x = h.x0 + (h.x1 - h.x0) * k; PD.z = h.z0 + (h.z1 - h.z0) * k; PD.hopY = RM ? 0 : Math.sin(k * Math.PI) * .4; if (k >= 1) { PD.hop = null; PD.hopY = 0; AU.sfx('step', .9); } }
+  PD.gy = pdMlGround(PD.x, PD.z) + (PD.hopY || 0); PD.eye = 1.6;
+  if (PD.stampT > 0) PD.stampT -= dt;
+  if (M.sky) M.sky.position.set(PD.x, 0, PD.z);
+  // what floats on the site floats here (not with reduced motion)
+  if (!RM) { for (const [o, b, p] of M.bob) o.position.y = b + Math.sin(t * 1.3 + p) * .12; for (const o of M.drift) { const u = o.userData, a = u.a + t * .02; o.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * .6 + u.a) * .3, Math.sin(a) * u.r); } }
+  // Wukong on his cloud
+  let mv = false;
+  if (W.tgt) { const dx = W.tgt[0] - W.x, dz = W.tgt[1] - W.z, d = Math.hypot(dx, dz); if (d < .05 || RM) { W.x = W.tgt[0]; W.z = W.tgt[1]; W.tgt = null; } else { const s = Math.min(d, W.sp * dt); W.x += dx / d * s; W.z += dz / d * s; mv = d > .4; } }
+  W.fly += ((mv ? 1 : 0) - W.fly) * Math.min(1, dt * 3);
+  const fp = W.face || (mv ? [W.tgt[0], W.tgt[1]] : [PD.x, PD.z]);
+  const want = Math.atan2(fp[0] - W.x, fp[1] - W.z); W.o.rotation.y += angDiff(W.o.rotation.y, want) * (RM ? 1 : Math.min(1, dt * 6));
+  W.o.position.set(W.x, pdMlGround(W.x, W.z) + .1 + W.fly * .5 + W.lift + (RM ? 0 : Math.sin(t * 2.2) * .12), W.z);
+  // his staff, growing or shrinking between two points
+  if (M.staff.visible) {
+    M.staffK += ((M.staffTo) - M.staffK) * (RM ? 1 : Math.min(1, dt * 2.2)); if (Math.abs(M.staffTo - M.staffK) < .004) M.staffK = M.staffTo;
+    const S = M.staffSeg, L = .9 + (S.len - .9) * M.staffK; M.staffRod.scale.y = L; M.staffRod.position.x = L / 2; M.staffCap[0].position.x = 0; M.staffCap[1].position.x = L;
+    M.staff.position.set(S.x, S.y, S.z); M.staff.rotation.set(0, S.ry, S.rz);
+  }
+  // the seams in the sky, and the seam on the 木 island
+  for (const s of M.seams) { s.k += (s.to - s.k) * (RM ? 1 : Math.min(1, dt * 1.5)); s.m.visible = s.k > .01; s.m.material.opacity = .9 * s.k; s.m.scale.x = .05 + s.k * (1 + (RM ? 0 : Math.sin(t * 3 + s.m.position.x) * .15)); }
+  pdSeamStep(M.seamA, dt);
+  for (const k of M.marks) if (k.g.visible) { k.ring.rotation.z += RM ? 0 : dt * .8; k.col.material.opacity = .12 + (RM ? 0 : Math.sin(t * 3) * .05); }
+  // blocks popping into place
+  for (const b of M.bar) { b.t += dt; b.blocks.forEach((m, i) => { const k = RM ? 1 : clamp((b.t - i * .09) / .22, 0, 1); m.scale.setScalar(Math.max(.001, k < 1 ? k * (1.15 - .15 * k) : 1)); }); }
+  for (let i = M.puffs.length - 1; i >= 0; i--) { const p = M.puffs[i]; p.t += dt; const k = p.t / .7; p.m.scale.setScalar(.4 + k * 1.6); p.m.material.opacity = .9 * (1 - k); if (k >= 1) { M.root.remove(p.m); M.puffs.splice(i, 1); } }
+  for (const c of M.clones) { c.position.y = .1 + (RM ? 0 : Math.sin(t * 2.4 + c.userData.p) * .14); c.rotation.y = Math.atan2(PD.x - c.position.x, PD.z - c.position.z); }
+  pdMlAgStep(dt);
+  pdRufStep(dt);
+}
+// an agent: walks straight for Leo (hopping the gaps between stones), holds up his slate when he's close (a Stamp holds
+// Leo still for a moment), and reaching him is a catch. Wukong's freezing spell holds an agent still; then the staff
+// knocks his seam shut, and he's folded back into the light.
+function pdMlAgStep(dt) {
+  const M = PD.ml, W = M.wk;
+  M.aura.visible = false;
+  for (const a of M.ag) {
+    if (!a.on) continue; const e = a.e; let mv = false;
+    if (a.fold > 0) {
+      a.fold += dt; const k = Math.min(1, a.fold / 1.4), [sx, sz] = M.seamAt;
+      a.x += (sx - a.x) * Math.min(1, dt * 2.5); a.z += (sz - a.z) * Math.min(1, dt * 2.5);
+      e.o.scale.setScalar(Math.max(.001, (1 - k)) * 1.84 / 1.8 / M8); if (k >= 1) { a.on = false; e.o.visible = false; }
+    } else if (a.frz > 0) {
+      M.aura.visible = true; M.aura.position.set(a.x, .9 + (RM ? 0 : Math.sin(G.time * 4) * .3), a.z);
+    } else if (a.rest > 0) a.rest -= dt;
+    else if (PD.free && !G.failed && a.chase) {
+      const dx = PD.x - a.x, dz = PD.z - a.z, d = Math.hypot(dx, dz);
+      if (d > .1) { const s = Math.min(d, 1.7 * dt); a.x += dx / d * s; a.z += dz / d * s; a.yaw = pdYaw(dx, dz); mv = true; }
+      // the Stamp: his slate held on Leo for a second holds him still for a moment, while the agent writes it up
+      a.aim = d < 2.3 ? a.aim + dt : 0;
+      if (a.aim > 1.1 && !(PD.stampT > 0)) { a.aim = 0; a.rest = 1.9; PD.stampT = 1.4; AU.sfx('stamp'); pdFlash(); pdBark(pdPick1(['Stamped. It wears off. Move as soon as it does', 'That’s a Stamp. A moment, then go']), 3); }
+      if (d < .8) { pdMlCaught(); return; }
+    }
+    a.walk += mv ? dt * 8 : 0; const sw = mv && !RM ? Math.sin(a.walk) : 0;
+    const gy = pdOkMl(a.x, a.z) ? pdMlGround(a.x, a.z) : .25;
+    e.o.position.set(a.x, gy, a.z); e.o.rotation.y = a.yaw;
+    e.legs[0].rotation.z = a.frz > 0 ? .3 : sw * .5; e.legs[1].rotation.z = a.frz > 0 ? -.2 : -sw * .5;
+    e.arms[0].a.rotation.z = a.frz > 0 ? .6 : -sw * .4; e.arms[1].a.rotation.z = a.frz > 0 || a.aim > .3 ? 1.6 : 1.1;
+  }
+}
+function pdMlCaught() { PD.free = false; for (const a of PD.ml.ag) a.chase = false; AU.sfx('stamp'); pdFlash(); G.fail('pdstamped'); }
+function pdMlPrompt() {
+  const M = PD.ml, near = (x, z, r) => Math.hypot(PD.x - x, PD.z - z) < r;
+  if (PD.task === 'portal' && near(0, 3.4, 1.5)) return { label: 'Try the portal home', fn: () => { PD.task = 'door'; AU.sfx('stamp', .5); pdFlash(); pdBark('Sealed. From the room’s side', 3.5); G.obj = 'Try the Mandalink door'; } };
+  if (PD.task === 'door' && near(-2.1, -1.05, 1.5)) return { label: 'Try the Mandalink door', fn: () => { PD.task = 'doors'; AU.sfx('stamp', .5); pdFlash(); } };
+  if (PD.task === 'build') { const k = M.marks.find(k => !k.done && near(k.p.x, k.p.z, 1.7)); if (k) return { label: 'Build a barricade here', fn: () => pdMlBuild(k) }; }
+  if (PD.task === 'staff' && near(PD_STAFF.ax, PD_STAFF.az, 1.7)) return { label: 'Ask Wukong for his staff', fn: () => { PD.task = 'staffing'; } };
+  if (PD.task === 'lookout' && pdOnPlat(PD.x, PD.z, PD_FAR)) return { label: 'Set up the lookout', fn: () => { PD.task = 'lookingout'; } };
+  return null;
+}
+function pdMlBuild(k) {
+  const F = PD.ruf; k.done = true; k.g.visible = false; AU.sfx('door', .5);
+  pdBarricade(k); F.x = k.p.x - Math.cos(k.p.an) * .7 + Math.sin(k.p.an) * .9; F.z = k.p.z - Math.sin(k.p.an) * .7 - Math.cos(k.p.an) * .9; F.tgt = null; pdRufAct('grab', 1.2);
+  const left = PD.ml.marks.filter(m => !m.done).length;
+  pdBark(left ? pdPick1(['One barricade. ' + left + ' to go', 'Blocks, stacked. ' + left + ' more marks']) : 'That’s the last mark', 3);
+}
+// lay the staff from one point to another (a, its height, and b, its height)
+function pdStaffLay(ax, ay, az, bx, by, bz) {
+  const M = PD.ml, dx = bx - ax, dy = by - ay, dz = bz - az, h = Math.hypot(dx, dz);
+  M.staffSeg = { x: ax, y: ay, z: az, len: Math.hypot(h, dy), ry: Math.atan2(-dz, dx), rz: Math.atan2(dy, h) };
+  M.staff.visible = true; M.staffK = 0; if (PD.ml.wk.hand) PD.ml.wk.hand.visible = false;
+}
+async function pdChapter4(cp) {
+  const run = PD.run, F = PD.ruf, fd = $('fade');
+  pdMlInit(); const M = PD.ml, W = M.wk; pdMlReset();
+  PD.sc = M.root; PD.where = 'ml'; PD.area = 'ml'; PD.gy = 0; PD.hop = null; PD.stampT = 0; PD.task = '';
+  M.root.add(F.e.o); F.gy = 0; F.hold = 0;
+  const wsay = (zh, py, en) => say('wukong', pdWk(zh, py, en));
+  if (cp < 1) {
+    fd.classList.add('on');
+    await chapterCard(4, 'Mandalink Island', 'Mandalink world');
+    // they land on the hub, out of the white
+    W.o.visible = false; F.x = 1.55; F.z = -.15; F.face = [0, 1.6]; F.yaw = F.want = pdYaw(-1.55, 1.75);
+    pdShot([0, 7.5, 9], [0, .6, 0], [0, 1.6, 2.6], [0, 1.2, -2.2], 4.5);
+    const f = $('pdFlash'); f.style.transition = 'none'; f.classList.add('on'); fd.classList.remove('on'); await wait(.05);
+    f.style.transition = 'opacity 1.6s'; f.classList.remove('on');
+    await scene(async () => {
+      caption('Mandalink world', 'The hub');
+      await wait(RM ? .8 : 4); f.style.transition = '';
+      await say('leo', 'I can move again.');
+      await say('vox', 'The Stamp wore off on the way through. This is Mandalink world');
+      pdShot([0, 1.6, 2.6], [0, 1.25, -.6]);
+      await say('vox', 'You collect radicals here and combine them at the shrine. Rayan made it');
+      await say('leo', 'Then let’s go back before they follow us.');
+    });
+    if (PD.run !== run) return;
+    pdFree(0, .9, Math.PI); PD.task = 'portal'; G.obj = 'Try the portal home';
+    toast(IN.touch ? 'Drag on the left to walk. Walk off an edge towards a stone to hop across.' : 'WASD to walk. Walk off an edge towards a stone to hop across.', 4.5);
+    await until(() => PD.task === 'doors');
+    PD.free = false; G.obj = '';
+    await scene(async () => {
+      pdShot([-.4, 1.6, .9], [-2.5, 1.2, -1.3]);
+      await say('vox', 'That one’s Sealed too. Both doorways, from the room’s side');
+      await say('leo', 'So we’re shut in.');
+      await say('vox', 'Shut in with someone, at least. Look up');
+      // Sun Wukong, on his somersault cloud
+      W.o.visible = true; W.x = -14; W.z = -9; W.lift = 3; pdWkGo(-.9, -2.6, 9);
+      pdShot([.4, 1.5, 1.1], [-3, 2.6, -4], [.4, 1.5, 1.1], [-.9, 1.1, -2.6], 2.2); AU.sfx('whoosh');
+      for (let i = 0; i < 25 && W.lift > 0; i++) { W.lift = Math.max(0, W.lift - .14); await wait(.06); } W.lift = 0;
+      await wsay('你好！你是来玩的吗？', 'Nǐ hǎo! Nǐ shì lái wán de ma?', 'Hello! Did you come to play?');
+      await say('leo', 'Not exactly.');
+      await wsay('玩捉人！来追我！', 'Wán zhuō rén! Lái zhuī wǒ!', 'Let’s play tag! Come and catch me!');
+    });
+    if (PD.run !== run) return;
+    // tag: he hops off to the 女 island and waits, laughing, for Leo to catch up
+    const ix = Math.cos(-Math.PI / 2 + 2 * Math.PI / 3) * 11.5, iz = Math.sin(-Math.PI / 2 + 2 * Math.PI / 3) * 11.5;
+    pdWkGo(ix * .92, iz * .92, 3.2); pdFree(-.2, 1.2, Math.atan2(-(ix + .2), -(iz - 1.2))); G.obj = 'Catch Sun Wukong (the 女 island)';
+    pdBark('He wants a game. Hop across the stones after him', 4);
+    await until(() => !W.tgt && Math.hypot(PD.x - W.x, PD.z - W.z) < 1.9);
+    PD.free = false; G.obj = '';
+    await scene(async () => {
+      // from the side, so both of them are in the shot
+      const mx = (PD.x + W.x) / 2, mz = (PD.z + W.z) / 2, dx = W.x - PD.x, dz = W.z - PD.z, dl = Math.hypot(dx, dz) || 1;
+      pdShot([mx - dz / dl * 2.6, 1.7 + PD.gy, mz + dx / dl * 2.6], [mx, 1.0 + PD.gy, mz]);
+      await wsay('哈哈！你好快！', 'Hāhā! Nǐ hǎo kuài!', 'Haha! You’re fast!');
+      await say('vox', 'This is Leo. He’s Rayan’s guest');
+    });
+    if (PD.run !== run) return;
+    checkpoint(1); cp = 1;
+  }
+  if (cp < 2) {
+    // seams open in the sky over the hub; Wukong decides the Registry is the most boring thing he's ever seen
+    const ix = Math.cos(-Math.PI / 2 + 2 * Math.PI / 3) * 11.5, iz = Math.sin(-Math.PI / 2 + 2 * Math.PI / 3) * 11.5;
+    W.x = 2.2; W.z = -2.4; W.lift = 0; F.x = -.4; F.z = -.2; F.tgt = null;
+    PD.x = .9; PD.z = 1.0; PD.yaw = Math.atan2(-(5 - .9), -(-3 - 1)); fd.classList.remove('on');
+    if (!PD.ml.seen1) await scene(async () => {
+      pdShot([ix * .6, 1.5, iz * .6], [0, 9, -2], [ix * .6, 1.4, iz * .6], [0, 12, -2], 4);
+      M.seams.slice(0, 4).forEach((s, i) => setTimeout(() => { if (PD.on) { s.to = 1; AU.sfx('whoosh', .4); } }, i * 500));
+      await say('registry', 'Please remain where you are. Your file is under review.');
+      pdShot([.9, 1.6, 1.0], [2.2, 1.2, -2.4]);
+      await wsay('这是什么？', 'Zhè shì shénme?', 'What is that?');
+      await say('leo', 'The Registry. They collect people whose files don’t add up.');
+      await wsay('“请留在原地”？太无聊了！', '“Qǐng liú zài yuándì”? Tài wúliáo le!', '“Please remain where you are”? So boring!');
+      await wsay('这是我见过最无聊的东西。我帮你！', 'Zhè shì wǒ jiànguò zuì wúliáo de dōngxi. Wǒ bāng nǐ!', 'That’s the most boring thing I’ve ever seen. I’ll help you!');
+      await say('vox', 'Two things to know about them. A Stamp holds a person still for a moment. A Seal shuts a door for good');
+      await wsay('定住别人？我也会！定身法！', 'Dìngzhù biérén? Wǒ yě huì! Dìngshēnfǎ!', 'Hold someone still? I can do that too! The freezing spell!');
+      M.seamA.to = 1; AU.sfx('whoosh');
+      pdShot([.9, 1.6, 1.0], [M.seamAt[0], 1.3, M.seamAt[1]]);
+      await say('vox', 'One’s coming through on the 木 island');
+      await wsay('带他过来！我等着。', 'Dài tā guòlái! Wǒ děngzhe.', 'Bring him over here! I’ll be waiting.');
+    });
+    if (PD.run !== run) return; PD.ml.seen1 = true;
+    M.seams.slice(0, 4).forEach(s => { s.to = s.k = 1; }); M.seamA.to = M.seamA.k = 1;
+    const a = M.ag[0]; Object.assign(a, { on: true, chase: false, frz: 0, fold: 0, aim: 0, rest: 0, x: M.seamAt[0] - Math.cos(-Math.PI / 6) * .6, z: M.seamAt[1] - Math.sin(-Math.PI / 6) * .6 }); a.e.o.visible = true; a.yaw = pdYaw(-a.x, -a.z);
+    pdFree(.9, 1.0, PD.yaw); G.obj = 'Bring the agent to Wukong'; checkpoint(1);
+    pdBark('Get his attention on the 木 island, then lead him back to Wukong. Don’t let his slate stay on you', 5.5);
+    await until(() => { if (!a.chase && (Math.hypot(PD.x - a.x, PD.z - a.z) < 6.5)) { a.chase = true; bark('agent', 'Please remain where you are.', 2.5); } return a.chase && Math.hypot(a.x - W.x, a.z - W.z) < 3.2; });
+    // 定身法: Wukong's own Stamp, turned back on the Registry; then the staff knocks the seam shut
+    PD.free = false; G.obj = ''; a.chase = false; a.frz = 1; AU.sfx('stamp'); pdFlash();
+    await scene(async () => {
+      pdShot([W.x + 1.2, 2.0, W.z + 4.2], [(a.x + W.x) / 2, 1.0, (a.z + W.z) / 2]);
+      await wsay('定！', 'Dìng!', 'Freeze!');
+      await say('leo', 'He stopped.');
+      await wsay('你的“印”，我也会。', 'Nǐ de “yìn”, wǒ yě huì.', 'Your “stamp”? I can do it too.');
+      pdStaffLay(W.x, 1.0, W.z, M.seamAt[0], 1.3, M.seamAt[1]); M.staffTo = 1;
+      await wsay('金箍棒，长！', 'Jīngū bàng, cháng!', 'Staff, grow!');
+      pdShot([W.x - 1.5, 3.2, W.z + 3], [M.seamAt[0], 1.2, M.seamAt[1]]);
+      await wait(RM ? .3 : 1.3); AU.sfx('door'); M.seamA.to = 0; a.frz = 0; a.fold = .01; pdFlash();
+      await wait(RM ? .4 : 1.6); M.staffTo = 0; await wait(RM ? .2 : 1); M.staff.visible = false; if (W.hand) W.hand.visible = true;
+      await say('vox', 'He’s gone back through, and the seam’s shut. Knocked shut, by a staff');
+      await wsay('一个走了。可是天上还有很多……', 'Yí ge zǒu le. Kěshì tiān shang hái yǒu hěn duō……', 'One’s gone. But there are lots more up in the sky…');
+    });
+    if (PD.run !== run) return;
+    a.on = false; a.e.o.visible = false;
+    checkpoint(2); cp = 2;
+  }
+  // getting the islands ready
+  M.seams.slice(0, 4).forEach(s => { s.to = s.k = 1; });
+  if (PD.ml.seen1 !== 2) {
+    W.x = 1.8; W.z = -1.6; W.lift = 0; F.x = -.6; F.z = .2; F.tgt = null; PD.x = .3; PD.z = 1.2; PD.yaw = Math.atan2(-(1.8 - .3), -(-1.6 - 1.2));
+    fd.classList.remove('on');
+    await scene(async () => {
+      pdShot([.3, 1.6, 1.2], [1.8, 1.4, -1.6]);
+      await wsay('看我的火眼金睛！', 'Kàn wǒ de huǒyǎn jīnjīng!', 'Watch my fiery golden eyes!');
+      pdWkEyes(true); AU.voice(660, .5, 'sine', .05, 990);
+      pdShot([W.x + .55, 1.35, W.z + 1.2], [W.x, 1.3, W.z]); await wait(RM ? .4 : 1.2);
+      for (const k of M.marks) k.g.visible = true;
+      pdShot([10, 9, 6], [30, 0, 0], [12, 10, 8], [30, 0, 0], 4);
+      await wsay('那里，那里，那里。缝要在那里开。', 'Nàli, nàli, nàli. Fèng yào zài nàli kāi.', 'There, there and there. That’s where the seams will open.');
+      await say('vox', 'Three marks on the ring road. I’ll bring the blocks. You pick the spots');
+      pdWkEyes(false);
+    });
+    if (PD.run !== run) return;
+  }
+  PD.task = 'build'; for (const k of M.marks) k.g.visible = true;
+  pdFree(PD.x, PD.z, PD.yaw); G.obj = 'Build barricades at the gold marks on the ring road';
+  pdWkGo(10, 4, 4.5); W.face = null;
+  await until(() => M.marks.every(k => k.done));
+  // the lookout, past the road: Wukong's staff grows into a bridge
+  PD.task = 'staff'; G.obj = 'Meet Wukong where the road looks out to the far island';
+  pdWkGo(PD_STAFF.ax - Math.cos(PD_FAR.a) * .2 + Math.sin(PD_FAR.a) * 1.1, PD_STAFF.az - Math.sin(PD_FAR.a) * .2 - Math.cos(PD_FAR.a) * 1.1, 6);
+  pdBark('From that little island past the road you could see every seam', 4.5);
+  await until(() => PD.task === 'staffing');
+  PD.free = false; G.obj = '';
+  await scene(async () => {
+    pdShot([PD.x, 1.6 + PD.gy, PD.z], [PD_FAR.x, 0, PD_FAR.z]);
+    await say('leo', 'It’s too far to hop.');
+    await wsay('如意金箍棒，长！长！长！', 'Rúyì jīngū bàng, cháng! Cháng! Cháng!', 'Staff, grow! Grow! Grow!');
+    pdStaffLay(PD_STAFF.ax, PD_STAFF.y0 + .09, PD_STAFF.az, PD_STAFF.bx, PD_STAFF.y1 + .38, PD_STAFF.bz); M.staffTo = 1;
+    pdShot([PD.x - Math.cos(PD_FAR.a) * 2, 3, PD.z - Math.sin(PD_FAR.a) * 2 + 2.5], [PD_FAR.x, 0, PD_FAR.z]);
+    await wait(RM ? .3 : 2.6);
+    await wsay('走吧！别往下看。', 'Zǒu ba! Bié wǎng xià kàn.', 'Go on! Don’t look down.');
+  });
+  if (PD.run !== run) return;
+  M.staffK = M.staffTo = 1; PD.task = 'lookout'; pdFree(PD.x, PD.z, Math.atan2(-(PD_FAR.x - PD.x), -(PD_FAR.z - PD.z)));
+  G.obj = 'Cross the staff to the far island'; pdWkGo(PD_FAR.x - Math.cos(PD_FAR.a) * .4 + Math.sin(PD_FAR.a) * 1.3, PD_FAR.z - Math.sin(PD_FAR.a) * .4 - Math.cos(PD_FAR.a) * 1.3, 3);
+  await until(() => PD.task === 'lookingout');
+  PD.free = false; G.obj = '';
+  pdLookout(); F.x = PD_FAR.x + Math.sin(PD_FAR.a) * 1; F.z = PD_FAR.z - Math.cos(PD_FAR.a) * 1; F.tgt = null; pdRufAct('grab', 1.4);
+  await scene(async () => {
+    const bx = PD_FAR.x - Math.cos(PD_FAR.a) * 5, bz = PD_FAR.z - Math.sin(PD_FAR.a) * 5;
+    pdShot([PD_FAR.x + Math.sin(PD_FAR.a) * 4, 1.5, PD_FAR.z - Math.cos(PD_FAR.a) * 4], [PD_FAR.x, .6, PD_FAR.z]);
+    await say('vox', 'A lookout, a lantern and a flag. They’ll see it from the hub');
+    // 七十二变: a decoy that looks just like Leo
+    await wsay('还有，我会七十二变。看！变！', 'Hái yǒu, wǒ huì qīshí’èr biàn. Kàn! Biàn!', 'And I know seventy-two transformations. Look! Change!');
+    pdPuff(W.x, 1, W.z); W.o.visible = false; const D = M.decoy; D.o.visible = true; D.o.position.set(W.x, PD_FAR.y + .3, W.z); D.o.rotation.y = pdYaw(bx - W.x, bz - W.z);
+    await wait(.5);
+    await say('leo', 'That’s me.');
+    await say('vox', 'Two of you now. They’ll have to look twice');
+    pdPuff(W.x, 1, W.z); D.o.visible = false; W.o.visible = true;
+    await wsay('还有分身！', 'Hái yǒu fēnshēn!', 'And clones!');
+    for (let k = 0; k < 3; k++) { const c = W.o.clone(); const a2 = PD_FAR.a + Math.PI + (k - 1) * .5; c.position.set(PD_FAR.x + Math.cos(a2) * 1.8, PD_FAR.y + .4, PD_FAR.z + Math.sin(a2) * 1.8); c.userData.p = k * 2; M.root.add(c); M.clones.push(c); pdPuff(c.position.x, 1, c.position.z); await wait(RM ? .05 : .25); }
+    // dusk: the seams open over every island, and the Registry's voice comes down from them
+    pdShot([PD_FAR.x + Math.cos(PD_FAR.a) * 2, 2.4, PD_FAR.z + Math.sin(PD_FAR.a) * 2], [0, 6, 0], [PD_FAR.x + Math.cos(PD_FAR.a) * 2.5, 2.8, PD_FAR.z + Math.sin(PD_FAR.a) * 2.5], [0, 9, 0], 6);
+    M.seams.forEach((s, i) => setTimeout(() => { if (PD.on) { s.to = 1; if (i % 3 === 0) AU.sfx('whoosh', .3); } }, i * (RM ? 0 : 180)));
+    await wait(RM ? .4 : 2.2);
+    await say('vance', 'Reconciling file.');
+    await say('leo', 'Here they come.');
+    await wsay('来吧！好玩了！', 'Lái ba! Hǎo wán le!', 'Bring it on! Now it’s fun!');
+    await say('vox', 'Mandalink world is Rayan’s. They’ll have to get through all of it');
+  });
+  if (PD.run !== run) return;
+  pdSaveSet({ ch: 3, cp: 0, done: true, ch4: true });
+  await pdNext('The Siege', 'Chapter 5 is on its way');
   fd.classList.remove('on'); stampTo(showMenu);
 }

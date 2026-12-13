@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-// Past Due, Chapters 1 to 3, played through. Run with the game served locally, e.g. python3 -m http.server 8000, then:
+// Past Due, Chapters 1 to 4, played through. Run with the game served locally, e.g. python3 -m http.server 8000, then:
 // node tests/pastdue.js [screenshot-dir] [phone|reduce]
 const BASE = process.env.BASE || 'http://localhost:8000';
 (async () => {
@@ -13,6 +13,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   const ev = (f, a) => p.evaluate(f, a);
   const st = () => ev(() => ({ ch: PD.ch, where: PD.where, free: PD.free, task: PD.task, obj: PIF.G.obj, scene: PIF.G.scene, hr: +PD.hr.toFixed(2), x: +PD.x.toFixed(2), z: +PD.z.toFixed(2), hid: PD.hid, ph: PD.room && PD.room.reg.ph, T: PD.room && +(PD.room.reg.T || 0).toFixed(1) }));
   async function until(fn, ms = 30000, adv = true, arg) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(fn, arg)) return true; if (adv) await advance(); await p.waitForTimeout(250); } throw new Error('timeout: ' + fn.toString().slice(0, 90) + ' ' + JSON.stringify(await st())); }
+  const RM_WAIT = mode === 'reduce' ? 300 : 1800;
   const shot = n => p.screenshot({ path: out + '/pd_' + (mode ? mode + '_' : '') + n + '.png' });
   // wait for a line of dialogue; read on only past a line that has finished showing, so the one we want can't be skipped
   async function line(re) { const t0 = Date.now(); let k = 0; while (Date.now() - t0 < 150000) { const r = await ev(r => { const on = !document.getElementById('dlg').classList.contains('hide'); return { hit: on && new RegExp(r).test(document.getElementById('dlgT').textContent), done: on && !document.getElementById('dlgMore').classList.contains('hide'), other: !on && PIF.G.scene }; }, re); if (r.hit) return; if ((r.done && ++k % 4 === 0) || (r.other && ++k % 12 === 0)) await advance(); await p.waitForTimeout(100); } throw new Error('line timeout ' + re + ' ' + JSON.stringify(await st())); }
@@ -107,7 +108,64 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await line('balance is zero'); await p.waitForTimeout(600); await shot('22cornered');
   await line('moon gate goes to'); await p.waitForTimeout(600); await shot('23gate');
   await until(() => !document.getElementById('cap').classList.contains('hide') && /Mandalink world/.test(document.getElementById('cap').textContent), 60000); await shot('24through');
-  await until(() => PIF.G.mode === 'menu', 90000); await p.waitForTimeout(1200); await shot('25menu');
+  // Chapter 4 follows straight on: Mandalink world. Walking here goes through the game's own movement (the keys on a
+  // desktop, the stick on a phone), so the hops between stones and islands are played, not skipped
+  const walk = (pts, ms = 120000) => ev(([pts, phone, ms]) => new Promise(res => {
+    const t0 = performance.now(); let best = 1e9, bestT = t0;
+    const go = on => { if (phone) { STK.id = on ? 77 : null; STK.x = 0; STK.y = on ? -.9 : 0; } else K.KeyW = on; };
+    const tick = () => {
+      if (!PD.on || PIF.G.failed || !PD.free) { go(false); return res('stopped'); }
+      const [tx, tz] = pts[0], dx = tx - PD.x, dz = tz - PD.z, d = Math.hypot(dx, dz);
+      if (d < .35) { pts.shift(); best = 1e9; bestT = performance.now(); if (!pts.length) { go(false); return res('ok'); } return requestAnimationFrame(tick); }
+      if (d < best - .05) { best = d; bestT = performance.now(); }
+      if (performance.now() - bestT > 8000 || performance.now() - t0 > ms) { go(false); return res('stuck at ' + PD.x.toFixed(2) + ',' + PD.z.toFixed(2) + ' heading for ' + tx.toFixed(2) + ',' + tz.toFixed(2)); }
+      if (!PD.hop) PD.yaw = Math.atan2(-dx, -dz); go(true); requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }), [pts, phone, ms]);
+  const polar = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r];
+  await line('You collect radicals'); await p.waitForTimeout(800); await shot('26land');
+  await until(() => PD.ch === 3 && PD.free && PD.task === 'portal', 60000);
+  console.log('to the portal', await walk([[0, 2.9]])); console.log('portal prompt', await ev(() => { const r = pdPrompt(); return r && r.label; })); await use();
+  await p.waitForTimeout(700); await shot('27sealed');
+  console.log('to the door', await walk([[-1.2, 1.2], [-1.6, -.6]])); console.log('door prompt', await ev(() => { const r = pdPrompt(); return r && r.label; })); await use();
+  await line('Did you come to play'); await p.waitForTimeout(900); await shot('28wukong');
+  console.log('wukong label', await ev(() => document.getElementById('dlgN').textContent));
+  await until(() => PD.free && /Catch/.test(PIF.G.obj), 60000);
+  console.log('tag', await walk([polar(30, 4.3), polar(30, 6.1), polar(30, 7.5), polar(30, 9.4)])); await p.waitForTimeout(300);
+  await line('You.re fast'); await p.waitForTimeout(600); await shot('29tag');
+  await line('most boring'); await p.waitForTimeout(900); await shot('30seams');
+  await until(() => PD.free && /Bring the agent/.test(PIF.G.obj), 90000);
+  // first try: go and stand by the agent, and he Stamps Leo and reaches him
+  console.log('to the agent', await walk([polar(-30, 4.3), polar(-30, 6.1), polar(-30, 7.5), polar(-30, 9.2)]));
+  await until(() => !document.getElementById('fail').classList.contains('hide'), 60000, false); await p.waitForTimeout(400); await shot('31stamped');
+  console.log('stamped', await ev(() => document.getElementById('failT').textContent), JSON.stringify(await st()));
+  await p.click('#fail [data-act="retry"]');
+  await until(() => PD.free && /Bring the agent/.test(PIF.G.obj), 60000, false);
+  // second try: get his attention from the stones, then lead him back past Wukong
+  console.log('lure', await walk([polar(-30, 4.3), polar(-30, 6.1), polar(-30, 7.5)]));
+  await until(() => PD.ml.ag[0].chase, 30000, false);
+  console.log('back to wukong', await walk([polar(-30, 4.0), [1.0, -.6], [-1.2, .6], [-2.0, 2.2]]));
+  await line('Freeze'); await p.waitForTimeout(900); await shot('32freeze');
+  await line('Staff, grow'); await p.waitForTimeout(RM_WAIT); await shot('33staff');
+  await line('fiery golden eyes'); await p.waitForTimeout(1500); await shot('34eyes');
+  await line('That.s where the seams'); await p.waitForTimeout(1500); await shot('35marks');
+  await until(() => PD.free && PD.task === 'build', 60000);
+  console.log('to the first mark', await walk([polar(30, 4.3), polar(30, 6.1), polar(30, 7.5), polar(30, 10), polar(30, 14), polar(30, 32.6)]));
+  console.log('mark 1', await ev(() => { const r = pdPrompt(); return r && r.label; })); await use(); await p.waitForTimeout(1500); await shot('36barricade');
+  console.log('to the second', await walk([polar(20, 33), polar(10, 33), polar(0, 32.9)])); await use(); await p.waitForTimeout(400);
+  console.log('to the third', await walk([polar(-10, 33), polar(-20, 33), polar(-30, 32.9)])); await use(); await p.waitForTimeout(400);
+  console.log('barricades', await ev(() => PD.ml.bar.length), 'task', await ev(() => PD.task));
+  console.log('to the staff', await walk([polar(-24, 33), polar(-18.8, 33.1)]));
+  console.log('staff prompt', await ev(() => { const r = pdPrompt(); return r && r.label; })); await use();
+  await line('look down'); await p.waitForTimeout(600); await shot('37bridge');
+  await until(() => PD.free && PD.task === 'lookout', 60000);
+  console.log('across the staff', await walk([polar(-18.8, 38), polar(-18.8, 46), polar(-18.8, 52.4)]));
+  console.log('on the far island', JSON.stringify(await st()), 'gy', await ev(() => PD.gy.toFixed(2)));
+  await use();
+  await line('That.s me'); await p.waitForTimeout(700); await shot('38decoy');
+  await line('Here they come'); await p.waitForTimeout(700); await shot('39seams');
+  await until(() => PIF.G.mode === 'menu', 120000); await p.waitForTimeout(1200); await shot('40menu');
   console.log('save', await ev(() => localStorage.getItem('pif-pd')), 'menu', await ev(() => document.getElementById('mNewS').textContent));
   console.log('hscroll', await ev(() => document.documentElement.scrollWidth > innerWidth));
   console.log(errs.length ? errs.join('\n') : 'no errors');

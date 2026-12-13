@@ -35,7 +35,7 @@ function pdRoomEnv(THREE, renderer) {
 // parse the saved scene; onReady runs once every texture image has decoded
 function pdRoomLoad(THREE, renderer, json, onReady) {
   json = JSON.parse(JSON.stringify(json));
-  for (const t of json.textures || []) { if (t.encoding === 3001) t.colorSpace = THREE.SRGBColorSpace; delete t.encoding; }
+  for (const t of json.textures || []) { if (t.encoding === 3001) t.colorSpace = THREE.SRGBColorSpace; delete t.encoding; if (t.format === 1024) t.format = THREE.RedFormat; }   // r128's LuminanceFormat (a toon gradient) is gone in r187
   const cm = THREE.ColorManagement.enabled; THREE.ColorManagement.enabled = false;
   let root;
   try { root = new THREE.ObjectLoader().parse(json, () => onReady && onReady(root)); }

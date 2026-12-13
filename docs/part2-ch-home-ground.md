@@ -92,6 +92,29 @@ stayed as a friend. He thinks Leo is here to play. When the first seams open in 
 Registry is the most boring thing he's ever seen, and he joins in. The chapter is the build-up: hopping between
 islands with him, learning what Stamp and Seal do, and getting the islands ready while the Registry forces its way in.
 
+As built (three checkpoints: the landing, seams in the sky, getting ready):
+- **The landing.** Chapter 3's fall through the moon gate runs straight into it. Out of the white, Leo and Vox are on
+  the hub. Leo tries the blue portal home and the Mandalink door; both are Sealed (a seal and a thin seam of light on
+  each). Sun Wukong swoops in on his somersault cloud: "你好！你是来玩的吗？" He thinks Leo has come to play and starts a game of
+  tag, off across the stepping stones to the 女 island. Walking off an edge towards a stone hops across, as Space does on
+  the site.
+- **Seams in the sky.** White seams open high over the hub and the Registry's voice asks everyone to remain where they
+  are. Wukong decides it's the most boring thing he's ever seen and joins in. Vox explains the Stamp (it holds a person
+  still for a moment) and the Seal (it shuts a door for good). One agent steps out of a seam on the 木 island. Leo gets
+  his attention and leads him back to Wukong: an agent who keeps his slate on Leo for a second Stamps him (he can't move
+  for a moment), and one who reaches him is a fail. Close to Wukong, the agent is frozen with **定身法**, Wukong's own Stamp
+  turned back on them ("定！"), and the **staff grows** (如意金箍棒) and knocks the seam shut: the agent is folded back into
+  the light.
+- **Getting ready.** Wukong's **fiery golden eyes** (火眼金睛) see where seams will open: three gold marks on the ring road,
+  where the golden paths on the east side meet it. At each one Vox stacks a barricade of blocks along the road's outer
+  edge, with two posts and a red cloth. Then the staff grows again, into a bridge from the ring road to one of the
+  far-off islands the site floats beyond it, and Leo crosses to set up a lookout (blocks, a lantern on a pole, a flag).
+  There Wukong shows his **seventy-two transformations** (七十二变): a puff of cloud, and a decoy that looks just like Leo
+  stands where he was. Then clones, from his hairs (分身). At dusk the seams open over every island, Vance's voice comes
+  down from them ("Reconciling file."), and Wukong grins: "来吧！好玩了！" Next: The Siege.
+- Wukong keeps everything for the siege: the staff that grows and shrinks, the fiery golden eyes, the freezing spell,
+  the transformations and the clones, as well as his red staff with gold caps and his cloud from the site.
+
 ### Chapter 5: The Siege
 A long, hard fight across the islands, hard through the gameplay. Sun Wukong's red staff and his clones (七十二变),
 Vox throwing blocks from cover (never hurt, ducks out of sight when things get close), and Leo standing
@@ -165,8 +188,24 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
   chapter: two seams of white light, Assessor Vance, and the Stamp's seal.
 - **What doesn't match yet.** The server room's site rack shows live numbers on the site (frame rate, draw calls,
   secrets found, the time); in the export its screens are still. The server hum and the junction's beep aren't played.
+- **Mandalink world, exported.** `tools/export-mandalink.js` saves it from the site the way the room was saved: it opens
+  the room, uses the pause menu's own Travel tile for Mandalink island, and saves the scene with three.js's toJSON. The
+  site's code isn't touched (its Mandalink code is frozen). It's saved with the site's own story finished, so Wukong is
+  on the hub as a friend and the far island of the cloud duel is there. Everything the site has is where it is.
+- **What differs from the site in Chapter 4.**
+  - **The colours.** The plan said a warm peach sky with #F7C9B0 fog. That's what the site's `buildWorld` sets first, but
+    the site then repaints Mandalink world in its pastel style (`kawaiiWorld`): a light blue sky down to cream, fog
+    #D8ECF8, toon shading. Visitors see the pastel version, so the game matches that.
+  - **Left out:** the speech bubbles over the outer ring's people, the story's beacon, the player's view hands. The Hall
+    of Fame shows the site's "Could be you." plaques, because its live top three come from Mandalink's server.
+  - **Movement and animation.** Where you can walk is the site's own list of platforms, so props (the tablet, the
+    shrine, the trees) can be walked through, as on the site. Hops are automatic when you walk off an edge towards a
+    stone. The floating tiles, lanterns and cloud friends move like the site's, but approximately (the same kind of bob
+    and drift, not the site's exact paths). The sky follows the camera, so it still surrounds you on the far island.
+  - **Not interactive:** the shrine, the tablet, the quest board, the radicals and the gems do nothing here; the islands'
+    people don't talk.
 
-## Chapters 1 to 3: how they're built
+## Chapters 1 to 4: how they're built
 - `js/pdroomdata.js` is the site's own scene (the bedroom, its hallway and the passage behind the bookshelf), saved
   from rayanupadhyay.com by `tools/export-room.js` and pruned by `tools/prune-room.js`: every mesh, colour, canvas
   texture and light, with the textures re-encoded as WebP. The companion, the view hands and the December extras are
@@ -182,8 +221,13 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
   a little map of the passage (`PD_NAV`). They walk at 1.9 m/s and Vance at 1.3, slower than Leo's 2.2, so a phone, which
   has no run, can always keep ahead. An agent who reaches him Stamps him (a fail, back to the last checkpoint).
 - Past Due is its own app (`pastdue/`, built by `tools/build-pastdue.py`). `?pd=1` starts it, `&ch=1` for Chapter 2, `&ch=2`
-  for Chapter 3, `&cp=` for a checkpoint. `tests/pastdue.js` plays all three chapters: it gets seen once in Chapter 2
-  and caught once in Chapter 3, retries, and gets through both.
+  for Chapter 3, `&ch=3` for Chapter 4, `&cp=` for a checkpoint. `tests/pastdue.js` plays all four chapters: it gets seen
+  once in Chapter 2, caught once in Chapter 3 and Stamped once in Chapter 4, retries, and gets through each. In Chapter 4
+  it walks with the game's own controls (the keys, or the stick on a phone), so the hops are played.
+- Chapter 4: `js/pdmlwdata.js` is the site's Mandalink world (made by `tools/export-mandalink.js`, loaded only when
+  Chapter 4 starts), drawn by the same loader as the room. `PD_MLP` is the site's walkable platforms; `pdHop` hops gaps;
+  `PD.ml` holds Wukong (the site's own figure), the staff, the seals, the seams, the marks, the barricades and the
+  agents.
 
 ## Status
 | Part | Status |
@@ -193,8 +237,8 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
 | 1 A Room to Chill | Built (reworked: taxi cutscene, dinner) |
 | 2 The Knock | Built |
 | 3 Behind the Bookshelf | Built |
-| 4 Mandalink Island | Next (a new world in the site's look) |
-| 5 The Siege | To build |
+| 4 Mandalink Island | Built (the site's Mandalink world, exported) |
+| 5 The Siege | Next |
 | 6 A Life on the Island | To build |
 | 7 Collected | To build |
 | Epilogue: Undelivered | To build |
