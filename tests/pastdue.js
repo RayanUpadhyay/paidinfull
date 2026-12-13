@@ -31,6 +31,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   console.log('arrive', JSON.stringify(await ev(() => ({ food: PD.room.food.g.visible, door: +PD.room.door.rotation.y.toFixed(2), free: PD.free }))));
   await line('I could get used to this'); await p.waitForTimeout(1500); await shot('3chill');
   await line('So are you Rayan'); await p.waitForTimeout(1500); await shot('4ruf');
+  await line('I.m Vox, Rayan.s assistant'); console.log('vox', await ev(() => document.getElementById('dlgN') ? document.getElementById('dlgN').textContent : ''));
   await line('Saffron Table!'); await p.waitForTimeout(900); await shot('5delivery');
   await line('I don.t eat'); await p.waitForTimeout(1500); await shot('6dinner');
   await line('Just for a minute'); await p.waitForTimeout(600); await shot('7doze');

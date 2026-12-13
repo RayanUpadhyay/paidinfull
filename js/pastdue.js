@@ -15,13 +15,16 @@ const pdSaveSet = o => store.set('pd', Object.assign(PD_SAVE(), o));
 LOOK.cabbie = { name: 'Cab driver', skin: '#9c6a46', hair: '#141414', top: '#e9e6dc', top2: '#d6d2c4', legs: '#2c2c34', col: '#ffd23f' };
 LOOK.courier = { name: 'Delivery', skin: '#a8714b', hair: '#141414', top: '#d9832b', top2: '#c4731f', legs: '#2c2c34', cap: '#c4731f', col: '#ffb347' };
 LOOK.saffron = { name: 'Saffron Table', col: '#e9a23b' };
+// Vox is Vox, Rayan's assistant, for the whole of Past Due (Part 2 is set after Season 4, where he tells
+// the player his name). Paid in Full's Part 1 keeps its own unnamed 'vox'; Vox is the same figure under his name.
+LOOK.vox = Object.assign({}, LOOK.boss, { name: 'Vox' });
 LOOK.registry = { name: 'Registry', col: '#dfe6ee' };
 LOOK.agent = { name: 'Registry agent', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
 
-// what the site's companion says, from its own pool (RUFP): only the lines these chapters use
+// what Vox says, from the site companion's own pool (RUFP) where there's a line for it
 const PD_LINES = {
   yawn1: ['Past midnight on that clock. Yawn…', 'Look at the wall clock. That’s late. Yawn…', 'After midnight already? Yawn…', 'The clock says it’s very late. Yawn…'],
-  poke: 'I’m Rayan’s character, not Rayan. I was built from his photo'
+  poke: 'I’m Vox, Rayan’s assistant. Not Rayan'
 };
 const pdPick1 = a => Array.isArray(a) ? a[Math.random() * a.length | 0] : a;
 const pdEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -50,7 +53,7 @@ function pdMenuAct(a) {
       `<button class="chb" data-act="pdch2" ${d.ch1 ? '' : 'disabled'}><span>Chapter 2</span><b>${d.ch1 ? 'The Knock' : 'Locked'}</b><small>${d.ch1 ? 'Rayan’s room' : 'Play Chapter 1 first'}</small></button>` +
       `<button class="chb" data-act="pdch3" ${d.ch2 ? '' : 'disabled'}><span>Chapter 3</span><b>${d.ch2 ? 'Behind the Bookshelf' : 'Locked'}</b><small>${d.ch2 ? 'The passage and the server room' : 'Play Chapter 2 first'}</small></button>` +
       '<button class="chb" disabled><span>Chapter 4</span><b>On its way</b><small></small></button></div><button class="pbtn" data-act="close">Back</button>'); return true;
-    case 'story': panel('<h3>The story</h3><div class="sty"><p>Past Due is set in the world of rayanupadhyay.com. You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Rayan’s character lets him stay the night in Rayan’s room. Rayan isn’t there. The room is.</p><p>Chapters 1 to 3 are out now. Chapter 4 is on its way.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
+    case 'story': panel('<h3>The story</h3><div class="sty"><p>Past Due is set in the world of rayanupadhyay.com. You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Vox lets him stay the night in Rayan’s room. Rayan isn’t there. The room is.</p><p>Chapters 1 to 3 are out now. Chapter 4 is on its way.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
     case 'controls': panel('<h3>Controls</h3><div class="ctl"><div><h4>Keyboard and mouse</h4><p><kbd>WASD</kbd> walk · mouse to look (click to start) · <kbd>Shift</kbd> run<br><kbd>C</kbd> crouch · <kbd>E</kbd> use<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p></div><div><h4>Touch</h4><p>Drag on the left half to walk and on the right half to look. <b>Sneak</b> crouches, <b>Action</b> uses. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick walk · right stick look · <b>A</b> use · <b>B</b> crouch · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>'); return true;
     case 'settings': {
       const row = (k, l) => `<label class="tog" tabindex="0"><span>${l}</span><input type="checkbox" data-set="${k}" ${SET[k] ? 'checked' : ''}><i></i></label>`;
@@ -153,7 +156,7 @@ function pdRoomInit() {
   if (ck) { R.clockFace = ck.children.find(c => c.isMesh); R.clockHand = ck.children.find(c => !c.isMesh); R.clockTex = pdTex(256, 320, () => { }); R.clockFace.material.map = R.clockTex; R.clockFace.material.needsUpdate = true; }
   if (R.sky) { R.skyTex = pdTex(480, 560, () => { }); R.sky.material.map = R.skyTex; R.sky.material.needsUpdate = true; }
   if (R.lights.rsun) root.add(R.lights.rsun.target);
-  // Rayan's character, the game's own model of it at the site's size (1.5 m)
+  // Vox, the game's own model of it at the site's size (1.5 m)
   const was = R3.dynGroup, hold = new T.Group(); R3.dynGroup = hold; const e = R3.blocky({ look: LOOK.boss }); R3.dynGroup = was;
   e.o.scale.setScalar(1.5 / 1.8 / M8); root.add(e.o);
   PD.ruf = { e, x: 0, z: 0, yaw: 0, want: 0, tgt: null, face: null, walk: 0, act: null, actT: 0, cr: 0, crW: 0, hold: 0 };
@@ -357,9 +360,9 @@ function pdMove(dt) {
 function pdShot(p0, l0, p1, l1, d) { PD.lock = true; PD.shot = { p0, l0, p1: p1 || p0, l1: l1 || l0, t: 0, d: RM ? 0 : d || 0 }; }
 function pdDoor(open, to) { const R = PD.room; R.doorTw = { f: R.door.rotation.y, t: to != null ? to : open ? 1.75 : 0, e: 0, d: RM ? .001 : .6 }; AU.sfx('door'); }
 function pdKnock(n = 3, gap = .28, v = 1) { for (let k = 0; k < n; k++) setTimeout(() => { if (PD.on) AU.sfx('knock', v); }, k * gap * 1000); }
-function pdBark(t, d) { bark('boss', pdEsc(t), d || 3.6); }
+function pdBark(t, d) { bark('vox', pdEsc(t), d || 3.6); }
 
-/* ---------- Rayan's character ---------- */
+/* ---------- Vox ---------- */
 function pdRufGo(x, z, fx, fz) { const F = PD.ruf; F.tgt = [x, z]; F.face = fx != null ? [fx, fz] : null; }
 function pdRufAct(a, d) { const F = PD.ruf; F.act = a; F.actT = d; }
 function pdRufStep(dt) {
@@ -415,7 +418,7 @@ function pdLeo(pose) {
 }
 
 /* ---------- the Registry ---------- */
-// where Leo can hide (crouched), and where Rayan's character gets down beside him
+// where Leo can hide (crouched), and where Vox gets down beside him
 const PD_SPOT = [
   { x: -4.38, z: 2.5, to: 'for the lamp', name: 'by the lamp', buddy: [-4.4, 1.85] },
   { x: -.9, z: -4.55, to: 'for the beanbag', name: 'behind the beanbag', buddy: [-.15, -4.55] },
@@ -432,7 +435,7 @@ const PD_AG = [
 // hiding place a check covers, and how long Leo can be caught in the light before it counts (a brush with it doesn't)
 const PD_SEE = { r: 2.8, a: .36, near: 1.3, check: 1.1, grace: .45 };
 // each attempt, one hiding place only gets a passing look (their light sweeps over it, but nobody searches it), so
-// staying put sometimes works; Rayan's character's warnings are what make moving the safe choice
+// staying put sometimes works; Vox's warnings are what make moving the safe choice
 const PD_WARN = 10;
 function pdAgPlan(def, skip) {
   let t = 0, x = def.seam[0], z = def.seam[1]; const segs = [];
@@ -533,7 +536,7 @@ function pdRegStep(dt) {
     const a = Rg.ag.find(a => pdSees({ x: a.x, z: a.z, yaw: a.yaw, check: a.s.check, on: a.s.on }, PD.x, PD.z, PD.hid));
     Rg.seenT = a ? Rg.seenT + dt : 0; if (a && Rg.seenT >= PD_SEE.grace) { pdSeen(a); return; }
   }
-  // Rayan's character whispers when one of them is about to check where Leo is
+  // Vox whispers when one of them is about to check where Leo is
   if (PD.hid >= 0) Rg.ag.forEach((a, i) => { for (const g of a.segs) if (g.k === 'check' && g.spot === PD.hid && g.t0 > T && g.t0 - T < PD_WARN && !Rg.warned[i + ':' + g.t0]) { Rg.warned[i + ':' + g.t0] = 1; pdBark(pdWarn(g.spot, T), 5); } });
   if (T >= Rg.endT) Rg.done = true;
 }
@@ -620,7 +623,7 @@ async function pdChapter1(cp) {
     await scene(async () => {
       caption('Kempegowda International Airport', '4:40 pm');
       await wait(2.6);
-      await phone('boss', [['them', 'Tower on the lake road. Floor 7. The yellow door.'], ['them', 'I’ll be in Rayan’s room.'], ['me', 'Landed. On my way.']]);
+      await phone('vox', [['them', 'Tower on the lake road. Floor 7. The yellow door.'], ['them', 'I’ll be in Rayan’s room.'], ['me', 'Landed. On my way.']]);
       pdShot(eye, [-9, 1.3, -1], eye, [-9, 1.3, -5], 7);
       await say('cabbie', 'First time in Bangalore?');
       await say('leo', 'First time with nothing owed.');
@@ -642,8 +645,8 @@ async function pdChapter1(cp) {
   await scene(async () => {
     await wait(.8);
     pdRufAct('wave', 1.6);
-    await say('boss', 'Welcome to Rayan’s room.');
-    await say('boss', 'Rayan’s not here. The room is. You can stay the night');
+    await say('vox', 'Welcome to Rayan’s room.');
+    await say('vox', 'Rayan’s not here. The room is. You can stay the night');
     await say('leo', 'Thanks. Somewhere quiet is all I wanted.');
   });
   if (PD.run !== run) return;
@@ -660,27 +663,27 @@ async function pdDinner(run) {
     pdShot([2.5, 1.9, 3.4], [-.6, .8, -3.3], [1.1, 1.8, 3.7], [-.9, .8, -3.4], 9);
     await wait(RM ? .4 : 2.2);
     pdLofi(true);
-    await say('boss', 'Lo-fi. From the speakers by the turntable');
+    await say('vox', 'Lo-fi. From the speakers by the turntable');
     await say('leo', 'I haven’t eaten since Dubai.');
     pdRufGo(.3, -2.3, -.9, -3.5);
-    await say('boss', 'Saffron Table delivers. It’s the one I’d pick');
+    await say('vox', 'Saffron Table delivers. It’s the one I’d pick');
     await phone('saffron', [['me', 'One thali and a mango lassi, please. Floor 7, the yellow door.'], ['them', 'Order received. About 30 minutes.']]);
     // nothing to do but wait for the food
     PD.hr = 18.9; pdPhase(true);
     pdShot([2.6, 1.7, -.4], [-.9, .75, -3.5], [2.2, 1.6, -.9], [-.9, .75, -3.5], 10);
     await say('leo', 'Quiet. I could get used to this.');
-    await say('boss', 'Nobody’s in a hurry here. Keep the beanbag');
+    await say('vox', 'Nobody’s in a hurry here. Keep the beanbag');
     await say('leo', 'Already have.');
     F.x = .3; F.z = -2.3; F.tgt = null; F.face = [.9, -1.1];
     pdShot([.95, 1.3, -1.1], [.3, 1.05, -2.3], [.65, 1.3, -.95], [.3, 1.05, -2.3], 6);
     await say('leo', 'So are you Rayan?');
-    await say('boss', PD_LINES.poke);
+    await say('vox', PD_LINES.poke);
     // a knock at the yellow door
     PD.hr = 19.2; pdPhase(true); R.leo.o.visible = false; F.face = [-.15, 4.9];
     pdShot([-.9, 1.12, -3.2], [-.15, 1.2, 4.9]);
     await wait(.6); pdKnock(); await wait(1.4);
     await say('leo', 'Who knows I’m here?');
-    await say('boss', 'Someone with a takeaway bag, I hope');
+    await say('vox', 'Someone with a takeaway bag, I hope');
     pdRufGo(.45, 4.15, -.15, 4.9); await wait(RM ? .3 : 3.4);
     F.x = .45; F.z = 4.15; F.tgt = null; pdDoor(true);
     const C = R.courier; C.o.visible = true; C.o.position.set(-.15, 0, 5.75); C.o.rotation.y = pdYaw(0, -1); C.arms[1].a.rotation.z = .95;
@@ -694,7 +697,7 @@ async function pdDinner(run) {
     R.door.rotation.y = .35; R.doorTw = null; F.x = .55; F.z = -3.55; F.face = [-.9, -3.5];
     pdLeo('eat'); PD.hr = 19.6; pdPhase(true);
     pdShot([.55, 1.1, -1.2], [-.6, .75, -3.5], [.35, 1.05, -1.5], [-.7, .75, -3.5], 10);
-    await say('boss', 'I don’t eat. I’ll keep you company');
+    await say('vox', 'I don’t eat. I’ll keep you company');
     await say('leo', 'More for me.');
     // midnight on the wall clock
     pdLeo('sit'); PD.hr = 20.9; PD.rate = RM ? 0 : .75; PD.hrStop = 24.05;
@@ -702,7 +705,7 @@ async function pdDinner(run) {
     await wait(RM ? 1.2 : 4.4); PD.hr = 24.05; PD.rate = 0; pdPhase(true); pdClock(true);
     pdRufAct('yawn', 2.6);
     pdShot([1.4, 2.1, -.2], [-.9, .7, -3.5], [1.1, 2.0, -.6], [-.9, .7, -3.5], 8);
-    await say('boss', pdPick1(PD_LINES.yawn1));
+    await say('vox', pdPick1(PD_LINES.yawn1));
     pdLeo('doze');
     await say('leo', 'Just for a minute.');
     fd.style.transition = 'opacity 3s'; fd.classList.add('on'); await wait(RM ? 1.2 : 3.4);
@@ -726,11 +729,11 @@ async function pdChapter2(cp) {
     fd.style.transition = 'opacity 2s'; fd.classList.remove('on');
     await scene(async () => {
       await wait(RM ? .6 : 2.4); fd.style.transition = '';
-      await say('boss', 'Morning. The lo-fi played all night');
+      await say('vox', 'Morning. The lo-fi played all night');
       await phone('registry', [['them', 'Please remain where you are. Your file is under review.']]);
       await say('leo', 'My file?');
       pdKnock(3, .55, .8); await wait(2);
-      await say('boss', 'Nobody ordered anything this time');
+      await say('vox', 'Nobody ordered anything this time');
       await say('leo', 'Shut the door. And the music. Quietly.');
     });
     if (PD.run !== run) return;
@@ -750,7 +753,7 @@ async function pdChapter2(cp) {
       Rg.seal.visible = true; AU.sfx('stamp'); Rg.doorW = .35;
       await wait(1.2);
       await say('leo', 'It’s locked. From outside.');
-      await say('boss', 'Hide. The corner by the lamp. Behind the beanbag. Beside the bookshelf');
+      await say('vox', 'Hide. The corner by the lamp. Behind the beanbag. Beside the bookshelf');
     });
     if (PD.run !== run) return;
     checkpoint(1);
@@ -769,7 +772,7 @@ async function pdChapter2(cp) {
   Rg.near = Rg.ag.reduce((m, a) => Math.hypot(PD.x - a.x, PD.z - a.z) < Math.hypot(PD.x - m.x, PD.z - m.z) ? a : m); Rg.turn = true;
   await scene(async () => {
     await wait(RM ? .8 : 2.4);
-    await say('boss', 'Don’t move.');
+    await say('vox', 'Don’t move.');
     fd.style.transition = 'opacity 1.2s'; fd.classList.add('on'); await wait(1.4);
   });
   fd.style.transition = ''; fd.classList.add('on');
@@ -927,9 +930,9 @@ async function pdChapter3(cp) {
       pdRufGo(4.35, 1.45, 5.3, .3);
       await wait(RM ? .3 : 1.9); R.passTo = 1;
       pdShot([1.5, 1.65, 2.0], [5.4, 1.35, .2], [1.9, 1.6, 1.7], [6.4, 1.35, .3], 5);
-      await say('boss', 'The red book opens Rayan’s bookshelf. Through here');
+      await say('vox', 'The red book opens Rayan’s bookshelf. Through here');
       await say('leo', 'They’ll find me anywhere.');
-      await say('boss', 'Then don’t be here when they do');
+      await say('vox', 'Then don’t be here when they do');
       fd.style.transition = 'opacity .6s'; fd.classList.add('on'); await wait(.7);
     });
     fd.style.transition = ''; if (PD.run !== run) return;
@@ -993,9 +996,9 @@ async function pdCornered(run) {
     pdShot([10.05, 1.5, -3.6], [10.85, 1.2, -5.1]);
     await say('leo', 'I can’t move.');
     pdRufGo(11.05, -5.2, 10.6, -5.05);
-    await say('boss', 'The moon gate goes to Mandalink world. Hold on');
+    await say('vox', 'The moon gate goes to Mandalink world. Hold on');
     await say('vance', 'Reconciling file.'); hideDlg();
-    // Rayan's character takes hold of him, and they tip back through the gate (seen from Leo's eyes; a cut with reduced motion)
+    // Vox takes hold of him, and they tip back through the gate (seen from Leo's eyes; a cut with reduced motion)
     F.act = 'grab'; F.actT = 9; L.o.visible = false; R.stampM.visible = false;
     pdShot([10.6, 1.6, -5.05], [10.4, 1.5, -3.0], [10.6, 1.25, -7.4], [10.45, 1.75, -3.0], 2.6);
     AU.sfx('whoosh'); await wait(RM ? .6 : 2.7);

@@ -8,9 +8,11 @@ untouched until Past Due can replace it. Status is at the end.
   rayanupadhyay.com, and the school's web filter blocks the whole site over a single word. Scan before every commit.
 - Nothing graphic. Registry agents who lose fold back into the seam of white light they came out of; their slates go
   dark. Leo's end in Chapter 7 cuts to black before the blast lands.
-- **Rayan's character** keeps the site's rules: no name ("Rayan's character" in captions and the speaker label), it
-  talks about Rayan in the third person ("This is Rayan's room"), short lines in its own voice, never hurt, never dies.
-  Rayan himself never appears.
+- **Vox** is Vox from the site, and Rayan's assistant. Past Due calls him Vox throughout (the speaker
+  label, captions and his portrait): the site's plan has him tell the player his name in Season 4, and Past Due launches
+  with Season 13, after it. Otherwise he keeps the site's rules: he talks about Rayan in the third person ("This is
+  Rayan's room"), short factual lines in his own voice, never hurt, never dies, never on the shelf. Rayan himself never
+  appears.
 - **Sun Wukong** speaks as he does on the site: short, simple Mandarin, with pinyin and English under it.
 - Dialogue follows SEASON_PLANS.md's rules: short lines, subtext, no monologues, no catchphrases, every villain has a
   reason.
@@ -38,15 +40,15 @@ An alarm, soft and polite. A gloved hand picks the slate up.
 
 ### Chapter 1: A Room to Chill
 A cutscene, skippable. Leo lands at Kempegowda International Airport and rides into town in a taxi, seen mostly from
-the back seat: the windscreen, the side window, the driver. Rayan's character texts: "Tower on the lake road. Floor 7.
-The yellow door." No wide shot of the tower: it cuts straight to Rayan's room, facing the yellow door, and Rayan's
-character welcomes him.
+the back seat: the windscreen, the side window, the driver. Vox texts: "Tower on the lake road. Floor 7.
+The yellow door." No wide shot of the tower: it cuts straight to Rayan's room, facing the yellow door, and Vox welcomes
+him. Leo asks if he's Rayan: "I'm Vox, Rayan's assistant. Not Rayan."
 
-Dinner, about 75 seconds, hands off. Leo drops onto the beanbag; Rayan's character puts the lo-fi on and recommends
+Dinner, about 75 seconds, hands off. Leo drops onto the beanbag; Vox puts the lo-fi on and recommends
 Saffron Table (the site's own made-up restaurant), and Leo orders. Nobody explains anything: they just chill, a few
 easy lines while they wait. A knock at the yellow door. Leo tenses: who knows he's here?
-It's the delivery. They eat by the beanbag (Rayan's character doesn't eat, and says so); the door is left ajar. The
-wall clock passes midnight, Rayan's character yawns, and Leo dozes off on the beanbag with the lo-fi still playing.
+It's the delivery. They eat by the beanbag (Vox doesn't eat, and says so); the door is left ajar. The
+wall clock passes midnight, Vox yawns, and Leo dozes off on the beanbag with the lo-fi still playing.
 
 Nothing in the room is clickable. The only new things in it are the takeaway bag and boxes, and only during dinner.
 
@@ -58,25 +60,25 @@ speakers. A seam of white light runs round the door frame and the door is Sealed
 Leo hides by position only, no gadgets: the corner by the floor lamp, behind the beanbag, or beside the bookshelf,
 crouched. Two agents step out of seams of white light in the side walls and search the room with their slates. Their
 light shows on the floor. Each hiding place gets checked, at different times: a check finds anyone in or near that
-place, and moving through their light gets Leo seen (a fail, back to the start of the search). Rayan's character
+place, and moving through their light gets Leo seen (a fail, back to the start of the search). Vox
 stays with him, gets down beside him, and whispers when one is heading for his place and where they've already
 looked; the agents pay it no attention. At the end of the search both turn towards Leo. "Don't move." Cut to black.
 
 How hard it is: the agents' light reaches 2.8 m in a narrow cone (1.3 m all round them close up), a check looks 1.1 m
-round a hiding place, a brush with their light has to last about half a second before it counts, and Rayan's
-character warns him 10 seconds before a check. Each search gives one of the three places only a passing look, so
+round a hiding place, a brush with their light has to last about half a second before it counts, and Vox warns
+him 10 seconds before a check. Each search gives one of the three places only a passing look, so
 staying put works one time in three, and moving at the right moment always works.
 
 ### Chapter 3: Behind the Bookshelf
-"Please remain where you are." Rayan's character pulls the red book and the bookshelf swings open, and the passage's
-lights come up. Leo: "They'll find me anywhere." Rayan's character: "Then don't be here when they do" (SEASON_PLANS.md's
+"Please remain where you are." Vox pulls the red book and the bookshelf swings open, and the passage's
+lights come up. Leo: "They'll find me anywhere." Vox: "Then don't be here when they do" (SEASON_PLANS.md's
 line for this moment). A chase through the passage behind it: the corridor, past the alcove, to the fork. A seam of
 white light opens in the courtyard wall ("Not left. Straight on"), so they go straight on into the server room, which
 has no other way out: Leo leads the two agents round the console and swings Rack 07's door open into the gap behind
 it, which holds them up for a few seconds, then doubles back to the fork. The courtyard's seam closes, one opens by the
 greenhouse's glass door, and Assessor Vance steps out of it. Left into the courtyard. Cornered at the moon gate. Vance:
-"Leo. Your balance is zero. That is an error, and errors get reconciled." Leo is Stamped and can't move. Rayan's
-character: "The moon gate goes to Mandalink world. Hold on". It takes hold of him and they tip back through the gate,
+"Leo. Your balance is zero. That is an error, and errors get reconciled." Leo is Stamped and can't move. Vox:
+"The moon gate goes to Mandalink world. Hold on". He takes hold of Leo and they tip back through the gate,
 seen from Leo's eyes, into white.
 
 ### Chapter 4: Mandalink Island
@@ -92,13 +94,13 @@ islands with him, learning what Stamp and Seal do, and getting the islands ready
 
 ### Chapter 5: The Siege
 A long, hard fight across the islands, hard through the gameplay. Sun Wukong's red staff and his clones (七十二变),
-Rayan's character throwing blocks from cover (never hurt, ducks out of sight when things get close), and Leo standing
+Vox throwing blocks from cover (never hurt, ducks out of sight when things get close), and Leo standing
 his ground. Waves come through seams over every island, then Vance's lieutenants, then Vance on the hub. Vance falls
 last. Every agent is gone, folded back into the light.
 
 ### Chapter 6: A Life on the Island
 Quiet. Leo builds a small life on the hub: a lean-to by the blossom trees, tea with the people of the outer ring,
-lessons from Sun Wukong, blocks with Rayan's character. Short scenes over days, no fights. The first time the story
+lessons from Sun Wukong, blocks with Vox. Short scenes over days, no fights. The first time the story
 lets him rest.
 
 ### Chapter 7: Collected
@@ -132,16 +134,16 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
 - **The chase route.** On the site the server room is straight on from the fork and the courtyard is to the left; the
   server room has no other way out. So the chase goes into the server room, round the console, Rack 07's door swung into the
   agents, then back across the fork past the greenhouse door to the courtyard.
-- **The bookshelf.** It opens when the red book is pulled, so Rayan's character pulls the red book.
+- **The bookshelf.** It opens when the red book is pulled, so Vox pulls the red book.
 - **The island's name.** The site calls the hub zone "Mandalink island" (inside Mandalink world), so Chapter 4 keeps
   that name.
 - **Chapter 1, reworked.** The playable taxi, lobby, lift and hallway are gone (and their code): the ride is a
   cutscene from inside the taxi, and the tower isn't shown, since the site's tower is drawn from the street and a
   hand-built copy wouldn't match. The free time became the dinner scene, and nothing in the room is clickable, so the
   room stays exactly the site's. Checkpoints: the taxi, the room.
-- **The exported room.** The announcement board, the visitor counter over the door and the little figure of Rayan's
-  character on the bottom shelf are taken out of the export (`tools/prune-room.js`), along with the rings over
-  clickable things. Rayan's character is only ever the full-size figure.
+- **The exported room.** The announcement board, the visitor counter over the door and the little figure of Vox on
+  the bottom shelf are taken out of the export (`tools/prune-room.js`), along with the rings over
+  clickable things. Vox is only ever the full-size figure.
 - **The yellow door.** Its rotation comes out of the export as (π, y, π); the game sets it to plain angles, so shut is
   0 and open is 1.4, as on the site. (Before this, "shut" swung it round into the wall.)
 - **Stamped or Sealed.** The plan said the door is Stamped, but a Stamp only freezes for a few seconds and a Seal
