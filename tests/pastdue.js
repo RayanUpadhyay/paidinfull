@@ -1,9 +1,10 @@
 const { chromium } = require('playwright');
-// Past Due, Chapters 1 to 4, played through. Run with the game served locally, e.g. python3 -m http.server 8000, then:
-// node tests/pastdue.js [screenshot-dir] [phone|reduce]
+// Past Due, Chapters 1 to 5, played through. Run with the game served locally, e.g. python3 -m http.server 8000, then:
+// node tests/pastdue.js [screenshot-dir] [phone|reduce] [5]
+// A third argument of 5 starts at Chapter 5 instead of playing Chapters 1 to 4 first.
 const BASE = process.env.BASE || 'http://localhost:8000';
 (async () => {
-  const out = process.argv[2] || '.', mode = process.argv[3] || '';
+  const out = process.argv[2] || '.', mode = process.argv[3] || '', from5 = process.argv[4] === '5';
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const phone = mode === 'phone';
   const p = await b.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 960, height: 540 }, hasTouch: phone, isMobile: phone, reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference' });
@@ -22,7 +23,109 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   // on a phone, tap the Use button where it is, as a finger would (its pulse when lit can upset Playwright's own checks)
   const use = async () => { if (phone) { const r = await ev(() => { const b = document.getElementById('bAct').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }); await p.touchscreen.tap(r[0], r[1]); } else await p.keyboard.press('KeyE'); };
   await p.goto(BASE + '/pastdue/index.html'); await ev(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); });
-  await p.goto(BASE + '/pastdue/index.html?pd=1');
+  await p.goto(BASE + '/pastdue/index.html' + (from5 ? '?pd=1&ch=4' : '?pd=1'));
+  // Chapter 5's combat solver. It runs in the page every frame and plays through the game's own inputs (the stick, the
+  // touch buttons' flags in PD.sg.tin), the way a player would: it moves, aims, fires, reloads, swaps, uses Wukong's
+  // powers and fights Vance with its fists. `idle` makes it stand still and do nothing, to be Downed on purpose.
+  const botStart = () => ev(() => {
+    if (window.__bot) return;
+    const B = window.__bot = { mode: 'play', path: [], log: [], pt: 0, mv: [0, 0], lastPw: 0, stuck: 0, best: 1e9, bt: 0 };
+    const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    const aimAt = (x, y, z) => { const dx = x - PD.x, dz = z - PD.z, ey = PD.eye + (PD.gy || 0); PD.yaw = Math.atan2(-dx, -dz); PD.pitch = Math.atan2(y - ey, Math.hypot(dx, dz)); };
+    const stick = (wx, wz, sp) => {
+      if (wx == null) { STK.id = null; STK.x = STK.y = 0; return; }
+      const d = Math.hypot(wx, wz) || 1, fx = -Math.sin(PD.yaw), fz = -Math.cos(PD.yaw), rx = Math.cos(PD.yaw), rz = -Math.sin(PD.yaw);
+      const f = (wx * fx + wz * fz) / d, r = (wx * rx + wz * rz) / d, m = sp || .9;
+      STK.id = 77; STK.x = r * m; STK.y = -f * m;
+    };
+    const wp = (o) => { const v = new R3.T3.Vector3(); o.getWorldPosition(v); return v; };
+    const clear = (p) => { const S = PD.sg, o = [PD.x, PD.eye + (PD.gy || 0), PD.z], d = [p.x - o[0], p.y - o[1], p.z - o[2]], L = Math.hypot(...d); return { o, d: d.map(v => v / L), L }; };
+    // what to shoot at: the boss's next part (one the shot would really reach), or the nearest agent
+    const target = () => {
+      const S = PD.sg, V = S.boss;
+      if (V && !V.dead && !V.out && S.vb) {
+        const Bv = S.vb, c = [];
+        if (V.ph < 3) { for (const P of Bv.plates) if (P.l === 1) c.push([P.mo, { plate: P }]); }
+        else {
+          for (const P of Bv.plates) if (P.l === 2) c.push([P.mi, { plate: P }]);
+          for (const j of Bv.joints) if (j.hp > 0) c.push([j.m, { joint: j }]);
+          if (Bv.slate.hp > 0) c.push([Bv.slate.m, { slate: 1 }]);
+        }
+        for (const [m, k] of c) { const p = wp(m), r = clear(p), h = pdVanceRay(r); if (h && ((k.plate && h.plate === k.plate) || (k.joint && h.joint === k.joint) || (k.slate && h.slate))) return { p, boss: 1 }; }
+        if (V.ph < 3) return { p: wp(Bv.head), boss: 1, any: 1 };
+      }
+      let best = null;
+      for (const a of pdSgLive()) { if (a.st === 'down' || a.st === 'fall') continue; const d = Math.hypot(a.x - PD.x, a.z - PD.z) - (a.far ? 6 : 0); if (!best || d < best.d) best = { a, d }; }
+      if (!best) return null;
+      const a = best.a, s = a.e.o.scale.y * M8_S;
+      return { p: new R3.T3.Vector3(a.x, (a.gy || 0) + 1.62 * s, a.z), a, d: best.d };
+    };
+    const M8_S = typeof M8 === 'number' ? M8 : 1;
+    // the route for each checkpoint
+    const P = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r];
+    const ROUTE = {
+      1: [P(30, 30), P(30, 24), P(30, 16), P(30, 11.5), P(30, 9.4), P(30, 7.5), P(30, 6.1), P(30, 4.3), [0, 0], P(-30, 4.3), P(-30, 6.1), P(-30, 7.5), P(-30, 9.4), P(-30, 11.5), P(-30, 16), P(-30, 21), [PD_STAFF.ax, PD_STAFF.az]],
+      2: [P(-18.8, 38), P(-18.8, 46), P(-18.8, 52.4)]
+    };
+    const tick = () => {
+      requestAnimationFrame(tick);
+      const S = PD.sg; if (!S || !PD.on) return;
+      const t = S.tin, now = performance.now() / 1000;
+      if (!S.on || !PD.free || PD.lock || PIF.G.failed || PIF.G.scene || B.mode === 'off') { t.fire = false; t.block = false; stick(); return; }
+      if (B.mode === 'idle') { t.fire = false; const a = pdSgLive()[0]; if (a) { aimAt(a.x, 1.5, a.z); const d = Math.hypot(a.x - PD.x, a.z - PD.z); if (d > 2.5) stick(a.x - PD.x, a.z - PD.z, .6); else stick(); } else stick(); return; }
+      const cp = PIF.G.cp;
+      // the fist fight
+      if (S.mode === 'fist' && S.fist) {
+        const F = S.fist, dx = F.vx - PD.x, dz = F.vz - PD.z, d = Math.hypot(dx, dz);
+        PD.yaw = Math.atan2(-dx, -dz); PD.pitch = 0;
+        t.block = F.st === 'tele' || F.st === 'combo';
+        if (d > 1.45 && !t.block) stick(dx, dz, .8); else stick();
+        if (now - B.pt > .5 && !t.block && d < 1.9) {
+          if (F.st === 'open' || F.groggy || F.st === 'block') t.heavy = true; else if (F.st === 'circle') t.punch = true;
+          B.pt = now;
+        }
+        return;
+      }
+      if (S.mode !== 'gun') { stick(); return; }
+      // guns: the rifle while it has rounds, then the others
+      const g = S.have[S.gun], am = S.g[g];
+      const want = S.g.rifle.mag + S.g.rifle.res > 0 ? 'rifle' : S.g.shotgun.mag + S.g.shotgun.res > 0 ? 'shotgun' : 'pistol';
+      if (g !== want && S.swapT <= 0 && now - (B.sw || 0) > .5) { t.swap = true; B.sw = now; }
+      if (am.mag === 0 && am.res > 0 && S.rl <= 0) t.reload = true;
+      const tg = target();
+      // powers: the freeze on a crowd, the eyes when they're ready, the decoy and clones when there's a fight on
+      if (now - B.lastPw > 1.2) {
+        const live = pdSgLive(), near = live.filter(a => Math.hypot(a.x - PD.x, a.z - PD.z) < 10).length, rd = i => i < S.pwN && S.pw[i].cd <= 0;
+        let k = -1;
+        if (rd(1) && pdSgGapNear()) k = 1;
+        else if (rd(0) && (near >= 2 || (S.boss && !S.boss.dead && S.boss.ph < 3))) k = 0;
+        else if (rd(4) && live.length >= 3) k = 4;
+        else if (rd(3) && live.length >= 2) k = 3;
+        else if (rd(2) && S.q.length) k = 2;
+        if (k >= 0) { t.pw[k] = 1; B.lastPw = now; B.log.push('pw' + k); }
+      }
+      // moving: along the route, or out of a Stamp wave's way
+      const R = ROUTE[cp]; let mv = null;
+      if (R) {
+        while (B.ri == null || B.rcp !== cp) { B.rcp = cp; B.ri = 0; let bd = 1e9; R.forEach((w, i) => { const d = Math.hypot(w[0] - PD.x, w[1] - PD.z); if (d < bd) { bd = d; B.ri = i; } }); }
+        const w = R[B.ri], d = Math.hypot(w[0] - PD.x, w[1] - PD.z);
+        if (d < .6 && B.ri < R.length - 1) { B.ri++; B.best = 1e9; }
+        else if (d > .4 && !(cp === 2 && B.ri === R.length - 1 && d < 1.2)) mv = [w[0] - PD.x, w[1] - PD.z];
+        if (mv) { if (d < B.best - .05) { B.best = d; B.bt = now; } else if (now - B.bt > 4 && pdSgGapNear() && S.pw[1].cd <= 0) { t.pw[1] = 1; B.bt = now; } }
+      }
+      const V = S.boss; if (V && V.wave && !V.out) { const r = Math.hypot(PD.x - V.x, PD.z - V.z); if (r - V.wave.r > 0 && r - V.wave.r < 1 && S.rollCd <= 0) t.roll = true; }
+      // aim and fire; while walking, only at agents who are close, otherwise look where it goes
+      if (tg && (!mv || tg.boss || tg.d < 14)) {
+        aimAt(tg.p.x, tg.p.y, tg.p.z);
+        const auto = PD_GUN[S.have[S.gun]].auto;
+        t.fire = auto ? true : !t.fire;
+      } else { t.fire = false; if (mv && !PD.hop) { PD.yaw = Math.atan2(-mv[0], -mv[1]); PD.pitch = 0; } }
+      if (mv) stick(mv[0], mv[1]); else stick();
+    };
+    requestAnimationFrame(tick);
+  });
+  const bot = (mode) => ev(m => { window.__bot.mode = m; }, mode);
+  if (!from5) {
   // Chapter 1: the taxi (a cutscene), then the room and dinner
   await until(() => PD.where === 'taxi', 60000); await p.waitForTimeout(2600); await shot('1taxi');
   await until(() => !!document.querySelector('.bub.them'), 60000, false); await p.waitForTimeout(1500); await shot('1phone');
@@ -165,8 +268,65 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await use();
   await line('That.s me'); await p.waitForTimeout(700); await shot('38decoy');
   await line('Here they come'); await p.waitForTimeout(700); await shot('39seams');
+  }
+  // Chapter 5 follows straight on: The Siege. The solver above plays it through the game's own inputs
+  await botStart();
+  const failOn = () => ev(() => !document.getElementById('fail').classList.contains('hide'));
+  const retry = async () => { if (phone) { const r = await ev(() => { const b = document.querySelector('#fail [data-act="retry"]').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }); await p.touchscreen.tap(r[0], r[1]); } else await p.click('#fail [data-act="retry"]'); };
+  const fails = [];
+  // play until cond holds: read on through scenes, and retry any checkpoint that's lost
+  async function play(cond, ms, arg) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) {
+      if (await ev(cond, arg)) return;
+      const s = await ev(() => ({ sc: !!PIF.G.scene, dlg: !document.getElementById('dlg').classList.contains('hide'), fail: !document.getElementById('fail').classList.contains('hide') }));
+      if (s.fail) {
+        const f = await ev(() => [document.getElementById('failT').textContent, PIF.G.cp, PD.sg && PD.sg.hp]); fails.push(f); console.log('  lost a checkpoint', JSON.stringify(f));
+        await shot('5fail' + fails.length); await p.waitForTimeout(400); await retry(); await p.waitForTimeout(800);
+        if (fails.length > 12) throw new Error('too many fails');
+      } else if (s.sc || s.dlg) await advance();
+      await p.waitForTimeout(300);
+    }
+    throw new Error('play timeout ' + cond.toString().slice(0, 80) + ' ' + JSON.stringify(await st()) + ' ' + JSON.stringify(await ev(() => ({ cp: PIF.G.cp, obj: PIF.G.obj, live: pdSgLive().length, q: PD.sg.q.length, hp: PD.sg.hp, boss: PD.sg.boss && PD.sg.boss.ph }))));
+  }
+  const fight = () => ev(() => ({ cp: PIF.G.cp, obj: PIF.G.obj, hp: Math.round(PD.sg.hp), kits: PD.sg.kits, live: pdSgLive().length, night: +PD.sg.night.toFixed(2), x: +PD.x.toFixed(1), z: +PD.z.toFixed(1), pw: window.__bot.log.slice(-6).join(' ') }));
+  await play(() => PD.ch === 4 && PD.free && PD.sg && PD.sg.on, 300000);
+  await p.waitForTimeout(1500); await shot('41road');
+  console.log('ch5 start', JSON.stringify(await fight()), 'guns', await ev(() => PD.sg.have.join(',')));
+  // first try: walk out from behind the barricades to the agents and do nothing, and Leo is Downed
+  await bot('idle');
+  await until(() => !document.getElementById('fail').classList.contains('hide'), 240000, false);
+  await p.waitForTimeout(400); await shot('42down');
+  console.log('first try', await ev(() => document.getElementById('failT').textContent), JSON.stringify(await fight()));
+  await bot('play'); await retry();
+  await play(() => PD.free && PD.sg.on && PIF.G.cp === 0 && pdSgLive().length > 0, 120000);
+  await p.waitForTimeout(2500); await shot('43barricades');
+  await play(() => PIF.G.cp >= 1 && PD.free && PD.sg.on, 600000);
+  console.log('barricades held', JSON.stringify(await fight())); await p.waitForTimeout(3000); await shot('44islands');
+  await play(() => PIF.G.cp >= 2 && PD.free && PD.sg.on, 600000);
+  console.log('back across the islands', JSON.stringify(await fight())); await p.waitForTimeout(2000); await shot('45lookout');
+  await play(() => PIF.G.cp >= 3 && PD.free && PD.sg.on, 600000);
+  console.log('the lookout', JSON.stringify(await fight())); await p.waitForTimeout(3000); await shot('46hub');
+  await play(() => PIF.G.cp >= 4 && PD.free && PD.sg.on, 600000);
+  console.log('the last stand', JSON.stringify(await fight())); await p.waitForTimeout(2500); await shot('47vance');
+  await play(() => PIF.G.cp >= 5 && PD.free && PD.sg.on, 600000);
+  console.log('phase 1 and 2', JSON.stringify(await fight())); await p.waitForTimeout(2500); await shot('48alone');
+  await play(() => PIF.G.cp >= 6 && PD.free && PD.sg.on, 600000);
+  console.log('the frame', JSON.stringify(await fight())); await p.waitForTimeout(2500); await shot('49fists');
+  await play(() => PIF.G.cp >= 7, 600000);
+  console.log('the fist fight', JSON.stringify(await ev(() => ({ cp: PIF.G.cp, kd: PD.sg.fist && PD.sg.fist.kd, hp: Math.round(PD.sg.hp) }))));
+  await bot('off');
+  await line('Time to go back'); await p.waitForTimeout(500); await shot('50wukong');
+  await line('File escalated'); await p.waitForTimeout(500); await shot('51shard');
+  await line('That.s Rayan.s room'); await p.waitForTimeout(500); await shot('52portal');
+  await line('leave the lamp on'); await p.waitForTimeout(500); await shot('53goodbye');
+  await line('going for a wander'); await p.waitForTimeout(500); await shot('54wander');
+  await line('You.re the error'); await p.waitForTimeout(500); await shot('55prime');
+  await line('back for the monkey'); await p.waitForTimeout(500); await shot('56universe');
+  console.log('fails in Chapter 5', fails.length + 1, JSON.stringify(fails));
   await until(() => PIF.G.mode === 'menu', 120000); await p.waitForTimeout(1200); await shot('40menu');
   console.log('save', await ev(() => localStorage.getItem('pif-pd')), 'menu', await ev(() => document.getElementById('mNewS').textContent));
+  if (await ev(() => document.getElementById('mNewS').textContent) !== 'All chapters played') errs.push('MENU the menu doesn\'t say All chapters played');
   console.log('hscroll', await ev(() => document.documentElement.scrollWidth > innerWidth));
   console.log(errs.length ? errs.join('\n') : 'no errors');
   await b.close();
