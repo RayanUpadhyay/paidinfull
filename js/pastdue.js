@@ -29,12 +29,12 @@ const pdEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 /* ---------- Past Due's own title screen (the app at pastdue/index.html) ---------- */
 // the Android app's file, once it's on rayanupadhyay.com; until then the Install panel only offers the browser's install
 const PD_APK = null;
-const PD_CPNAME = [['The taxi', 'Rayan’s room'], ['Morning', 'Hiding']];
+const PD_CPNAME = [['The taxi', 'Rayan’s room'], ['Morning', 'Hiding'], ['The bookshelf', 'The passage', 'Back to the fork']];
 function pdMenu() {
   const d = PD_SAVE(), mid = d.started && !d.done, ch = d.ch || 0;
   $('mCont').classList.toggle('hide', !mid);
   $('mContS').textContent = mid ? 'Chapter ' + (ch + 1) + ' · ' + PD_CPNAME[ch][d.cp || 0] : '';
-  $('mNewS').textContent = d.done ? 'Chapters 1 and 2 played · Chapter 3 is on its way' : '';
+  $('mNewS').textContent = d.done ? 'Chapters 1 to 3 played · Chapter 4 is on its way' : '';
   document.querySelectorAll('[data-act="install"]').forEach(b => b.classList.toggle('hide', !document.querySelector('link[rel="manifest"]')));
 }
 function pdGo(ch, cp) { $('panel').classList.add('hide'); stampTo(() => startChapter(ch, cp, 'pd')); }
@@ -44,11 +44,13 @@ function pdMenuAct(a) {
     case 'pdcont': pdGo(d.ch || 0, d.cp || 0); return true;
     case 'pdnew': if (d.started && !d.done && !confirm('Start again? Your checkpoint will be replaced.')) return true; pdSaveSet({ ch: 0, cp: 0, started: true, done: false }); pdGo(0, 0); return true;
     case 'pdch1': pdSaveSet({ ch: 0, cp: 0, started: true, done: false }); pdGo(0, 0); return true;
+    case 'pdch3': if (!d.ch2) return true; pdSaveSet({ ch: 2, cp: 0, started: true, done: false }); pdGo(2, 0); return true;
     case 'pdch2': if (!d.ch1) return true; pdSaveSet({ ch: 1, cp: 0, started: true, done: false }); pdGo(1, 0); return true;
     case 'pdch': panel('<h3>Chapters</h3><div class="chl"><button class="chb" data-act="pdch1"><span>Chapter 1</span><b>A Room to Chill</b><small>Rayan’s room</small></button>' +
       `<button class="chb" data-act="pdch2" ${d.ch1 ? '' : 'disabled'}><span>Chapter 2</span><b>${d.ch1 ? 'The Knock' : 'Locked'}</b><small>${d.ch1 ? 'Rayan’s room' : 'Play Chapter 1 first'}</small></button>` +
-      '<button class="chb" disabled><span>Chapter 3</span><b>On its way</b><small></small></button></div><button class="pbtn" data-act="close">Back</button>'); return true;
-    case 'story': panel('<h3>The story</h3><div class="sty"><p>Past Due is set in the world of rayanupadhyay.com. You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Rayan’s character lets him stay the night in Rayan’s room. Rayan isn’t there. The room is.</p><p>Chapters 1 and 2 are out now. Chapter 3 is on its way.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
+      `<button class="chb" data-act="pdch3" ${d.ch2 ? '' : 'disabled'}><span>Chapter 3</span><b>${d.ch2 ? 'Behind the Bookshelf' : 'Locked'}</b><small>${d.ch2 ? 'The passage and the server room' : 'Play Chapter 2 first'}</small></button>` +
+      '<button class="chb" disabled><span>Chapter 4</span><b>On its way</b><small></small></button></div><button class="pbtn" data-act="close">Back</button>'); return true;
+    case 'story': panel('<h3>The story</h3><div class="sty"><p>Past Due is set in the world of rayanupadhyay.com. You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Rayan’s character lets him stay the night in Rayan’s room. Rayan isn’t there. The room is.</p><p>Chapters 1 to 3 are out now. Chapter 4 is on its way.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
     case 'controls': panel('<h3>Controls</h3><div class="ctl"><div><h4>Keyboard and mouse</h4><p><kbd>WASD</kbd> walk · mouse to look (click to start) · <kbd>Shift</kbd> run<br><kbd>C</kbd> crouch · <kbd>E</kbd> use<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p></div><div><h4>Touch</h4><p>Drag on the left half to walk and on the right half to look. <b>Sneak</b> crouches, <b>Action</b> uses. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick walk · right stick look · <b>A</b> use · <b>B</b> crouch · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>'); return true;
     case 'settings': {
       const row = (k, l) => `<label class="tog" tabindex="0"><span>${l}</span><input type="checkbox" data-set="${k}" ${SET[k] ? 'checked' : ''}><i></i></label>`;
@@ -85,9 +87,11 @@ function pdUI() {
   const st = document.createElement('style');
   st.textContent = 'body.pd #debt,body.pd #tr,body.pd #br,body.pd #xh,body.pd #lockHint{display:none!important}body.pd #btns .tb:not(#bAct):not(#bSneak){display:none!important}' +
     '#pdHint{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 32px);color:rgba(255,255,255,.6);font:500 12px Barlow,sans-serif;text-align:center;z-index:3;pointer-events:none}' +
-    'body:not(.pd) #pdHint,body.cine #pdHint,body.paused #pdHint,body.touch #pdHint{display:none}';
+    'body:not(.pd) #pdHint,body.cine #pdHint,body.paused #pdHint,body.touch #pdHint{display:none}' +
+    '#pdFlash{position:fixed;inset:0;background-color:#f4f8ff;opacity:0;pointer-events:none;z-index:6;transition:opacity .12s}#pdFlash.on{opacity:.92}';
   document.head.appendChild(st);
   const d = document.createElement('div'); d.id = 'pdHint'; d.className = 'hide'; document.body.appendChild(d);
+  const fl = document.createElement('div'); fl.id = 'pdFlash'; document.body.appendChild(fl);
   document.addEventListener('pointerlockerror', () => { PD.noLock = true; });
 }
 async function pdStart(i, cp) {
@@ -102,7 +106,7 @@ async function pdStart(i, cp) {
   try { await pdLoadData(); } catch (e) { panel('<h3>Couldn’t load the room</h3><p>Check the connection and try again.</p><button class="pbtn" data-act="menu">Title screen</button>'); return; }
   if (G.run !== run) return;
   pdCam(); pdRoomInit(); pdReset();
-  (i === 1 ? pdChapter2 : pdChapter1)(G.cp).catch(e => { if (e !== FAILSYM) console.error(e); });
+  [pdChapter1, pdChapter2, pdChapter3][i](G.cp).catch(e => { if (e !== FAILSYM) console.error(e); });
 }
 function pdStop() {
   if (!PD.on) return; PD.on = false; PD.free = false; PD.sc = null; pdLofi(false); clearInterval(PD.knockT); IN.sneak = false;
@@ -182,8 +186,8 @@ function pdFoodHide() { const R = PD.room; R.food.g.visible = false; R.food.g.ad
 function pdReset() {
   const R = PD.room, F = PD.ruf;
   R.door.rotation.y = 0; R.doorTw = null; pdFoodHide(); pdRegReset();
-  R.leo.o.visible = false; R.courier.o.visible = false; pdLofi(false); clearInterval(PD.knockT);
-  Object.assign(F, { tgt: null, face: null, act: null, actT: 0, cr: 0, crW: 0, hold: 0 }); F.e.o.visible = true;
+  R.leo.o.visible = false; R.courier.o.visible = false; pdLofi(false); clearInterval(PD.knockT); pdPassReset();
+  Object.assign(F, { tgt: null, route: null, face: null, act: null, actT: 0, cr: 0, crW: 0, hold: 0 }); F.e.o.visible = true;
   PD.sc = R.root; PD.where = 'room'; PD.hid = -1; PD.shot = null; PD.lock = true; PD.free = false; PD.eye = 1.6;
 }
 
@@ -346,7 +350,7 @@ function pdMove(dt) {
   if (m < .05) return;
   const sp = (IN.sneak ? 1.3 : IN.sprint ? 3.4 : 2.2) * (IN.point ? clamp(m * 1.3, .4, 1) : 1) / Math.max(1, m), ca = Math.cos(PD.yaw), sa = Math.sin(PD.yaw);
   const dx = (-sa * f + ca * s) * sp * dt, dz = (-ca * f - sa * s) * sp * dt;
-  if (pdOkRoom(PD.x + dx, PD.z + dz)) { PD.x += dx; PD.z += dz; } else if (pdOkRoom(PD.x + dx, PD.z)) PD.x += dx; else if (pdOkRoom(PD.x, PD.z + dz)) PD.z += dz;
+  if (pdOk(PD.x + dx, PD.z + dz)) { PD.x += dx; PD.z += dz; } else if (pdOk(PD.x + dx, PD.z)) PD.x += dx; else if (pdOk(PD.x, PD.z + dz)) PD.z += dz;
   if ((PD.stepT -= dt) <= 0) { PD.stepT = IN.sneak ? .62 : IN.sprint ? .32 : .46; AU.sfx('step', IN.sneak ? .35 : .8); }
 }
 // a camera move for the scenes: from one position and point of view to another (a cut with reduced motion)
@@ -370,6 +374,7 @@ function pdRufStep(dt) {
     }
   }
   let walking = false;
+  if (!F.tgt && F.route && F.route.length) F.tgt = F.route.shift();
   if (F.tgt) {
     const dx = F.tgt[0] - F.x, dz = F.tgt[1] - F.z, d = Math.hypot(dx, dz);
     if (d < .05 || RM) { F.x = F.tgt[0]; F.z = F.tgt[1]; F.tgt = null; }
@@ -388,6 +393,7 @@ function pdRufStep(dt) {
     else if (F.act === 'wave') { aR = 2.6 + Math.sin(t * 12) * .35; }
     else if (F.act === 'point') { aR = 1.5; }
     else if (F.act === 'yawn') { aL = aR = 2.9; head = -.45; }
+    else if (F.act === 'grab') { aL = aR = 1.45; }
     else if (F.act === 'knock') { aR = 1.5 + Math.max(0, Math.sin(t * 22)) * .4; }
   }
   const kn = F.cr * .9;
@@ -418,18 +424,23 @@ const PD_SPOT = [
 // the two agents' search, step by step: in through the wall, walk (go), look about (sweep: round a point), check a hiding place
 const PD_AG = [
   { seam: [4.95, -2.2], steps: [['in', 4, -2.2, 1.5], ['sweep', 0, -2.2, 2.5], ['go', 2.8, -3.2, 2], ['sweep', 3, -4.9, 10], ['go', .3, -2.6, 3], ['sweep', -1.5, -4.9, 1.5], ['check', 1, 3.5],
-    ['go', -1.8, -1.8, 2.5], ['sweep', -4.5, -3.5, 8], ['go', -3, .3, 2.5], ['sweep', -4.9, 0, 1.5], ['check', 0, 3.5], ['sweep', 0, 2, 3], ['go', -1, 2.6, 2.5], ['sweep', -.45, 4.8, 3]] },
+    ['go', -1.8, -1.8, 2.5], ['sweep', -4.5, -3.5, 8], ['go', -3, .3, 2.5], ['sweep', -4.9, 0, 1.5], ['sweep', -4.38, 2.5, 3.5], ['sweep', 0, 2, 3], ['go', -1, 2.6, 2.5], ['sweep', -.45, 4.8, 3]] },
   { seam: [-4.95, -1.7], steps: [['in', -4, -1.7, 1.5], ['sweep', 0, -1.7, 2.5], ['sweep', -4.6, -3.4, 4], ['go', -3.3, 1, 2.5], ['check', 0, 3.5], ['sweep', -1, 4.9, 3], ['go', -.2, 3.9, 3],
     ['sweep', -.15, 4.95, 6], ['go', 3.2, .9, 3.5], ['check', 2, 3.5], ['sweep', 0, 1, 3], ['go', 1.2, 2.8, 2.5], ['sweep', -.15, 4.9, 11.5]] }
 ];
-const PD_SEE = { r: 3.6, a: .45, near: 1.8 };
-function pdAgPlan(def) {
+// their light: how far it reaches and how wide it is, how close they notice Leo standing about anyway, the floor round a
+// hiding place a check covers, and how long Leo can be caught in the light before it counts (a brush with it doesn't)
+const PD_SEE = { r: 2.8, a: .36, near: 1.3, check: 1.1, grace: .45 };
+// each attempt, one hiding place only gets a passing look (their light sweeps over it, but nobody searches it), so
+// staying put sometimes works; Rayan's character's warnings are what make moving the safe choice
+const PD_WARN = 10;
+function pdAgPlan(def, skip) {
   let t = 0, x = def.seam[0], z = def.seam[1]; const segs = [];
   for (const s of def.steps) {
     const k = s[0];
     if (k === 'go' || k === 'in') { segs.push({ k, t0: t, t1: t + s[3], x0: x, z0: z, x1: s[1], z1: s[2] }); x = s[1]; z = s[2]; t += s[3]; }
     else if (k === 'sweep') { segs.push({ k, t0: t, t1: t + s[3], x0: x, z0: z, x1: x, z1: z, ax: s[1], az: s[2], spot: -1 }); t += s[3]; }
-    else { const sp = PD_SPOT[s[1]]; segs.push({ k, t0: t, t1: t + s[2], x0: x, z0: z, x1: x, z1: z, ax: sp.x, az: sp.z, spot: s[1] }); t += s[2]; }
+    else { const sp = PD_SPOT[s[1]], look = s[1] === skip; segs.push({ k: look ? 'sweep' : k, t0: t, t1: t + s[2], x0: x, z0: z, x1: x, z1: z, ax: sp.x, az: sp.z, spot: look ? -1 : s[1] }); t += s[2]; }
   }
   return segs;
 }
@@ -443,7 +454,7 @@ function pdAgAt(segs, t) {
 function pdSees(a, px, pz, hid) {
   if (!a.on) return false;
   // checking a hiding place, they see it and the floor round it, crouched or not
-  if (a.check >= 0 && Math.hypot(px - PD_SPOT[a.check].x, pz - PD_SPOT[a.check].z) < 1.6) return true;
+  if (a.check >= 0 && Math.hypot(px - PD_SPOT[a.check].x, pz - PD_SPOT[a.check].z) < PD_SEE.check) return true;
   if (hid >= 0) return false;
   const dx = px - a.x, dz = pz - a.z, d = Math.hypot(dx, dz);
   if (hid < 0 && d < PD_SEE.near) return true; if (d > PD_SEE.r) return false;
@@ -471,19 +482,17 @@ function pdRegistryBuild() {
   const slateM = new T.MeshBasicMaterial({ color: 0xd8ecff }), coneT = pdTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(225,238,255,.75)'); gr.addColorStop(1, 'rgba(225,238,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   for (const def of PD_AG) {
     const e = pdPerson(LOOK.agent, 1.84); e.o.visible = false;
-    for (const a of e.arms) a.hd.traverse(o => { if (o.isMesh) o.material = glove; });
-    const bd = new T.Mesh(new T.BoxGeometry(.012, .05, .04), brass); bd.position.set(.165, 1.33, -.09); e.body.add(bd);
-    const sl = new T.Mesh(new T.BoxGeometry(.11, .012, .16), slateM); sl.position.set(.08, -.07, 0); e.arms[1].hd.add(sl);
+    pdRegDress(e);
     const cone = new T.Mesh(new T.CircleGeometry(PD_SEE.r, 28, -PD_SEE.a, PD_SEE.a * 2), new T.MeshBasicMaterial({ map: coneT, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }));
     cone.rotation.x = -Math.PI / 2; const cg = new T.Group(); cg.add(cone); cg.position.y = .02; cg.visible = false; root.add(cg);
     const seam = new T.Mesh(new T.PlaneGeometry(1, 2.3), new T.MeshBasicMaterial(add())); seam.position.set(def.seam[0] - Math.sign(def.seam[0]) * .03, 1.15, def.seam[1]); seam.rotation.y = def.seam[0] > 0 ? -Math.PI / 2 : Math.PI / 2; seam.visible = false; root.add(seam);
-    Rg.ag.push({ def, segs: pdAgPlan(def), e, cg, cone, seam, x: def.seam[0], z: def.seam[1], yaw: 0, walk: 0 });
+    Rg.ag.push({ def, segs: pdAgPlan(def, -1), e, cg, cone, seam, x: def.seam[0], z: def.seam[1], yaw: 0, walk: 0 });
   }
   Rg.endT = Math.max(...Rg.ag.map(a => a.segs[a.segs.length - 1].t1));
   return Rg;
 }
 function pdRegReset() {
-  const Rg = PD.room.reg; Object.assign(Rg, { on: false, turn: false, done: false, ph: '', doorW: 0, warned: {} }); Rg.doorM.opacity = 0; Rg.seal.visible = false;
+  const Rg = PD.room.reg; Object.assign(Rg, { on: false, turn: false, done: false, ph: '', doorW: 0, warned: {}, seenT: 0 }); Rg.doorM.opacity = 0; Rg.seal.visible = false;
   for (const a of Rg.ag) { a.e.o.visible = false; a.cg.visible = false; a.seam.visible = false; a.seam.material.opacity = 0; }
 }
 function pdRegStep(dt) {
@@ -499,6 +508,10 @@ function pdRegStep(dt) {
     for (const a of Rg.ag) { a.seam.scale.x = .02 + k * .6; a.seam.material.opacity = .25 + k * .6; }
     if (Rg.gt < 2.4) return;
     Rg.ph = 'search'; Rg.T = 0;
+    // which hiding place gets only a passing look this time (PD.regVar picks one, for tests)
+    Rg.skip = PD.regVar != null ? PD.regVar : Math.floor(Math.random() * PD_SPOT.length);
+    for (const a of Rg.ag) a.segs = pdAgPlan(a.def, Rg.skip);
+    Rg.endT = Math.max(...Rg.ag.map(a => a.segs[a.segs.length - 1].t1));
     for (const a of Rg.ag) { const s = pdAgAt(a.segs, 0); a.yaw = s.yaw; a.e.o.visible = true; }
   }
   Rg.T += dt; const T = Rg.T;
@@ -516,9 +529,12 @@ function pdRegStep(dt) {
     if (a.seam.visible) { const k = T < 1.5 ? 1 : Math.max(0, 1 - (T - 1.5) / 1.2); a.seam.scale.x = .02 + .6 * k; a.seam.material.opacity = .85 * k; if (k <= 0) a.seam.visible = false; }
   }
   if (Rg.turn) return;
-  if (PD.free && !G.failed) for (const a of Rg.ag) if (pdSees({ x: a.x, z: a.z, yaw: a.yaw, check: a.s.check, on: a.s.on }, PD.x, PD.z, PD.hid)) { pdSeen(a); return; }
+  if (PD.free && !G.failed) {
+    const a = Rg.ag.find(a => pdSees({ x: a.x, z: a.z, yaw: a.yaw, check: a.s.check, on: a.s.on }, PD.x, PD.z, PD.hid));
+    Rg.seenT = a ? Rg.seenT + dt : 0; if (a && Rg.seenT >= PD_SEE.grace) { pdSeen(a); return; }
+  }
   // Rayan's character whispers when one of them is about to check where Leo is
-  if (PD.hid >= 0) Rg.ag.forEach((a, i) => { for (const g of a.segs) if (g.k === 'check' && g.spot === PD.hid && g.t0 > T && g.t0 - T < 6.5 && !Rg.warned[i + ':' + g.t0]) { Rg.warned[i + ':' + g.t0] = 1; pdBark(pdWarn(g.spot, T), 5); } });
+  if (PD.hid >= 0) Rg.ag.forEach((a, i) => { for (const g of a.segs) if (g.k === 'check' && g.spot === PD.hid && g.t0 > T && g.t0 - T < PD_WARN && !Rg.warned[i + ':' + g.t0]) { Rg.warned[i + ':' + g.t0] = 1; pdBark(pdWarn(g.spot, T), 5); } });
   if (T >= Rg.endT) Rg.done = true;
 }
 function pdWarn(spot, T) {
@@ -546,7 +562,7 @@ function pdStep(dt) {
     PD.eye += ((IN.sneak && PD.free ? 1.02 : 1.6) - PD.eye) * (RM ? 1 : Math.min(1, dt * 8));
     PD.hid = -1;
     if (PD.ch === 1 && IN.sneak) PD_SPOT.forEach((s, i) => { if (Math.hypot(PD.x - s.x, PD.z - s.z) < .55) PD.hid = i; });
-    pdRufStep(dt); pdRegStep(dt);
+    pdRufStep(dt); pdRegStep(dt); pdPassStep(dt);
     if (R.reg.turn && !RM) { const a = R.reg.near; if (a) { const want = Math.atan2(-(a.x - PD.x), -(a.z - PD.z)); PD.yaw += angDiff(PD.yaw, want) * Math.min(1, dt * 3); PD.pitch += (-.05 - PD.pitch) * Math.min(1, dt * 3); } }
   }
   if (PD.free && !G.scene && $('panel').classList.contains('hide') && IN.act) { const pr = pdPrompt(); if (pr) pr.fn(); }
@@ -556,6 +572,7 @@ function pdPrompt() {
   const near = (x, z, r) => Math.hypot(PD.x - x, PD.z - z) < r;
   if (PD.task === 'door' && near(-.15, 4.35, 1.4)) return { label: 'Shut the door', fn: () => { PD.task = 'speakers'; pdDoor(false); } };
   if (PD.task === 'speakers' && near(3, -3.85, 1.45)) return { label: 'Switch off the speakers', fn: () => { PD.task = 'sealed'; pdLofi(false); AU.voice(180, .06, 'square', .05); } };
+  if (PD.task === 'rack' && PD.room.rackTo === 0 && PD.x > 13.85 && PD.z > .5 && PD.z < 1.25) return { label: 'Swing Rack 07’s door', fn: pdRackSwing };
   if (PD.task === 'hide' && !IN.sneak && PD_SPOT.some(s => near(s.x, s.z, .6))) return { label: 'Crouch to hide', fn: () => { IN.sneak = true; } };
   return null;
 }
@@ -648,16 +665,15 @@ async function pdDinner(run) {
     pdRufGo(.3, -2.3, -.9, -3.5);
     await say('boss', 'Saffron Table delivers. It’s the one I’d pick');
     await phone('saffron', [['me', 'One thali and a mango lassi, please. Floor 7, the yellow door.'], ['them', 'Order received. About 30 minutes.']]);
+    // nothing to do but wait for the food
     PD.hr = 18.9; pdPhase(true);
-    pdShot([-.3, 1.55, 1.4], [-1.9, 1.6, 4.9], [-1.5, 1.55, 1.9], [-3.3, 1.6, 4.9], 10);
-    await say('boss', 'The two papers on the front wall are Rayan’s. Both published');
-    await say('leo', 'What are they about?');
-    await say('boss', 'One is about fairness in synthetic credit data. The other looks for emotions inside a language model');
-    pdShot([-1.5, 1.5, 1.0], [-4.95, 1.7, 2.0], [-1.8, 1.5, 2.4], [-4.95, 1.7, 2.6], 8);
-    await say('boss', 'That map is AgriBridge, Rayan’s app for farmers. It was tested in Karnataka');
+    pdShot([2.6, 1.7, -.4], [-.9, .75, -3.5], [2.2, 1.6, -.9], [-.9, .75, -3.5], 10);
+    await say('leo', 'Quiet. I could get used to this.');
+    await say('boss', 'Nobody’s in a hurry here. Keep the beanbag');
+    await say('leo', 'Already have.');
     F.x = .3; F.z = -2.3; F.tgt = null; F.face = [.9, -1.1];
     pdShot([.95, 1.3, -1.1], [.3, 1.05, -2.3], [.65, 1.3, -.95], [.3, 1.05, -2.3], 6);
-    await say('leo', 'And you?');
+    await say('leo', 'So are you Rayan?');
     await say('boss', PD_LINES.poke);
     // a knock at the yellow door
     PD.hr = 19.2; pdPhase(true); R.leo.o.visible = false; F.face = [-.15, 4.9];
@@ -759,7 +775,241 @@ async function pdChapter2(cp) {
   fd.style.transition = ''; fd.classList.add('on');
   if (PD.run !== run) return;
   Rg.on = false; IN.sneak = false;
-  pdSaveSet({ ch: 1, cp: 0, done: true, ch2: true });
-  await pdNext('Behind the Bookshelf', 'Chapter 3 is on its way');
-  fd.classList.remove('on'); pdLofi(false); stampTo(showMenu);
+  pdSaveSet({ ch: 2, cp: 0, ch2: true }); pdLofi(false);
+  startChapter(2, 0, 'pd');
+}
+
+/* ---------- Chapter 3: Behind the Bookshelf ---------- */
+// where Leo can go behind the bookshelf: the site's own walkable pieces (VR in its source), plus the floor between the
+// console and the east racks, which the site leaves out (here it closes the loop round the console)
+const PD_PASS = [[5.45, -.42, 9.3, 1.0], [9.1, -2.5, 11.3, 1.0], [8.8, -5.85, 12.4, -2.3], [11.2, -.55, 12.75, 1.2], [11.2, -.55, 14.1, -.2], [11.2, .85, 14.1, 1.2], [13.95, -.55, 14.2, 1.2]];
+const PD_RACK = [13.82, -.26, 14.46, .22];   // Rack 07's door, swung open, across that gap
+function pdOkPass(x, z, who) {
+  const R = PD.room, C = PD.chase;
+  if (R && R.rackK > .5 && x > PD_RACK[0] && x < PD_RACK[2] && z > PD_RACK[1] && z < PD_RACK[3]) return false;
+  if (who) { if (x > 4.2 && x <= 5.7 && z >= -.25 && z <= .85) return true; }   // the agents come through the bookshelf's doorway
+  else if (C && C.ph !== 'back' && z < -1.3) return false;                       // the courtyard, while a seam is opening there
+  return PD_PASS.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
+}
+function pdOk(x, z) { return PD.area === 'pass' ? pdOkPass(x, z) : pdOkRoom(x, z); }
+const pdClear = (x0, z0, x1, z1) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .15); for (let i = 1; i < n; i++) if (!pdOkPass(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, 1)) return false; return true; };
+// a little map of the passage for when they can't follow Leo's trail (the corridor, the fork, the courtyard, round the console)
+const PD_NAV = { n: [[5.2, .3], [7.3, .3], [10.2, .2], [10.2, -1.9], [10.6, -4.0], [10.6, -5.4], [12.0, .3], [12.0, -.38], [14.08, -.38], [14.08, 1.02], [12.0, 1.02]],
+  e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 6]] };
+function pdNavNear(x, z) { let b = 0, bd = 1e9; PD_NAV.n.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd && pdClear(x, z, p[0], p[1])) { bd = d; b = i; } }); return b; }
+function pdNavPath(a, b) {
+  const n = PD_NAV.n, shut = PD.room.rackK > .5, D = n.map(() => 1e9), P = n.map(() => -1), done = n.map(() => false); D[a] = 0;
+  for (;;) {
+    let u = -1; D.forEach((d, i) => { if (!done[i] && d < 1e9 && (u < 0 || d < D[u])) u = i; }); if (u < 0 || u === b) break; done[u] = true;
+    for (const [p, q] of PD_NAV.e) { if (shut && p === 8 && q === 9) continue; const v = p === u ? q : q === u ? p : -1; if (v < 0) continue; const d = D[u] + Math.hypot(n[u][0] - n[v][0], n[u][1] - n[v][1]); if (d < D[v]) { D[v] = d; P[v] = u; } }
+  }
+  const out = []; for (let v = b; v >= 0; v = P[v]) out.unshift(v); return out[0] === a ? out : [a];
+}
+LOOK.vance = { name: 'Assessor Vance', skin: '#c49a78', hair: '#6e6f73', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
+// dress a person as the Registry: grey gloves, a blank brass badge, a slate that glows
+function pdRegDress(e, big) {
+  const T = R3.T3, glove = new T.MeshStandardMaterial({ color: 0x8a8d93, roughness: .6 }), brass = new T.MeshStandardMaterial({ color: 0xb8913a, roughness: .3, metalness: .8 });
+  for (const a of e.arms) a.hd.traverse(o => { if (o.isMesh) o.material = glove; });
+  const bd = new T.Mesh(new T.BoxGeometry(.012, .05, .04), brass); bd.position.set(.165, 1.33, -.09); e.body.add(bd);
+  const sl = new T.Mesh(new T.BoxGeometry(big ? .14 : .11, big ? .02 : .012, big ? .2 : .16), new T.MeshBasicMaterial({ color: 0xd8ecff })); sl.position.set(.08, -.07, 0); e.arms[1].hd.add(sl);
+}
+// a seam of white light on a wall (a plane that opens from a line), with a little light of its own
+function pdSeam(x, z, ry, w) {
+  const T = R3.T3, m = new T.Mesh(new T.PlaneGeometry(w || 1, 2.3), new T.MeshBasicMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }));
+  m.position.set(x, 1.15, z); m.rotation.y = ry; m.visible = false; PD.room.root.add(m);
+  const l = new T.PointLight(0xe8f0ff, 0, 4.5, 2); l.position.set(x - Math.sin(ry) * -.4, 1.4, z + Math.cos(ry) * .4); PD.room.root.add(l);
+  return { m, l, k: 0, to: 0 };
+}
+function pdSeamStep(s, dt) {
+  s.k += (s.to - s.k) * (RM ? 1 : Math.min(1, dt * 2.5)); s.m.visible = s.k > .01;
+  s.m.scale.x = .03 + s.k * .6; s.m.material.opacity = .9 * s.k; s.l.intensity = 2.6 * s.k;
+}
+// the passage's own pieces from the site's scene: the bookshelf on its hinge, the red book, the lights that come on when
+// it opens (the passage, the moon gate, the view through it, the server room, the greenhouse), and Rack 07's door
+function pdPassInit() {
+  const R = PD.room, T = R3.T3; if (R.shelf) return;
+  const bk = (R.eggs.vaultbook || [])[0]; R.book = bk; R.shelf = bk.parent.parent;
+  const at = (x, y, z) => { let f = null; R.root.traverse(o => { if (o.isPointLight && Math.hypot(o.position.x - x, o.position.y - y, o.position.z - z) < .05) f = o; }); return f; };
+  // the site's own values when the bookshelf is open (the greenhouse lamp as it is at dawn and dusk, which is the colour it was saved in)
+  R.passL = [[7.2, 2.3, .3, 1.6], [10.6, 2.2, -4.6, 1.1], [10.6, 2, -8.2, 1.2], [12.9, 2.6, .3, 1.6], [14, 1.3, .3, .8], [10.2, 3.5, 5.4, 1.1]].map(([x, y, z, i]) => [at(x, y, z), i * Math.PI]).filter(a => a[0]);
+  R.rack = (R.eggs.srdoor || [])[0]; R.rackMini = R.rack && R.rack.parent.children.find(c => c !== R.rack && !c.visible && c.isGroup);
+  R.shelfK = 0; R.shelfTo = 0; R.passK = 0; R.passTo = 0; R.rackK = 0; R.rackTo = 0;
+  R.vance = pdPerson(LOOK.vance, 1.86); pdRegDress(R.vance, true); R.vance.o.visible = false;
+  R.seamY = pdSeam(8.68, -4.3, Math.PI / 2, 1); R.seamV = pdSeam(9.47, 1.12, Math.PI, .5);
+  // the Stamp: a white seal on Leo's chest
+  R.stampM = new T.Mesh(new T.CircleGeometry(.13, 32), R.reg.seal.material); R.stampM.visible = false; R.root.add(R.stampM);
+}
+function pdPassReset() {
+  const R = PD.room; pdPassInit();
+  R.shelfK = R.shelfTo = R.passK = R.passTo = R.rackK = R.rackTo = 0; R.book.rotation.z = 0;
+  R.vance.o.visible = false; R.seamY.to = R.seamY.k = 0; R.seamV.to = R.seamV.k = 0; pdSeamStep(R.seamY, 0); pdSeamStep(R.seamV, 0); R.stampM.visible = false;
+  PD.area = 'room'; PD.chase = null; PD.trail = [];
+}
+function pdPassStep(dt) {
+  const R = PD.room; if (!R.shelf) return;
+  const ease = k => k * k * (3 - 2 * k), mv = (k, to, s) => RM ? to : to > k ? Math.min(to, k + dt * s) : Math.max(to, k - dt * s);
+  R.shelfK = mv(R.shelfK, R.shelfTo, 1 / 1.8); R.shelf.rotation.y = -1.35 * ease(R.shelfK);
+  R.passK = mv(R.passK, R.passTo, 1); for (const [l, i] of R.passL) l.intensity = i * R.passK;
+  R.rackK = mv(R.rackK, R.rackTo, 1.6); if (R.rack) { R.rack.rotation.y = -1.25 * ease(R.rackK); if (R.rackMini) R.rackMini.visible = R.rackK > .01; }
+  pdSeamStep(R.seamY, dt); pdSeamStep(R.seamV, dt);
+  if (PD.area === 'pass' && PD.free) { const t = PD.trail, l = t[t.length - 1]; if (!l || Math.hypot(PD.x - l[0], PD.z - l[1]) > .25) { t.push([PD.x, PD.z]); if (t.length > 500) t.shift(); } }
+  pdChaseStep(dt);
+}
+// the chase: the two agents follow Leo's trail (or go straight for him when there's nothing in the way); where the trail
+// is cut off (by Rack 07's door) they go the long way round. Vance takes the shortest way. They walk; Leo is a little faster.
+function pdChaser(e, x, z, spd, reach) { return { e, x, z, yaw: 0, want: 0, spd, reach, stun: 0, wait: 0, on: false, idx: 0, walk: 0 }; }
+function pdChaseStep(dt) {
+  const C = PD.chase; if (!C || !C.on) return; C.T += dt;
+  for (const a of C.ag) {
+    if (!a.on) continue; const e = a.e; let mv = false;
+    if (a.stun > 0) a.stun -= dt;
+    else if (a.wait > 0) a.wait -= dt;
+    else if (PD.free && !G.failed) {
+      let tx = PD.x, tz = PD.z; const t = PD.trail, d0 = Math.hypot(tx - a.x, tz - a.z);
+      if (!(d0 < 3.2 && pdClear(a.x, a.z, tx, tz))) {
+        if (a.trail && t.length) {
+          a.idx = Math.min(a.idx, t.length - 1);
+          while (a.idx < t.length - 1 && Math.hypot(t[a.idx][0] - a.x, t[a.idx][1] - a.z) < .3) a.idx++;
+          while (a.idx < t.length - 1 && Math.hypot(t[a.idx + 1][0] - a.x, t[a.idx + 1][1] - a.z) < 1.4 && pdClear(a.x, a.z, t[a.idx + 1][0], t[a.idx + 1][1])) a.idx++;
+          if (pdClear(a.x, a.z, t[a.idx][0], t[a.idx][1])) [tx, tz] = t[a.idx]; else a.lost = true;
+        } else a.lost = true;
+        if (a.lost) { const p = pdNavPath(pdNavNear(a.x, a.z), pdNavNear(PD.x, PD.z)), k = p.length > 1 && pdClear(a.x, a.z, PD_NAV.n[p[1]][0], PD_NAV.n[p[1]][1]) ? p[1] : p[0]; [tx, tz] = PD_NAV.n[k]; a.lost = false; }
+      } else a.idx = Math.max(a.idx, t.length - 1);
+      const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz), s = Math.min(d, a.spd * dt);
+      if (d > .04) { a.x += dx / d * s; a.z += dz / d * s; a.want = pdYaw(dx, dz); mv = true; }
+      if (Math.hypot(PD.x - a.x, PD.z - a.z) < a.reach && pdClear(a.x, a.z, PD.x, PD.z)) { pdCaught(a); return; }
+    }
+    for (const b of C.ag) if (b !== a && b.on) { const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz); if (d > 0 && d < .6) { const k = (.6 - d) / 2; if (pdOkPass(a.x + dx / d * k, a.z + dz / d * k, 1)) { a.x += dx / d * k; a.z += dz / d * k; } } }
+    if (!mv && a.stun <= 0) a.want = pdYaw(PD.x - a.x, PD.z - a.z);
+    a.yaw += angDiff(a.yaw, a.want) * (RM ? 1 : Math.min(1, dt * 8));
+    e.o.position.set(a.x, 0, a.z); e.o.rotation.y = a.yaw;
+    a.walk += mv ? dt * 8 : 0; const sw = mv && !RM ? Math.sin(a.walk) : 0;
+    e.legs[0].rotation.z = sw * .5; e.legs[1].rotation.z = -sw * .5;
+    e.arms[0].a.rotation.z = a.stun > 0 ? 1.9 : -sw * .4; e.arms[1].a.rotation.z = a.stun > 0 ? 2.3 : 1.35;
+  }
+}
+function pdCaught(a) {
+  const C = PD.chase; C.on = false; PD.free = false; AU.sfx('stamp'); pdFlash(); G.fail('pdcaught');
+}
+function pdFlash() { const f = $('pdFlash'); if (!f) return; f.classList.add('on'); setTimeout(() => f.classList.remove('on'), RM ? 120 : 260); }
+// Rack 07's door, swung open into the gap behind the console: whoever is close behind is caught by it for a few seconds
+function pdRackSwing() {
+  const R = PD.room, C = PD.chase; R.rackTo = 1; AU.sfx('door'); PD.task = '';
+  // whoever is close behind is caught by it; anyone else who followed him into the server room piles up behind them
+  for (const a of C.ag) if (a.on && (Math.hypot(a.x - 14.05, a.z - (-.05)) < 2.7 || a.x > 11.1)) {
+    a.stun = Math.hypot(a.x - 14.05, a.z - (-.05)) < 2.7 ? 4.5 : 3.8; a.idx = PD.trail.length - 1;
+    if (a.x > 13.6 && a.z > -.4) a.z = -.42;   // the door sweeps anyone in its way back to the north side
+  }
+}
+async function pdChapter3(cp) {
+  const run = PD.run, R = PD.room, F = PD.ruf, Rg = R.reg, fd = $('fade'), A = Rg.ag[0].e, B = Rg.ag[1].e;
+  PD.hr = 7.95; PD.rate = 0; pdPhase(true); pdClock(true); pdPassReset();
+  Rg.ag.forEach(a => { a.cg.visible = false; a.seam.visible = false; });
+  const stand = (e, x, z, yaw) => { e.o.visible = true; e.o.position.set(x, 0, z); e.o.rotation.y = yaw; e.legs.forEach(l => l.rotation.z = 0); e.arms[0].a.rotation.z = 0; e.arms[1].a.rotation.z = 1.35; };
+  if (cp < 1) {
+    fd.classList.add('on');
+    await chapterCard(3, 'Behind the Bookshelf', 'Rayan’s room');
+    // where Chapter 2 left them: the door sealed, two agents, Leo backing towards the bookshelf
+    Rg.seal.visible = true; Rg.doorW = .35; R.door.rotation.y = 0;
+    stand(A, -.7, -.5, pdYaw(1, .3)); stand(B, .1, 2.0, pdYaw(1, -.5));
+    stand(R.leo, 3.15, 1.15, pdYaw(-1, -.3)); R.leo.arms[1].a.rotation.z = 0;
+    F.x = 4.25; F.z = .35; F.tgt = null; F.face = [4.64, -.34]; F.yaw = F.want = pdYaw(.4, -.7);
+    pdShot([-2.2, 1.75, .9], [3.7, 1.2, .3], [-1.9, 1.7, .7], [3.7, 1.2, .3], 6);
+    fd.style.transition = 'opacity 1.2s'; fd.classList.remove('on');
+    await scene(async () => {
+      await wait(RM ? .4 : 1.6); fd.style.transition = '';
+      await say('agent', 'Please remain where you are.');
+      pdShot([1.4, 1.65, 1.9], [4.6, 1.45, -.3]);
+      pdRufAct('point', 1.4); await wait(.5);
+      // the red book tips, and the bookshelf swings open on its hinge
+      const b0 = R.book.rotation.z; for (let i = 0; i <= 8 && !RM; i++) { R.book.rotation.z = b0 + .35 * Math.sin(i / 8 * Math.PI); await wait(.04); } R.book.rotation.z = b0;
+      R.shelfTo = 1; AU.sfx('door'); AU.voice(90, 1.2, 'sawtooth', .04, 60);
+      pdRufGo(4.35, 1.45, 5.3, .3);
+      await wait(RM ? .3 : 1.9); R.passTo = 1;
+      pdShot([1.5, 1.65, 2.0], [5.4, 1.35, .2], [1.9, 1.6, 1.7], [6.4, 1.35, .3], 5);
+      await say('boss', 'The red book opens Rayan’s bookshelf. Through here');
+      await say('leo', 'They’ll find me anywhere.');
+      await say('boss', 'Then don’t be here when they do');
+      fd.style.transition = 'opacity .6s'; fd.classList.add('on'); await wait(.7);
+    });
+    fd.style.transition = ''; if (PD.run !== run) return;
+    checkpoint(1); cp = 1;
+  }
+  // the chase
+  R.shelfTo = R.shelfK = 1; R.passTo = R.passK = 1; R.leo.o.visible = false; Rg.seal.visible = true; Rg.doorW = .35;
+  const C = PD.chase = { on: false, T: 0, ph: cp < 2 ? 'run' : 'back', ag: [pdChaser(A, 5.0, .3, 1.9, .75), pdChaser(B, 4.6, .55, 1.9, .75), pdChaser(R.vance, 9.5, .75, 1.3, .7)] };
+  C.ag[0].trail = C.ag[1].trail = true; PD.area = 'pass';
+  if (cp < 2) {
+    pdFree(6.0, .3, -Math.PI / 2); PD.trail = [[6.0, .3]];
+    C.ag[0].on = C.ag[1].on = true; C.ag[0].wait = 1.6; C.ag[1].wait = 2.4;
+    F.x = 8.3; F.z = .7; F.route = [[9.9, .65]]; F.tgt = null; F.face = null;
+  } else {
+    R.rackTo = R.rackK = 1; pdFree(12.0, 1.0, Math.PI / 2); PD.trail = [[12.0, 1.0]];
+    Object.assign(C.ag[0], { x: 13.3, z: -.38, on: true, stun: 3 }); Object.assign(C.ag[1], { x: 12.7, z: -.38, on: true, stun: 3.5 });
+    F.x = 11.6; F.z = .9; F.route = []; F.tgt = null;
+  }
+  for (const a of C.ag) if (a.on) { a.e.o.visible = true; a.e.o.position.set(a.x, 0, a.z); a.yaw = a.want = pdYaw(PD.x - a.x, PD.z - a.z); }
+  fd.classList.remove('on'); C.on = true;
+  if (cp < 2) {
+    G.obj = 'Run. Through the passage'; toast(IN.touch ? 'Drag on the left to walk. Keep ahead of them.' : 'WASD to walk, Shift to run. Keep ahead of them.', 4);
+    await until(() => PD.x > 9.1);
+    // a seam opening in the courtyard: not that way
+    R.seamY.to = 1; AU.sfx('whoosh'); G.obj = 'Straight on, into the server room';
+    pdBark('Not left. Something’s coming through there. Straight on', 4.5); F.route = [[10.6, .65], [11.5, 1.0]];
+    await until(() => PD.x > 11.4);
+    G.obj = 'Lead them round the console, then swing Rack 07’s door'; PD.task = 'rack';
+    pdBark('Round the console. When they’re close behind, swing Rack 07’s door open in their way', 5.5);
+    await until(() => R.rackTo === 1);
+    pdBark('Now back to the fork. Go', 3.5); G.obj = 'Back to the fork';
+    C.ph = 'back'; checkpoint(2);
+  } else { G.obj = 'Back to the fork'; C.ph = 'back'; }
+  await until(() => PD.x < 11.6 && PD.z < 1.2);
+  // the courtyard's seam closes; one opens by the greenhouse's glass door, and Assessor Vance steps out of it
+  R.seamY.to = 0; R.seamV.to = 1; AU.sfx('whoosh'); G.obj = 'Left, into the courtyard';
+  pdBark('Left. The courtyard', 3.5); F.route = [[10.5, -1.4], [11.3, -4.7]];
+  await wait(1.6);
+  const V = C.ag[2]; Object.assign(V, { x: 9.5, z: .75, on: true }); V.e.o.visible = true; V.e.o.position.set(V.x, 0, V.z); V.yaw = V.want = pdYaw(PD.x - V.x, PD.z - V.z);
+  bark('vance', 'Reconciling file.', 3);
+  await wait(1.2); R.seamV.to = 0;
+  await until(() => PD.z < -3.6);
+  await pdCornered(run);
+}
+// cornered at the moon gate: the Stamp, and the fall through the gate
+async function pdCornered(run) {
+  const R = PD.room, F = PD.ruf, C = PD.chase, L = R.leo, fd = $('fade');
+  PD.free = false; C.on = false; G.obj = ''; PD.task = ''; IN.sneak = false;
+  const [A, B, V] = C.ag, put = (a, x, z) => { a.on = false; a.x = x; a.z = z; a.e.o.visible = true; a.e.o.position.set(x, 0, z); a.e.o.rotation.y = pdYaw(10.6 - x, -5.0 - z); a.e.legs.forEach(l => l.rotation.z = 0); a.e.arms[0].a.rotation.z = 0; a.e.arms[1].a.rotation.z = 1.35; };
+  put(V, 10.35, -3.05); put(A, 9.55, -2.75); put(B, 11.35, -2.7);
+  L.o.visible = true; L.o.position.set(10.6, 0, -5.05); L.o.rotation.y = pdYaw(0, 1); L.legs.forEach(l => l.rotation.z = 0); L.arms.forEach(a => a.a.rotation.z = 0);
+  F.route = []; F.tgt = null; F.x = 11.45; F.z = -5.0; F.face = [10.4, -3.0];
+  await scene(async () => {
+    pdShot([12.15, 2.1, -2.75], [10.6, 1.2, -5.1], [12.0, 2.0, -3.0], [10.6, 1.2, -5.1], 5);
+    await say('leo', 'Dead end.');
+    pdShot([10.75, 1.6, -4.75], [10.3, 1.5, -3.05]);
+    V.e.arms[1].a.rotation.z = 1.5;
+    await say('vance', 'Leo. Your balance is zero. That is an error, and errors get reconciled.');
+    // the Stamp
+    AU.sfx('stamp'); pdFlash(); R.stampM.visible = true; R.stampM.position.set(10.6, 1.28, -4.86); R.stampM.rotation.y = 0;
+    pdShot([10.05, 1.5, -3.6], [10.85, 1.2, -5.1]);
+    await say('leo', 'I can’t move.');
+    pdRufGo(11.05, -5.2, 10.6, -5.05);
+    await say('boss', 'The moon gate goes to Mandalink world. Hold on');
+    await say('vance', 'Reconciling file.'); hideDlg();
+    // Rayan's character takes hold of him, and they tip back through the gate (seen from Leo's eyes; a cut with reduced motion)
+    F.act = 'grab'; F.actT = 9; L.o.visible = false; R.stampM.visible = false;
+    pdShot([10.6, 1.6, -5.05], [10.4, 1.5, -3.0], [10.6, 1.25, -7.4], [10.45, 1.75, -3.0], 2.6);
+    AU.sfx('whoosh'); await wait(RM ? .6 : 2.7);
+    pdShot([10.6, 1.25, -7.4], [10.6, 1.6, -12.4], [10.6, 1.3, -7.9], [10.6, 1.7, -12.4], 3);
+    const f = $('pdFlash'); f.style.transition = 'opacity 1.6s'; f.classList.add('on'); await wait(RM ? .8 : 2.2);
+    f.style.transition = 'background-color 1.2s'; f.style.background = '#05060a'; await wait(.9);
+    caption('Mandalink world', 'Through the moon gate');
+    await wait(2.2);
+  });
+  const f = $('pdFlash'); fd.style.transition = 'none'; fd.classList.add('on'); f.classList.remove('on'); f.style.transition = ''; f.style.background = '';
+  await wait(.05); fd.style.transition = '';
+  if (PD.run !== run) return;
+  for (const a of C.ag) a.e.o.visible = false; L.o.visible = false; F.act = null;
+  pdSaveSet({ ch: 2, cp: 0, done: true, ch3: true });
+  await pdNext('Mandalink Island', 'Chapter 4 is on its way');
+  fd.classList.remove('on'); stampTo(showMenu);
 }

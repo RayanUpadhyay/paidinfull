@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-// Past Due, Chapters 1 and 2, played through. Run with the game served locally, e.g. python3 -m http.server 8000, then:
+// Past Due, Chapters 1 to 3, played through. Run with the game served locally, e.g. python3 -m http.server 8000, then:
 // node tests/pastdue.js [screenshot-dir] [phone|reduce]
 const BASE = process.env.BASE || 'http://localhost:8000';
 (async () => {
@@ -28,8 +28,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   if (phone) await p.tap('#skip'); else await p.keyboard.press('KeyX');
   await line('Welcome to Rayan'); await p.waitForTimeout(900); await shot('2welcome');
   console.log('arrive', JSON.stringify(await ev(() => ({ food: PD.room.food.g.visible, door: +PD.room.door.rotation.y.toFixed(2), free: PD.free }))));
-  await line('The two papers'); await p.waitForTimeout(1500); await shot('3papers');
-  await line('AgriBridge'); await p.waitForTimeout(1500); await shot('4map');
+  await line('I could get used to this'); await p.waitForTimeout(1500); await shot('3chill');
+  await line('So are you Rayan'); await p.waitForTimeout(1500); await shot('4ruf');
   await line('Saffron Table!'); await p.waitForTimeout(900); await shot('5delivery');
   await line('I don.t eat'); await p.waitForTimeout(1500); await shot('6dinner');
   await line('Just for a minute'); await p.waitForTimeout(600); await shot('7doze');
@@ -43,14 +43,15 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await until(() => PD.task !== 'speakers', 4000, false); console.log('lofi off', await ev(() => !PD.lofi));
   await until(() => PD.room.reg.seal.visible, 15000, false); await p.waitForTimeout(1200); await shot('9seal');
   await until(() => PD.free && PD.task === 'hide', 40000);
-  // first try: stay by the lamp, where the first check is, and get seen
-  await ev(() => { PD.x = PD_SPOT[0].x; PD.z = PD_SPOT[0].z; PD.yaw = -Math.PI / 2; IN.sneak = true; });
+  // first try: the plan where the lamp is searched (PD.regVar: which place gets only a passing look); stay by it and get seen
+  await ev(() => { PD.regVar = 1; PD.x = PD_SPOT[0].x; PD.z = PD_SPOT[0].z; PD.yaw = -Math.PI / 2; IN.sneak = true; });
   await until(() => PD.room.reg.ph === 'search' && PD.room.reg.T > 4, 90000, false); await shot('10search');
   await until(() => !document.getElementById('fail').classList.contains('hide'), 90000, false); await p.waitForTimeout(400); await shot('11seen');
   console.log('seen', JSON.stringify(await st()), await ev(() => document.getElementById('failT').textContent));
+  await ev(() => { PD.regVar = 0; });
   await p.click('#fail [data-act="retry"]');
   await until(() => PD.free && PD.task === 'hide' && PD.room.reg.ph === 'wait', 30000, false);
-  // second try: a route that works, played by moving Leo along it at a walking pace
+  // second try (the plan where the lamp only gets a passing look): a route that works, played by moving Leo along it at a walking pace
   await ev(() => {
     const R = { start: 2, moves: [[23.2, [[3.8, 2.0], [0, 2.0], [-3.6, 2.2]], 0], [30, [[-2.5, 2.6], [0, 1], [.25, -2.7], [.1, -4.5]], 1]] };
     const sp = PD_SPOT[R.start]; PD.x = sp.x; PD.z = sp.z; PD.yaw = Math.PI / 2; IN.sneak = true; let mi = 0, path = null, lastT = 0;
@@ -70,7 +71,41 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await until(() => PD.room.reg.turn || PIF.G.failed, 120000, false);
   console.log('end of search', JSON.stringify(await st()), 'failed', await ev(() => PIF.G.failed));
   await p.waitForTimeout(1500); await shot('14turn');
-  await until(() => PIF.G.mode === 'menu', 60000); await p.waitForTimeout(1200); await shot('15menu');
+  // Chapter 3 follows straight on: the red book, the bookshelf, the chase
+  await line('red book'); await p.waitForTimeout(2200); await shot('16shelf');
+  await until(() => PD.ch === 2 && PD.free && PD.chase && PD.chase.on, 90000); await p.waitForTimeout(500); await shot('17passage');
+  // first try: stand still, and an agent reaches him
+  await until(() => !document.getElementById('fail').classList.contains('hide'), 60000, false); await p.waitForTimeout(400); await shot('18caught');
+  console.log('caught', await ev(() => document.getElementById('failT').textContent), JSON.stringify(await st()));
+  await p.click('#fail [data-act="retry"]');
+  await until(() => PD.ch === 2 && PD.free && PD.chase && PD.chase.on, 60000, false);
+  // second try: along the passage, round the console, swing the rack's door when an agent is close behind, back to the fork and left
+  const leg = pts => ev(pts => new Promise(res => {
+    let last = PD.chase.T;
+    const tick = () => {
+      if (!PD.on || PIF.G.failed || !PD.free) return res('stopped');
+      const dt = PD.chase.T - last; last = PD.chase.T;
+      const [tx, tz] = pts[0], dx = tx - PD.x, dz = tz - PD.z, d = Math.hypot(dx, dz), s = 2.2 * dt;
+      PD.yaw = Math.atan2(-dx, -dz);
+      if (d <= s) { PD.x = tx; PD.z = tz; pts.shift(); if (!pts.length) return res('ok'); } else { PD.x += dx / d * s; PD.z += dz / d * s; }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }), pts);
+  console.log('to the server room', await leg([[9.6, .3], [10.2, .2], [12.0, .3]]));
+  await p.waitForTimeout(600); await shot('19server');
+  console.log('round the console', await leg([[12.0, -.38], [14.08, -.38], [14.08, .9]]));
+  await until(() => PIF.G.failed || PD.chase.ag.some(a => a.on && a.x > 13.5 && a.z < -.1), 60000, false);
+  console.log('rack prompt', await ev(() => { const r = pdPrompt(); return r && r.label; }));
+  await use(); await p.waitForTimeout(700); await shot('20rack');
+  console.log('after the door', JSON.stringify(await ev(() => ({ rack: PD.room.rackTo, stun: PD.chase.ag.map(a => +a.stun.toFixed(1)), failed: PIF.G.failed }))));
+  console.log('back to the fork', await leg([[14.08, 1.02], [12.0, 1.02], [11.9, .3], [10.2, .2]]));
+  await p.waitForTimeout(300); await shot('21vance');
+  console.log('the courtyard', await leg([[10.2, -1.9], [10.6, -4.0]]));
+  await line('balance is zero'); await p.waitForTimeout(600); await shot('22cornered');
+  await line('moon gate goes to'); await p.waitForTimeout(600); await shot('23gate');
+  await until(() => !document.getElementById('cap').classList.contains('hide') && /Mandalink world/.test(document.getElementById('cap').textContent), 60000); await shot('24through');
+  await until(() => PIF.G.mode === 'menu', 90000); await p.waitForTimeout(1200); await shot('25menu');
   console.log('save', await ev(() => localStorage.getItem('pif-pd')), 'menu', await ev(() => document.getElementById('mNewS').textContent));
   console.log('hscroll', await ev(() => document.documentElement.scrollWidth > innerWidth));
   console.log(errs.length ? errs.join('\n') : 'no errors');

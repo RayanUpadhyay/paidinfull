@@ -15,17 +15,18 @@ untouched until Past Due can replace it. Status is at the end.
 - Dialogue follows SEASON_PLANS.md's rules: short lines, subtext, no monologues, no catchphrases, every villain has a
   reason.
 - Reduced motion: cuts instead of camera moves, no shake, no head bob, every line kept. Phones and touch controls work.
-- Everything original: the Registry, Prime and the Season 15 team. Only the site's own places, its character and its
-  Monkey King appear.
+- Everything original: the Registry and the Season 15 team. Prime is the site's own villain, as SEASON_PLANS.md
+  describes him (original too). Only the site's own places, its character, its Monkey King and Prime appear.
 
 ## The Registry
-Prime's servants, an agency that closes files. Charcoal suits, grey gloves, blank brass badges, slates that glow
+Prime's collectors (SEASON_PLANS.md's "Prime's collectors" in Season 13), an agency that closes files. Charcoal suits, grey gloves, blank brass badges, slates that glow
 white. They step out of seams of white light that open in walls. They're polite, and they never raise their voices.
 - **Stamp:** a slate pressed to a door or a person freezes it in place for a few seconds (a white seal on it).
 - **Seal:** locks a door or a doorway for good, until the agent who sealed it is gone.
 - **Assessor Vance** leads them. Grey at the temples, a heavier slate. "Reconciling file" is his only habit.
 - Their reason: Leo paid off a debt that was meant never to be paid. A zero balance is an error in Prime's books,
-  and errors get reconciled.
+  and errors get reconciled. Prime is the man who sold everything in his own world and now collects other worlds, so
+  everything is a debt to him.
 - They text as "Registry": "Please remain where you are. Your file is under review."
 
 ## Story
@@ -42,8 +43,8 @@ The yellow door." No wide shot of the tower: it cuts straight to Rayan's room, f
 character welcomes him.
 
 Dinner, about 75 seconds, hands off. Leo drops onto the beanbag; Rayan's character puts the lo-fi on and recommends
-Saffron Table (the site's own made-up restaurant), and Leo orders. The camera drifts round the room while they talk:
-the two papers on the front wall, the AgriBridge map. A knock at the yellow door. Leo tenses: who knows he's here?
+Saffron Table (the site's own made-up restaurant), and Leo orders. Nobody explains anything: they just chill, a few
+easy lines while they wait. A knock at the yellow door. Leo tenses: who knows he's here?
 It's the delivery. They eat by the beanbag (Rayan's character doesn't eat, and says so); the door is left ajar. The
 wall clock passes midnight, Rayan's character yawns, and Leo dozes off on the beanbag with the lo-fi still playing.
 
@@ -61,12 +62,22 @@ place, and moving through their light gets Leo seen (a fail, back to the start o
 stays with him, gets down beside him, and whispers when one is heading for his place and where they've already
 looked; the agents pay it no attention. At the end of the search both turn towards Leo. "Don't move." Cut to black.
 
+How hard it is: the agents' light reaches 2.8 m in a narrow cone (1.3 m all round them close up), a check looks 1.1 m
+round a hiding place, a brush with their light has to last about half a second before it counts, and Rayan's
+character warns him 10 seconds before a check. Each search gives one of the three places only a passing look, so
+staying put works one time in three, and moving at the right moment always works.
+
 ### Chapter 3: Behind the Bookshelf
-Leo bolts. Rayan's character pulls the red book and the bookshelf swings open. A chase through the passage behind
-it: the corridor with its warm and cool sconces, past the alcove, to the fork. Straight on is the server room, with no
-other way out: they loop round the console and swing Rack 07's door into the agents' path to slow them, then double back across
-the fork, past the greenhouse's glass door, and left into the courtyard. Cornered at the moon gate. Leo is Stamped.
-Assessor Vance raises his slate: "Reconciling file." Rayan's character grabs Leo and they fall through the moon gate.
+"Please remain where you are." Rayan's character pulls the red book and the bookshelf swings open, and the passage's
+lights come up. Leo: "They'll find me anywhere." Rayan's character: "Then don't be here when they do" (SEASON_PLANS.md's
+line for this moment). A chase through the passage behind it: the corridor, past the alcove, to the fork. A seam of
+white light opens in the courtyard wall ("Not left. Straight on"), so they go straight on into the server room, which
+has no other way out: Leo leads the two agents round the console and swings Rack 07's door open into the gap behind
+it, which holds them up for a few seconds, then doubles back to the fork. The courtyard's seam closes, one opens by the
+greenhouse's glass door, and Assessor Vance steps out of it. Left into the courtyard. Cornered at the moon gate. Vance:
+"Leo. Your balance is zero. That is an error, and errors get reconciled." Leo is Stamped and can't move. Rayan's
+character: "The moon gate goes to Mandalink world. Hold on". It takes hold of him and they tip back through the gate,
+seen from Leo's eyes, into white.
 
 ### Chapter 4: Mandalink Island
 They land in Mandalink world: floating islands in a warm peach sky, a green hub island with a cream plaza, pink
@@ -91,13 +102,18 @@ lessons from Sun Wukong, blocks with Rayan's character. Short scenes over days, 
 lets him rest.
 
 ### Chapter 7: Collected
-Sunset over the islands. Prime steps onto the sandy top of the far island, the one where Sun Wukong's cloud duel was.
-This is the only time he's seen: a sovereign-level genius with dark magic, calm, unhurried, entirely original.
-"You're the error." One blast. Cut to black before it lands. Leo is gone. Prime takes the body and leaves.
+Sunset over the islands. Prime comes for Leo himself (SEASON_PLANS.md: "Part 2, Collected: Prime comes for Leo
+himself"). He steps out of a rift onto the sandy top of the far island, the one where Sun Wukong's cloud duel was.
+This is the only time he's seen, and he's exactly the site's Prime: the evil variant of the player's own character
+(the Traveller, as the player would be if they'd said yes to the Salvager and sold the meteor's core on the first
+night), god-emperor of the other Bangalore, in black and red, with a crown of black iron. Part 2 is set during Season
+13, after Season 8, so the side of his face the rift burned in Season 8 is scarred, and he keeps it turned from the
+light. No magic: what he has is rift technology and the player's own weapons. Calm, unhurried. "You're the error." One
+shot. Cut to black before it lands. Leo is gone. Prime takes the body and leaves through the rift.
 
 ### Epilogue: Undelivered
 Only Leo's phone is left on the sand. His contact greys out in Mum's thread. The last text reads "Undelivered". Cut
-to Prime's lab: a table, a white light, and Leo's eyes open. That sets up his return with an original team in Season 15.
+to a room in Prime's palace at the top of the red city: a table, a white light, and Leo's eyes open. That sets up his return with an original team in Season 15.
 
 ## What I checked against the site, and changed
 - **Where the moon gate goes.** On rayanupadhyay.com the moon gate, in the courtyard behind the bookshelf, leads to
@@ -106,7 +122,7 @@ to Prime's lab: a table, a white light, and Leo's eyes open. That sets up his re
 - **What it looks like.** A warm peach sky and fog (#F7C9B0), a green hub island with a cream plaza, pink blossom
   trees, the Mandalink tablet, the shrine and its crystal, the blue portal home, the Mandalink door, six radical islands
   in a ring, and the outer ring road with its tea garden and bamboo grove further out. There's no beach, so Prime
-  doesn't step onto "the sand": he steps onto the sandy top of the far island where the cloud duel happens.
+  doesn't step onto a beach: he steps onto the sandy top of the far island where the cloud duel happens.
 - **The doorways.** "The doorways can't open" became the hub's two real doorways (the portal home and the Mandalink
   door), Sealed by the Registry.
 - **Sun Wukong's role.** In 猴王闹海岛 he isn't a guardian waiting for help. He came out of his book because it was
@@ -130,24 +146,42 @@ to Prime's lab: a table, a white light, and Leo's eyes open. That sets up his re
   0 and open is 1.4, as on the site. (Before this, "shut" swung it round into the wall.)
 - **Stamped or Sealed.** The plan said the door is Stamped, but a Stamp only freezes for a few seconds and a Seal
   locks for good, so the door is Sealed.
-- **Prime, to confirm.** SEASON_PLANS.md on the site calls Prime the player's other self, the road not taken, glimpsed
-  in Season 7 and arriving in Season 8 with a machine called the Shear. Past Due shows him only in Chapter 7 and never
-  explains him, so the two don't contradict each other yet. But "a sovereign-level genius with dark magic" sits
-  oddly with a machine-builder: needs a decision before Chapter 7 (magic, or a technology that looks like it).
+- **Prime, settled.** SEASON_PLANS.md's Prime is not Leo's other self: he's the player's evil variant (the Traveller
+  who said yes to the Salvager), glimpsed in Season 7, arriving in Season 8, then building the Shear in Seasons 9 to 14.
+  Past Due follows that: he's the god-emperor of the other Bangalore, the Registry are his collectors, he uses rift
+  technology and no magic (so the old "dark magic" question is gone), and by Season 13, when Part 2 launches, his face
+  is scarred from Season 8. His speaker label is just "Prime" (the site's {N} Prime uses the player's hero name, which
+  Past Due doesn't have).
+- **Chapter 1 without the projects.** The dinner doesn't explain Rayan's work any more: no shots or lines about the two
+  papers or the AgriBridge map. They just chill.
+- **Chapter 3's passage, as on the site.** The bookshelf swings on its own hinge to the site's angle in the site's 1.8
+  seconds, the red book is the site's (at the same place), and the passage's six lights come up to the site's values
+  (the passage, the moon gate's lamp and its view, the server room's light and glow, the greenhouse lamp). Rack 07's
+  door is the site's own, swung to the site's angle, with the little model of the bedroom inside showing only while
+  it's open. The walkable floor is the site's (`VR` on the site), plus the strip between the console and the east racks
+  that the site leaves out, so Leo can loop round the console. New things, all outside the bedroom and only during the
+  chapter: two seams of white light, Assessor Vance, and the Stamp's seal.
+- **What doesn't match yet.** The server room's site rack shows live numbers on the site (frame rate, draw calls,
+  secrets found, the time); in the export its screens are still. The server hum and the junction's beep aren't played.
 
-## Chapters 1 and 2: how they're built
+## Chapters 1 to 3: how they're built
 - `js/pdroomdata.js` is the site's own scene (the bedroom, its hallway and the passage behind the bookshelf), saved
   from rayanupadhyay.com by `tools/export-room.js` and pruned by `tools/prune-room.js`: every mesh, colour, canvas
   texture and light, with the textures re-encoded as WebP. The companion, the view hands and the December extras are
   left out.
 - `js/pdroom.js` loads it in r187 the way r128 drew it (colours as they are, lights times π, r128's light falloff).
-- `js/pastdue.js` has both chapters: the taxi cutscene, the dinner scene (camera moves are `pdShot`, cuts with reduced
+- `js/pastdue.js` has the chapters: the taxi cutscene, the dinner scene (camera moves are `pdShot`, cuts with reduced
   motion), and Chapter 2's search. The agents follow a fixed plan (`PD_AG`: walk, look about, check a hiding place),
   and `pdSees` decides whether one sees Leo. The plan was checked with a route solver, so every start has a way
-  through; staying in one place is always found.
-- Past Due is its own app (`pastdue/`, built by `tools/build-pastdue.py`). `?pd=1` starts it, `&ch=1` for Chapter 2,
-  `&cp=1` for the second checkpoint (the room; the hiding). `tests/pastdue.js` plays both chapters, gets seen once,
-  retries and gets through.
+  through, even with the light 0.6 m longer and wider than it is; one hiding place in each search only gets a passing
+  look, so staying there survives.
+- Chapter 3's chase: Leo walks the site's passage (`PD_PASS`). The two agents follow his trail, or come straight at him
+  when nothing's in the way and he's close; when the trail is cut (by Rack 07's door) they take the shortest way round on
+  a little map of the passage (`PD_NAV`). They walk at 1.9 m/s and Vance at 1.3, slower than Leo's 2.2, so a phone, which
+  has no run, can always keep ahead. An agent who reaches him Stamps him (a fail, back to the last checkpoint).
+- Past Due is its own app (`pastdue/`, built by `tools/build-pastdue.py`). `?pd=1` starts it, `&ch=1` for Chapter 2, `&ch=2`
+  for Chapter 3, `&cp=` for a checkpoint. `tests/pastdue.js` plays all three chapters: it gets seen once in Chapter 2
+  and caught once in Chapter 3, retries, and gets through both.
 
 ## Status
 | Part | Status |
@@ -156,8 +190,8 @@ to Prime's lab: a table, a white light, and Leo's eyes open. That sets up his re
 | Prologue: Zero | To build |
 | 1 A Room to Chill | Built (reworked: taxi cutscene, dinner) |
 | 2 The Knock | Built |
-| 3 Behind the Bookshelf | Next (the passage is already in the export) |
-| 4 Mandalink Island | To build (a new world in the site's look) |
+| 3 Behind the Bookshelf | Built |
+| 4 Mandalink Island | Next (a new world in the site's look) |
 | 5 The Siege | To build |
 | 6 A Life on the Island | To build |
 | 7 Collected | To build |
