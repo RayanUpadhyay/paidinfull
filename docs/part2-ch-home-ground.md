@@ -8,9 +8,11 @@ untouched until Past Due can replace it. Status is at the end.
   rayanupadhyay.com, and the school's web filter blocks the whole site over a single word. Scan before every commit.
 - Nothing graphic. Registry agents who lose fold back into the seam of white light they came out of; their slates go
   dark. Leo's end in Chapter 7 cuts to black before the blast lands.
-- **Rayan's character** keeps the site's rules: no name ("Rayan's character" in captions and the speaker label), it
-  talks about Rayan in the third person ("This is Rayan's room"), short lines in its own voice, never hurt, never dies.
-  Rayan himself never appears.
+- **Vox** is Vox from the site, and Rayan's assistant. Past Due calls him Vox throughout (the speaker
+  label, captions and his portrait): the site's plan has him tell the player his name in Season 4, and Past Due launches
+  with Season 13, after it. Otherwise he keeps the site's rules: he talks about Rayan in the third person ("This is
+  Rayan's room"), short factual lines in his own voice, never hurt, never dies, never on the shelf. Rayan himself never
+  appears.
 - **Sun Wukong** speaks as he does on the site: short, simple Mandarin, with pinyin and English under it.
 - Dialogue follows SEASON_PLANS.md's rules: short lines, subtext, no monologues, no catchphrases, every villain has a
   reason.
@@ -38,15 +40,15 @@ An alarm, soft and polite. A gloved hand picks the slate up.
 
 ### Chapter 1: A Room to Chill
 A cutscene, skippable. Leo lands at Kempegowda International Airport and rides into town in a taxi, seen mostly from
-the back seat: the windscreen, the side window, the driver. Rayan's character texts: "Tower on the lake road. Floor 7.
-The yellow door." No wide shot of the tower: it cuts straight to Rayan's room, facing the yellow door, and Rayan's
-character welcomes him.
+the back seat: the windscreen, the side window, the driver. Vox texts: "Tower on the lake road. Floor 7.
+The yellow door." No wide shot of the tower: it cuts straight to Rayan's room, facing the yellow door, and Vox welcomes
+him. Leo asks if he's Rayan: "I'm Vox, Rayan's assistant. Not Rayan."
 
-Dinner, about 75 seconds, hands off. Leo drops onto the beanbag; Rayan's character puts the lo-fi on and recommends
+Dinner, about 75 seconds, hands off. Leo drops onto the beanbag; Vox puts the lo-fi on and recommends
 Saffron Table (the site's own made-up restaurant), and Leo orders. Nobody explains anything: they just chill, a few
 easy lines while they wait. A knock at the yellow door. Leo tenses: who knows he's here?
-It's the delivery. They eat by the beanbag (Rayan's character doesn't eat, and says so); the door is left ajar. The
-wall clock passes midnight, Rayan's character yawns, and Leo dozes off on the beanbag with the lo-fi still playing.
+It's the delivery. They eat by the beanbag (Vox doesn't eat, and says so); the door is left ajar. The
+wall clock passes midnight, Vox yawns, and Leo dozes off on the beanbag with the lo-fi still playing.
 
 Nothing in the room is clickable. The only new things in it are the takeaway bag and boxes, and only during dinner.
 
@@ -58,25 +60,25 @@ speakers. A seam of white light runs round the door frame and the door is Sealed
 Leo hides by position only, no gadgets: the corner by the floor lamp, behind the beanbag, or beside the bookshelf,
 crouched. Two agents step out of seams of white light in the side walls and search the room with their slates. Their
 light shows on the floor. Each hiding place gets checked, at different times: a check finds anyone in or near that
-place, and moving through their light gets Leo seen (a fail, back to the start of the search). Rayan's character
+place, and moving through their light gets Leo seen (a fail, back to the start of the search). Vox
 stays with him, gets down beside him, and whispers when one is heading for his place and where they've already
 looked; the agents pay it no attention. At the end of the search both turn towards Leo. "Don't move." Cut to black.
 
 How hard it is: the agents' light reaches 2.8 m in a narrow cone (1.3 m all round them close up), a check looks 1.1 m
-round a hiding place, a brush with their light has to last about half a second before it counts, and Rayan's
-character warns him 10 seconds before a check. Each search gives one of the three places only a passing look, so
+round a hiding place, a brush with their light has to last about half a second before it counts, and Vox warns
+him 10 seconds before a check. Each search gives one of the three places only a passing look, so
 staying put works one time in three, and moving at the right moment always works.
 
 ### Chapter 3: Behind the Bookshelf
-"Please remain where you are." Rayan's character pulls the red book and the bookshelf swings open, and the passage's
-lights come up. Leo: "They'll find me anywhere." Rayan's character: "Then don't be here when they do" (SEASON_PLANS.md's
+"Please remain where you are." Vox pulls the red book and the bookshelf swings open, and the passage's
+lights come up. Leo: "They'll find me anywhere." Vox: "Then don't be here when they do" (SEASON_PLANS.md's
 line for this moment). A chase through the passage behind it: the corridor, past the alcove, to the fork. A seam of
 white light opens in the courtyard wall ("Not left. Straight on"), so they go straight on into the server room, which
 has no other way out: Leo leads the two agents round the console and swings Rack 07's door open into the gap behind
 it, which holds them up for a few seconds, then doubles back to the fork. The courtyard's seam closes, one opens by the
 greenhouse's glass door, and Assessor Vance steps out of it. Left into the courtyard. Cornered at the moon gate. Vance:
-"Leo. Your balance is zero. That is an error, and errors get reconciled." Leo is Stamped and can't move. Rayan's
-character: "The moon gate goes to Mandalink world. Hold on". It takes hold of him and they tip back through the gate,
+"Leo. Your balance is zero. That is an error, and errors get reconciled." Leo is Stamped and can't move. Vox:
+"The moon gate goes to Mandalink world. Hold on". He takes hold of Leo and they tip back through the gate,
 seen from Leo's eyes, into white.
 
 ### Chapter 4: Mandalink Island
@@ -90,15 +92,38 @@ stayed as a friend. He thinks Leo is here to play. When the first seams open in 
 Registry is the most boring thing he's ever seen, and he joins in. The chapter is the build-up: hopping between
 islands with him, learning what Stamp and Seal do, and getting the islands ready while the Registry forces its way in.
 
+As built (three checkpoints: the landing, seams in the sky, getting ready):
+- **The landing.** Chapter 3's fall through the moon gate runs straight into it. Out of the white, Leo and Vox are on
+  the hub. Leo tries the blue portal home and the Mandalink door; both are Sealed (a seal and a thin seam of light on
+  each). Sun Wukong swoops in on his somersault cloud: "你好！你是来玩的吗？" He thinks Leo has come to play and starts a game of
+  tag, off across the stepping stones to the 女 island. Walking off an edge towards a stone hops across, as Space does on
+  the site.
+- **Seams in the sky.** White seams open high over the hub and the Registry's voice asks everyone to remain where they
+  are. Wukong decides it's the most boring thing he's ever seen and joins in. Vox explains the Stamp (it holds a person
+  still for a moment) and the Seal (it shuts a door for good). One agent steps out of a seam on the 木 island. Leo gets
+  his attention and leads him back to Wukong: an agent who keeps his slate on Leo for a second Stamps him (he can't move
+  for a moment), and one who reaches him is a fail. Close to Wukong, the agent is frozen with **定身法**, Wukong's own Stamp
+  turned back on them ("定！"), and the **staff grows** (如意金箍棒) and knocks the seam shut: the agent is folded back into
+  the light.
+- **Getting ready.** Wukong's **fiery golden eyes** (火眼金睛) see where seams will open: three gold marks on the ring road,
+  where the golden paths on the east side meet it. At each one Vox stacks a barricade of blocks along the road's outer
+  edge, with two posts and a red cloth. Then the staff grows again, into a bridge from the ring road to one of the
+  far-off islands the site floats beyond it, and Leo crosses to set up a lookout (blocks, a lantern on a pole, a flag).
+  There Wukong shows his **seventy-two transformations** (七十二变): a puff of cloud, and a decoy that looks just like Leo
+  stands where he was. Then clones, from his hairs (分身). At dusk the seams open over every island, Vance's voice comes
+  down from them ("Reconciling file."), and Wukong grins: "来吧！好玩了！" Next: The Siege.
+- Wukong keeps everything for the siege: the staff that grows and shrinks, the fiery golden eyes, the freezing spell,
+  the transformations and the clones, as well as his red staff with gold caps and his cloud from the site.
+
 ### Chapter 5: The Siege
 A long, hard fight across the islands, hard through the gameplay. Sun Wukong's red staff and his clones (七十二变),
-Rayan's character throwing blocks from cover (never hurt, ducks out of sight when things get close), and Leo standing
+Vox throwing blocks from cover (never hurt, ducks out of sight when things get close), and Leo standing
 his ground. Waves come through seams over every island, then Vance's lieutenants, then Vance on the hub. Vance falls
 last. Every agent is gone, folded back into the light.
 
 ### Chapter 6: A Life on the Island
 Quiet. Leo builds a small life on the hub: a lean-to by the blossom trees, tea with the people of the outer ring,
-lessons from Sun Wukong, blocks with Rayan's character. Short scenes over days, no fights. The first time the story
+lessons from Sun Wukong, blocks with Vox. Short scenes over days, no fights. The first time the story
 lets him rest.
 
 ### Chapter 7: Collected
@@ -132,16 +157,16 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
 - **The chase route.** On the site the server room is straight on from the fork and the courtyard is to the left; the
   server room has no other way out. So the chase goes into the server room, round the console, Rack 07's door swung into the
   agents, then back across the fork past the greenhouse door to the courtyard.
-- **The bookshelf.** It opens when the red book is pulled, so Rayan's character pulls the red book.
+- **The bookshelf.** It opens when the red book is pulled, so Vox pulls the red book.
 - **The island's name.** The site calls the hub zone "Mandalink island" (inside Mandalink world), so Chapter 4 keeps
   that name.
 - **Chapter 1, reworked.** The playable taxi, lobby, lift and hallway are gone (and their code): the ride is a
   cutscene from inside the taxi, and the tower isn't shown, since the site's tower is drawn from the street and a
   hand-built copy wouldn't match. The free time became the dinner scene, and nothing in the room is clickable, so the
   room stays exactly the site's. Checkpoints: the taxi, the room.
-- **The exported room.** The announcement board, the visitor counter over the door and the little figure of Rayan's
-  character on the bottom shelf are taken out of the export (`tools/prune-room.js`), along with the rings over
-  clickable things. Rayan's character is only ever the full-size figure.
+- **The exported room.** The announcement board, the visitor counter over the door and the little figure of Vox on
+  the bottom shelf are taken out of the export (`tools/prune-room.js`), along with the rings over
+  clickable things. Vox is only ever the full-size figure.
 - **The yellow door.** Its rotation comes out of the export as (π, y, π); the game sets it to plain angles, so shut is
   0 and open is 1.4, as on the site. (Before this, "shut" swung it round into the wall.)
 - **Stamped or Sealed.** The plan said the door is Stamped, but a Stamp only freezes for a few seconds and a Seal
@@ -163,8 +188,24 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
   chapter: two seams of white light, Assessor Vance, and the Stamp's seal.
 - **What doesn't match yet.** The server room's site rack shows live numbers on the site (frame rate, draw calls,
   secrets found, the time); in the export its screens are still. The server hum and the junction's beep aren't played.
+- **Mandalink world, exported.** `tools/export-mandalink.js` saves it from the site the way the room was saved: it opens
+  the room, uses the pause menu's own Travel tile for Mandalink island, and saves the scene with three.js's toJSON. The
+  site's code isn't touched (its Mandalink code is frozen). It's saved with the site's own story finished, so Wukong is
+  on the hub as a friend and the far island of the cloud duel is there. Everything the site has is where it is.
+- **What differs from the site in Chapter 4.**
+  - **The colours.** The plan said a warm peach sky with #F7C9B0 fog. That's what the site's `buildWorld` sets first, but
+    the site then repaints Mandalink world in its pastel style (`kawaiiWorld`): a light blue sky down to cream, fog
+    #D8ECF8, toon shading. Visitors see the pastel version, so the game matches that.
+  - **Left out:** the speech bubbles over the outer ring's people, the story's beacon, the player's view hands. The Hall
+    of Fame shows the site's "Could be you." plaques, because its live top three come from Mandalink's server.
+  - **Movement and animation.** Where you can walk is the site's own list of platforms, so props (the tablet, the
+    shrine, the trees) can be walked through, as on the site. Hops are automatic when you walk off an edge towards a
+    stone. The floating tiles, lanterns and cloud friends move like the site's, but approximately (the same kind of bob
+    and drift, not the site's exact paths). The sky follows the camera, so it still surrounds you on the far island.
+  - **Not interactive:** the shrine, the tablet, the quest board, the radicals and the gems do nothing here; the islands'
+    people don't talk.
 
-## Chapters 1 to 3: how they're built
+## Chapters 1 to 4: how they're built
 - `js/pdroomdata.js` is the site's own scene (the bedroom, its hallway and the passage behind the bookshelf), saved
   from rayanupadhyay.com by `tools/export-room.js` and pruned by `tools/prune-room.js`: every mesh, colour, canvas
   texture and light, with the textures re-encoded as WebP. The companion, the view hands and the December extras are
@@ -180,8 +221,13 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
   a little map of the passage (`PD_NAV`). They walk at 1.9 m/s and Vance at 1.3, slower than Leo's 2.2, so a phone, which
   has no run, can always keep ahead. An agent who reaches him Stamps him (a fail, back to the last checkpoint).
 - Past Due is its own app (`pastdue/`, built by `tools/build-pastdue.py`). `?pd=1` starts it, `&ch=1` for Chapter 2, `&ch=2`
-  for Chapter 3, `&cp=` for a checkpoint. `tests/pastdue.js` plays all three chapters: it gets seen once in Chapter 2
-  and caught once in Chapter 3, retries, and gets through both.
+  for Chapter 3, `&ch=3` for Chapter 4, `&cp=` for a checkpoint. `tests/pastdue.js` plays all four chapters: it gets seen
+  once in Chapter 2, caught once in Chapter 3 and Stamped once in Chapter 4, retries, and gets through each. In Chapter 4
+  it walks with the game's own controls (the keys, or the stick on a phone), so the hops are played.
+- Chapter 4: `js/pdmlwdata.js` is the site's Mandalink world (made by `tools/export-mandalink.js`, loaded only when
+  Chapter 4 starts), drawn by the same loader as the room. `PD_MLP` is the site's walkable platforms; `pdHop` hops gaps;
+  `PD.ml` holds Wukong (the site's own figure), the staff, the seals, the seams, the marks, the barricades and the
+  agents.
 
 ## Status
 | Part | Status |
@@ -191,8 +237,8 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
 | 1 A Room to Chill | Built (reworked: taxi cutscene, dinner) |
 | 2 The Knock | Built |
 | 3 Behind the Bookshelf | Built |
-| 4 Mandalink Island | Next (a new world in the site's look) |
-| 5 The Siege | To build |
+| 4 Mandalink Island | Built (the site's Mandalink world, exported) |
+| 5 The Siege | Next |
 | 6 A Life on the Island | To build |
 | 7 Collected | To build |
 | Epilogue: Undelivered | To build |

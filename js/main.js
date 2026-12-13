@@ -649,7 +649,7 @@ function togglePause(on) {
   if (G.paused) { AU.engine(false, 0); AU.siren(false); }
 }
 function showFail(reason) {
-  const R = { pdcaught: ['Stamped', 'A Registry agent reached Leo. Keep ahead of them, and in the server room swing Rack 07’s door when they’re close behind.'], caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'], taken: ['Taken', 'Brine reached you. He walks, he never runs: keep a door with a clean name over it between you.'], drowned: ['Drowned', 'The water got too high. Keep moving and get everyone to the courtyard.'], pdseen: ['Seen', 'A Registry agent saw Leo. Stay low in a hiding place while their light passes, and move only when no light is on you. Go where they have already looked.'] }[reason] || ['Failed', ''];
+  const R = { pdstamped: ['Stamped', 'The agent reached Leo. Keep more than a few steps ahead, so his slate never stays on you, and lead him close to Wukong.'], pdcaught: ['Stamped', 'A Registry agent reached Leo. Keep ahead of them, and in the server room swing Rack 07’s door when they’re close behind.'], caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'], taken: ['Taken', 'Brine reached you. He walks, he never runs: keep a door with a clean name over it between you.'], drowned: ['Drowned', 'The water got too high. Keep moving and get everyone to the courtyard.'], pdseen: ['Seen', 'A Registry agent saw Leo. Stay low in a hiding place while their light passes, and move only when no light is on you. Go where they have already looked.'] }[reason] || ['Failed', ''];
   $('failT').textContent = R[0]; $('failS').textContent = R[1]; $('fail').classList.remove('hide'); AU.mood = 1; if (!IN.touch) setTimeout(focusFirst, 30);
 }
 function panel(html) { $('panelB').innerHTML = html; $('panel').classList.remove('hide'); if (!IN.touch) setTimeout(focusFirst, 30); }
@@ -766,7 +766,7 @@ function boot() {
   if (IN.touch) document.body.classList.add('touch');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
   const q = new URLSearchParams(location.search);
-  if (q.has('pd') && typeof PD !== 'undefined') startChapter(clamp(+q.get('ch') || 0, 0, 2), +q.get('cp') || 0, 'pd');
+  if (q.has('pd') && typeof PD !== 'undefined') startChapter(clamp(+q.get('ch') || 0, 0, 3), +q.get('cp') || 0, 'pd');
   else if (q.has('ch')) { const p2 = q.get('part') === '2' && CHAPTERS2.length > 0; startChapter(clamp(+q.get('ch') || 0, 0, (p2 ? CHAPTERS2 : CHAPTERS).length - 1), +q.get('cp') || 0, p2 ? 2 : 1); }
   else showMenu();
   requestAnimationFrame(frame);
