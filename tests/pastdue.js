@@ -1,0 +1,78 @@
+const { chromium } = require('playwright');
+// Past Due, Chapters 1 and 2, played through. Run with the game served locally, e.g. python3 -m http.server 8000, then:
+// node tests/pastdue.js [screenshot-dir] [phone|reduce]
+const BASE = process.env.BASE || 'http://localhost:8000';
+(async () => {
+  const out = process.argv[2] || '.', mode = process.argv[3] || '';
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const phone = mode === 'phone';
+  const p = await b.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 960, height: 540 }, hasTouch: phone, isMobile: phone, reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference' });
+  const errs = [];
+  p.on('pageerror', e => errs.push('PAGEERR ' + e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join(' | ')));
+  p.on('console', m => { if (m.type() === 'error' && !/vibrate|pointer lock|requestPointerLock/i.test(m.text())) errs.push('CONSOLE ' + m.text()); });
+  const ev = (f, a) => p.evaluate(f, a);
+  const st = () => ev(() => ({ ch: PD.ch, where: PD.where, free: PD.free, task: PD.task, obj: PIF.G.obj, scene: PIF.G.scene, hr: +PD.hr.toFixed(2), x: +PD.x.toFixed(2), z: +PD.z.toFixed(2), hid: PD.hid, ph: PD.room && PD.room.reg.ph, T: PD.room && +(PD.room.reg.T || 0).toFixed(1) }));
+  async function until(fn, ms = 30000, adv = true, arg) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(fn, arg)) return true; if (adv) await advance(); await p.waitForTimeout(250); } throw new Error('timeout: ' + fn.toString().slice(0, 90) + ' ' + JSON.stringify(await st())); }
+  const shot = n => p.screenshot({ path: out + '/pd_' + (mode ? mode + '_' : '') + n + '.png' });
+  // wait for a line of dialogue; read on only past a line that has finished showing, so the one we want can't be skipped
+  async function line(re) { const t0 = Date.now(); let k = 0; while (Date.now() - t0 < 150000) { const r = await ev(r => { const on = !document.getElementById('dlg').classList.contains('hide'); return { hit: on && new RegExp(r).test(document.getElementById('dlgT').textContent), done: on && !document.getElementById('dlgMore').classList.contains('hide'), other: !on && PIF.G.scene }; }, re); if (r.hit) return; if ((r.done && ++k % 4 === 0) || (r.other && ++k % 12 === 0)) await advance(); await p.waitForTimeout(100); } throw new Error('line timeout ' + re + ' ' + JSON.stringify(await st())); }
+  // on a phone, read on by tapping the screen (a key press would switch the game to keyboard controls)
+  const advance = () => phone ? p.touchscreen.tap(195, 300).catch(() => {}) : p.keyboard.press('Enter');
+  const use = async () => { if (phone) await p.tap('#bAct'); else await p.keyboard.press('KeyE'); };
+  await p.goto(BASE + '/pastdue/index.html'); await ev(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); });
+  await p.goto(BASE + '/pastdue/index.html?pd=1');
+  // Chapter 1: the taxi (a cutscene), then the room and dinner
+  await until(() => PD.where === 'taxi', 60000); await p.waitForTimeout(2600); await shot('1taxi');
+  await until(() => !!document.querySelector('.bub.them'), 60000, false); await p.waitForTimeout(1500); await shot('1phone');
+  await line('First time'); await p.waitForTimeout(1200); await shot('1cab');
+  if (phone) await p.tap('#skip'); else await p.keyboard.press('KeyX');
+  await line('Welcome to Rayan'); await p.waitForTimeout(900); await shot('2welcome');
+  console.log('arrive', JSON.stringify(await ev(() => ({ food: PD.room.food.g.visible, door: +PD.room.door.rotation.y.toFixed(2), free: PD.free }))));
+  await line('The two papers'); await p.waitForTimeout(1500); await shot('3papers');
+  await line('AgriBridge'); await p.waitForTimeout(1500); await shot('4map');
+  await line('Saffron Table!'); await p.waitForTimeout(900); await shot('5delivery');
+  await line('I don.t eat'); await p.waitForTimeout(1500); await shot('6dinner');
+  await line('Just for a minute'); await p.waitForTimeout(600); await shot('7doze');
+  console.log('clock', await ev(() => pdTime()));
+  // Chapter 2: the door, the speakers, the seal
+  await until(() => PD.ch === 1 && PD.free && PD.task === 'door', 90000); await p.waitForTimeout(600); await shot('8morning');
+  console.log('ch2', JSON.stringify(await st()), await ev(() => localStorage.getItem('pif-pd')));
+  await ev(() => { PD.x = -.15; PD.z = 3.8; PD.yaw = Math.PI; }); await p.waitForTimeout(200); await use();
+  await until(() => PD.task === 'speakers', 4000, false);
+  await ev(() => { PD.x = 3; PD.z = -3.2; PD.yaw = 0; }); await p.waitForTimeout(200); await use();
+  await until(() => PD.task !== 'speakers', 4000, false); console.log('lofi off', await ev(() => !PD.lofi));
+  await until(() => PD.room.reg.seal.visible, 15000, false); await p.waitForTimeout(1200); await shot('9seal');
+  await until(() => PD.free && PD.task === 'hide', 40000);
+  // first try: stay by the lamp, where the first check is, and get seen
+  await ev(() => { PD.x = PD_SPOT[0].x; PD.z = PD_SPOT[0].z; PD.yaw = -Math.PI / 2; IN.sneak = true; });
+  await until(() => PD.room.reg.ph === 'search' && PD.room.reg.T > 4, 90000, false); await shot('10search');
+  await until(() => !document.getElementById('fail').classList.contains('hide'), 90000, false); await p.waitForTimeout(400); await shot('11seen');
+  console.log('seen', JSON.stringify(await st()), await ev(() => document.getElementById('failT').textContent));
+  await p.click('#fail [data-act="retry"]');
+  await until(() => PD.free && PD.task === 'hide' && PD.room.reg.ph === 'wait', 30000, false);
+  // second try: a route that works, played by moving Leo along it at a walking pace
+  await ev(() => {
+    const R = { start: 2, moves: [[23.2, [[3.8, 2.0], [0, 2.0], [-3.6, 2.2]], 0], [30, [[-2.5, 2.6], [0, 1], [.25, -2.7], [.1, -4.5]], 1]] };
+    const sp = PD_SPOT[R.start]; PD.x = sp.x; PD.z = sp.z; PD.yaw = Math.PI / 2; IN.sneak = true; let mi = 0, path = null, lastT = 0;
+    const tick = () => {
+      const Rg = PD.room.reg, dt = Math.max(0, (Rg.T || 0) - lastT); lastT = Rg.T || 0; // game time, whatever the frame rate
+      if (!PD.on || PIF.G.failed || Rg.done) return;
+      if (Rg.ph === 'search') {
+        if (!path && mi < R.moves.length && Rg.T >= R.moves[mi][0]) { const m = R.moves[mi]; path = m[1].concat([[PD_SPOT[m[2]].x, PD_SPOT[m[2]].z]]); IN.sneak = false; }
+        if (path) { const [tx, tz] = path[0], dx = tx - PD.x, dz = tz - PD.z, d = Math.hypot(dx, dz), s = 2.2 * dt; if (d <= s) { PD.x = tx; PD.z = tz; path.shift(); if (!path.length) { path = null; mi++; IN.sneak = true; } } else { PD.x += dx / d * s; PD.z += dz / d * s; PD.yaw = Math.atan2(-dx, -dz); } }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await until(() => PD.room.reg.T > 25 || PIF.G.failed, 200000, false); await shot('12moving');
+  await until(() => PD.room.reg.T > 35 || PIF.G.failed, 120000, false); await shot('13hidden');
+  await until(() => PD.room.reg.turn || PIF.G.failed, 120000, false);
+  console.log('end of search', JSON.stringify(await st()), 'failed', await ev(() => PIF.G.failed));
+  await p.waitForTimeout(1500); await shot('14turn');
+  await until(() => PIF.G.mode === 'menu', 60000); await p.waitForTimeout(1200); await shot('15menu');
+  console.log('save', await ev(() => localStorage.getItem('pif-pd')), 'menu', await ev(() => document.getElementById('mNewS').textContent));
+  console.log('hscroll', await ev(() => document.documentElement.scrollWidth > innerWidth));
+  console.log(errs.length ? errs.join('\n') : 'no errors');
+  await b.close();
+})().catch(e => { console.error(e); process.exit(1); });

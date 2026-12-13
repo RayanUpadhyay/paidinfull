@@ -2,6 +2,6 @@ build/
 app/build/
 .gradle/
 local.properties
-app/src/main/assets/index.html
+app/src/*/assets/index.html
 *.apk
 *.idsig

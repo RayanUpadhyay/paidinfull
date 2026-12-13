@@ -7,43 +7,51 @@ every trace of it; --part2 builds the Part 2 download instead, the whole game wi
 
     python3 tools/build-download.py [out.html]            # default: dist/paid-in-full.html
     python3 tools/build-download.py --part2 [out.html]    # default: dist/paid-in-full-part2.html
+    python3 tools/build-download.py --pastdue [out.html]  # default: dist/past-due.html (Past Due, its own app)
 """
 import base64, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-args = [a for a in sys.argv[1:] if a != '--part2']
+args = [a for a in sys.argv[1:] if a not in ('--part2', '--pastdue')]
 P2 = '--part2' in sys.argv[1:]
-out = os.path.abspath(args[0] if args else os.path.join(ROOT, 'dist', 'paid-in-full-part2.html' if P2 else 'paid-in-full.html'))
+PD = '--pastdue' in sys.argv[1:]
+out = os.path.abspath(args[0] if args else os.path.join(ROOT, 'dist', 'past-due.html' if PD else 'paid-in-full-part2.html' if P2 else 'paid-in-full.html'))
 read = lambda p: open(os.path.join(ROOT, p), encoding='utf-8').read()
 safe = lambda js: js.replace('</script', '<\\/script')
 
-html = read('index.html')
+html = read('pastdue/index.html' if PD else 'index.html')
+if PD:  # the page lives one folder down: its scripts come from ../, its icons from pastdue/icons
+    html = re.sub(r'<!-- Generated[^\n]*-->\n', '', html)
+    html = html.replace('src="../', 'src="').replace("import('../vendor/", "import('./vendor/")
 html = re.sub(r'\s*<meta name="pif-site"[^>]*>', '', html)  # the downloads aren't the site
 html = re.sub(r'\s*<link rel="manifest"[^>]*>', '', html)
 html = re.sub(r'\s*<link rel="apple-touch-icon"[^>]*>', '', html)
-icon = base64.b64encode(open(os.path.join(ROOT, 'icons', 'icon-192.png'), 'rb').read()).decode()
+icon = base64.b64encode(open(os.path.join(ROOT, 'pastdue/icons' if PD else 'icons', 'icon-192.png'), 'rb').read()).decode()
 html = re.sub(r'<link rel="icon"[^>]*>', f'<link rel="icon" type="image/png" href="data:image/png;base64,{icon}">', html)
 
 # no trace of Part 2 in the Part 1 download: its menu entry and its credits
 if not P2: html = re.sub(r'\s*<button class="mbtn p2b"[^>]*>.*?</button>', '', html)
-if not P2:
+if not P2 and not PD:
     html = re.sub(r'\s*<(div|p) class="[^"]*\bp2o\b[^"]*">.*?</\1>', '', html, flags=re.S)
     assert 'Borrowed' not in html and 'Asha' not in html, 'Part 2 text left in the page'
 
 def inline(m):
     src = m.group(1)
     js = read('tools/part2-stub.js') if src == 'js/part2.js' and not P2 else read(src)
+    if src == 'js/pastdue.js': js = read('js/pdroomdata.js') + '\n' + js  # the room, inlined, so the file works on its own
     return '<script>\n' + safe(js) + '\n</script>'
-html = re.sub(r'<script src="(js/[a-z0-9]+\.js)"></script>', inline, html)
-for old in ([] if P2 else [r"<br>Part 2: <kbd>Tab</kbd> switch Leo and Traveller · <kbd>V</kbd> scan",
+html = re.sub(r'<script src="((?:js|tools)/[a-z0-9-]+\.js)"></script>', inline, html)
+for old in ([] if P2 or PD else [r"<br>Part 2: <kbd>Tab</kbd> switch Leo and Traveller · <kbd>V</kbd> scan",
             r", taken: ['Taken', 'Brine reached you. He walks, he never runs: keep a door with a clean name over it between you.'], drowned: ['Drowned', 'The water got too high. Keep moving and get everyone to the courtyard.']"]):
     assert old in html, old[:40]
     html = html.replace(old, '')
-if P2:
+if PD:
+    assert 'PD_ROOM' in html and 'pif-app' in html and 'Borrowed' not in html, 'Past Due download incomplete'
+elif P2:
     assert 'Borrowed Time' in html and 'function p2Step' in html, 'Part 2 missing from the Part 2 download'
 else:
     html = html.replace("P2.who === 'leo' ? 'Leo' : 'Traveller'", "'Leo'")
-    assert not re.search(r'Asha|Brine|Borrowed', html), 'Part 2 text left in the page'
+    assert not re.search(r'Asha|Brine|Borrowed|Past Due|PD_ROOM', html), 'Part 2 text left in the page'
 
 three = read('vendor/three-0.187.0.min.js')
 m = list(re.finditer(r'export\s*\{([^}]*)\}\s*;?', three))

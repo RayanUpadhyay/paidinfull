@@ -3,11 +3,14 @@ android {
     compileSdk 36
     namespace "com.rayanupadhyay.paidinfull"
     defaultConfig {
-        applicationId "com.rayanupadhyay.paidinfull"
         minSdk 24
         targetSdk 36
-        versionCode 3
-        versionName "1.2"
+    }
+    // two separate apps from one project: Paid in Full, and Past Due (its own package, name, icon and game file)
+    flavorDimensions "game"
+    productFlavors {
+        paidinfull { dimension "game"; applicationId "com.rayanupadhyay.paidinfull"; versionCode 3; versionName "1.2" }
+        pastdue { dimension "game"; applicationId "com.rayanupadhyay.pastdue"; versionCode 1; versionName "1.0" }
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }

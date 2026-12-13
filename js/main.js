@@ -57,6 +57,7 @@ function checkWaits() {
 }
 function startChapter(i, cp = 0, part) {
   if (part) G.part = part; if (!G.part) G.part = 1;
+  const pd = typeof PD !== 'undefined'; if (pd && G.part === 'pd') return pdStart(i, cp); if (pd) pdStop();
   if (G.part === 2) return startChapter2(i, cp);
   abortWaits(); const run = ++G.run; document.body.classList.remove('p2', 'memory'); G.memory = false; TAPE.k = 0;
   hideOverlays(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.scene = false; G.flags = {}; G.ch = i; G.cp = cp; G.card = null; SKIP.on = false;
@@ -89,6 +90,7 @@ function chapterDone(i) {
 }
 function checkpoint(n) {
   if (G.free) return;
+  if (G.part === 'pd') { G.cp = n; pdSaveSet({ cp: n }); const el = $('saved'); el.classList.remove('out'); clearTimeout(checkpoint.t); checkpoint.t = setTimeout(() => el.classList.add('out'), 1800); return; }
   if (G.part === 2) { TAPE.k = 0; G.cp = n; SAVE2.ch = G.ch; SAVE2.cp = n; SAVE2.age = P2.age; persist(); }
   else { TAPE.k = 0; G.cp = n; SAVE.ch = G.ch; SAVE.cp = n; SAVE.debt = G.debt; persist(); }
   const el = $('saved'); el.classList.remove('out'); clearTimeout(checkpoint.t); checkpoint.t = setTimeout(() => el.classList.add('out'), 1800);
@@ -379,6 +381,7 @@ function update(dt) {
   G.time += dt; if (G.card) G.cardT += dt;
   if (IN.pause) { togglePause(true); return; }
   if ((K.KeyX || K.Backspace) && G.scene) SKIP.on = true;
+  if (typeof PD !== 'undefined' && PD.on) { pdStep(dt); checkWaits(); return; }
   const L = G.level;
   if (L && !G.card) {
     for (const d of L.doors) d.open = d.want ? Math.min(1, d.open + dt * 3) : Math.max(0, d.open - dt * 3);
@@ -433,8 +436,9 @@ function camStep(dt) {
 let lastRender = performance.now();
 function render() {
   const now = performance.now(), rdt = Math.min(.05, (now - lastRender) / 1000); lastRender = now;
-  if (G.mode === 'menu' || G.mode === 'credits') { R3.show(false); drawCard('title', now / 1000); return; }
+  if (G.mode === 'menu' || G.mode === 'credits') { R3.show(false); if (!PDAPP) drawCard('title', now / 1000); return; }
   if (G.card) { R3.show(false); drawCard(G.card, G.cardT); return; }
+  if (typeof PD !== 'undefined' && PD.on) { pdRender(); return; }
   const L = G.level;
   if (!L) { R3.show(false); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
   V.S = viewScale(); CAM.D = CAM.view * 1.9;
@@ -518,6 +522,7 @@ const HUDC = {};
 function setText(id, v) { if (HUDC[id] !== v) { HUDC[id] = v; $(id).innerHTML = v; } }
 function setCls(id, cls, on) { const k = id + '.' + cls; if (HUDC[k] !== on) { HUDC[k] = on; $(id).classList.toggle(cls, on); } }
 function hudStep(dt) {
+  if (typeof PD !== 'undefined' && PD.on && G.mode === 'play') return pdHud();
   G.debtShown = Math.abs(G.debtShown - G.debt) < 1 ? G.debt : lerp(G.debtShown, G.debt, Math.min(1, dt * 3.5));
   if (G.part === 2) { setText('debtL', P2.who === 'leo' ? 'Leo' : 'Traveller'); setText('debtV', P2.who === 'leo' ? 'Age ' + (G.memory ? 19 : Math.floor(P2.age)) + (P2K.old() && P2.stam < .3 ? ' <small>· winded</small>' : '') : 'Scanner ' + (P2.scanCD > 0 ? Math.ceil(P2.scanCD) + 's' : 'ready')); }
   else if (G.free) { setText('debtL', fmtTod() + ' · Cash'); setText('debtV', fmtAED(ROAM.cash)); }
@@ -580,24 +585,29 @@ function hideOverlays() { for (const id of ['menu', 'pause', 'fail', 'panel', 'c
 // the web site is Part 1 only (its page has <meta name="pif-site" content="part1">): Part 2 is being rewritten,
 // so its menu entry stays hidden there; ?part=2&ch=N still opens it for testing
 const P2ON = CHAPTERS2.length > 0 && !document.querySelector('meta[name="pif-site"][content="part1"]');
+// the new game in pastdue/ is its own app (<meta name="pif-app" content="pastdue">): the same engine, its own title screen
+const PDAPP = typeof PD !== 'undefined' && !!document.querySelector('meta[name="pif-app"][content="pastdue"]');
 function showMenu() {
+  if (typeof PD !== 'undefined') pdStop();
   abortWaits(); AU.amb({}); if (AU.rad) AU.radio(0); G.run++; G.mode = 'menu'; G.level = null; G.card = null; G.scene = false; hideOverlays(); hideDlg();
   for (const id of ['phone', 'chap', 'skip']) $(id).classList.add('hide');
   document.body.classList.remove('cine', 'carded', 'paused'); document.body.classList.add('menu');
   $('menu').classList.remove('hide'); replayLogo($('menu'));
+  if (PDAPP) { pdMenu(); G.part = 'pd'; AU.mood = 1; AU.engine(false, 0); AU.siren(false); return; }
   const cont = SAVE.started && !(SAVE.done && SAVE.ch === LAST_CH && SAVE.cp === 0);
   $('mCont').classList.toggle('hide', !cont);
   $('mContS').textContent = cont ? (SAVE.ch === 0 ? 'Prologue' : 'Chapter ' + SAVE.ch) + ' · ' + CHAPTERS[SAVE.ch].name + (SAVE.cp ? ' · checkpoint' : '') : '';
   // the Part 1 download has no Part 2, and a copy with no manifest can't be installed as an app
   document.querySelectorAll('.p2b').forEach(b => b.classList.toggle('hide', !P2ON));
   document.querySelectorAll('[data-act="install"]').forEach(b => b.classList.toggle('hide', !document.querySelector('link[rel="manifest"]')));
+  if (P2ON && $('mPDS')) { const d = PD_SAVE(); $('mPDS').textContent = d.started && !d.done && d.cp ? 'Chapter 1 · checkpoint' : 'Chapter 1'; }
   if (P2ON) $('mP2S').textContent = SAVE2.started && !SAVE2.done && CHAPTERS2[SAVE2.ch] ? 'Chapter ' + (SAVE2.ch + 1) + ' · ' + CHAPTERS2[SAVE2.ch].name : 'New';
   G.part = 1; document.body.classList.remove('p2', 'memory'); G.memory = false;
   AU.mood = 1; AU.engine(false, 0); AU.siren(false);
 }
 function replayLogo(el) {
   el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
-  setTimeout(() => { if (!el.classList.contains('hide')) { AU.sfx('stamp'); shake(0); } }, 900);
+  if (!PDAPP) setTimeout(() => { if (!el.classList.contains('hide')) { AU.sfx('stamp'); shake(0); } }, 900);
   setTimeout(() => { if (!el.classList.contains('hide') && !IN.touch) focusFirst(); }, 60);
 }
 // a red PAID stamp thuds over the screen between the menu and a chapter
@@ -605,7 +615,7 @@ let stamping = false;
 function stampTo(fn) {
   if (stamping) return; stamping = true;
   const el = $('stampT'); el.classList.remove('hide', 'out'); void el.offsetWidth;
-  setTimeout(() => AU.sfx('stamp'), 220);
+  setTimeout(() => AU.sfx(PDAPP ? 'whoosh' : 'stamp'), 220);
   setTimeout(() => { try { fn(); } finally { el.classList.add('out'); setTimeout(() => { el.classList.add('hide'); stamping = false; }, 450); } }, 620);
 }
 /* keyboard and controller navigation for every menu, with a visible focus */
@@ -639,7 +649,7 @@ function togglePause(on) {
   if (G.paused) { AU.engine(false, 0); AU.siren(false); }
 }
 function showFail(reason) {
-  const R = { caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'], taken: ['Taken', 'Brine reached you. He walks, he never runs: keep a door with a clean name over it between you.'], drowned: ['Drowned', 'The water got too high. Keep moving and get everyone to the courtyard.'] }[reason] || ['Failed', ''];
+  const R = { caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'], taken: ['Taken', 'Brine reached you. He walks, he never runs: keep a door with a clean name over it between you.'], drowned: ['Drowned', 'The water got too high. Keep moving and get everyone to the courtyard.'], pdseen: ['Seen', 'A Registry agent saw Leo. Stay low in a hiding place while their light passes, and move only when no light is on you. Go where they have already looked.'] }[reason] || ['Failed', ''];
   $('failT').textContent = R[0]; $('failS').textContent = R[1]; $('fail').classList.remove('hide'); AU.mood = 1; if (!IN.touch) setTimeout(focusFirst, 30);
 }
 function panel(html) { $('panelB').innerHTML = html; $('panel').classList.remove('hide'); if (!IN.touch) setTimeout(focusFirst, 30); }
@@ -696,15 +706,17 @@ document.addEventListener('input', e => { if (e.target.dataset && e.target.datas
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act],[data-ch],[data-ch2],[data-set],[data-gfx]'); if (!t) return;
   AU.init(); AU.sfx('ui');
-  if (t.dataset.gfx) { R3.setPref(t.dataset.gfx); panel(settingsHTML()); return; }
+  if (t.dataset.gfx) { R3.setPref(t.dataset.gfx); if (PDAPP) pdMenuAct('settings'); else panel(settingsHTML()); return; }
   if (t.dataset.set) { SET[t.dataset.set] = t.checked; store.set(t.dataset.set, t.checked); AU.apply(); if (t.dataset.set === 'hq') resize(); return; }
   if (t.dataset.ch) { const i = +t.dataset.ch; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 1)); return; }
   if (t.dataset.ch2) { const i = +t.dataset.ch2; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 2)); return; }
+  if (PDAPP && pdMenuAct(t.dataset.act)) return;
   switch (t.dataset.act) {
     case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true, v: 2 }); persist(); stampTo(() => startChapter(0, 0, 1)); break;
     case 'cont': stampTo(() => startChapter(SAVE.ch, SAVE.cp, 1)); break;
     case 'free': stampTo(() => startChapter(CHAPTERS.length - 1, 0, 1)); break;
     case 'part2': panel(part2HTML()); break;
+    case 'pd': { const d = PD_SAVE(); stampTo(() => startChapter(0, d.started && !d.done ? d.cp || 0 : 0, 'pd')); break; }
     case 'p2cont': $('panel').classList.add('hide'); stampTo(() => startChapter(SAVE2.ch, SAVE2.cp, 2)); break;
     case 'p2new': if (SAVE2.started && !confirm('Start Part 2 again? Your Part 2 checkpoint will be replaced.')) return; SAVE2 = Object.assign(SAVE2, { ch: 0, cp: 0, age: 19, started: true, done: false }); persist(); $('panel').classList.add('hide'); stampTo(() => startChapter(0, 0, 2)); break;
     case 'chapters': panel(chaptersHTML()); break;
@@ -754,7 +766,8 @@ function boot() {
   if (IN.touch) document.body.classList.add('touch');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
   const q = new URLSearchParams(location.search);
-  if (q.has('ch')) { const p2 = q.get('part') === '2' && CHAPTERS2.length > 0; startChapter(clamp(+q.get('ch') || 0, 0, (p2 ? CHAPTERS2 : CHAPTERS).length - 1), +q.get('cp') || 0, p2 ? 2 : 1); }
+  if (q.has('pd') && typeof PD !== 'undefined') startChapter(clamp(+q.get('ch') || 0, 0, 1), +q.get('cp') || 0, 'pd');
+  else if (q.has('ch')) { const p2 = q.get('part') === '2' && CHAPTERS2.length > 0; startChapter(clamp(+q.get('ch') || 0, 0, (p2 ? CHAPTERS2 : CHAPTERS).length - 1), +q.get('cp') || 0, p2 ? 2 : 1); }
   else showMenu();
   requestAnimationFrame(frame);
 }
