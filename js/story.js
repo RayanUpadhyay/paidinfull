@@ -114,18 +114,45 @@ async function phone(who, msgs) {
   tapeEv('ph', who, msgs);
   const was = G.scene, skWas = !$('skip').classList.contains('hide'); G.scene = true; $('skip').classList.remove('hide');
   try {
-  const add = m => { const d = document.createElement('div'); d.className = 'bub ' + (m[0] === 'me' ? 'me' : m[0] === 'sys' ? 'sys' : 'them'); d.textContent = m[1]; box.appendChild(d); AU.sfx(m[0] === 'me' ? 'ui' : 'msg'); };
+  const add = m => {
+    const d = document.createElement('div');
+    if (m[0] === 'pic') { d.className = 'bub them pic'; const c = document.createElement('canvas'); c.width = 440; c.height = 300; PICS[m[1]](c.getContext('2d'), c.width, c.height); d.appendChild(c); if (m[2]) { const s2 = document.createElement('small'); s2.textContent = m[2]; d.appendChild(s2); } }
+    else { d.className = 'bub ' + (m[0] === 'me' ? 'me' : m[0] === 'sys' ? 'sys' : 'them'); d.textContent = m[1]; }
+    box.appendChild(d); AU.sfx(m[0] === 'me' ? 'ui' : 'msg');
+  };
   AU.sfx('buzz');
   for (const m of msgs) {
     if (SKIP.on) { add(m); continue; }
     if (m[0] === 'them') { const t = document.createElement('div'); t.className = 'bub them typing'; t.innerHTML = '<i></i><i></i><i></i>'; box.appendChild(t); await wait(.75); t.remove(); }
     else await wait(.45);
-    add(m); await wait(Math.min(1.6, .5 + m[1].length * .02));
+    add(m); await wait(m[0] === 'pic' ? 2.2 : Math.min(1.6, .5 + m[1].length * .02));
   }
   $('phHint').classList.remove('hide');
   if (!SKIP.on) await until(() => IN.adv || SKIP.on);
   } finally { tapeEv('phx'); if (!skWas) $('skip').classList.add('hide'); G.scene = was; if (!was) SKIP.on = false; $('phone').classList.add('hide'); AU.sfx('ui'); }
 }
+
+// photos that turn up on a phone, drawn rather than stored
+const PICS = {
+  // Leo's delivery van, parked under a street light at night, taken from across the road: grainy, a little crooked
+  van(g, w, h) {
+    g.fillStyle = '#0d0f16'; g.fillRect(0, 0, w, h);
+    const sky = g.createLinearGradient(0, 0, 0, h * .55); sky.addColorStop(0, '#11131c'); sky.addColorStop(1, '#2a2622'); g.fillStyle = sky; g.fillRect(0, 0, w, h * .55);
+    g.fillStyle = '#1b1a1d'; g.fillRect(0, h * .2, w * .3, h * .45); g.fillRect(w * .74, h * .12, w * .26, h * .52);
+    g.fillStyle = 'rgba(255,190,110,.55)'; for (const [x, y] of [[20, 80], [60, 80], [20, 120], [340, 60], [380, 60], [380, 100]]) g.fillRect(x, y, 18, 12);
+    const lamp = g.createRadialGradient(w * .55, h * .22, 4, w * .55, h * .5, h * .7); lamp.addColorStop(0, 'rgba(255,200,120,.75)'); lamp.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = lamp; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#3a3836'; g.fillRect(0, h * .64, w, h * .36); g.fillStyle = '#4a4744'; g.fillRect(0, h * .6, w, h * .05);
+    // the van, side on: body, cab, windows, wheels
+    g.fillStyle = '#d8d4ca'; g.fillRect(w * .2, h * .36, w * .46, h * .27); g.fillRect(w * .62, h * .43, w * .14, h * .2);
+    g.fillStyle = '#26303c'; g.fillRect(w * .645, h * .45, w * .08, h * .07);
+    g.fillStyle = '#bdb8ae'; g.fillRect(w * .2, h * .52, w * .56, h * .02);
+    g.fillStyle = '#111'; for (const x of [.29, .66]) { g.beginPath(); g.arc(w * x, h * .64, h * .065, 0, TAU); g.fill(); }
+    g.fillStyle = '#ff6a4a'; g.fillRect(w * .2, h * .4, 5, 10);
+    // grain and the timestamp
+    const im = g.getImageData(0, 0, w, h); for (let i = 0; i < im.data.length; i += 4) { const n = (Math.random() - .5) * 26; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; } g.putImageData(im, 0, 0);
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '600 15px monospace'; g.fillText('01:12', w - 62, h - 14);
+  }
+};
 
 async function voiceNote(lines) { await phone('dad', [...lines.map(l => ['me', l]), ['sys', 'Voice note to Dad · not sent']]); }
 function walkNear(L, tx, ty) { for (let r = 0; r < 8; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const t = L.get(tx + i, ty + j); if (t === TL.WALK || t === TL.GRASS) return { x: (tx + i + .5) * T, y: (ty + j + .5) * T, tx: tx + i, ty: ty + j }; } return { x: (tx + .5) * T, y: (ty + .5) * T, tx, ty }; }
@@ -454,7 +481,7 @@ async function ch1(cp) {
 }
 
 async function ch2(cp) {
-  const L = setLevel(buildMarina()); AU.mood = 2; refAt(L, walkNear(L, Math.round(L.marks.noor.x / T) - 3, Math.round(L.marks.noor.y / T) + 2), 'dps');
+  const L = setLevel(buildMarina()); L.fireK = .7; AU.mood = 2; refAt(L, walkNear(L, Math.round(L.marks.noor.x / T) - 3, Math.round(L.marks.noor.y / T) + 2), 'dps');
   spawnGuards(L, 'crew'); P.coins = 3; giveGun(24);
   const noor = addNPC('noor', L.marks.noor.x, L.marks.noor.y, Math.PI);
   [[6, 4], [24, 12.4], [35, 22.4]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
@@ -525,7 +552,7 @@ async function ch2(cp) {
 }
 
 async function ch3(cp) {
-  const L = setLevel(buildSouk()); AU.mood = 2; giveGun(30); refAt(L, walkNear(L, Math.round(L.marks.start.x / T) + 3, Math.round(L.marks.start.y / T) - 2), 'mandalink');
+  const L = setLevel(buildSouk()); L.fireK = .75; AU.mood = 2; giveGun(30); scatterProps(L, 3, 'crate'); refAt(L, walkNear(L, Math.round(L.marks.start.x / T) + 3, Math.round(L.marks.start.y / T) - 2), 'mandalink');
   let imran = null;
   if (cp <= 0) {
     await chapterCard(3, 'Deira', 'Spice Souk · 03:55');
@@ -602,7 +629,8 @@ async function chWharf(cp) {
   if (G.cp <= 1) {
     if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
     setObj('Get through the cargo yard', L.marks.mid);
-    toast(hint("Dogs smell you before they see you. The red line is a rifle: move when you see it.", "Dogs smell you before they see you. The red line is a rifle: move when you see it."), 6);
+    toast(hint("Runners close in fast: <kbd>F</kbd> whips whoever's in front of you, quietly. The red line is a rifle: move when you see it.", "Runners close in fast: <b>Whip</b> hits whoever's in front of you, quietly. The red line is a rifle: move when you see it."), 6);
+    scatterProps(L, 4, 'crate');
     await until(() => P.y > 18 * T);
     checkpoint(2);
   }
@@ -643,9 +671,9 @@ async function chKarama(cp) {
   const home = walkNear(L, 31, 50), pharm = walkNear(L, 23, 60);
   L.deco({ t: 'sign', x: pharm.x, y: pharm.y - 26, text: '+ PHARMACY  صيدلية', col: '#5aff8a', size: 15, z: 34 }); L.light(pharm.x, pharm.y, 180, '#5aff8a', .7);
   L.deco({ t: 'sign', x: home.x + 28, y: home.y, text: 'KARAMA  كرامة', col: '#ffcf7a', size: 12, z: 40 });
-  bossCorner(L, walkNear(L, 26, 54)); refAt(L, walkNear(L, 21, 61), 'medcon');
+  const stall = teaStall(L, walkNear(L, 26, 54)); refAt(L, walkNear(L, 21, 61), 'medcon');
   const routes = [[[28, 46], [28, 57]], [[19, 57], [28, 57]], [[19, 60], [27, 60]], [[31, 56], [41, 56]], [[17, 47], [17, 56]], [[30, 43], [40, 43]]];
-  const spawnMen = () => { G.guards = routes.map((r, i) => { const pts = r.map(([x, y]) => { const w = walkNear(L, x, y); return [w.tx, w.ty]; }); const g = makeGuard(i === 2 ? { route: pts, kind: 'dog' } : i === 4 ? { route: pts, kind: 'runner' } : { route: pts, light: true, knife: i % 2 === 1 }, i, 'man'); return g; }); };
+  const spawnMen = () => { G.guards = routes.map((r, i) => { const pts = r.map(([x, y]) => { const w = walkNear(L, x, y); return [w.tx, w.ty]; }); const g = makeGuard(i === 2 ? { route: pts, kind: 'torch', look: 'man' } : i === 4 ? { route: pts, kind: 'runner' } : { route: pts, light: true, knife: i % 2 === 1 }, i, 'man'); return g; }); };
   if (cp <= 0) {
     await chapterCard(5, 'Karama', "Noor's family · 04:50");
     await card('flat', async () => {
@@ -664,9 +692,16 @@ async function chKarama(cp) {
       await say('noor', "Kesar's men are on every corner since the souk.");
       await say('leo', "Then I'll go quietly.");
     });
+    await backRoom(stall);
     checkpoint(1);
   }
   spawnMen();
+  // the favour: the two of Kesar's men nearest the tea stall sit down for a long tea
+  if (G.flags.tea) {
+    const near = G.guards.filter(g => g.kind !== 'torch').sort((a, b) => dist(a.x, a.y, stall.x, stall.y) - dist(b.x, b.y, stall.x, stall.y)).slice(0, 2);
+    for (const g of near) g.passive = true;
+    side(async () => { await wait(3); toast("Two of Kesar's men are sitting down to a long tea.", 4); await wait(70); for (const g of near) if (g.state !== 'down') g.passive = false; });
+  }
   addItem({ x: pharm.x, y: pharm.y, r: 46, label: "Buy Nani's medicine", hold: 1.5, mark: true, cond: () => !G.flags.med, use: () => { G.flags.med = true; AU.sfx('cash'); toast('Two strips of tablets · <b>AED 38</b>'); } });
   if (G.cp <= 1) {
     placePlayer(home.x, home.y, Math.PI);
@@ -698,41 +733,107 @@ async function chKarama(cp) {
   debtTo(189000); await playWait(1.2);
 }
 
-// Rayan's character runs a corner in Karama: tea, carrom and a book it writes in pencil. It has no name, it talks about
-// Rayan in the third person, and for a coin (or nothing) it gets two of Kesar's men a long tea break
-function bossCorner(L, at) {
-  const boss = addNPC('boss', at.x, at.y, 0);
+// the tea stall in Karama: tea, carrom, and a back door that stays shut
+function teaStall(L, at) {
   L.deco({ t: 'sign', x: at.x - 30, y: at.y - 20, text: 'TEA · CARROM  شاي', col: '#ffcf7a', size: 9, z: 30 }); L.light(at.x, at.y, 150, '#ffb35c', .6);
-  addItem({ x: at.x, y: at.y, r: 50, label: 'Talk', cond: () => !G.flags.boss && !G.scene, use: async () => {
-    G.flags.boss = true; const paid = P.coins > 0;
-    await scene(async () => {
-      faceTo(boss, P); faceTo(P, boss); await camTo((boss.x + P.x) / 2, (boss.y + P.y) / 2, 320, 0);
-      await say('boss', "Careful. You're standing on my corner.");
-      await say('leo', 'This corner?');
-      await say('boss', 'Small corner. Tea, carrom, two uncles. I run all of it.');
-      await say('leo', 'You look like someone.');
-      await say('boss', "I was built from Rayan's photo. I'm not him.");
-      await say('leo', 'What do I call you?');
-      await say('boss', "Nothing. I don't have a name. It keeps me out of books.");
-      await say('boss', "Kesar's men stop here for tea at the half hour. I can make it a long tea.");
-      await say('leo', 'For what?');
-      if (paid) { await say('boss', "One coin. It's not the money. Everyone on this corner owes me something."); P.coins--; AU.sfx('coin'); }
-      else await say('boss', "You've got nothing. Fine. You owe me.");
-      await say('boss', 'I write it in pencil. On Fridays I rub it all out.', { beat: .8 });
-      await say('leo', "Kesar doesn't.");
-      await say('boss', "No. That's why his corner's bigger.");
-    });
-    const near = G.guards.filter(g => g.state !== 'down' && g.state !== 'alert').sort((a, b) => dist(a.x, a.y, at.x, at.y) - dist(b.x, b.y, at.x, at.y)).slice(0, 2);
-    for (const g of near) g.passive = true;
-    toast("Two of Kesar's men sat down for a long tea.", 4);
-    side(async () => { await wait(50); for (const g of near) if (g.state !== 'down') g.passive = false; });
-  } });
-  return boss;
+  return at;
 }
-const BOSS_LINES = ['Business is slow. I like it slow.', "Rayan built a whole room into his site. I live there when I'm not working.", 'Tea is free. Advice costs a coin. Nobody has paid yet.', "No name. Names end up in ledgers.", "Safest corner in Karama. Also the smallest.", "I sat out the flood on a shelf. Water and blocks don't mix.", "The Traveller doesn't need me this month. Bangalore has enough trouble without me.", 'Two hundred and nine phones went off at once. The uncles still talk about it.'];
+// The back room behind the tea stall, the first time Leo meets the man who runs that corner. He's already sitting when Leo is
+// brought in, and he doesn't get up: one hard light over the table, half his face in it, his men behind Leo. Long silences,
+// short lines, nothing he says is a threat out loud. He knows the flight, the van and Nani's stairs. One crack: when Leo's hands
+// shake he has water brought. Nothing explains him; the arc pays off in a single text at the end of Part 1 (STORY.md).
+function backRoomLevel() {
+  const L = room(7, 6, { name: 'Back room', floor: '#2a231f', wall: '#2b2622', lamp: '#fff0d6', amb: '#0b0909' });
+  L.kind = 'back'; L.ambient = '#0b0909'; L.amb = .07; L.lights.length = 0; L.lgrid.clear();
+  furn(L, 3, 2, 3, 2, 9, '#2a1f18', 'desk');
+  L.light(3.5 * T, 2.3 * T, 105, '#fff0d6', .8);
+  // the one hard light: over the table and a little to his right, so it takes half his face
+  L.hard = { x: 3.15 * T, y: 2.05 * T, tx: 3.5 * T, ty: 2.25 * T, col: '#fff0d6' };
+  L.mark('vox', 3.5, 2.1); L.mark('seat', 3.5, 2.9); L.mark('stand', 3.5, 3.55);
+  return L;
+}
+async function backRoom(at) {
+  // on the street: two big men in the way, one holding the stall's back door
+  const home = { x: P.x, y: P.y };
+  placePlayer(at.x, at.y + 4, 0);
+  const m1 = addNPC('heavyset', at.x + 26, at.y - 8, 0), m2 = addNPC('heavyset', at.x + 30, at.y + 22, 0);
+  await scene(async () => {
+    await camTo(at.x + 14, at.y + 6, 300, 0);
+    faceTo(m1, P); faceTo(m2, P); faceTo(P, m1);
+    await say(null, 'Two men stepped out from behind the tea stall. Sunglasses, at five in the morning.');
+    await beat(1.2);
+    await say(null, 'Neither of them said anything. One held the back door open.');
+  });
+  removeNPC(m1); removeNPC(m2);
+  // the room: keep the street exactly as it is and put it back afterwards
+  const S = { L: G.level, cars: G.cars, guards: G.guards, npcs: G.npcs, items: G.items, pickups: G.pickups, props: G.props, posts: G.posts, traf: TRAF.want, peds: LIFE.peds, cats: LIFE.cats };
+  const swap = async fn => { AU.sfx('door'); $('fade').classList.add('on'); await wait(.45); fn(); PT.length = 0; FX.length = 0; LIGHTS = []; LIGHTS_PREV = []; await wait(.25); $('fade').classList.remove('on'); };
+  try {
+    await swap(() => {
+      const R = backRoomLevel(); G.level = R; G.cars = []; G.guards = []; G.npcs = []; G.items = []; G.pickups = []; G.props = []; G.posts = null; TRAF.want = 0; LIFE.peds = []; LIFE.cats = [];
+      R.mini = miniImage(R); buildHeights(R);
+      placePlayer(R.marks.stand.x, R.marks.stand.y + 30, -Math.PI / 2);
+      AU.room(true);
+    });
+    const R = G.level, mk = R.marks;
+    const vox = addNPC('bossDark', mk.vox.x, mk.vox.y, Math.PI / 2); vox.sit = true;
+    addShove(mk.vox.x, mk.vox.y - 1, 'chair', Math.PI / 2).fixed = true; addShove(mk.seat.x, mk.seat.y + 1, 'chair', -Math.PI / 2).fixed = true;
+    G.items = [];
+    const g1 = addNPC('heavyset', mk.stand.x - 22, mk.stand.y + 34, -Math.PI / 2), g2 = addNPC('heavyset', mk.stand.x + 22, mk.stand.y + 34, -Math.PI / 2);
+    const V = async (text, o) => { AU.roomVoice(true); try { await say('bossDark', text, o); } finally { AU.roomVoice(false); } };
+    await scene(async () => {
+      SHOT.force = { bossDark: ['low', 'leo'], leo: ['high', 'bossDark'] };
+      await camTo(mk.vox.x, mk.vox.y + 30, 200, 0);
+      await walkTo(P, mk.stand.x, mk.stand.y, 50); P.a = -Math.PI / 2;
+      walkTo(g1, mk.stand.x - 26, mk.stand.y + 16, 50); await walkTo(g2, mk.stand.x + 26, mk.stand.y + 16, 50);
+      faceTo(g1, vox); faceTo(g2, vox);
+      await beat(2.2);
+      await V('Sit.');
+      await beat(1.8);
+      await V("That wasn't a question.");
+      P.x = mk.seat.x; P.y = mk.seat.y; P.sit = true; AU.sfx('step', 1.4);
+      await beat(1.4);
+      await V('The late flight from Bangalore. Twenty to twelve.');
+      await say('leo', 'Who are you?');
+      await beat(2);
+      await say(null, 'He slid a phone across the table.');
+      AU.sfx('press');
+      await phone('Unknown number', [['pic', 'van', '']]);
+      await V("Kesar's van. You drive it carefully.");
+      await beat(1);
+      await V("Nani's flat. Third floor.");
+      await beat(1.2);
+      await V('Her stairs are bad.');
+      await say(null, "Leo's hands had started to shake. He put them flat on the table. It didn't help.");
+      await beat(1.6);
+      await V('Water.');
+      await walkTo(g1, mk.seat.x - 16, mk.seat.y + 2, 40); faceTo(g1, P); AU.sfx('pick'); addShove(mk.seat.x - 5, mk.seat.y - 9, 'glass', 0).fixed = true; G.items = [];
+      await walkTo(g1, mk.stand.x - 26, mk.stand.y + 16, 40); faceTo(g1, vox);
+      await beat(1.4);
+      await say('leo', 'What do you want?');
+      await V("Kesar's men drink tea on my corner.");
+      await V("Tonight they'll take their time.");
+      await say('leo', 'Why?');
+      await beat(1.8);
+      await V("You'll owe me.");
+      await say('leo', 'For what?');
+      await V('For tonight.');
+      await beat(1.4);
+      await V("Go. She's waiting for her pills.");
+    });
+    G.flags.tea = true;
+  } finally {
+    SHOT.force = null; P.sit = false; AU.roomVoice(false); AU.room(false);
+    await swap(() => {
+      G.level = S.L; G.cars = S.cars; G.guards = S.guards; G.npcs = S.npcs; G.items = S.items; G.pickups = S.pickups; G.props = S.props; G.posts = S.posts; TRAF.want = S.traf; LIFE.peds = S.peds; LIFE.cats = S.cats;
+      buildHeights(S.L); placePlayer(home.x, home.y, Math.PI);
+    });
+  }
+}
+const BOSS_LINES = ['Business is slow. I like it slow.', "You came back. Most people send someone.", 'Tea is free. Advice costs a coin. Nobody has paid yet.', "No name. Names end up in ledgers.", "Safest corner in Karama. Also the smallest.", "I sat out the flood on a shelf. Water and blocks don't mix.", "The Traveller doesn't need me this month. Bangalore has enough trouble without me.", 'Two hundred and nine phones went off at once. The uncles still talk about it.'];
 
 async function chDesert(cp) {
-  const L = setLevel(buildCity()); TRAF.want = 10; AU.mood = 3; giveGun(30);
+  const L = setLevel(buildCity()); L.fireK = .65; TRAF.want = 10; AU.mood = 3; giveGun(30);
   addParked(L);
   const pick = addCar('pickup', 62 * T, 44.5 * T, Math.PI, { col: '#8a3b2a', sandK: .86, armor: .75 });
   G.allowExit = false;
@@ -788,7 +889,7 @@ async function chDesert(cp) {
 
 // Chapter 7: two nights hiding at Hamid's camp, until the headlights slow down
 async function chCamp(cp) {
-  const L = setLevel(buildCity()); TRAF.want = 0; AU.mood = 3; giveGun(30); P.coins = 2;
+  const L = setLevel(buildCity()); L.fireK = .65; TRAF.want = 0; AU.mood = 3; giveGun(30); P.coins = 2;
   const camp = L.marks.camp, fire = L.marks.fire;
   const pick = addCar('pickup', camp.x + 110, camp.y + 30, 0, { col: '#8a3b2a', sandK: .86, armor: .75, parked: true, enter: true });
   const noor = addNPC('noor', fire.x - 30, fire.y + 10, 0), hamid = addNPC('hamid', fire.x + 30, fire.y + 10, Math.PI);
@@ -812,9 +913,9 @@ async function chCamp(cp) {
   placePlayer(fire.x, fire.y + 40, -Math.PI / 2); faceTo(noor, P); faceTo(hamid, P);
   const at = (dx, dy) => tileNear(L, camp.x + dx * T, camp.y + dy * T);
   const WAVES = [
-    [[at(14, -9), 'runner'], [at(12, -11), 'dog'], [at(16, -6), null], [at(-12, -10), 'runner']],
+    [[at(14, -9), 'runner'], [at(12, -11), 'runner'], [at(16, -6), null], [at(-12, -10), null]],
     [[at(18, 2), 'heavy'], [at(-16, -4), null], [at(15, 6), null], [at(-22, -14), 'spotter']],
-    [[at(-14, 8), 'dog'], [at(-12, 10), 'dog'], [at(16, -10), 'heavy'], [at(-18, 4), 'runner'], [at(20, -4), null]]
+    [[at(-14, 8), 'shield'], [at(-12, 10), 'runner'], [at(16, -10), 'heavy'], [at(-18, 4), null], [at(20, -4), null]]
   ];
   const start = Math.max(0, G.cp - 1);
   for (let w = start; w < WAVES.length; w++) {
@@ -841,8 +942,8 @@ async function chCamp(cp) {
 }
 
 async function chPort(cp) {
-  const L = setLevel(buildPort()); AU.mood = 2;
-  spawnGuards(L, 'guard'); P.coins = 3; giveGun(36);
+  const L = setLevel(buildPort()); L.fireK = .7; AU.mood = 2;
+  spawnGuards(L, 'guard'); scatterProps(L, 4, 'crate'); P.coins = 3; giveGun(36);
   [[8, 30], [24, 20.5], [44, 20.5], [30, 13]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
   const noor = addNPC('noor', L.marks.noor.x, L.marks.noor.y - 20, 0);
   const openGate = () => { for (const [x, y] of L.gate) L.set(x, y, TL.DIRT); L.blds = L.blds.filter(b => !b.gate); };
@@ -864,7 +965,8 @@ async function chPort(cp) {
     checkpoint(1);
   } else noor.x = -999;
   // six o'clock: the day shift comes in through the north side, and there are twice as many of them
-  const SHIFT = [[[24, 2], [39, 2]], [[47, 6], [47, 11]], [[14, 12], [40, 12]], [[52, 20], [52, 30]], [[20, 29], [40, 29]]], SHIFT_K = ['spotter', 'dog', 'heavy', 'runner', 'dog'];
+  // the night guard with the torch walks the container rows; the shield man holds the road by the quay
+  const SHIFT = [[[24, 2], [39, 2]], [[6, 20], [52, 20], [52, 25], [6, 25]], [[14, 12], [40, 12]], [[52, 20], [52, 30]], [[20, 29], [40, 29]]], SHIFT_K = ['spotter', 'torch', 'heavy', 'runner', 'shield'];
   const shift = () => { if (G.flags.shift) return; G.flags.shift = true; SHIFT.forEach((r, i) => spawnKind({ route: r, kind: SHIFT_K[i] }, 'guard', false)); };
   if (cp >= 2) shift();
   else side(async () => {
@@ -872,7 +974,7 @@ async function chPort(cp) {
     await until(() => G.time - t0 > 120 || G.flags.sent); if (G.flags.shift || G.flags.sent) return;
     toast("Half an hour to six. The day shift's cars are already in the lot.", 4);
     await until(() => G.time - t0 > 180 || G.flags.sent); if (G.flags.sent) return;
-    shift(); AU.sfx('alert'); toast("Six o'clock. The day shift is on, with dogs and a rifle on the north wall.", 5);
+    shift(); AU.sfx('alert'); toast("Six o'clock. The day shift is on: a torch in the container rows, a shield on the quay road, a rifle on the north wall.", 6);
   });
   if (G.cp <= 1) {
     if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
@@ -952,6 +1054,7 @@ async function chPort(cp) {
   setObj("Get to Noor's car at the west gate", L.marks.car);
   await until(() => nearP(L.marks.car, 60));
   G.won = true; setObj('');
+  await phone('Unknown number', [['them', 'Huh. You actually did it.']]);
   await card('dawn', async () => {
     caption('Dubai International', '07:05');
     await wait(1);

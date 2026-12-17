@@ -323,6 +323,8 @@ R3.build = function (L) {
   this.sky.visible = this.stars.visible = !L.ceil; this.moon.intensity = L.ceil ? (L.kind === 'shop' ? .5 : .12) : .75; if (L.ceil) this.buildCeiling(L);
   this.dynGroup = new THREE.Group(); s.add(this.dynGroup);
   this.carSpot = new THREE.SpotLight('#fff0cc', 900, 640, .5, .6, 1.2); s.add(this.carSpot); s.add(this.carSpot.target);
+  // a level can hang one hard light: a narrow cone from the ceiling, for a room that should be mostly shadow
+  if (L.hard) { const h = L.hard, sp = new THREE.SpotLight(h.col, h.i || 1400, 240, .62, .35, 1.25); sp.position.set(h.x, (L.ceil || 36) - 3, h.y); sp.target.position.set(h.tx, 0, h.ty); sp.castShadow = this.quality().lvl > 1; s.add(sp); s.add(sp.target); }
   this.flashL = new THREE.PointLight('#ffb35c', 0, 260, 1.2); s.add(this.flashL);
   this.pool = null; this.makePool(); this.buildFx();
   this.applied = null; this.applyQuality(true);
@@ -725,23 +727,6 @@ R3.pgeo = function () {
     gun: k(new THREE.BoxGeometry(.2, .05, .035)), grip: k(new THREE.BoxGeometry(.04, .12, .03)), blade: k(new THREE.BoxGeometry(.2, .035, .008))
   };
 };
-// a dog: a long body on four legs, head, snout, ears and a tail; legs and 'arms' are the four legs so the walk cycle moves them
-R3.dog = function (p) {
-  const THREE = this.T3, L = p.look, coat = this.std(L.coat, { roughness: .9 }), dark = this.std(L.coat2, { roughness: .9 });
-  const hold = new THREE.Group(), body = new THREE.Group(); hold.add(body); body.scale.setScalar(M8);
-  const sh = new THREE.Mesh(this.geo.blob, this.mats.blob); sh.scale.set(9, 1, 6); sh.position.y = .6; hold.add(sh);
-  const box = (w, h, d, m, x, y, z, par = body) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
-  box(.78, .3, .3, coat, 0, .55, 0);
-  box(.3, .32, .32, coat, .3, .58, 0);
-  const head = new THREE.Group(); head.position.set(.5, .78, 0); body.add(head);
-  box(.24, .22, .22, coat, 0, 0, 0, head); box(.16, .11, .14, dark, .17, -.04, 0, head); box(.04, .04, .06, this.mats.dark, .26, -.01, 0, head);
-  for (const sd of [-1, 1]) { box(.07, .12, .05, dark, -.04, .14, sd * .08, head).rotation.x = sd * .3; box(.01, .03, .03, this.mats.dark, .115, .04, sd * .06, head); }
-  const tail = box(.3, .06, .06, coat, -.5, .7, 0); tail.rotation.z = .7;
-  const leg = (x, z) => { const g = new THREE.Group(); g.position.set(x, .45, z); body.add(g); box(.08, .45, .08, dark, 0, -.22, 0, g); return g; };
-  const fl = leg(.28, -.1), fr = leg(.28, .1), bl = leg(-.3, -.1), br = leg(-.3, .1);
-  this.dynGroup.add(hold);
-  return { o: hold, body, legs: [fl, br], arms: [{ a: fr }, { a: bl }], carry: new THREE.Group(), head, look: L };
-};
 // Rayan's character: blocks, like the site's figure (+x forward, z across). Its face is drawn from the site's eight by eight
 // Rayan's character, built like the site's model: boxes cut from the 64x64 skin (uvBox), an outer layer just outside each one,
 // a shade baked into every face so it keeps its shape in dim light, a little self-light, and the cape. Sizes in skin pixels, 32 to 1.8 m.
@@ -784,6 +769,7 @@ R3.blocky = function (p) {
   const armR = part(4, 12, 4, 40, 16, 40, 32, .5, -6, 22, 0, -4), armL = part(4, 12, 4, 32, 48, 48, 48, .5, 6, 22, 0, -4);
   const legR = part(4, 12, 4, 0, 16, 0, 32, .5, -2, 12, 0, -6, 6), legL = part(4, 12, 4, 16, 48, 0, 48, .5, 2, 12, 0, -6, 10);
   const arms = [armL, armR].map(a => { const hd = new THREE.Group(); hd.position.y = -10.5 * u; a.add(hd); return { a, hd }; });
+  if (L.dressed) { this.dress(body, head, armL, armR, u, [legL, legR]); this.dynGroup.add(hold); const carry0 = new THREE.Group(); return { o: hold, body, legs: [legL, legR], arms, carry: carry0, head, cape: null, look: L }; }
   // the cape hangs from the shoulders at the back (site z -2.6, here x -2.6) and lifts a little as it walks
   const cape = new THREE.Group(); cape.position.set(-2.6 * u, 24 * u, 0); body.add(cape);
   const ci = new THREE.Group(); ci.rotation.y = Math.PI / 2; ci.scale.setScalar(u); cape.add(ci);
@@ -792,8 +778,44 @@ R3.blocky = function (p) {
   this.dynGroup.add(hold);
   return { o: hold, body, legs: [legL, legR], arms, carry, head, cape, look: L };
 };
+// clothes for the back room in Karama, hung over the blocky figure as separate boxes (the skin itself is untouched):
+// a dark leather jacket a little bigger than the torso and arms, its collar turned up round the head, an open shirt
+// at the front with a gold chain, dark glasses, rings and a heavy watch, and a flat cap. Each piece has its own
+// polygon offset, so nothing fights the skin's outer layer. Units are skin pixels (u), +x forward, z across.
+R3.dress = function (body, head, armL, armR, u, legs) {
+  const THREE = this.T3;
+  const mat = (col, k, o = {}) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color: col, roughness: .6, metalness: 0, emissive: new THREE.Color(col).multiplyScalar(.18), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -(20 + k) }, o)); m.userData.keep = true; return m; };
+  const M = this._dress || (this._dress = {
+    jacket: mat('#17181b', 0, { roughness: .42, metalness: .15 }), seam: mat('#0d0e10', 2, { roughness: .5 }),
+    shirt: mat('#5a1e24', 4, { roughness: .8 }), gold: mat('#d8a63c', 6, { roughness: .28, metalness: .9, emissive: new THREE.Color('#4a3510') }),
+    legs: mat('#141416', 14, { roughness: .7 }), glass: mat('#050507', 8, { roughness: .08, metalness: .6 }), cap: mat('#2d2a27', 10, { roughness: .95 }), band: mat('#121214', 12, { roughness: .5 })
+  });
+  const box = (par, w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w * u, h * u, d * u), m); o.position.set(x * u, y * u, z * u); o.castShadow = true; par.add(o); return o; };
+  // dark trousers: a shell over each leg, so the sitting pose shows cloth, not the skin
+  if (legs) for (const lg of legs) { box(lg, 5.3, 12.4, 5.3, M.legs, 0, -6.1, 0); box(lg, 5.5, 1.2, 5.5, M.seam, 0, -11.6, 0); }
+  // the jacket: a shell over the torso (4 deep, 8 across, 12 tall; the skin's outer layer adds half a pixel)
+  box(body, 5.3, 12.7, 9, M.jacket, 0, 18, 0);
+  box(body, .3, 9, 3.6, M.shirt, 2.72, 19.6, 0);                               // the open shirt in the gap
+  for (const sd of [-1, 1]) box(body, .45, 9.6, 1.1, M.seam, 2.8, 19.4, sd * 2.25).rotation.x = sd * -.14; // lapels
+  box(body, 5.5, 1, 9.5, M.seam, 0, 12.6, 0);                                  // the hem
+  // the collar, turned up round the base of the head, open at the front
+  box(body, 1, 2.4, 10.6, M.jacket, -5.05, 24.8, 0);
+  for (const sd of [-1, 1]) box(body, 7.6, 2.4, 1, M.jacket, -1.5, 24.8, sd * 5.15);
+  // the chain: two short runs meeting in a V, and a small plate
+  for (const sd of [-1, 1]) box(body, .5, 3.2, .5, M.gold, 2.98, 21.6, sd * .9).rotation.x = sd * .45;
+  box(body, .5, 1, 1, M.gold, 3.02, 19.9, 0);
+  // sleeves over the arms (4 by 4, 12 long from the shoulder), stopping short of the hands
+  for (const a of [armL, armR]) { box(a, 5.3, 10, 5.3, M.jacket, 0, -2.4, 0); box(a, 5.6, .9, 5.6, M.seam, 0, -7.2, 0); box(a, 4.75, .55, 4.75, M.gold, 0, -9.3, 0); }
+  // the watch on the left wrist: a dark band and a gold face on the outside
+  box(armL, 5.4, 1.4, 5.4, M.band, 0, -7.95, 0); box(armL, 1.8, 1.2, .5, M.gold, 0, -7.95, -2.95);
+  // dark glasses on the face (the head's front is at x 4, its outer layer at 4.5) and the flat cap
+  for (const sd of [-1, 1]) box(head, .4, 1.6, 2.6, M.glass, 4.75, 3.6, sd * 1.75);
+  box(head, .4, .5, 1.2, M.glass, 4.75, 3.95, 0);
+  for (const sd of [-1, 1]) box(head, 4.2, .4, .4, M.glass, 2.6, 4, sd * 4.7);
+  box(head, 9.6, 1.4, 9.6, M.cap, 0, 8.9, 0);
+  box(head, 3, .5, 9, M.cap, 5.4, 8.45, 0).rotation.z = -.08;
+};
 R3.person = function (p) {
-  if (p.look && p.look.dog) return this.dog(p);
   if (p.look && p.look.blocky) return this.blocky(p);
   const THREE = this.T3, PG = this.pgeo(), L = p.look, M = c => this.std(c), skinM = this.std(L.skin, { roughness: .7 });
   const hold = new THREE.Group(), body = new THREE.Group(); hold.add(body); body.scale.setScalar(M8 * (L.scale || 1));
@@ -806,7 +828,7 @@ R3.person = function (p) {
   if (L.vest) part(PG.vest, M(L.vest), 0, 1.22, 0).scale.set(.87, 1, 1.01);
   if (L.hood) part(PG.hood, M(L.top2), -.08, 1.55, 0);
   const arms = [-1, 1].map(sd => { const a = new THREE.Group(); a.position.set(0, 1.47, sd * .3); body.add(a); part(PG.arm, M(L.top2 || L.top), 0, 0, 0, a); const hd = new THREE.Group(); hd.position.y = -.68; a.add(hd); part(PG.hand, skinM, 0, 0, 0, hd); return { a, hd }; });
-  if (p.guard && p.armed) { const gun = new THREE.Group(); arms[1].hd.add(gun); part(PG.gun, this.mats.metal, .1, -.02, 0, gun); part(PG.grip, this.mats.dark, .02, -.06, 0, gun); }
+  if (p.guard && p.armed) { const gun = new THREE.Group(); gun.name = 'gun'; arms[1].hd.add(gun); part(PG.gun, this.mats.metal, .1, -.02, 0, gun); part(PG.grip, this.mats.dark, .02, -.06, 0, gun); }
   if (p.knife) { const kn = new THREE.Group(); arms[1].hd.add(kn); part(PG.blade, this.mats.chrome, .14, -.01, 0, kn); part(PG.grip, this.mats.dark, .03, -.02, 0, kn).rotation.z = Math.PI / 2; }
   const carry = part(PG.box, this.std('#b08850'), .32, 1.15, 0); carry.visible = false;
   const head = new THREE.Group(); head.position.y = 1.72; body.add(head);
@@ -817,8 +839,32 @@ R3.person = function (p) {
   else if (L.bald) part(PG.ring, M(L.hair), -.01, 0, 0, head);
   else part(PG.hair, M(L.hair), -.01, .02, 0, head).scale.set(1.04, 1.05, 1.02);
   if (L.beard) part(PG.beard, M(L.hair), .03, -.02, 0, head);
+  if (L.shades) { const sg = this.std('#060608', { roughness: .1, metalness: .6 }); for (const sd of [-1, 1]) part(PG.eye, sg, .15, .025, sd * .055, head).scale.set(1.4, 2.6, 2.6); part(PG.eye, sg, .15, .035, 0, head).scale.set(1.2, .7, 1.6); }
+  let gun = null, shield = null;
+  if (p.guard && p.armed) gun = arms[1].hd.getObjectByName('gun');
+  if (p.kind === 'shield') { shield = new THREE.Group(); body.add(shield); shield.position.set(.4, 1.12, .08); const pl = new THREE.Mesh(new THREE.BoxGeometry(.05, 1.05, .62), this.std('#2f3d4e', { roughness: .35, metalness: .4 })); pl.castShadow = true; shield.add(pl); const vp = new THREE.Mesh(new THREE.BoxGeometry(.06, .16, .4), this.std('#9cc4e4', { roughness: .1, metalness: .2 })); vp.position.set(.005, .3, 0); shield.add(vp); }
+  if (p.kind === 'torch') { const tc = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .26, 10).rotateZ(Math.PI / 2), this.mats.dark); tc.position.set(.12, 0, 0); arms[0].hd.add(tc); const ln = new THREE.Mesh(new THREE.CircleGeometry(.04, 10).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff4d0' })); ln.position.set(.26, 0, 0); arms[0].hd.add(ln); }
   this.dynGroup.add(hold);
-  return { o: hold, body, legs, arms, carry, head, look: L };
+  return { o: hold, body, legs, arms, carry, head, look: L, gun, shield };
+};
+// things that can go over with a shove, and the odd fixed thing on a table. The pivot sits on the edge it tips over.
+R3.prop = function (pr) {
+  const THREE = this.T3, o = new THREE.Group(), tip = new THREE.Group(); o.add(tip);
+  const box = (w, h, d, col, x, y, z, rough = .85) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.std(col, { roughness: rough })); m.position.set(x, y, z); m.castShadow = true; tip.add(m); return m; };
+  if (pr.kind === 'chair') {
+    tip.position.x = 2; const c = '#3b2a1e';
+    box(3.6, .4, 3.6, c, -2, 3.6, 0); box(.4, 4.2, 3.6, c, -3.6, 5.9, 0);
+    for (const [x, z] of [[-.4, -1.6], [-.4, 1.6], [-3.6, -1.6], [-3.6, 1.6]]) box(.35, 3.6, .35, '#2a1d14', x, 1.8, z);
+  } else if (pr.kind === 'glass') {
+    o.position.y = 0; const g = new THREE.Mesh(new THREE.CylinderGeometry(.32, .27, 1, 12), new THREE.MeshStandardMaterial({ color: '#cfe6f2', roughness: .05, metalness: 0, transparent: true, opacity: .45 })); g.position.y = 6.7; tip.add(g);
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(.29, .26, .6, 12), new THREE.MeshStandardMaterial({ color: '#9fc6dc', roughness: .1, transparent: true, opacity: .6 })); w.position.y = 6.5; tip.add(w);
+  } else {
+    // a stack of two wooden crates
+    tip.position.x = 4; box(7.6, 6, 7.6, '#9a6a43', -4, 3, 0); box(5.4, 4.4, 5.4, '#86603c', -4.3, 8.2, .4);
+    for (const y of [1.2, 4.8]) box(7.8, .5, 7.8, '#6e4c2f', -4, y, 0);
+  }
+  this.dynGroup.add(o);
+  return { o, tip };
 };
 R3.car = function (c) {
   const THREE = this.T3, k = c.kind, Lc = c.L, Wc = c.W, paint = col => this.std(col, { roughness: .32, metalness: .55 });
@@ -928,8 +974,10 @@ R3.viewModel = function () {
   const gn = P.gun, t = G.time, mv = Math.min(1, P.speed / 40), sprint = IN.sprint && P.speed > 45;
   const bobX = Math.sin(P.phase * .5) * .012 * mv, bobY = Math.abs(Math.cos(P.phase * .5)) * .012 * mv;
   const rel = gn.reload > 0 ? Math.sin(Math.min(1, (1.35 - gn.reload) / 1.35) * Math.PI) : 0, kick = Math.min(1, P.recoil * 9);
-  this.vmGun.position.set(.15 + bobX, -.15 - bobY - rel * .12 - (sprint ? .05 : 0) + Math.sin(t * 1.6) * .002, -.32 + kick * .035);
-  this.vmGun.rotation.set(kick * .22 - rel * .6 - (sprint ? .35 : 0), (sprint ? .45 : 0) + .05, rel * .9);
+  // the pistol whip: the gun swings across and down (a shorter, flatter move with reduced motion)
+  const wp = P.whip > 0 ? Math.sin((1 - P.whip / .32) * Math.PI) * (RM ? .45 : 1) : 0;
+  this.vmGun.position.set(.15 + bobX - wp * .14, -.15 - bobY - rel * .12 - (sprint ? .05 : 0) + Math.sin(t * 1.6) * .002 + wp * .05, -.32 + kick * .035 - wp * .1);
+  this.vmGun.rotation.set(kick * .22 - rel * .6 - (sprint ? .35 : 0) - wp * .9, (sprint ? .45 : 0) + .05 + wp * .7, rel * .9 + wp * 1.1);
   this.vmSlide.position.z = -.05 + (gn.cd > .12 ? .03 : 0);
   if (this.vmShot) { this.vmShot.visible = gn.kind === 'shotgun' && !gn.harpoon; this.vmCarb.visible = gn.kind === 'carbine' && !gn.harpoon; }
   const fl = FX.find(f => f.t === 'mz' && f.mine);
@@ -968,7 +1016,12 @@ R3.frameDyn = function (dt) {
         e.body.rotation.set(0, -p.a, 0);
         const sw = Math.sin(p.phase) * Math.min(1, (p.speed || 0) / 20);
         e.legs[0].rotation.z = sw * .6; e.legs[1].rotation.z = -sw * .6; e.arms[0].a.rotation.set(0, 0, -sw * .45); e.arms[1].a.rotation.set(0, 0, sw * .45);
-        if (p.aim && !p.look.dog) { e.arms[1].a.rotation.set(.1, 0, 1.45); e.arms[0].a.rotation.set(-.35, 0, 1.2); }
+        if (p.aim) { e.arms[1].a.rotation.set(.1, 0, 1.45); e.arms[0].a.rotation.set(-.35, 0, 1.2); }
+        if (p.torchOn && !p.aim) e.arms[0].a.rotation.set(-.15, 0, 1.15);
+        if (p.shield !== undefined && e.shield) { e.shield.visible = !!p.shield; if (p.shield && !p.aim) e.arms[0].a.rotation.set(-.6, 0, .9); }
+        if (e.gun) e.gun.visible = p.armed !== false;
+        // reeling from a whip or a falling crate
+        if (p.stag > 0) { const k = Math.min(1, p.stag); e.body.rotation.z = -.28 * k; e.body.rotation.x = Math.sin(G.time * 9) * .12 * k; e.arms[0].a.rotation.set(-.8 * k, 0, .6); e.arms[1].a.rotation.set(.8 * k, 0, .6); }
         if (p.knife && p.state === 'alert') e.arms[1].a.rotation.set(0, 0, 1.1 + Math.sin(G.time * 9) * .5);
         if (p.br) {
           const g2 = p.guardUp ? 1.9 : 1.35, pk = p.punch > 0 ? Math.sin((1 - p.punch / .25) * Math.PI) : 0;
@@ -978,6 +1031,8 @@ R3.frameDyn = function (dt) {
           if (p.br.hitT > 0) e.body.rotation.z = -.18;
         }
         e.body.position.y = Math.abs(sw) * .25;
+        // sitting: thighs forward, hips down to chair height, hands on the table
+        if (p.sit) { for (const l of e.legs) l.rotation.z = 1.45; const hip = p.look.blocky ? .675 : .86 * (p.look.scale || 1); e.body.position.y = -(hip - .47) * M8; e.arms[0].a.rotation.set(0, 0, .75); e.arms[1].a.rotation.set(0, 0, .75); }
         if (e.cape) e.cape.rotation.z = -Math.min(.5, .08 + (p.speed || 0) / 260 + Math.abs(sw) * .12);
       }
       e.carry.visible = !!p.carry;
@@ -986,6 +1041,13 @@ R3.frameDyn = function (dt) {
       const R = GD.R * (p.state === 'alert' ? 1.2 : 1), a = p.state === 'alert' ? 'A' : p.state === 'suspect' || p.state === 'search' ? 'S' : 'G';
       e.f.position.set(p.x + Math.cos(p.a) * 3, 1.2, p.y + Math.sin(p.a) * 3); e.f.rotation.y = -p.a; e.f.scale.set(R, 1, R); e.f.material = this.mats['fan' + a];
       const rr2 = Math.tan(GD.FOV) * R * .8; e.v.position.set(p.x + Math.cos(p.a) * 3, 11, p.y + Math.sin(p.a) * 3); e.v.rotation.set(0, -p.a, -.04); e.v.scale.set(R * .9, rr2, rr2 * .55); e.v.material = this.mats['vol' + a];
+    });
+  }
+  for (const pr of G.props || []) {
+    if (!near(pr)) continue;
+    this.sync(pr, () => this.prop(pr), e => {
+      e.o.position.set(pr.x, pr.z || 0, pr.y); e.o.rotation.y = -(pr.dir || pr.a || 0);
+      e.tip.rotation.z = -pr.fall * Math.PI / 2;
     });
   }
   let spotted = false;
@@ -1029,6 +1091,7 @@ R3.frameDyn = function (dt) {
     const k = f.l / f.L;
     if (f.t === 'mz') { if (!f.mine) glowL.push([f.x, f.z, f.y, '#ffd08a', 26, k]); if (k > flash) { flash = k; fpos = f; } }
     else if (f.t === 'hit') glowL.push([f.x, f.z, f.y, '#ffcf6a', 10, k]);
+    else if (f.t === 'tell') glowL.push([f.x, f.z, f.y, '#fff4c0', 5 + Math.sin(G.time * 30) * 1.5, .9]);
     else if (f.t === 'tr' && nt < 120) { const c = rgb01(f.col), u = Math.max(0, .7 - k); tp.set([lerp(f.x0, f.x1, u), lerp(f.z0, f.z1, u), lerp(f.y0, f.y1, u), f.x1, f.z1, f.y1], nt * 6); tc.set([c[0] * k, c[1] * k, c[2] * k, c[0], c[1], c[2]], nt * 6); nt++; }
   }
   this.tracers.geometry.setDrawRange(0, nt * 2); this.tracers.geometry.attributes.position.needsUpdate = true; this.tracers.geometry.attributes.color.needsUpdate = true;

@@ -12,7 +12,7 @@ const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').
 const SHOT = { k: 'wide', a: null, b: null, t: 0, n: 0, spk: null, prev: null, lines: 0, side: 1, sm: null };
 
 function shot(k, a, b) { if (SHOT.k === k && SHOT.a === a && SHOT.b === b) return; SHOT.k = k; SHOT.a = a; SHOT.b = b; SHOT.t = 0; SHOT.n++; SHOT.sm = null; SHOT.flip = SHOT.narrow = false; SHOT.side = -SHOT.side; }
-function cineReset() { SHOT.k = 'wide'; SHOT.a = SHOT.b = SHOT.spk = SHOT.prev = null; SHOT.lines = 0; SHOT.t = 0; }
+function cineReset() { SHOT.force = null; SHOT.k = 'wide'; SHOT.a = SHOT.b = SHOT.spk = SHOT.prev = null; SHOT.lines = 0; SHOT.t = 0; }
 // who's who: a LOOK key ('leo', 'kesar') to the person standing in the scene
 function cineActor(key) {
   if (!key || !G.level) return null;
@@ -26,6 +26,9 @@ function cineLine(who) {
   if (!G.scene || G.card || !CAM.lock) return;
   const a = cineActor(who);
   if (!a) { if (!who) shot('wide'); return; }
+  // a scene can pin a speaker to one angle: looking up at one man, down on the other
+  const fk = SHOT.force && SHOT.force[who];
+  if (fk) { const o = cineActor(fk[1]); shot(fk[0], a, o && o !== a ? o : null); if (a !== SHOT.spk) SHOT.prev = SHOT.spk; SHOT.spk = a; SHOT.lines++; return; }
   let b = SHOT.prev && SHOT.prev !== a && dist(a.x, a.y, SHOT.prev.x, SHOT.prev.y) < 260 ? SHOT.prev : null;
   if (!b) { let bd = 200; for (const q of [P, ...G.npcs, ...G.guards]) { if (q === a || q.state === 'down' || (q === P && P.mode !== 'foot')) continue; const d = dist(a.x, a.y, q.x, q.y); if (d < bd) { bd = d; b = q; } } }
   SHOT.lines++;
@@ -46,7 +49,8 @@ function cineCam(cam, dt) {
   const drift = RM ? 0 : Math.min(1, SHOT.t / 6), H = hs(a);
   let px, py, pz, lx, ly, lz, fov;
   if (k === 'close') { const d = 30 - drift * 6; px = a.x + fx * d + rx * s * 9; pz = a.y + fy * d + ry * s * 9; py = H - .2; lx = a.x; ly = H - 3.2; lz = a.y; fov = 38; }
-  else if (k === 'low') { px = a.x + fx * 36 + rx * s * 6; pz = a.y + fy * 36 + ry * s * 6; py = 3; lx = a.x; ly = H; lz = a.y; fov = 46; }
+  else if (k === 'high') { const d = 26 - drift * 3; px = a.x + fx * d + rx * s * 5; pz = a.y + fy * d + ry * s * 5; py = H + 17; lx = a.x; ly = H - 5; lz = a.y; fov = 44; }
+  else if (k === 'low') { const sit = a.sit ? 1 : 0, dab = b ? dist(a.x, a.y, b.x, b.y) : 1e9, d = Math.min(sit ? 31 : 36, dab * .62); px = a.x + fx * d + rx * s * 5; pz = a.y + fy * d + ry * s * 5; /* never past the one he's talking to */ py = sit ? 6 : 3; lx = a.x; ly = H - sit * 3.4; lz = a.y; fov = 46; }
   else if (k === 'ots' && b) {
     const dx = a.x - b.x, dy = a.y - b.y, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, sx = -uy * s, sy = ux * s, d = 22 + drift * 2;
     px = b.x - ux * d + sx * 10; pz = b.y - uy * d + sy * 10; py = hs(b) + 2.2; lx = a.x - sx * 2; ly = H - 3.6; lz = a.y - sy * 2; fov = 38;
@@ -63,7 +67,7 @@ function cineCam(cam, dt) {
   if (SHOT.t < .25 && !SHOT.flip && inB(px, pz)) { SHOT.flip = true; SHOT.side = -SHOT.side; return cineCam(cam, 0); }
   if (SHOT.t < .25 && SHOT.flip && !SHOT.narrow && inB(px, pz)) { if (k === 'two') { SHOT.k = 'ots'; SHOT.flip = false; return cineCam(cam, 0); } SHOT.narrow = true; return cineCam(cam, 0); }
   // keep a clear line to the subject: walk out from what we're looking at towards the planned spot, and stop before the first wall
-  if (L && L.tileAt) { const dx = px - lx, dz = pz - lz, n = Math.max(2, Math.ceil(Math.hypot(dx, dz) / 2)); let k = 1; for (let i = 1; i <= n; i++) { if (inB(lx + dx * i / n, lz + dz * i / n)) { k = Math.max(.12, (i - 1.5) / n); break; } } px = lx + dx * k; pz = lz + dz * k; }
+  if (L && L.tileAt) { const dx = px - lx, dz = pz - lz, n = Math.max(2, Math.ceil(Math.hypot(dx, dz) / 2)); let k = 1, open = !inB(lx, lz); for (let i = 1; i <= n; i++) { if (inB(lx + dx * i / n, lz + dz * i / n)) { if (!open) continue; k = Math.max(.12, (i - 1.5) / n); break; } open = true; } /* someone sitting at a desk starts inside it: only a wall after open floor counts */ if (k < .6 && SHOT.t < .25 && !SHOT.flip) { SHOT.flip = true; SHOT.side = -SHOT.side; return cineCam(cam, 0); } px = lx + dx * k; pz = lz + dz * k; }
   // a palm or a post between the camera and the face: take the shot from the other side (once, as it starts)
   if (SHOT.t < .25 && !SHOT.flip && L && cineBlocked(L, px, pz, lx, lz)) { SHOT.flip = true; SHOT.side = -SHOT.side; return cineCam(cam, 0); }
   cam.fov = fov; cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz);

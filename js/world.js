@@ -733,9 +733,9 @@ function buildWharf() {
   L.deco({ t: 'sign', x: 9 * T, y: 5.6 * T, text: 'NO 4 BERTH', col: '#9fe0ff', size: 11, z: 28 });
   L.mark('start', 4, 6); L.mark('mid', 25, 18); L.mark('gate', 25.5, 28); L.mark('exit', 25.5, 32); L.mark('imran', 25.5, 30); L.mark('edge', 25.5, 7);
   L.guards = [
-    { route: [[8, 13], [8, 24]] }, { route: [[14, 7], [40, 7]] }, { route: [[19, 9], [19, 27]], kind: 'dog' }, { route: [[44, 13], [44, 23]], kind: 'runner' },
+    { route: [[8, 13], [8, 24]] }, { route: [[14, 7], [40, 7]] }, { route: [[19, 9], [19, 27]], kind: 'runner' }, { route: [[44, 13], [44, 23]], kind: 'runner' },
     { route: [[31, 13], [31, 23]] }, { route: [[49, 7]], kind: 'spotter', a: Math.PI * .85 }, { route: [[2, 18], [13, 18]], knife: true }, { route: [[36, 19], [48, 19]] },
-    { route: [[25, 24], [25, 9]], kind: 'dog' }
+    { route: [[25, 24], [25, 9]], kind: 'spotter' }
   ];
   return L;
 }
