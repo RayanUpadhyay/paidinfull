@@ -217,7 +217,33 @@ As built (eight checkpoints):
   crushing a moon like gravel. Last, he looks into the camera as the stars go out behind him, region by region ("I'll
   be back for the monkey. And anyone else who thinks they can stop me."), and the shot ends on his empty hand opening.
   Wordless otherwise, no Sceptre. Cheap: two planets of 12 patches, one instanced mesh of debris, one Points of
-  gravel, one ring. Reduced motion: still beats. Cut to black. The end of Past Due.
+  gravel, one ring. Reduced motion: still beats. Cut to black. The end card.
+- **After the credits** (`pdPost`, after the end card; each scene has its own Skip and ends on a cut to black;
+  `?pd=1&ch=4&cp=20` plays just these two). Both set up Paid in Blood without saying anything about it.
+  - **Vox wakes** (`pdPostVox`, `pdPostDxb`). Close on him lying on cracked desert stone in red light. He wakes, sits up,
+    gets slowly to his feet and looks round. One line: "…Leo?" He turns to the dark, and the camera pulls back in one
+    slow, continuous move of about 11 seconds (`pdPostCam`: the distance grows geometrically, so each stretch takes in
+    as much more): his blocky figure alone on a broken street; then a Dubai pulled apart round him (the creek dry, its
+    water floating in drops, abras turning in the air, Deira's streets snapped into slabs, the Spire bent over); then
+    the whole city as one torn island drifting in black space, with rubble going round it; last, Prime out in space
+    beyond it, huge (the same Prime as the other universe, `pdPrimeDress`), still, watching it. He says nothing. Hold,
+    then black. It's the Dubai he erased in the Prologue: this is where it went. Eerie, not graphic: no bodies.
+  - **Wukong grows** (`pdPostWukong`, `pdPostCell`, `pdWkFig`). A Registry holding cell: pale panels, white seam-light,
+    chains from the back wall to his wrists, the staff held as evidence in two clamps, three agents watching through
+    the glass. From *Journey to the West*: the golden fillet on his brow cracks (white light through it); his fiery
+    golden eyes burn (their light on his face); the staff grows on its own until it pushes at the back wall and the
+    glass, and both crack; he grows, his shadow climbing the back wall, the chains going taut, white light cracking
+    through his fur, the lights flickering, until the cuffs bend and snap and the fillet breaks; then the
+    phoenix-feather cap, the golden chain mail and the cloud-stepping boots form on him as he takes his giant form,
+    and the agents step back from the glass. The staff leaves the wall for his hand. Last, he looks into the camera:
+    齐天大圣, Great Sage, Equal of Heaven (the four characters are an inline subset of Noto Serif SC, OFL). His
+    figure is the site's chibi Wukong with limbs added, so its parts scale in stages (`PD_WKG`): the chibi; longer
+    limbs and a broader chest with the head smaller against him; heroic proportions, 4.8 m, 2.7 times Leo. No body
+    horror, no gore: silhouette, light and sound.
+  - Cheap: a few hundred instances at most (the drops, the rubble), plain boxes and canvases, no shadows. Reduced
+    motion: four still beats for the pull-back and one still per stage of the change, no flicker or shaking.
+    `tests/postcredits.js` plays both to the end, checks that Vox, the island, the Spire and Prime are all in frame at
+    the end of the pull-back and that the giant is 2.5 to 3 times Leo's height, and skips each one.
 
 Controls: on a keyboard, WASD, the mouse to aim (left click fires, right click aims), R reloads, walking into the blocks takes cover,
 Shift sprints, C while sprinting slides, Space rolls (or jumps standing still), V shoves, 1 to 5 the powers. On a phone, a stick to move,

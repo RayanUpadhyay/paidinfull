@@ -183,6 +183,9 @@ test before the next one starts.
 - **How Leo comes back.** Past Due ends with Prime carrying his body through a rift. How Leo is alive again, and where
   the red magic comes from, is left open here on purpose: SEASON_PLANS.md is where Prime's story is decided, and this
   plan mustn't contradict it.
+- **How Wukong got out of the Registry.** Past Due's scene after the credits has him take his giant form in a
+  Registry cell; the Prologue finds him home years on. Whether the escape is shown (a memory, a mural) or only
+  referred to is open.
 - **How long it's been since Past Due.** Long enough for Wukong to go grey and his son to grow up; whether time runs
   differently on the island is open.
 - **Prime's face in Past Due.** Past Due shows the burned side of Prime's face, from when it was set after Season 8. If

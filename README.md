@@ -155,7 +155,7 @@ This builds `dist/paid-in-full.html`: Part 1 as one self-contained file (about 1
 
 ## Testing
 
-There's no test suite, but there are three headless playthroughs in `tests/`. Each one plays through, mostly by teleporting, and prints each step and any page errors. They need Node and Playwright with Chromium. Serve the folder first (`python3 -m http.server 8000`), then run any of:
+There's no test suite, but there are headless playthroughs in `tests/`. Each one plays through, mostly by teleporting, and prints each step and any page errors. They need Node and Playwright with Chromium. Serve the folder first (`python3 -m http.server 8000`), then run any of:
 
 ```bash
 node tests/part1.js
@@ -169,8 +169,13 @@ node tests/part2.js
 node tests/freeroam.js
 ```
 
+```bash
+node tests/postcredits.js
+```
+
 - **`part1.js`:** the prologue to the credits.
 - **`part2.js`:** all five chapters. Pass a chapter number as a second argument to start later.
+- **`postcredits.js`:** Past Due's two scenes after the credits, played to the end and then skipped. It checks that Vox, the island and Prime are all in frame at the end of the pull-back, and takes a screenshot at each beat. Add `phone` or `reduce` after the screenshot folder for a phone or reduced motion.
 - **`freeroam.js`:** every quest (with both scripted losses and the rematch), the postcards, every interior, stalls, the abra, the metro, the radio, the call to prayer and the four encounters.
 
 Set `BASE` to test somewhere other than localhost:8000. Screenshots go to the folder given as the first argument. Software rendering is slow, so each one takes 10 to 25 minutes.
