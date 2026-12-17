@@ -51,7 +51,10 @@ elif P2:
     assert 'Borrowed Time' in html and 'function p2Step' in html, 'Part 2 missing from the Part 2 download'
 else:
     html = html.replace("P2.who === 'leo' ? 'Leo' : 'Traveller'", "'Leo'")
-    assert not re.search(r'Asha|Brine|Borrowed|Past Due|PD_ROOM', html), 'Part 2 text left in the page'
+    # the one mention of the sequel allowed is the title card at the end of the scene after the credits
+    assert html.count('id="pdtease"') == 1, 'the title card after the credits is missing'
+    rest = re.sub(r'<div id="pdtease".*?</div>', '', html, flags=re.S)
+    assert not re.search(r'Asha|Brine|Borrowed|Past Due|PD_ROOM', rest), 'Part 2 text left in the page'
 
 three = read('vendor/three-0.187.0.min.js')
 m = list(re.finditer(r'export\s*\{([^}]*)\}\s*;?', three))

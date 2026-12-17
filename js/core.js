@@ -267,6 +267,22 @@ const AU = {
       const r = this.rm; this.rm = null; r.g.gain.setTargetAtTime(0, a.currentTime, .3); setTimeout(() => { for (const o of r.os) try { o.stop(); } catch (e) { /* stopped */ } }, 1500);
     }
   },
+  // everything drops away to one held note (the music and the world fade under it); off brings them back
+  held(on) {
+    const a = this.ac; if (!a) return; const t = a.currentTime;
+    if (on && !this.hn) {
+      const g = a.createGain(); g.gain.value = 0; g.connect(this.out);
+      const o = a.createOscillator(); o.type = 'sine'; o.frequency.value = 196; const o2 = a.createOscillator(); o2.type = 'sine'; o2.frequency.value = 196.6; const g2 = a.createGain(); g2.gain.value = .5; o2.connect(g2); g2.connect(g);
+      o.connect(g); o.start(); o2.start(); g.gain.setTargetAtTime(.05, t, .6);
+      if (this.mus) this.mus.gain.setTargetAtTime(0, t, .25); if (this.fx) this.fx.gain.setTargetAtTime(.12, t, .3);
+      this.hn = { g, os: [o, o2] };
+    } else if (!on && this.hn) {
+      const h = this.hn; this.hn = null; h.g.gain.setTargetAtTime(0, t, .8); setTimeout(() => { for (const o of h.os) try { o.stop(); } catch (e) { /* stopped */ } }, 4000);
+      if (this.fx) this.fx.gain.setTargetAtTime(.8, t + 1, .6); if (this.mus) this.mus.gain.setTargetAtTime(SET.mus ? .34 : 0, t + 1.5, .8);
+    }
+  },
+  // a far, muffled report: heard through walls and across a yard, nothing more
+  farShot() { const a = this.ac; if (!a) return; const t = a.currentTime; this.noise(.5, .35, 110, .8, 'lowpass', 0, this.out); this.voice(58, .45, 'sine', .14, 34, 0, this.out); },
   roomVoice(on) { const r = this.rm, a = this.ac; if (!r || !a) return; r.hg.gain.setTargetAtTime(on ? .008 : .035, a.currentTime, .25); r.dg.gain.setTargetAtTime(on ? 1 : 0, a.currentTime, on ? .5 : .9); },
   // footsteps that follow the ground: soft on sand, ringing on metal, a tap on stone
   foot(surf, k = 1) {

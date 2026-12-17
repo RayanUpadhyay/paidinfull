@@ -1011,6 +1011,8 @@ R3.frameDyn = function (dt) {
     const e0 = this.dyn.get(p); if (e0 && e0.look && e0.look !== p.look) { this.dynGroup.remove(e0.o); this.dyn.delete(p); }
     this.sync(p, () => this.person(p), e => {
       e.o.position.set(p.x, 0, p.y);
+      // the post-credit scene: p.van (0..1) thins a person into a line of light, p.hidden takes them out of the shot
+      e.o.visible = !p.hidden; if (p.van != null || e.van) { const v = p.van || 0; e.van = v > 0; e.o.scale.set(1 - v * .9, 1 + v * .18, 1 - v * .9); }
       if (p.state === 'down') { e.body.rotation.set(0, -(p.da || 0), -Math.PI / 2); e.body.position.y = 1.4; for (const l of e.legs) l.rotation.z = 0; for (const a of e.arms) a.a.rotation.set(0, 0, 0); }
       else {
         e.body.rotation.set(0, -p.a, 0);
@@ -1068,6 +1070,16 @@ R3.frameDyn = function (dt) {
   if (typeof lifeFrame === 'function') lifeFrame(this, dt);
   for (const d of G.level.doors) this.sync(d, () => this.door(d), e => { e.o.position.set(d.vert ? d.x : d.x - T / 2, 0, d.vert ? d.y - T / 2 : d.y); const ang = d.open * Math.PI / 2 * (d.vert ? -1 : 1); e.o.rotation.y = -((d.vert ? Math.PI / 2 : 0) + ang); e.m.material = this.std(d.locked ? '#5a2f2a' : d.col); });
   for (const it of G.items) { const vis = !!(it.mark && !G.scene && (!it.cond || it.cond())); this.sync(it, () => { const m = new THREE.Mesh(this.geo.oct, this.mats.gold); this.dynGroup.add(m); return { o: m }; }, e => { e.o.visible = vis; e.o.position.set(it.x, 14 + Math.sin(G.time * 3) * 1.2, it.y); e.o.rotation.y += dt * 2; }); }
+  // things people let go of when they vanish (a cup, keys, a phone), and the shimmer where they stood
+  for (const d of G.drops || []) this.sync(d, () => {
+    const o = new THREE.Group(), c = { cup: '#e8e2d4', keys: '#c9cfd8', phone: '#16181c', glasses: '#0b0b0d', bag: '#7a3a2a', book: '#3a5a7a' }[d.kind] || '#ccc';
+    const g = d.kind === 'cup' ? new THREE.CylinderGeometry(.55, .45, 1.2, 10) : d.kind === 'keys' ? new THREE.TorusGeometry(.45, .12, 6, 12) : d.kind === 'bag' ? new THREE.BoxGeometry(2.4, 1.8, .9) : d.kind === 'book' ? new THREE.BoxGeometry(1.6, .3, 2.2) : new THREE.BoxGeometry(.8, .12, 1.6);
+    const m = new THREE.Mesh(g, this.std(c)); o.add(m); this.dynGroup.add(o); return { o, m };
+  }, e => { const k = Math.min(1, d.t / .45), y0 = d.h || 8; e.o.position.set(d.x, d.kind === 'bag' ? .9 : .3 + y0 * (1 - k * k), d.y); e.m.rotation.set(d.kind === 'cup' && k >= 1 ? Math.PI / 2 : k * 2.4, d.a || 0, d.kind === 'keys' && k >= 1 ? Math.PI / 2 : 0); });
+  for (const sh of G.shims || []) this.sync(sh, () => {
+    const m = new THREE.Mesh(this.geo.beam, new THREE.MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.scale.set(.42, .07, .42); this.dynGroup.add(m); return { o: m };
+  }, e => { const k = sh.t / sh.L; e.o.position.set(sh.x, 0, sh.y); e.o.material.opacity = Math.max(0, Math.sin(k * Math.PI)) * .55 * (.6 + Math.random() * .4); e.o.scale.set(.42 * (1 - k * .7), .07 + k * .05, .42 * (1 - k * .7)); });
   for (const pk of G.pickups) this.sync(pk, () => { const gun = pk.type === 'gun', m = new THREE.Mesh(pk.type === 'ammo' || gun ? this.geo.ammo : this.geo.coin, gun ? this.mats.metal : pk.type === 'ammo' ? this.mats.ammo : this.mats.coin); if (gun) m.scale.set(pk.kind === 'shotgun' ? 3.6 : 3, .7, .8); this.dynGroup.add(m); return { o: m }; }, e => { e.o.position.set(pk.x, 1.6 + Math.sin(G.time * 4 + pk.x) * .4, pk.y); if (pk.type === 'coin' || !pk.type) { e.o.rotation.x = Math.PI / 2; e.o.rotation.z = G.time * 3; } else e.o.rotation.y = G.time; });
   for (const [k, e] of this.dyn) if (!this.seen.has(k)) { this.dynGroup.remove(e.o); e.o.traverse(o => { if (o.isMesh && o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); this.dyn.delete(k); }
   const tg = G.target; this.target.visible = !!tg && !G.scene;

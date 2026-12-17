@@ -12,7 +12,7 @@ const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').
 const SHOT = { k: 'wide', a: null, b: null, t: 0, n: 0, spk: null, prev: null, lines: 0, side: 1, sm: null };
 
 function shot(k, a, b) { if (SHOT.k === k && SHOT.a === a && SHOT.b === b) return; SHOT.k = k; SHOT.a = a; SHOT.b = b; SHOT.t = 0; SHOT.n++; SHOT.sm = null; SHOT.flip = SHOT.narrow = false; SHOT.side = -SHOT.side; }
-function cineReset() { SHOT.force = null; SHOT.k = 'wide'; SHOT.a = SHOT.b = SHOT.spk = SHOT.prev = null; SHOT.lines = 0; SHOT.t = 0; }
+function cineReset() { SHOT.force = null; SHOT.hold = false; SHOT.k = 'wide'; SHOT.a = SHOT.b = SHOT.spk = SHOT.prev = null; SHOT.lines = 0; SHOT.t = 0; }
 // who's who: a LOOK key ('leo', 'kesar') to the person standing in the scene
 function cineActor(key) {
   if (!key || !G.level) return null;
@@ -25,7 +25,7 @@ function cineActor(key) {
 function cineLine(who) {
   if (!G.scene || G.card || !CAM.lock) return;
   const a = cineActor(who);
-  if (!a) { if (!who) shot('wide'); return; }
+  if (!a) { if (!who && !SHOT.hold) shot('wide'); return; }   // SHOT.hold: narration keeps the scene's own shot
   // a scene can pin a speaker to one angle: looking up at one man, down on the other
   const fk = SHOT.force && SHOT.force[who];
   if (fk) { const o = cineActor(fk[1]); shot(fk[0], a, o && o !== a ? o : null); if (a !== SHOT.spk) SHOT.prev = SHOT.spk; SHOT.spk = a; SHOT.lines++; return; }
@@ -99,7 +99,7 @@ const LOOKKEY = new Map(); function lookKey(p) { if (typeof p.key === 'string' &
 function chName() { const C = G.part === 2 ? CHAPTERS2 : CHAPTERS, c = C && C[G.ch]; return c ? (G.part === 2 ? 'Part 2 · ' : '') + c.name : 'Scene'; }
 
 function tapeStart(kind) {
-  if (TAPE.play || TAPE.rec || G.free) return;
+  if (TAPE.play || TAPE.rec || G.free || G.post) return;
   const L = G.level, k = TAPE.k++;
   TAPE.rec = { id: `${G.part || 1}:${G.ch}:${G.cp}:${k}`, title: '', ch: G.ch, part: G.part || 1, name: chName(), t0: G.time, f: [], ev: [],
     lvl: L && L.src ? { src: L.src, name: L.name, kind: L.kind, ambient: L.ambient, amb: L.amb } : null };

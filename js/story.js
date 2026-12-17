@@ -74,7 +74,7 @@ async function scene(fn) {
   try { await fn(); }
   finally {
     tapeEnd();
-    G.scene = false; SKIP.on = false; document.body.classList.remove('cine'); $('skip').classList.add('hide'); hideDlg(); CAM.lock = false;
+    G.slow = 1; G.scene = false; SKIP.on = false; document.body.classList.remove('cine'); $('skip').classList.add('hide'); hideDlg(); CAM.lock = false;
     for (const p of [P, ...G.npcs]) if (p.goal) { p.x = p.goal.x; p.y = p.goal.y; p.goal = null; }
   }
 }
@@ -337,6 +337,21 @@ const CARDS = {
     sil(c, w * .47, h * .93, h * .5, '#06070a', { bag: true });
     sil(c, w * .53, h * .93, h * .52, '#06070a');
     c.fillStyle = '#06070a'; c.beginPath(); c.ellipse(w * .5, h * .62, w * .045, h * .05, 0, 0, TAU); c.fill();
+  },
+  // after the credits: Leo at his window in Bangalore, late, the city's lights below, his phone lit in his hand
+  alone(c, w, h, t) {
+    sky(c, w, h, [[0, '#07080d'], [1, '#101219']]);
+    const wx = w * .18, wy = h * .1, ww = w * .64, wh = h * .62;
+    c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip();
+    sky(c, w, h, [[0, '#0a1024'], [.5, '#1a1c38'], [.72, '#3a2a40'], [1, '#0c0c14']]);
+    stars(c, w, h, 60, t, .3);
+    c.drawImage(skyline(Math.round(ww), Math.round(wh), 19, wh * .86, wh * .1, wh * .42, '#0b0c14', ['rgba(255,205,140,.7)', 'rgba(190,210,255,.5)']), wx, wy);
+    c.restore();
+    c.strokeStyle = '#1e2029'; c.lineWidth = Math.max(6, w * .01); c.strokeRect(wx, wy, ww, wh); c.beginPath(); c.moveTo(wx + ww / 2, wy); c.lineTo(wx + ww / 2, wy + wh); c.stroke();
+    c.fillStyle = '#08090d'; c.fillRect(0, wy + wh, w, h); c.fillStyle = '#14151b'; c.fillRect(wx - w * .02, wy + wh, ww + w * .04, h * .025);
+    sil(c, w * .5, h * 1.02, h * .62, '#030306');
+    const pg = c.createRadialGradient(w * .535, h * .6, 0, w * .535, h * .6, h * .16); pg.addColorStop(0, 'rgba(170,200,255,.38)'); pg.addColorStop(1, 'rgba(170,200,255,0)'); c.fillStyle = pg; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#b9ccff'; c.fillRect(w * .528, h * .585, w * .014, h * .03);
   },
   tear(c, w, h, t) {
     windowFrame(c, w, h, (x, y, ww, hh) => {
@@ -756,7 +771,8 @@ async function backRoom(at) {
   // on the street: two big men in the way, one holding the stall's back door
   const home = { x: P.x, y: P.y };
   placePlayer(at.x, at.y + 4, 0);
-  const m1 = addNPC('heavyset', at.x + 26, at.y - 8, 0), m2 = addNPC('heavyset', at.x + 30, at.y + 22, 0);
+  const f1 = freeSpot(at.x + 26, at.y - 8), f2 = freeSpot(at.x + 30, at.y + 22);   // the stall's back wall is right there
+  const m1 = addNPC('heavyset', f1.x, f1.y, 0), m2 = addNPC('heavyset', f2.x, f2.y, 0);
   await scene(async () => {
     await camTo(at.x + 14, at.y + 6, 300, 0);
     faceTo(m1, P); faceTo(m2, P); faceTo(P, m1);
@@ -991,7 +1007,7 @@ async function chPort(cp) {
     for (const d of L.doors) d.want = 1;
     await scene(async () => {
       await camTo(32 * T, 7.5 * T, 400, .6);
-      await walkPath(kes, [[29.5, 11], [29.5, 8.5], [30.4, 6.5], [32.1, 6.9]], 80); faceTo(kes, P); faceTo(P, kes);
+      await walkPath(kes, [[29.5, 11], [29.5, 9.4], [28.5, 8.3], [28.5, 6.5], [30.6, 6.5], [31.6, 6.5], [32.1, 6.9]], 80); /* in at the door, round the desk at 29-30, 7, through the inner door at 31, 6 */ faceTo(kes, P); faceTo(P, kes);
       await say('kesar', "Lunch was Noor's idea?");
       await say('leo', 'Mine.');
       await say('kesar', 'I came here at nineteen. They took my passport for eleven years.');
@@ -1032,7 +1048,7 @@ async function chPort(cp) {
   L.alarm = true; openGate(); AU.mood = 3; AU.sfx('alert');
   for (const g of G.guards) { if (dist(g.x, g.y, P.x, P.y) < 700) { g.last = { x: 29.5 * T, y: 11 * T }; g.state = 'search'; g.searchT = 12; g.sus = .5; } }
   // Imran answers the call, at the west gate
-  const im = spawnKind({ route: [[6, 19]], kind: 'runner', look: 'imran', hp: 380 }, 'imran', false);
+  const im = spawnKind({ route: [[3, 19]], kind: 'runner', look: 'imran', hp: 380 }, 'imran', false); // in the open gate, between it and the container stack (6, 19 was inside the stack)
   const hv = spawnKind({ route: [[6, 22]], kind: 'heavy' }, 'guard', false), gd = spawnKind({ route: [[7, 16]] }, 'guard', false);
   side(async () => { await until(() => dist(P.x, P.y, im.x, im.y) < 600 || im.state === 'alert'); for (const g of [im, hv, gd]) { g.last = { x: P.x, y: P.y }; guardAlert(g, 'relay'); } });
   setObj('Imran is at the west gate', im);
@@ -1051,6 +1067,7 @@ async function chPort(cp) {
     await say('imran', 'He never said.');
     await say('leo', "He wouldn't.");
   });
+  await kesarEnd(L, im);
   setObj("Get to Noor's car at the west gate", L.marks.car);
   await until(() => nearP(L.marks.car, 60));
   G.won = true; setObj('');
@@ -1083,6 +1100,152 @@ async function chPort(cp) {
     await say('leo', 'I do.');
   });
   debtTo(0);
+}
+
+/* ---------- after the credits: a teaser for the sequel ----------
+   Dubai at night. One by one the people of the story who are still in Dubai go: a flicker, a thin shimmer, then
+   an empty spot and whatever they were holding. The same tone and the same lights going out as the sequel's prologue,
+   where the whole city is erased. Leo is in Bangalore and doesn't know. Not Vox (he's in Bangalore in the sequel, and
+   only wakes in the erased Dubai after its credits), not Frank (he met Leo at arrivals), not Kesar (he's dead).
+   Reduced motion: plain cuts. X skips it. */
+async function pcGo(p, kind, o = {}) {
+  const a = Math.random() * TAU, d = { x: p.x + Math.cos(a) * 5, y: p.y + Math.sin(a) * 5, kind, t: 0, h: o.h ?? 8, a: Math.random() * TAU };
+  if (RM || SKIP.on) {
+    const f = $('fade'); f.style.transition = 'none'; f.classList.add('on'); await playWait(.35);
+    p.hidden = true; p.goal = null; d.t = 1; G.drops.push(d); f.classList.remove('on'); void f.offsetWidth; f.style.transition = '';
+    if (!SKIP.on) AU.voice(400, .9, 'sine', .025, 60); await wait(1.4); return;
+  }
+  AU.voice(400, 1.8, 'sine', .03, 60);
+  G.shims.push({ x: p.x, y: p.y, t: 0, L: 1.6 });
+  const t0 = G.time;
+  while (G.time - t0 < 1.1 && !SKIP.on) { const k = (G.time - t0) / 1.1; p.hidden = Math.random() < k * .75; p.van = k * k; await playWait(.05); }
+  p.hidden = true; p.goal = null; G.drops.push(d);
+  await wait(1.6);
+}
+// turn someone to face the most open direction, so a close shot from in front of them has room for the camera
+function pcOpen(p) {
+  const L = G.level; let best = p.a, bs = -1;
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; let n = 0; for (let d = 1; d <= 5; d++) if (!L.solidAt(p.x + Math.cos(a) * d * T * .6, p.y + Math.sin(a) * d * T * .6)) n++; else break; if (n > bs) { bs = n; best = a; } }
+  p.a = best; return p;
+}
+async function postCredits() {
+  abortWaits(); const run = ++G.run; TAPE.k = 0;
+  hideOverlays(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.flags = {}; G.free = false; G.part = 1; G.card = null; SKIP.on = false; G.post = true;
+  document.body.classList.remove('cine', 'carded', 'menu', 'paused', 'p2', 'memory');
+  const L = setLevel(buildCity()); TRAF.want = 3; AU.init(); AU.mood = 0; AU.amb({ city: .4 });
+  P.mode = 'foot'; P.x = -1e5; P.y = -1e5; P.car = null;   // Leo isn't in Dubai
+  const at = (tx, ty) => walkNear(L, tx, ty), fd = $('fade');
+  const pcEnd = () => { G.post = false; try { R3.nightK = 1; } catch (e) { /* no 3D */ } $('pdtease').classList.add('hide'); };
+  try {
+    fd.classList.add('on');
+    await scene(async () => {
+      // Kesar's men, on the corner in Karama where they used to wait for Leo
+      const c1 = at(31, 43), m1 = addNPC('man', c1.x, c1.y, Math.PI), m2 = addNPC('man', c1.x + 22, c1.y + 6, Math.PI);
+      faceTo(m1, m2); faceTo(m2, m1);
+      await camTo(c1.x + 10, c1.y, 150, 0); shot('ots', m2, m1);
+      await playWait(.4); fd.style.transition = 'opacity 1.4s'; fd.classList.remove('on');
+      caption('Dubai', 'Karama · 03:10'); await wait(RM ? 1.6 : 3);
+      await pcGo(m1, 'keys');
+      faceTo(m2, { x: m1.x, y: m1.y }); await wait(RM ? .6 : 1.2);
+      await pcGo(m2, 'phone'); fd.style.transition = '';
+      // the tea stall, still open
+      const s0 = at(26, 54), sh = pcOpen(addNPC('shop', s0.x, s0.y + 10, -Math.PI / 2));
+      await camTo(s0.x, s0.y, 140, 0); shot('close', sh); await wait(RM ? 1.2 : 2.4);
+      await pcGo(sh, 'cup', { h: 9 });
+      // Imran, on his own at the creek, looking at the water with his phone in his hand
+      const i0 = at(62, 35), im = addNPC('imran', i0.x, i0.y, Math.PI / 2);
+      await camTo(i0.x, i0.y, 160, 0); shot('close', im); await wait(RM ? 1.4 : 2.8);
+      await pcGo(im, 'phone');
+      // Hamid at his fire in the desert, a glass of tea in his hand
+      const fire = L.marks.fire, hm = addNPC('hamid', fire.x + 30, fire.y + 10, Math.PI); hm.sit = true; faceTo(hm, fire);
+      await camTo(fire.x, fire.y, 150, 0); shot('low', hm); await wait(RM ? 1.4 : 2.8);
+      await pcGo(hm, 'cup', { h: 4 });
+      // Nani, on her chair outside the building, awake as always
+      const h0 = at(31, 50), na = pcOpen(addNPC('nani', h0.x, h0.y + 8, -Math.PI / 2)); na.sit = true;
+      await camTo(h0.x, h0.y, 130, 0); shot('close', na); await wait(RM ? 1.4 : 2.8);
+      await pcGo(na, 'glasses', { h: 5 });
+      // Noor, coming home with the ledger pages, still comparing columns
+      const n0 = at(29, 47), no = addNPC('noor', n0.x - 40, n0.y, 0); no.goal = { x: n0.x + 30, y: n0.y, spd: 30 };
+      await camTo(n0.x, n0.y, 140, 0); shot('track', no); await wait(RM ? 1.4 : 3);
+      await pcGo(no, 'book');
+      await wait(RM ? 1 : 2.2);
+      // then the city's lights go out, the way they do at the start of the sequel
+      await camTo(no.x, no.y, 260, 2.5); shot('wide');   // back off down Noor's street
+      AU.amb({}); AU.voice(400, 3, 'sine', .04, 60);
+      if (RM) { R3.nightK = 0; await wait(1.4); }
+      else { const t0 = G.time; while (G.time - t0 < 3 && !SKIP.on) { R3.nightK = Math.max(0, 1 - (G.time - t0) / 2.6); await playWait(.05); } R3.nightK = 0; await wait(1.4); }
+      fd.style.transition = 'none'; fd.classList.add('on');
+    });
+    if (run !== G.run) return;
+    // Bangalore: Leo, alone, and a text that doesn't go through
+    await card('alone', async () => {
+      caption('Bangalore', '23:52');
+      await wait(1.6);
+      await phone('noor', [['me', 'Home. Dad made enough rice for six.'], ['me', 'Did the columns make sense yet?'], ['sys', 'Not delivered']]);
+      await wait(1.2);
+      await say(null, 'He read it twice, then put the phone face down. The network, probably.');
+      await wait(1.6);
+    });
+    if (run !== G.run) return;
+    // black, then the title
+    G.level = null; fd.style.transition = 'none'; fd.classList.add('on'); AU.amb({});
+    await playWait(RM ? .8 : 1.8);
+    $('pdtease').classList.remove('hide'); AU.voice(220, 2.4, 'sine', .03, 110);
+    const t0 = performance.now(); K.KeyX = K.Escape = K.Enter = false;
+    await until(() => performance.now() - t0 > 5200 || K.KeyX || K.Escape || K.Enter || pcTap.on);
+  } finally { pcEnd(); fd.style.transition = ''; fd.classList.remove('on'); pcTap.on = false; }
+  if (run === G.run) showCredits(true);
+}
+// a tap or click on the title card ends it (X, Esc and Enter do too)
+const pcTap = { on: false };
+document.addEventListener('pointerdown', () => { if (!$('pdtease').classList.contains('hide')) pcTap.on = true; });
+
+// the end of Kesar: Imran goes back to the office with page twelve on his phone. Staged, never shown: slow motion
+// (a plain cut under reduced motion), the world dropping to one held note, a low angle on Kesar, his last two words,
+// a cut to black on the moment, a long silence, and then Leo at the gate, who hears it from across the port
+async function kesarEnd(L, im) {
+  const fade = $('fade'), cut = on => { fade.style.transition = 'none'; fade.classList.toggle('on', on); void fade.offsetWidth; fade.style.transition = ''; };
+  const down = G.flags.kesar === 'down';
+  G.guards = G.guards.filter(g => g.look !== LOOK.kesar);   // Kesar stays in the office from here on, as part of the scene
+  try {
+    await scene(async () => {
+      fade.classList.add('on'); await wait(.5);
+      // staged on the open ground inside the gate, wherever the fight ended (hidden by the fade)
+      if (P.mode === 'foot') { P.x = 5.5 * T; P.y = 20.8 * T; P.a = Math.PI; }
+      const imr = addNPC('imran', 3.6 * T, 20.6 * T, 0); G.guards = G.guards.filter(g => g !== im);
+      faceTo(imr, P); await camTo(imr.x, imr.y, 300, 0); SHOT.hold = true; shot('low', imr, P); fade.classList.remove('on'); await beat(1.2);
+      await say(null, 'Imran picked his gun up off the ground. He walked past Leo without looking at him, back towards the office.');
+      imr.goal = { x: imr.x + 4 * T, y: imr.y - 5 * T, spd: 60 }; await wait(1.6); removeNPC(imr);
+      // the office
+      cut(true); await wait(.3);
+      const kx = down ? 33.4 * T : 34.6 * T, ky = down ? 6.6 * T : 7.8 * T;   // the inner office, past the door at 31, 6
+      const kes = addNPC('kesar', kx, ky, -Math.PI / 2); kes.sit = down;
+      const im2 = addNPC('imran', 29.5 * T, 10.6 * T, -Math.PI / 2); for (const d of L.doors) d.want = true;   // he leaves the doors open behind him
+      SHOT.force = { kesar: ['low', 'imran'], imran: ['close', 'kesar'] };
+      CAM.x = CAM.tx = kx; CAM.y = CAM.ty = ky; await camTo(kx, ky, 300, 0);
+      AU.held(true); if (!RM) G.slow = .45;
+      shot('high', kes, im2); cut(false);
+      await say(null, down ? 'Kesar was still sitting against the desk. He heard the door and did not look round.' : 'Kesar was at the window, watching the gate. He heard the door and did not look round.');
+      await walkPath(im2, [[29.5, 9.4], [28.5, 8.3], [28.5, 6.5], [30.6, 6.5], [32.4, 6.7]], 50); faceTo(im2, kes); faceTo(kes, im2);
+      await beat(1.6);
+      await say('imran', 'Page twelve.');
+      await beat(2.2);
+      await say('kesar', '…Everyone does.');
+      await beat(1.4);
+      // the moment itself is a cut to black, and a sound from far away
+      cut(true); G.slow = 1; AU.farShot();
+      await wait(2.4); AU.held(false); await wait(RM ? 1.6 : 3.2);
+      removeNPC(kes); removeNPC(im2); SHOT.force = null;
+      // back at the gate
+      CAM.x = CAM.tx = P.x; CAM.y = CAM.ty = P.y; await camTo(P.x, P.y, 260, 0);
+      shot('high', P); cut(false); AU.gull();
+      await say(null, 'Across the port, one shot. Then gulls, and nothing.', { beat: 1.2 });
+      await beat(2.4);
+      await say('leo', 'I sent it to everyone.');
+      await beat(1.6);
+    });
+  } finally { cut(false); G.slow = 1; AU.held(false); SHOT.force = null; SHOT.hold = false; for (const n of G.npcs.filter(n => n.look === LOOK.imran || n.look === LOOK.kesar)) removeNPC(n); }
+  G.flags.kesarEnd = true; G.guards = G.guards.filter(g => g !== im);
 }
 
 async function freeRoam() {
