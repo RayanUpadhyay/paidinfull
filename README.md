@@ -5,14 +5,14 @@
 A first-person stealth, shooting and driving thriller set in the same world as rayanupadhyay.com, and drawn in the same style as the site's 3D city.
 
 - **Part 1:** Leo in Dubai during Season 3, working off his family's debt. A prologue, eight chapters and an epilogue.
-- **Part 2 · Borrowed Time:** forty years of Leo's life on the other side of the tear, set during Season 13. Five chapters, with Traveller.
+- **Past Due, the sequel:** the Registry comes to close Leo's file. A prologue, five chapters and two scenes after the credits (see below).
 - **Free roam:** Dubai after Part 1, with side jobs, fist fights, doors to go through, a day and night, and people on the streets.
 
 The story notes are in `STORY.md`.
 
 ## Past Due: the sequel
 
-*Past Due* is the sequel to Paid in Full, and the new Part 2 (it replaces Borrowed Time). It's in the `pastdue/` folder, with its own page, save and Android app, and it's drawn in the site's 3D style.
+*Past Due* is the sequel to Paid in Full, and the new Part 2. It's in the `pastdue/` folder, with its own page, save and Android app, and it's drawn in the site's 3D style.
 
 **What it's about:** Leo paid off a debt that was never meant to be paid. Prime, the man who sold everything in his own world and now collects other worlds, runs the Registry, a polite agency of helmeted agents who step out of seams of white light and close files. To him a zero balance is an error, and errors get reconciled. He erases Part 1's Dubai and sends Assessor Vance to find Leo. Leo has gone home to Bangalore, to a room on floor 7 kept by Vox, and the Registry follows him there, then through the moon gate into Mandalink world, where Sun Wukong decides the Registry is the most boring thing he's ever seen and joins the fight.
 
@@ -57,9 +57,9 @@ Then an epilogue at Bangalore arrivals, where Frank is waiting.
 
 Leo's own thread runs through it all: voice notes to his dad that he records and never sends, Nani asking why he didn't pick up his father's call, the call he finally takes in the desert, and the homecoming. Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays (damages after the souk, interest after Karama, costs after the camp), which is the point of the story. Saves from before the two new chapters move along to the same chapter. The cutscenes follow the bible's dialogue rules: short lines, subtext and no monologues.
 
-## Part 2 · Borrowed Time
+## The old Part 2: Borrowed Time
 
-On the title screen under Part 2. It has its own save (`pif-save2`), so it never touches Part 1's progress. In Season 8 Prime collects Leo and takes him through the tear into his red-sky Bangalore. For Traveller a year passes before Season 13; for Leo, forty. Captain Brine is there too: Prime's collectors salvaged him, and he collects debts in years.
+Past Due replaces this. Until it does, the code is untouched and it's still on the title screen under Part 2. It has its own save (`pif-save2`), so it never touches Part 1's progress. In Season 8 Prime collects Leo and takes him through the tear into his red-sky Bangalore. For Traveller a year passes before Season 13; for Leo, forty. Captain Brine is there too: Prime's collectors salvaged him, and he collects debts in years.
 
 | # | Chapter | Leo | How it plays |
 |---|---|---|---|
