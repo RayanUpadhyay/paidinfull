@@ -53,9 +53,11 @@ Then go to http://localhost:8000. The game used to live in the `paidinfull/` fol
 | 5 | Karama | Noor's family flat | Hide at Nani's. On the way out, two big men take Leo into the back room of a tea stall, where the man who runs that corner is waiting. Then walk the streets past Kesar's men (some with knives) to the all-night pharmacy for her medicine, then come back. Quiet scenes about Leo and his father. |
 | 6 | Desert Road | City to dunes | A car chase. Kesar's SUVs ram you, their gunmen shoot at the pickup, and they lose grip in the sand. |
 | 7 | The Camp | Hamid's camp in the desert | The second night, the headlights slow down. Hold the camp through three cars of Kesar's men (Hamid gives you his father's shotgun after the first), then drive out in the truck. |
-| 8 | Paid in Full | Jebel Ali Port | A heist (passport, ledger) against the clock: at six the day shift comes on: a night guard with a torch walking the container rows, a shield man, a heavy and a rifle. Then Kesar stands between you and the door: put the gun away and walk past him, or don't. Imran holds the west gate. |
+| 8 | Paid in Full | Jebel Ali Port | A heist (passport, ledger) against the clock: at six the day shift comes on: a night guard with a torch walking the container rows, a shield man, a heavy and a rifle. Then Kesar stands between you and the door: put the gun away and walk past him, or don't. Imran holds the west gate, reads page twelve, and goes back to the office for Kesar (told without showing it: slow motion, one held note, a cut to black). |
 
 Then an epilogue at Bangalore arrivals, where Frank is waiting.
+
+After the credits (or with **After the credits** on the credits screen) comes a short teaser for Past Due: Dubai at night, where the people of the story vanish one by one, quietly, each leaving behind what they were holding, until the lights go out. It ends on Leo in Bangalore, whose text to Noor isn't delivered, then "Past Due · Coming soon". X skips it, and with reduced motion it cuts instead of flickering. Vox and Frank aren't in it: both are in Bangalore that night.
 
 Leo's own thread runs through it all: voice notes to his dad that he records and never sends, Nani asking why he didn't pick up his father's call, the call he finally takes in the desert, and the homecoming. Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays (damages after the souk, interest after Karama, costs after the camp), which is the point of the story. Saves from before the two new chapters move along to the same chapter. The cutscenes follow the bible's dialogue rules: short lines, subtext and no monologues.
 
@@ -204,11 +206,16 @@ node tests/pastdue.js
 node tests/scenes.js
 ```
 
+```bash
+node tests/placement.js
+```
+
 - **`part1.js`:** the prologue to the credits.
 - **`part2.js`:** all five chapters. Pass a chapter number as a second argument to start later.
 - **`postcredits.js`:** Past Due's two scenes after the credits, played to the end and then skipped. It checks that Vox, the island and Prime are all in frame at the end of the pull-back, and takes a screenshot at each beat. Add `phone` or `reduce` after the screenshot folder for a phone or reduced motion.
 - **`pastdue.js`:** Past Due's chapters from the prologue to the credits. Pass `1`, `2`, `5` or `v` after the folder and the mode (`phone`, `reduce` or `-`) to start later.
 - **`scenes.js`:** the Scenes menu. It checks that unseen scenes are locked with no titles, then unlocks them all and plays every one (a few to the end, the rest skipped with X), checking each comes back to the list and leaves the save unchanged, then Watch all and quitting a replay. Set `SCENES=id,id` to try just a few. Add `phone` or `reduce` after the screenshot folder.
+- **`placement.js`:** starts every Part 1 chapter at each checkpoint, plays its scenes for a while, and fails if anyone who's up (a guard or another character) or the objective marker is on a solid tile, or someone is inside a crate or chair. It runs game time four times faster (`FAST`) so the scenes reach their objectives; `CPS` and `SECS` set how many checkpoints and how long each, and `CH=5,8` checks just those chapters.
 - **`freeroam.js`:** every quest (with both scripted losses and the rematch), the postcards, every interior, stalls, the abra, the metro, the radio, the call to prayer and the four encounters.
 
 Set `BASE` to test somewhere other than localhost:8000. Screenshots go to the folder given as the first argument. Software rendering is slow, so each one takes 10 to 25 minutes.

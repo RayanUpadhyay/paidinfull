@@ -288,8 +288,17 @@ const KINDS = {
   shield: { hp: 150, look: 'shield', run: .8, R: 1 },
   torch: { hp: 100, look: 'torch', run: 1, R: 1.3 }
 };
+// the nearest open floor to a spot (tile centres, searched outwards): nobody is ever placed inside a container, wall or desk
+function freeSpot(x, y) {
+  const L = G.level; if (!L || !L.solidT) return { x, y };
+  const tx = Math.floor(x / T), ty = Math.floor(y / T); if (!L.solidT(tx, ty)) return { x, y };
+  for (let rad = 1; rad < 8; rad++) { let best = null, bd = 1e9;
+    for (let oy = -rad; oy <= rad; oy++) for (let ox = -rad; ox <= rad; ox++) { if (Math.max(Math.abs(ox), Math.abs(oy)) !== rad || L.solidT(tx + ox, ty + oy)) continue; const cx = (tx + ox + .5) * T, cy = (ty + oy + .5) * T, d = Math.hypot(cx - x, cy - y); if (d < bd) { bd = d; best = { x: cx, y: cy }; } }
+    if (best) return best; }
+  return { x, y };
+}
 function makeGuard(def, i, look = 'guard') {
-  const r = def.route.map(([x, y]) => ({ x: (x + .5) * T, y: (y + .5) * T }));
+  const r = def.route.map(([x, y]) => freeSpot((x + .5) * T, (y + .5) * T));
   const g = new Person(typeof def.look === 'string' ? def.look : look, r[0].x, r[0].y, 0);
   Object.assign(g, { guard: true, hp: def.hp || 100, armed: def.armed !== false && !def.knife, knife: !!def.knife, route: r, ri: r.length > 1 ? 1 : 0, state: 'patrol', sus: 0, wait: 0, flash: def.light !== false, path: null, pi: 0, repath: 0, last: null, lost: 0, searchT: 0, lookT: 0, susT: 0, inv: null, heard: false, idx: i, lookAround: !!def.look, mark: 0, found: false, sees: false });
   if (r.length > 1) g.a = Math.atan2(r[1].y - r[0].y, r[1].x - r[0].x);
