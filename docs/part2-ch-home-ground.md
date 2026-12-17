@@ -3,17 +3,21 @@
 Past Due replaces Borrowed Time as Part 2. It's built a chapter or two per session, beside the old Part 2 code, which stays
 untouched until Past Due can replace it. Status is at the end.
 
+**Launch:** 13 January 2027, as a surprise drop on the same day as Paid in Full and Paid in Blood (only Paid in Full is
+announced). It no longer waits for Season 13. Part 3 is planned in [part3-paid-in-blood.md](part3-paid-in-blood.md).
+
 ## Rules for every chapter
 - **Neutral ids and file names.** Rayan decided the school's restrictions don't apply to Past Due's story, so its two
   deaths (Vance's and Leo's, both in Chapter 5) are shown in full. Code ids, file names and comments stay neutral
   (`fx_red`, `down`, `gone`), because the downloads are linked from rayanupadhyay.com and its web filter blocks the
   whole site over a single word. Scan before every commit.
 - Registry agents who lose fold back into the seam of white light they came out of.
-- **Vox** is Vox from the site. Past Due calls him Vox throughout (the speaker label, captions and his portrait): the
-  site's plan has him tell the player his name in Season 4, and Past Due launches with Season 13, after it. Short lines
-  in his own voice. Chapter 1 never mentions Rayan and doesn't explain Mandalink; Chapter 5's ending doesn't mention
-  Rayan either. Rayan himself never appears. In Chapter 5 Vox falls from the hub's rim into the cloud below; what
-  happens to him isn't shown (no impact, no body), so his fate stays open, and SEASON_PLANS.md is unchanged.
+- **Vox** is Vox from the site. Past Due calls him Vox throughout (the speaker label, captions and his portrait). Past
+  Due launches on 13 January 2027, before the site's Season 4, where he tells the player his name; there he says Leo
+  used it too, so Past Due is where the name was first heard. Short lines in his own voice. Chapter 1 never mentions
+  Rayan and doesn't explain Mandalink; Chapter 5's ending doesn't mention Rayan either. Rayan himself never appears. In
+  Chapter 5 Vox falls from the hub's rim into the cloud below; what happens to him isn't shown (no impact, no body), so
+  his fate stays open.
 - **Sun Wukong** speaks as he does on the site: short, simple Mandarin, with pinyin and English under it.
 - Dialogue follows SEASON_PLANS.md's rules: short lines, subtext, no monologues, no catchphrases, every villain has a
   reason.
@@ -22,7 +26,7 @@ untouched until Past Due can replace it. Status is at the end.
   describes him (original too). Only the site's own places, its character, its Monkey King and Prime appear.
 
 ## The Registry
-Prime's collectors (SEASON_PLANS.md's "Prime's collectors" in Season 13), an agency that closes files. Charcoal suits, grey gloves, blank brass badges, and (for
+Prime's collectors (SEASON_PLANS.md's "Prime's collectors" in Homecoming), an agency that closes files. Charcoal suits, grey gloves, blank brass badges, and (for
 the field agents) helmets with a lit slit and a lit band round the base. They step out of seams of white light that open in walls. They're polite, and they never raise their voices.
 - **Stamp:** a gloved hand pressed to a door or a person freezes it in place for a few seconds (a white seal on it).
 - **Seal:** locks a door or a doorway for good, until the agent who sealed it is gone.
@@ -261,8 +265,8 @@ are on screen on a phone (11 on a computer).
 - **Prime, settled.** SEASON_PLANS.md's Prime is not Leo's other self: he's the player's evil variant (the Traveller
   who said yes to the Salvager), glimpsed in Season 7, arriving in Season 8, then building the Shear in Seasons 9 to 14.
   Past Due follows that: he's the god-emperor of the other Bangalore, the Registry are his collectors, he uses rift
-  technology and dark red magic as well (SEASON_PLANS.md now says the same), and by Season 13, when Part 2 launches, his face
-  is scarred from Season 8. His speaker label is just "Prime" (the site's {N} Prime uses the player's hero name, which
+  technology and dark red magic as well, and his face is scarred (first planned when Part 2 was set after Season 8; with
+  the January launch that scar needs another look: see the Part 3 plan's open questions). His speaker label is just "Prime" (the site's {N} Prime uses the player's hero name, which
   Past Due doesn't have).
 - **Chapter 1 without the projects.** The dinner doesn't explain Rayan's work any more: no shots or lines about the two
   papers or the AgriBridge map. They just chill.
