@@ -270,6 +270,22 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   }), [pts, phone, ms]);
   const polar = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r];
   await line('You collect radicals'); await p.waitForTimeout(800); await shot('26land');
+  // signs: none left on the main island (boards, stands, posts, labels, floating cards); the radical islands keep theirs; both door faces show
+  { const sg = await ev(() => { const T = R3.T3, bb = new T.Box3(), c = new T.Vector3(), M = PD.ml, root = M.door.parent;
+      const pic = m => m && m.map && (m.map.image || m.map.source && m.map.source.data), seen = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+      const up = (o, k) => { for (let q = o; q; q = q.parent) if (q.userData && q.userData[k]) return true; return false; };
+      let hub = 0, isl = 0, posts = 0; root.updateMatrixWorld(true);
+      root.traverse(o => { if (!(o.userData || {}).kw || !seen(o) || up(o, 'mldoor')) return; const m = o.material;
+        const sign = o.isSprite || (o.isMesh && (Array.isArray(m) ? m.some(pic) : pic(m) && o.geometry.type === 'PlaneGeometry'));
+        const post = o.isMesh && (up(o, 'mlsign') || up(o, 'questboard') || up(o, 'mlmap'));
+        if (!sign && !post) return; bb.setFromObject(o); bb.getCenter(c); const r = Math.hypot(c.x, c.z);
+        if (r < PD_HUB_SIGNS) { if (sign) hub++; else posts++; } else if (r > 9 && r < 14) isl += sign ? 1 : 0; });
+      const doorFaces = []; M.door.traverse(o => { if (o.isMesh && o.geometry.type === 'PlaneGeometry') doorFaces.push(seen(o)); });
+      return { hub, posts, isl, removed: M.signs.length, door: seen(M.door), doorFaces }; });
+    console.log('signs', JSON.stringify(sg));
+    if (sg.hub || sg.posts) errs.push('SIGNS left on the main island ' + JSON.stringify(sg));
+    if (sg.isl < 8) errs.push('SIGNS missing on the radical islands ' + JSON.stringify(sg));
+    if (!sg.door || !sg.doorFaces.length || sg.doorFaces.some(v => !v)) errs.push('DOOR not shown ' + JSON.stringify(sg)); }
   await until(() => PD.ch === 3 && PD.free && PD.task === 'portal', 60000);
   console.log('to the portal', await walk([[0, 2.9]])); console.log('portal prompt', await ev(() => { const r = pdPrompt(); return r && r.label; })); await use();
   await p.waitForTimeout(700); await shot('27sealed');

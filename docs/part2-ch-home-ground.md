@@ -314,9 +314,11 @@ are on screen on a phone (11 on a computer).
 - Chapter 4: `js/pdmlwdata.js` is the site's Mandalink world (made by `tools/export-mandalink.js`, loaded only when
   Chapter 4 starts), drawn by the same loader as the room. `PD_MLP` is the site's walkable platforms; `pdHop` hops gaps;
   `PD.ml` holds Wukong (the site's own figure), the staff, the seals, the seams, the marks, the barricades and the
-  agents. There are no signs in Mandalink world: `pdMlInit` hides every flat picture and sprite in the exported world
-  (boards, the quest board, the map, the plaques, the floating character cards, the labels; kept in `M.signs`), leaving
-  the portal's surface and the moon door's face. Nothing there was solid, so the paths and colliders are unchanged.
+  agents. There are no signs on the main island: `pdMlInit` hides every flat picture and sprite within `PD_HUB_SIGNS`
+  (6 m) of the hub's centre (the welcome sign on its stand, the quest board and the map with their posts, the shrine's
+  plate, the portal's label, the floating character cards; kept in `M.signs`), plus any thin post standing under a
+  board it hides. The radical islands and every other island keep their signs, and nothing in a door is touched (the
+  portal and both faces of the moon door show). Nothing there was solid, so the paths and colliders are unchanged.
 - Chapter 5 (`pdChapter5`, `&ch=4`): the fight lives in `PD.sg`. `pdSgInit` builds everything once and pools it, since a
   light added later would recompile every shader: the guns (`PD_GUN`), drawn in their own little scene over the view;
   the agents (`PD_KIND`: regular, Sealer, shield, runner), who route over a graph of the islands (`pdSgNav`); the powers

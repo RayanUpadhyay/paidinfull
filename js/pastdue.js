@@ -1921,19 +1921,32 @@ function pdMlInit() {
   { const bb = new T.Box3(), c = new T.Vector3(); root.children.slice().forEach(o => { const u = o.userData || {}; if (u.home || u.mldoor || u.mk || u.walk) return;
       bb.setFromObject(o); if (bb.isEmpty()) return; bb.getCenter(c);
       if ([[-3.6, 2.2], [3.6, 2.2], [-1.6, 3.2]].some(([x, z]) => Math.hypot(c.x - x, c.z - z) < .8) && c.y < 2.2) o.visible = false; }); }
-  // no signs in Mandalink world: every board, the quest board, the map, the Hall of Fame plaques, the floating character
-  // cards and the labels go (flat pictures on planes, and any sprite); the portal's surface and the moon door's face stay.
-  // Nothing here is solid (where you can walk is PD_MLP), so no collider goes with them. M.signs keeps them for the tests.
+  // no signs on the main island: its boards, the quest board, the map, the labels and the floating character cards go,
+  // with the posts that held them; the radical islands and every other island keep theirs, and no door is touched (the
+  // portal and both faces of the moon door stay). Nothing here is solid (where you can walk is PD_MLP), so no collider
+  // goes with them. M.signs keeps what went, for the tests.
   const pdUpData = (o, k) => { for (let q = o; q; q = q.parent) if (q.userData && q.userData[k]) return true; return false; };
-  const sbb = new T.Box3(), ssz = new T.Vector3(); M.signs = []; root.updateMatrixWorld(true);
+  const sbb = new T.Box3(), pbb = new T.Box3(), sc = new T.Vector3(), ssz = new T.Vector3(); M.signs = []; root.updateMatrixWorld(true);
   const pic = m => m && m.map && (m.map.image || m.map.source && m.map.source.data);
-  root.traverse(o => { const m = o.material; if (!o.visible) return;
-    const flat = o.isMesh && !Array.isArray(m) && pic(m) && o.geometry && o.geometry.type === 'PlaneGeometry' && !(pdUpData(o, 'mldoor') && (m.map.image || {}).height > 400);
-    // a board drawn on the faces of a box (the character boards on the islands): it goes with its posts, if they're a small group of their own
+  const hub = o => { sbb.setFromObject(o); if (sbb.isEmpty()) return false; sbb.getCenter(sc); return Math.hypot(sc.x, sc.z) < PD_HUB_SIGNS; };
+  const door = o => pdUpData(o, 'mldoor') || pdUpData(o, 'door');
+  const hide = o => { if (o.visible) { o.visible = false; M.signs.push(o); } };
+  const boards = [];
+  root.traverse(o => { const m = o.material; if (!o.visible || door(o)) return;
+    const flat = o.isMesh && !Array.isArray(m) && pic(m) && o.geometry && o.geometry.type === 'PlaneGeometry';
     const board = o.isMesh && Array.isArray(m) && m.some(pic);
-    if (!(o.isSprite || flat || board)) return;
-    let h = o; if (board && o.parent && o.parent !== root && !pdUpData(o.parent, 'home')) { sbb.setFromObject(o.parent); sbb.getSize(ssz); if (Math.max(ssz.x, ssz.y, ssz.z) < 3.2) h = o.parent; }
-    if (h.visible) { h.visible = false; M.signs.push(h); } });
+    if ((o.isSprite || flat || board) && hub(o)) boards.push(o); });
+  for (const b of boards) {
+    const P = b.parent, u = (P && P.userData) || {};
+    // a group that is just a sign (the welcome sign on its stand, the quest board, the map) goes whole, posts and all
+    if (P && P !== root && (u.mlsign || u.questboard || u.mlmap)) { hide(P); continue; }
+    hide(b);
+    // posts: thin upright meshes beside it, standing under the board's footprint, no taller than the board
+    sbb.setFromObject(b); const x0 = sbb.min.x - .2, x1 = sbb.max.x + .2, z0 = sbb.min.z - .2, z1 = sbb.max.z + .2, top = sbb.max.y + .05;
+    for (const q of (P || root).children) { if (q === b || !q.isMesh || !q.visible || door(q)) continue;
+      pbb.setFromObject(q); pbb.getSize(ssz); pbb.getCenter(sc);
+      if (Math.max(ssz.x, ssz.z) < .3 && ssz.y > .3 && sc.x > x0 && sc.x < x1 && sc.z > z0 && sc.z < z1 && pbb.max.y <= top && pbb.min.y < sbb.min.y) hide(q); }
+  }
   // Sun Wukong: the site's own chibi figure, its eyes (for the fiery golden eyes) and the staff in its hand
   const W = M.wk = { o: M.wkO, x: 0, z: 0, y: 0, tgt: null, face: null, sp: 4.5, eyes: [], fly: 0, lift: 0 };
   W.o.traverse(c => { if (!c.isMesh) return; const g = c.geometry, p = g.parameters || {};
@@ -3819,6 +3832,7 @@ function pdSgHubSet() {
   [30, 150, 270, -90 + 180].forEach((deg, i) => pdSgLantern(i, ...pdPolar(deg + 15, 4.4)));
 }
 // the radical island next to the hub at 30°, where the Registry holds Vox (his spot, and the seam at its near edge)
+const PD_HUB_SIGNS = 6;   // how far from the hub's centre the sign removal reaches (the main island only)
 const PD_VOX_ISL = pdPolar(30, 9.7), PD_VOX_SEAM = pdPolar(30, 9.1);
 // the way from the hub to it: the rim, the two stepping stones, the island's near edge
 const PD_VOX_WAY = [pdPolar(30, 4.3), pdPolar(30, 6.1), pdPolar(30, 7.5), pdPolar(30, 8.8)];
