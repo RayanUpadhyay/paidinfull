@@ -90,6 +90,7 @@ function chapterDone(i) {
 }
 function checkpoint(n) {
   if (G.free) return;
+  if (G.part === 'pd' && PD.rp) { G.cp = n; return; }   // a replayed scene saves nothing
   if (G.part === 'pd') { G.cp = n; pdSaveSet({ cp: n }); const el = $('saved'); el.classList.remove('out'); clearTimeout(checkpoint.t); checkpoint.t = setTimeout(() => el.classList.add('out'), 1800); return; }
   if (G.part === 2) { TAPE.k = 0; G.cp = n; SAVE2.ch = G.ch; SAVE2.cp = n; SAVE2.age = P2.age; persist(); }
   else { TAPE.k = 0; G.cp = n; SAVE.ch = G.ch; SAVE.cp = n; SAVE.debt = G.debt; persist(); }
@@ -609,6 +610,7 @@ function setText(id, v) { if (HUDC[id] !== v) { HUDC[id] = v; $(id).innerHTML = 
 function setCls(id, cls, on) { const k = id + '.' + cls; if (HUDC[k] !== on) { HUDC[k] = on; $(id).classList.toggle(cls, on); } }
 function hudStep(dt) {
   if (typeof PD !== 'undefined' && PD.on && G.mode === 'play') return pdHud();
+  if (PDAPP && !PD.on) return;
   G.debtShown = Math.abs(G.debtShown - G.debt) < 1 ? G.debt : lerp(G.debtShown, G.debt, Math.min(1, dt * 3.5));
   if (G.part === 2) { setText('debtL', P2.who === 'leo' ? 'Leo' : 'Traveller'); setText('debtV', P2.who === 'leo' ? 'Age ' + (G.memory ? 19 : Math.floor(P2.age)) + (P2K.old() && P2.stam < .3 ? ' <small>· winded</small>' : '') : 'Scanner ' + (P2.scanCD > 0 ? Math.ceil(P2.scanCD) + 's' : 'ready')); }
   else if (G.free) { setText('debtL', fmtTod() + ' · Cash'); setText('debtV', fmtAED(ROAM.cash)); }
@@ -711,7 +713,7 @@ function focusFirst() { const l = navLayer(); if (!l) return; const it = navItem
 function navMove(d) {
   const l = navLayer(); if (!l) return false; const it = navItems(l); if (!it.length) return false;
   let i = it.indexOf(document.activeElement); i = i < 0 ? 0 : (i + d + it.length) % it.length;
-  it[i].focus({ preventScroll: true }); document.body.classList.add('kbnav'); AU.sfx('ui'); return true;
+  it[i].focus({ preventScroll: true }); if (it[i].closest('.scl')) it[i].scrollIntoView({ block: 'nearest' }); document.body.classList.add('kbnav'); AU.sfx('ui'); return true;
 }
 function navBack() { if (!$('panel').classList.contains('hide')) { $('panel').classList.add('hide'); focusFirst(); return true; } if (G.paused) { togglePause(false); return true; } return false; }
 addEventListener('keydown', e => {

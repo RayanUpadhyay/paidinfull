@@ -11,7 +11,8 @@ const PD = {
   lock: false, free: false, stepT: 0, noLock: false, shot: null, hid: -1
 };
 const PD_SAVE = () => store.get('pd', { ch: 0, cp: 0, started: false, done: false });
-const pdSaveSet = o => store.set('pd', Object.assign(PD_SAVE(), o));
+// nothing is saved while a scene is being replayed
+const pdSaveSet = o => { if (!PD.rp) store.set('pd', Object.assign(PD_SAVE(), o)); };
 LOOK.cabbie = { name: 'Cab driver', skin: '#9c6a46', hair: '#141414', top: '#e9e6dc', top2: '#d6d2c4', legs: '#2c2c34', col: '#ffd23f' };
 LOOK.courier = { name: 'Delivery', skin: '#a8714b', hair: '#141414', top: '#d9832b', top2: '#c4731f', legs: '#2c2c34', cap: '#c4731f', col: '#ffb347' };
 LOOK.saffron = { name: 'Saffron Table', col: '#e9a23b' };
@@ -39,10 +40,13 @@ function pdMenu() {
   $('mContS').textContent = mid ? 'Chapter ' + (ch + 1) + ' · ' + PD_CPNAME[ch][d.cp || 0] : '';
   $('mNewS').textContent = d.done && d.ch5 ? 'All chapters played' : '';
   document.querySelectorAll('[data-act="install"]').forEach(b => b.classList.toggle('hide', !document.querySelector('link[rel="manifest"]')));
+  // back from a replayed scene: the Scenes list again
+  if (PD.rpBack) { PD.rpBack = false; panel(pdScenesHTML()); }
 }
 function pdGo(ch, cp) { $('panel').classList.add('hide'); stampTo(() => startChapter(ch, cp, 'pd')); }
 function pdMenuAct(a) {
   const d = PD_SAVE();
+  if (a && a.startsWith('pdsc:')) { pdRpGo([a.slice(5)]); return true; }
   switch (a) {
     case 'pdcont': pdGo(d.ch || 0, d.cp || 0); return true;
     case 'pdnew': if (d.started && !d.done && !confirm('Start again? Your checkpoint will be replaced.')) return true; pdSaveSet({ ch: 0, cp: 0, started: true, done: false }); pdGo(0, 0); return true;
@@ -56,6 +60,8 @@ function pdMenuAct(a) {
       `<button class="chb" data-act="pdch3" ${d.ch2 ? '' : 'disabled'}><span>Chapter 3</span><b>${d.ch2 ? 'Behind the Bookshelf' : 'Locked'}</b><small>${d.ch2 ? 'The passage and the server room' : 'Play Chapter 2 first'}</small></button>` +
       `<button class="chb" data-act="pdch4" ${d.ch3 ? '' : 'disabled'}><span>Chapter 4</span><b>${d.ch3 ? 'Mandalink Island' : 'Locked'}</b><small>${d.ch3 ? 'Mandalink world' : 'Play Chapter 3 first'}</small></button>` +
       `<button class="chb" data-act="pdch5" ${d.ch4 ? '' : 'disabled'}><span>Chapter 5</span><b>${d.ch4 ? 'The Siege' : 'Locked'}</b><small>${d.ch4 ? 'Mandalink world, at night' : 'Play Chapter 4 first'}</small></button></div>` + '<button class="pbtn" data-act="close">Back</button>'); return true;
+    case 'pdscenes': panel(pdScenesHTML()); return true;
+    case 'pdscall': pdRpGo(PD_SCN.map(r => r[0])); return true;
     case 'story': panel('<h3>The story</h3><div class="sty"><p>Past Due is set in the world of rayanupadhyay.com. You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Vox lets him stay the night in a quiet room on floor 7.</p><p>By morning the Registry has come for Leo’s file, and the only way out is through the moon gate behind the bookshelf, into Mandalink world, where Sun Wukong lives now.</p><p>Five chapters. Chapter 5, The Siege, is the last.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
     case 'controls': panel('<h3>Controls</h3><div class="ctl"><div><h4>Keyboard and mouse</h4><p><kbd>WASD</kbd> walk · mouse to look (click to start) · <kbd>Shift</kbd> run<br><kbd>C</kbd> crouch · <kbd>E</kbd> use<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p><p><b>Chapter 5:</b> left click fire · right click aim · <kbd>R</kbd> reload · <kbd>Tab</kbd> or the wheel swaps guns · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> roll (jump if standing) · <kbd>C</kbd> slide while sprinting · <kbd>V</kbd> shove · <kbd>1</kbd>–<kbd>5</kbd> Wukong’s powers. In the fist fight: left click light, right click heavy, hold <kbd>Q</kbd> block, <kbd>Space</kbd> dodge, <kbd>E</kbd> grab.</p></div><div><h4>Touch</h4><p>Drag on the left half to walk and on the right half to look. <b>Sneak</b> crouches, <b>Action</b> uses. Tap to read on.</p><p>In Chapter 5: Fire (drag it to turn), Aim, Reload, Swap, Shove, Roll, Slide and Use on the right, and Wukong’s powers in a ring above them. In the fist fight they become Punch, Heavy, Block, Dodge and Grab.</p></div><div><h4>Controller</h4><p>Left stick walk · right stick look · <b>A</b> use · <b>B</b> crouch · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>'); return true;
     case 'settings': {
@@ -81,6 +87,97 @@ function pdMenuAct(a) {
   }
   return false;
 }
+
+/* ---------- Scenes: every cutscene, to watch again ----------
+   A scene is listed once it has played in this browser (pd-scenes), skipped or not. Replaying one starts its chapter
+   at the checkpoint before it with PD.rp set: nothing is saved (pdSaveSet and checkpoint do nothing), and behind a
+   black cover, with the sound off, the scenes before it run skipped (pdSeg) and the play between them is passed over
+   (pdGate puts things where playing it would have). Then the cover lifts and the scene plays as it does in the game:
+   the same cameras, letterbox, music, Skip and reduced motion. When it ends, or is skipped, it's back to the list, or
+   on to the next one for Watch all. */
+const PD_SCG = ['Prologue', 'Chapter 1 · A Room to Chill', 'Chapter 2 · The Knock', 'Chapter 3 · Behind the Bookshelf', 'Chapter 4 · Mandalink Island', 'Chapter 5 · The Siege', 'The ending', 'After the credits'];
+// [id, group, title, chapter, checkpoint to start from], in the order they play
+const PD_SCN = [
+  ['pro-hq', 0, 'Registry headquarters', 0, 0], ['pro-dubai', 0, 'Dubai, erased', 0, 0], ['pro-find', 0, 'Now find Leo', 0, 0], ['pro-title', 0, 'Past Due', 0, 0],
+  ['c1-taxi', 1, 'The taxi from the airport', 0, 0], ['c1-welcome', 1, 'Floor 7', 0, 1], ['c1-dinner', 1, 'Dinner, and the beanbag', 0, 1],
+  ['c2-knock', 2, 'The knock', 1, 0], ['c2-dark', 2, 'The lights go out', 1, 0], ['c2-still', 2, 'Don’t move', 1, 1],
+  ['c3-shelf', 3, 'The red book', 2, 0], ['c3-deadend', 3, 'Dead end', 2, 2],
+  ['c4-wake', 4, 'The moon gate wakes', 3, 0], ['c4-stamp', 4, 'The Stamp', 3, 0], ['c4-between', 4, 'Between', 3, 0], ['c4-arm', 4, 'Mandalink world', 3, 0],
+  ['c4-wukong', 4, 'Sun Wukong', 3, 0], ['c4-tag', 4, 'Caught', 3, 0], ['c4-review', 4, 'Your file is under review', 3, 1], ['c4-freeze', 4, 'The freezing spell', 3, 1],
+  ['c4-eyes', 4, 'Fiery golden eyes', 3, 2], ['c4-staff', 4, 'The staff bridge', 3, 2], ['c4-lookout', 4, 'Seventy-two transformations', 3, 2],
+  ['c5-dusk', 5, 'The ring road at dusk', 4, 0], ['c5-seams', 5, 'Too many seams', 4, 1], ['c5-far', 5, 'The far island', 4, 2], ['c5-hub', 5, 'The last stand', 4, 3],
+  ['c5-vance', 5, 'Assessor Vance', 4, 4], ['c5-noted', 5, 'Noted', 4, 4], ['c5-voxtaken', 5, 'They take Vox', 4, 4], ['c5-down', 5, 'Vance goes down', 4, 5],
+  ['c5-badge', 5, 'File escalated', 4, 7], ['c5-run', 5, 'Go, go', 4, 7], ['c5-grip', 5, 'The grip', 4, 7], ['c5-rim', 5, 'At the rim', 4, 7],
+  ['e-prime', 6, 'Prime', 4, 8], ['e-thrown', 6, 'Thrown', 4, 8], ['e-take', 6, 'Past due', 4, 8], ['e-planets', 6, 'Somewhere else', 4, 8],
+  ['p-vox', 7, 'Vox wakes', 4, 20], ['p-wukong', 7, 'A holding cell', 4, 20]
+];
+const pdScSeen = () => { const s = store.get('pd-scenes', []); return Array.isArray(s) ? s : []; };
+function pdScSeenAdd(id) { const s = pdScSeen(); if (!s.includes(id)) { s.push(id); store.set('pd-scenes', s); } }
+function pdScenesHTML() {
+  const s = pdScSeen(), esc = pdEsc; let h = '<h3>Scenes</h3><div class="chl scl" id="pdScl">', g = -1, n = 0;
+  for (const [id, gi, t] of PD_SCN) {
+    if (gi !== g) {
+      g = gi; const any = PD_SCN.some(r => r[1] === gi && s.includes(r[0]));
+      // a chapter's name stays hidden until something in it has been seen, as on the Chapters list
+      h += `<div class="sch">${any || gi === 0 ? PD_SCG[gi] : PD_SCG[gi].split(' · ')[0]}</div>`;
+    }
+    if (s.includes(id)) { n++; h += `<button class="chb" data-act="pdsc:${id}"><b>${esc(t)}</b></button>`; }
+    else h += '<button class="chb" disabled aria-label="Locked scene"><b>Locked</b></button>';
+  }
+  h += '</div>';
+  h += n ? `<button class="pbtn" data-act="pdscall">Watch all<small> · ${n} scene${n > 1 ? 's' : ''}</small></button>` : '<p class="dim">A scene unlocks once you’ve seen it in the game.</p>';
+  return h + '<button class="pbtn ghost" data-act="close">Back</button>';
+}
+// play these scenes, one after another
+function pdRpGo(ids) {
+  const q = ids.filter(id => PD_SCN.some(r => r[0] === id) && pdScSeen().includes(id)); if (!q.length) return;
+  $('panel').classList.add('hide'); pdRpStart(q.shift(), q);
+}
+function pdRpCover(on) {
+  let c = $('pdRpCov');
+  if (!c) { c = document.createElement('div'); c.id = 'pdRpCov'; c.setAttribute('role', 'status'); c.innerHTML = '<span>Setting the scene…</span>'; document.body.appendChild(c); }
+  c.classList.toggle('hide', !on);
+}
+function pdRpStart(id, q) {
+  const r = PD_SCN.find(x => x[0] === id); if (!r) return pdRpExit();
+  PD.rp = { id, q: q || [], live: false, t0: performance.now() }; PD.rpBack = false;
+  pdRpCover(true); document.body.classList.add('pdrp');
+  startChapter(r[3], r[4], 'pd');
+}
+// the scenes before the chosen one, skipped; the chosen one, played as it is
+async function pdSeg(id, fn) {
+  const rp = PD.rp;
+  if (!rp) { await fn(false); pdScSeenAdd(id); return; }
+  if (id !== rp.id || rp.live) return fn(true);
+  rp.live = true; pdRpLive();
+  await fn(false);
+  pdRpDone(); throw FAILSYM;
+}
+const pdScene = (id, body) => pdSeg(id, ff => scene(async () => { if (ff) SKIP.on = true; await body(); }));
+// the play between two scenes: in a replay, it's passed over
+function pdGate(fn, ff) { if (PD.rp && !PD.rp.live) { if (ff) ff(); return Promise.resolve(); } return until(fn); }
+// the cooking, done in a moment: each step's own action, in order, until it reaches st
+function pdCookTo(st) { for (let i = 0; i < 24 && PD.cook && PD.cook.st !== st; i++) { const p = pdCookPrompt(() => true); if (!p) break; p.fn(); } }
+// while a replay is getting to its scene: every wait, line and card runs straight through, silently
+function pdRpStep() {
+  const rp = PD.rp; if (!rp || rp.live) return;
+  G.scene = true; SKIP.on = true; IN.adv = true; if (AU.out) AU.out.gain.value = 0;
+  if (performance.now() - rp.t0 > 120000) { toast('That scene couldn’t be set up.'); pdRpDone(); }
+}
+function pdRpLive() {
+  G.scene = false; SKIP.on = false; IN.adv = false; AU.apply(); hideDlg(); clearTimeout(bark.t); clearTimeout(toast.t);
+  for (const id of ['phone', 'chap']) $(id).classList.add('hide');
+  for (const id of ['cap', 'bark', 'toast']) $(id).classList.add('out');
+  pdRpCover(false);
+}
+function pdRpDone() {
+  const rp = PD.rp; if (!rp) return;
+  PD.rp = null; PD.run++; G.run++; abortWaits(); pdRpCover(true);
+  const next = rp.q.find(id => pdScSeen().includes(id)), rest = next ? rp.q.slice(rp.q.indexOf(next) + 1) : [];
+  // a moment for what the scene's chapter was doing to wind down first
+  setTimeout(() => { if (next) { pdStop(true); pdRpStart(next, rest); } else pdRpExit(); }, 80);
+}
+function pdRpExit() { PD.rp = null; PD.rpBack = true; showMenu(); }
 
 /* ---------- starting and stopping ---------- */
 function pdLoadData() {
@@ -136,7 +233,10 @@ async function pdStart(i, cp) {
   if (i >= 3) { try { await pdLoadMl(); } catch (e) { panel('<h3>Couldn’t load Mandalink world</h3><p>Check the connection and try again.</p><button class="pbtn" data-act="menu">Title screen</button>'); return; } if (G.run !== run) return; }
   [pdChapter1, pdChapter2, pdChapter3, pdChapter4, pdChapter5][i](G.cp).catch(e => { if (e !== FAILSYM) console.error(e); });
 }
-function pdStop() {
+function pdStop(keepRp) {
+  // left in the middle of a replay (Quit to title): back to the Scenes list
+  if (PD.rp && !keepRp) { PD.rp = null; PD.rpBack = true; }
+  if (!keepRp) { document.body.classList.remove('pdrp'); if ($('pdRpCov')) pdRpCover(false); AU.apply(); }
   if (!PD.on) return; PD.on = false; PD.free = false; PD.sc = null; pdLofi(false); if (PD.sg) pdSgShow(false); clearInterval(PD.knockT); IN.sneak = false;
   document.body.classList.remove('pd'); if ($('pdHint')) $('pdHint').classList.add('hide');
 }
@@ -746,7 +846,7 @@ function pdTalkStep(dt) {
 
 /* ---------- the frame ---------- */
 function pdStep(dt) {
-  if (!PD.on) return; if (G.scene || !$('panel').classList.contains('hide')) unlockPointer();
+  if (!PD.on) return; pdRpStep(); if (G.scene || !$('panel').classList.contains('hide')) unlockPointer();
   if (G.paused) return;
   if (PD.where === 'taxi') pdTaxiStep(dt);
   if (PD.where === 'ml' && PD.ml) pdMlStep(dt);
@@ -987,7 +1087,7 @@ async function pdPrologue(run) {
   const fd = $('fade'), H = pdHqBuild(), c = PD.cam;
   PD.sc = H.sc; PD.where = 'hq'; PD.lock = true; H.t = 0; H.proj.visible = false;
   const O = H.office.position, o = (x, y, z) => [O.x + x, O.y + y, O.z + z];
-  await scene(async () => {
+  await pdScene('pro-hq', async () => {
     // the hall, from high up, down into it
     pdShot([0, 46, 30], [0, 6, -120], [0, 14, -10], [0, 4, -90], 9);
     fd.style.transition = 'opacity 2s'; fd.classList.remove('on');
@@ -1023,7 +1123,7 @@ async function pdPrologue(run) {
   const D = pdDubaiBuild();
   if (D) {
     PD.sc = D.sc; PD.where = 'dxb'; pdDubaiStep(0);
-    await scene(async () => {
+    await pdScene('pro-dubai', async () => {
       pdShot([3900, 70, 1530], [2020, 700, 1420], [3500, 60, 1520], [2020, 760, 1420], 7);   // down the creek to the Spire
       fd.style.transition = 'opacity 1s'; fd.classList.remove('on'); AU.amb({ city: .5 });
       caption('Dubai', 'Deira Creek'); await wait(RM ? 1.2 : 3.6); fd.style.transition = '';
@@ -1038,7 +1138,7 @@ async function pdPrologue(run) {
     if (PD.run !== run) return;
   }
   PD.sc = H.sc; PD.where = 'hq';
-  await scene(async () => {
+  await pdScene('pro-find', async () => {
     pdShot(o(-1.6, 6.0, 4.2), o(0, 5.9, -3.4)); fd.style.transition = 'opacity .8s'; fd.classList.remove('on'); H.proj.visible = false;
     await say('vance', 'It’s done. Dubai is closed.');
     await say('prime', 'Now find Leo.');
@@ -1055,8 +1155,10 @@ async function pdPrologue(run) {
   fd.style.transition = '';
   if (PD.run !== run) return;
   // the title
-  const el = $('chap'); el.innerHTML = '<div><div class="n">A Paid in Full story</div><h2 style="font-size:clamp(44px,12vw,96px);letter-spacing:.12em">PAST DUE</h2></div>';
-  el.classList.remove('hide'); AU.sfx('stamp'); const was = G.scene; G.scene = true; await wait(RM ? 1.6 : 3.2); G.scene = was; el.classList.add('hide');
+  await pdSeg('pro-title', async () => {
+    const el = $('chap'); el.innerHTML = '<div><div class="n">A Paid in Full story</div><h2 style="font-size:clamp(44px,12vw,96px);letter-spacing:.12em">PAST DUE</h2></div>';
+    el.classList.remove('hide'); AU.sfx('stamp'); const was = G.scene; G.scene = true; await wait(RM ? 1.6 : 3.2); G.scene = was; el.classList.add('hide');
+  });
   pdPrologueEnd();
 }
 // leave nothing of the Registry or Dubai behind for Chapter 1: the scenes, the camera's state, the overlays
@@ -1076,7 +1178,7 @@ async function pdChapter1(cp) {
     PD.taxi = pdTaxiBuild(); PD.sc = PD.taxi.sc; PD.where = 'taxi';
     const eye = [-.38, 1.24, .42];
     pdShot(eye, [-.1, 1.15, -12]);
-    await scene(async () => {
+    await pdScene('c1-taxi', async () => {
       fd.style.transition = 'opacity 1.2s'; fd.classList.remove('on');
       caption('Kempegowda International Airport', '4:40 pm');
       await wait(2.6);
@@ -1100,7 +1202,7 @@ async function pdChapter1(cp) {
   PD.x = .2; PD.z = 1.6; PD.yaw = Math.PI; F.x = .7; F.z = 3.7; F.face = null; F.yaw = F.want = pdYaw(PD.x - F.x, PD.z - F.z);
   pdShot([.2, 1.6, 1.6], [.3, 1.3, 4.9]);
   fd.classList.remove('on');
-  await scene(async () => {
+  await pdScene('c1-welcome', async () => {
     await wait(.8);
     pdRufAct('wave', 1.6);
     await say('vox', 'Welcome in. Floor 7, top of the tower.');
@@ -1132,8 +1234,8 @@ async function pdEvening(run) {
   G.obj = 'Settle in (look around the room)';
   toast(IN.touch ? 'Drag on the left to walk, on the right to look. Action uses.' : 'WASD to walk, the mouse to look. E uses.', 4);
   const t0 = performance.now();
-  await until(() => PD.run !== run || PD.eve.size >= 3 || (performance.now() - t0 > 100000 && !PD.chat));
-  await until(() => PD.run !== run || !PD.chat);
+  await pdGate(() => PD.run !== run || PD.eve.size >= 3 || (performance.now() - t0 > 100000 && !PD.chat));
+  await pdGate(() => PD.run !== run || !PD.chat);
   if (PD.run !== run) return;
   PD.task = ''; G.obj = '';
   await pdChat([['leo', 'I’m starving. When did I last eat?'], ['vox', 'There’s a hot plate in the desk drawer, and a mini fridge beside the desk. Rice and eggs is the house special'], ['leo', 'I can do rice and eggs. Probably.']], run);
@@ -1148,14 +1250,14 @@ function pdEvePrompt(near) {
 async function pdCooking(run) {
   const R = PD.room, K = R.kit;
   PD.task = 'cook'; PD.cook = { st: 'sit', n: 0 }; G.obj = 'Sit at the desk';
-  await until(() => PD.run !== run || PD.cook.st !== 'sit'); if (PD.run !== run) return;
+  await pdGate(() => PD.run !== run || PD.cook.st !== 'sit', () => pdCookTo('fridge')); if (PD.run !== run) return;
   const st = s2 => { PD.cook.st = s2; PD.cook.n = 0; };
   G.obj = 'Get the ingredients from the mini fridge';
-  await until(() => PD.run !== run || PD.cook.st === 'chop'); if (PD.run !== run) return;
+  await pdGate(() => PD.run !== run || PD.cook.st === 'chop', () => pdCookTo('chop')); if (PD.run !== run) return;
   G.obj = 'Chop the onion';
-  await until(() => PD.run !== run || PD.cook.st === 'pan'); if (PD.run !== run) return;
+  await pdGate(() => PD.run !== run || PD.cook.st === 'pan', () => pdCookTo('pan')); if (PD.run !== run) return;
   G.obj = 'Onion into the pan';
-  await until(() => PD.run !== run || PD.cook.st === 'fry'); if (PD.run !== run) return;
+  await pdGate(() => PD.run !== run || PD.cook.st === 'fry', () => pdCookTo('fry')); if (PD.run !== run) return;
   // the onions burn while they talk
   PD.chat = true; G.obj = ''; PD.cook.fire = true; K.fill.visible = true;
   await pdChat([['leo', 'So what do you do all day, when nobody’s here?'], ['vox', 'Watch the window. Count the buses. Wait for the door'], ['leo', 'That sounds lonely.'], ['vox', 'It’s quiet. You’d like it. You’ve had three weeks of the opposite']], run);
@@ -1163,18 +1265,18 @@ async function pdCooking(run) {
   PD.cook.burning = true; K.burn = 1.2; K.fill.material.color.setHex(0x2a1d12); AU.voice(90, .25, 'sawtooth', .04);
   bark('vox', 'Leo. The pan', 2.4); await wait(1.4);
   bark('leo', 'That’s… black. That’s very black.', 3); PD.chat = false; G.obj = 'Take the pan off'; st('off');
-  await until(() => PD.run !== run || PD.cook.st === 'redo'); if (PD.run !== run) return;
+  await pdGate(() => PD.run !== run || PD.cook.st === 'redo', () => pdCookTo('redo')); if (PD.run !== run) return;
   PD.cook.burning = false; PD.cook.fire = false; K.fill.visible = false; K.fill.material.color.setHex(0xc8a26a);
   await pdChat([['vox', 'The first one is for the bin. Everyone knows that'], ['leo', 'Everyone except me, apparently.']], run);
   G.obj = 'Start again: a fresh onion in the pan'; st('again');
-  await until(() => PD.run !== run || PD.cook.st === 'mix'); if (PD.run !== run) return;
+  await pdGate(() => PD.run !== run || PD.cook.st === 'mix', () => pdCookTo('mix')); if (PD.run !== run) return;
   PD.cook.fire = true; K.fill.visible = true; G.obj = 'Rice and eggs in, and stir';
-  await until(() => PD.run !== run || PD.cook.st === 'plate'); if (PD.run !== run) return;
+  await pdGate(() => PD.run !== run || PD.cook.st === 'plate', () => pdCookTo('plate')); if (PD.run !== run) return;
   PD.cook.fire = false; K.fill.material.color.setHex(0xd9a441); G.obj = 'Plate it up';
-  await until(() => PD.run !== run || PD.cook.st === 'eat'); if (PD.run !== run) return;
+  await pdGate(() => PD.run !== run || PD.cook.st === 'eat', () => pdCookTo('eat')); if (PD.run !== run) return;
   bark('leo', 'Not burnt. Not even a bit.', 3); setTimeout(() => { if (PD.run === run) bark('vox', 'Look at you. A cook', 3); }, 3000);
   G.obj = 'Eat';
-  await until(() => PD.run !== run || PD.cook.st === 'done'); if (PD.run !== run) return;
+  await pdGate(() => PD.run !== run || PD.cook.st === 'done', () => pdCookTo('done')); if (PD.run !== run) return;
   PD.free = false; PD.task = ''; G.obj = '';
 }
 function pdCookPrompt(near) {
@@ -1198,7 +1300,7 @@ function pdCookPrompt(near) {
 // dinner: hands off, the camera drifting round the room while they talk, until it's past midnight
 async function pdDinner(run) {
   const R = PD.room, F = PD.ruf, fd = $('fade');
-  await scene(async () => {
+  await pdScene('c1-dinner', async () => {
     pdLofi(true); R.door.rotation.y = .35; R.doorTw = null; PD.seat = false;
     F.x = -1.75; F.z = -3.2; F.tgt = null; F.face = [-2.85, -3.3];
     pdLeo('desk'); PD.hr = 19.6; pdPhase(true);
@@ -1242,7 +1344,7 @@ async function pdChapter2(cp) {
     F.x = .2; F.z = -2.4; F.yaw = F.want = pdYaw(-1.1, -1);
     pdShot([-.9, 1.0, -3.35], [-.6, 2.4, 1], [-.9, 1.05, -3.35], [-.3, 1.2, 4.9], 4);
     fd.style.transition = 'opacity 2s'; fd.classList.remove('on');
-    await scene(async () => {
+    await pdScene('c2-knock', async () => {
       await wait(RM ? .6 : 2.4); fd.style.transition = '';
       await say('vox', 'Morning. The lo-fi played all night');
       await phone('registry', [['them', 'Please remain where you are. Your file is under review.']]);
@@ -1257,11 +1359,11 @@ async function pdChapter2(cp) {
     pdFree(-.9, -2.7, Math.PI); PD.task = 'door'; G.obj = 'Shut the yellow door';
     toast(IN.touch ? 'Drag on the left to walk, on the right to look. Action uses.' : 'WASD to walk, the mouse to look. E uses.', 4);
     clearInterval(PD.knockT); PD.knockT = setInterval(() => { if (PD.on && !G.paused && !G.failed) pdKnock(3, .55, .7); }, 7000);
-    await until(() => PD.task !== 'door'); G.obj = 'Switch off the speakers';
-    await until(() => PD.task !== 'speakers'); clearInterval(PD.knockT);
+    await pdGate(() => PD.task !== 'door', () => { PD.task = 'speakers'; pdDoor(false); }); G.obj = 'Switch off the speakers';
+    await pdGate(() => PD.task !== 'speakers', () => { PD.task = 'sealed'; pdLofi(false); }); clearInterval(PD.knockT);
     PD.free = false; G.obj = '';
     // the knocking stops. The lights flicker, and go out; the emergency light comes on; a seam round the door, the seal
-    await scene(async () => {
+    await pdScene('c2-dark', async () => {
       pdShot([.5, 1.6, 2.4], [-.15, 1.2, 4.9]);
       await wait(RM ? .4 : 1.4);
       await say('vox', 'The knocking’s stopped.');
@@ -1289,12 +1391,12 @@ async function pdChapter2(cp) {
   pdFree(.3, 0, 0); PD.task = 'hide'; G.obj = 'Hide, and stay low'; IN.sneak = false;
   toast(IN.touch ? 'Sneak crouches. Stay low in a hiding place. Moving makes noise: creep, and they won’t hear you.' : 'C crouches. Stay low in a hiding place. Moving makes noise: creep (C), and they won’t hear you.', 5);
   Object.assign(Rg, { on: true, ph: 'wait', wt: 0, T: 0, warned: {}, done: false, turn: false });
-  await until(() => Rg.done);
+  await pdGate(() => Rg.done, () => { Rg.done = true; });
   if (PD.run !== run) return;
   // they turn towards him
   PD.free = false; PD.task = ''; G.obj = '';
   Rg.near = Rg.ag.reduce((m, a) => Math.hypot(PD.x - a.x, PD.z - a.z) < Math.hypot(PD.x - m.x, PD.z - m.z) ? a : m); Rg.turn = true;
-  await scene(async () => {
+  await pdScene('c2-still', async () => {
     await wait(RM ? .8 : 2.4);
     await say('vox', 'Don’t move.');
     fd.style.transition = 'opacity 1.2s'; fd.classList.add('on'); await wait(1.4);
@@ -1527,7 +1629,7 @@ async function pdChapter3(cp) {
     F.x = 4.25; F.z = .35; F.tgt = null; F.face = [4.64, -.34]; F.yaw = F.want = pdYaw(.4, -.7);
     pdShot([-2.2, 1.75, .9], [3.7, 1.2, .3], [-1.9, 1.7, .7], [3.7, 1.2, .3], 6);
     fd.style.transition = 'opacity 1.2s'; fd.classList.remove('on');
-    await scene(async () => {
+    await pdScene('c3-shelf', async () => {
       await wait(RM ? .4 : 1.6); fd.style.transition = '';
       await say('agent', 'Please remain where you are.');
       pdShot([1.4, 1.65, 1.9], [4.6, 1.45, -.3]);
@@ -1563,18 +1665,18 @@ async function pdChapter3(cp) {
   fd.classList.remove('on'); C.on = true;
   if (cp < 2) {
     G.obj = 'Run. Through the passage'; toast(IN.touch ? 'Drag on the left to walk. Keep ahead of them.' : 'WASD to walk, Shift to run. Keep ahead of them.', 4);
-    await until(() => PD.x > 9.1);
+    await pdGate(() => PD.x > 9.1, () => { PD.x = 9.2; });
     // a seam opening in the courtyard: not that way
     R.seamY.to = 1; AU.sfx('whoosh'); G.obj = 'Straight on, into the server room';
     pdBark('Not left. Something’s coming through there. Straight on', 4.5); F.route = [[10.6, .65], [11.5, 1.0]];
-    await until(() => PD.x > 11.4);
+    await pdGate(() => PD.x > 11.4, () => { PD.x = 11.5; });
     G.obj = 'Lead them round the console, then swing Rack 07’s door'; PD.task = 'rack';
     pdBark('Round the console. When they’re close behind, swing Rack 07’s door open in their way', 5.5);
-    await until(() => R.rackTo === 1);
+    await pdGate(() => R.rackTo === 1, () => { R.rackTo = R.rackK = 1; });
     pdBark('Now back to the fork. Go', 3.5); G.obj = 'Back to the fork';
     C.ph = 'back'; checkpoint(2);
   } else { G.obj = 'Back to the fork'; C.ph = 'back'; }
-  await until(() => PD.x < 11.6 && PD.z < 1.2);
+  await pdGate(() => PD.x < 11.6 && PD.z < 1.2, () => { PD.x = 11.2; PD.z = .9; });
   // the courtyard's seam closes; one opens by the greenhouse's glass door, and Assessor Vance steps out of it
   R.seamY.to = 0; R.seamV.to = 1; AU.sfx('whoosh'); G.obj = 'Left, into the courtyard';
   pdBark('Left. The courtyard', 3.5); F.route = [[10.5, -1.4], [11.3, -4.7]];
@@ -1582,7 +1684,7 @@ async function pdChapter3(cp) {
   const V = C.ag[2]; Object.assign(V, { x: 9.5, z: .75, on: true }); V.e.o.visible = true; V.e.o.position.set(V.x, 0, V.z); V.yaw = V.want = pdYaw(PD.x - V.x, PD.z - V.z);
   bark('vance', 'Reconciling file.', 3);
   await wait(1.2); R.seamV.to = 0;
-  await until(() => PD.z < -3.6);
+  await pdGate(() => PD.z < -3.6, () => { PD.x = 11.2; PD.z = -3.8; });
   await pdCornered(run);
 }
 // cornered at the moon gate: the end of Chapter 3 (Chapter 4 opens on the fight there)
@@ -1597,7 +1699,7 @@ async function pdCornered(run) {
   PD.free = false; C.on = false; G.obj = ''; PD.task = ''; IN.sneak = false;
   pdGatePlace(); const V = C.ag[2];
   F.route = []; F.tgt = null; F.x = 11.45; F.z = -5.0; F.face = [10.4, -3.0];
-  await scene(async () => {
+  await pdScene('c3-deadend', async () => {
     pdShot([12.15, 2.1, -2.75], [10.6, 1.2, -5.1], [12.0, 2.0, -3.0], [10.6, 1.2, -5.1], 5);
     await say('leo', 'Dead end.');
     pdShot([10.75, 1.6, -4.75], [10.3, 1.5, -3.05]);
@@ -1758,7 +1860,7 @@ async function pdGateFight(run) {
   await chapterCard(4, 'Mandalink Island', 'The moon gate');
   pdShot([12.2, 1.8, -3.4], [10.6, 1.3, -6.0], [11.9, 1.7, -3.9], [10.6, 1.3, -6.0], 4);
   fd.style.transition = 'opacity .8s'; fd.classList.remove('on');
-  await scene(async () => {
+  await pdScene('c4-wake', async () => {
     await wait(RM ? .3 : 1); fd.style.transition = '';
     pdRufAct('point', 2); R.gate.to = .25; AU.voice(80, 2.4, 'sawtooth', .05, 160); AU.sfx('whoosh', .5);
     await say('vox', 'It’s waking. Keep them off me until it’s open');
@@ -1771,13 +1873,13 @@ async function pdGateFight(run) {
   pdFree(10.6, -4.6, Math.PI); pdDuelStart(); const D = PD.duel;
   G.obj = 'Hold them off while the moon gate wakes';
   toast(IN.touch ? 'Strike to hit the closest agent. When one raises his hand, step back, then hit him while he’s open.' : 'E or click to hit the closest. When one raises his hand, step back, then hit him while he’s open.', 5);
-  await until(() => { R.gate.to = Math.max(R.gate.to, .3 + D.down * .3); return D.done; });
+  await pdGate(() => { R.gate.to = Math.max(R.gate.to, .3 + D.down * .3); return D.done; }, () => { D.done = true; });
   if (PD.run !== run) return;
   PD.free = false; PD.tp = false; PD.duel = null; G.obj = '';
   // the Stamp, and the fall through the gate
   const L = R.leo; L.o.position.set(10.6, 0, -5.05); L.o.rotation.set(0, pdYaw(0, 1), 0); L.arms.forEach(a => { a.a.rotation.z = 0; a.a.rotation.x = 0; }); L.legs.forEach(l => l.rotation.z = 0);
   V.e.o.position.set(10.35, 0, -3.05); V.e.o.rotation.y = pdYaw(.25, -2); R.gate.to = 1;
-  await scene(async () => {
+  await pdScene('c4-stamp', async () => {
     pdShot([12.15, 2.1, -2.75], [10.6, 1.2, -5.1], [12.0, 2.0, -3.0], [10.6, 1.2, -5.1], 4);
     await say('vox', 'It’s open. Now');
     pdShot([10.75, 1.6, -4.75], [10.3, 1.5, -3.05]);
@@ -2142,13 +2244,13 @@ async function pdChapter4(cp) {
   if (cp < 1) {
     // the moon gate (the fight there, the Stamp, the fall), then the way between worlds
     await pdGateFight(run); if (PD.run !== run) return;
-    await pdTunnel(run); if (PD.run !== run) return;
+    await pdSeg('c4-between', () => pdTunnel(run)); if (PD.run !== run) return;
     PD.sc = M.root; PD.where = 'ml'; PD.area = 'ml'; M.root.add(F.e.o); F.gy = 0; F.hold = 0; F.act = null;
     // out of the white, high over the island, in cloud that thins as they come down: the island shows itself slowly
     W.o.visible = false; F.x = 1.55; F.z = -.15; F.face = [0, 1.6]; F.yaw = F.want = pdYaw(-1.55, 1.75);
     const fog = M.root.fog, f0 = fog ? [fog.near, fog.far] : null;
     const f = $('pdFlash'); f.style.transition = 'none'; f.classList.add('on'); fd.classList.remove('on'); await wait(.05);
-    await scene(async () => {
+    await pdScene('c4-arm', async () => {
       if (fog) { fog.near = .5; fog.far = 6; }
       pdShot([6, 52, 40], [0, 0, 0], [2, 12, 13], [0, .6, 0], RM ? 0 : 7);
       f.style.transition = 'opacity 2.4s'; f.classList.remove('on'); AU.voice(220, 4, 'triangle', .03, 440);
@@ -2160,7 +2262,7 @@ async function pdChapter4(cp) {
       // something else came through behind them
       const arm = pdArmDrop(M.root);
       pdShot([.6, 1.5, 2.8], [.4, 2.4, -1], [.6, 1.4, 2.8], [.5, .3, .5], 2.2);
-      const tA = performance.now(); await until(() => arm.rest || performance.now() - tA > 6000);
+      const tA = performance.now(); await until(() => arm.rest || SKIP.on || performance.now() - tA > 6000);
       pdShot([1.2, 1.3, 1.6], [.5, .15, .45]);
       await say('leo', 'That came through after us.');
       await say('vox', 'The gate shut on him. That’s all of him that made it');
@@ -2174,9 +2276,9 @@ async function pdChapter4(cp) {
     if (PD.run !== run) return;
     pdFree(0, .9, Math.PI); PD.task = 'portal'; G.obj = 'Try the portal home';
     toast(IN.touch ? 'Drag on the left to walk. Walk off an edge towards a stone to hop across.' : 'WASD to walk. Walk off an edge towards a stone to hop across.', 4.5);
-    await until(() => PD.task === 'doors');
+    await pdGate(() => PD.task === 'doors', () => { PD.task = 'doors'; });
     PD.free = false; G.obj = '';
-    await scene(async () => {
+    await pdScene('c4-wukong', async () => {
       pdShot([-.4, 1.6, .9], [-2.5, 1.2, -1.3]);
       await say('vox', 'That one’s Sealed too. Both doorways, from the room’s side');
       await say('leo', 'So we’re shut in.');
@@ -2194,9 +2296,9 @@ async function pdChapter4(cp) {
     const ix = Math.cos(-Math.PI / 2 + 2 * Math.PI / 3) * 11.5, iz = Math.sin(-Math.PI / 2 + 2 * Math.PI / 3) * 11.5;
     pdWkGo(ix * .92, iz * .92, 3.2); pdFree(-.2, 1.2, Math.atan2(-(ix + .2), -(iz - 1.2))); G.obj = 'Catch Sun Wukong (the 女 island)';
     pdBark('He wants a game. Hop across the stones after him', 4);
-    await until(() => !W.tgt && Math.hypot(PD.x - W.x, PD.z - W.z) < 1.9);
+    await pdGate(() => !W.tgt && Math.hypot(PD.x - W.x, PD.z - W.z) < 1.9, () => { W.tgt = null; PD.x = W.x + 1; PD.z = W.z; });
     PD.free = false; G.obj = '';
-    await scene(async () => {
+    await pdScene('c4-tag', async () => {
       // from the side, so both of them are in the shot
       const mx = (PD.x + W.x) / 2, mz = (PD.z + W.z) / 2, dx = W.x - PD.x, dz = W.z - PD.z, dl = Math.hypot(dx, dz) || 1;
       pdShot([mx - dz / dl * 2.6, 1.7 + PD.gy, mz + dx / dl * 2.6], [mx, 1.0 + PD.gy, mz]);
@@ -2212,7 +2314,7 @@ async function pdChapter4(cp) {
     const ix = Math.cos(-Math.PI / 2 + 2 * Math.PI / 3) * 11.5, iz = Math.sin(-Math.PI / 2 + 2 * Math.PI / 3) * 11.5;
     W.x = 2.2; W.z = -2.4; W.lift = 0; F.x = -.4; F.z = -.2; F.tgt = null;
     PD.x = .9; PD.z = 1.0; PD.yaw = Math.atan2(-(5 - .9), -(-3 - 1)); fd.classList.remove('on');
-    if (!PD.ml.seen1) await scene(async () => {
+    if (!PD.ml.seen1 || PD.rp) await pdScene('c4-review', async () => {
       pdShot([ix * .6, 1.5, iz * .6], [0, 9, -2], [ix * .6, 1.4, iz * .6], [0, 12, -2], 4);
       M.seams.slice(0, 4).forEach((s, i) => setTimeout(() => { if (PD.on) { s.to = 1; AU.sfx('whoosh', .4); } }, i * 500));
       await say('registry', 'Please remain where you are. Your file is under review.');
@@ -2233,10 +2335,10 @@ async function pdChapter4(cp) {
     const a = M.ag[0]; Object.assign(a, { on: true, chase: false, frz: 0, fold: 0, aim: 0, rest: 0, x: M.seamAt[0] - Math.cos(-Math.PI / 6) * .6, z: M.seamAt[1] - Math.sin(-Math.PI / 6) * .6 }); a.e.o.visible = true; a.yaw = pdYaw(-a.x, -a.z);
     pdFree(.9, 1.0, PD.yaw); G.obj = 'Bring the agent to Wukong'; checkpoint(1);
     pdBark('Get his attention on the 木 island, then lead him back to Wukong. Don’t let him get a hand on you', 5.5);
-    await until(() => { if (!a.chase && (Math.hypot(PD.x - a.x, PD.z - a.z) < 6.5)) { a.chase = true; bark('agent', 'Please remain where you are.', 2.5); } return a.chase && Math.hypot(a.x - W.x, a.z - W.z) < 3.2; });
+    await pdGate(() => { if (!a.chase && (Math.hypot(PD.x - a.x, PD.z - a.z) < 6.5)) { a.chase = true; bark('agent', 'Please remain where you are.', 2.5); } return a.chase && Math.hypot(a.x - W.x, a.z - W.z) < 3.2; }, () => { a.chase = true; a.x = W.x + 1.5; a.z = W.z; });
     // 定身法: Wukong's own Stamp, turned back on the Registry; then the staff knocks the seam shut
     PD.free = false; G.obj = ''; a.chase = false; a.frz = 1; AU.sfx('stamp'); pdFlash();
-    await scene(async () => {
+    await pdScene('c4-freeze', async () => {
       pdShot([W.x + .4, 4.6, W.z + 4.6], [(a.x + W.x) / 2, .9, (a.z + W.z) / 2]);
       await wsay('定！', 'Dìng!', 'Freeze!');
       await say('leo', 'He stopped.');
@@ -2258,7 +2360,7 @@ async function pdChapter4(cp) {
   if (PD.ml.seen1 !== 2) {
     W.x = 1.8; W.z = -1.6; W.lift = 0; F.x = -.6; F.z = .2; F.tgt = null; PD.x = .3; PD.z = 1.2; PD.yaw = Math.atan2(-(1.8 - .3), -(-1.6 - 1.2));
     fd.classList.remove('on');
-    await scene(async () => {
+    await pdScene('c4-eyes', async () => {
       pdShot([.3, 1.6, 1.2], [1.8, 1.4, -1.6]);
       await wsay('看我的火眼金睛！', 'Kàn wǒ de huǒyǎn jīnjīng!', 'Watch my fiery golden eyes!');
       pdWkEyes(true); AU.voice(660, .5, 'sine', .05, 990);
@@ -2274,14 +2376,14 @@ async function pdChapter4(cp) {
   PD.task = 'build'; for (const k of M.marks) k.g.visible = true;
   pdFree(PD.x, PD.z, PD.yaw); G.obj = 'Build barricades at the gold marks on the ring road';
   pdWkGo(10, 4, 4.5); W.face = null;
-  await until(() => M.marks.every(k => k.done));
+  await pdGate(() => M.marks.every(k => k.done), () => { for (const k of M.marks) if (!k.done) pdMlBuild(k); });
   // the lookout, past the road: Wukong's staff grows into a bridge
   PD.task = 'staff'; G.obj = 'Meet Wukong where the road looks out to the far island';
   pdWkGo(PD_STAFF.ax - Math.cos(PD_FAR.a) * .2 + Math.sin(PD_FAR.a) * 1.1, PD_STAFF.az - Math.sin(PD_FAR.a) * .2 - Math.cos(PD_FAR.a) * 1.1, 6);
   pdBark('From that little island past the road you could see every seam', 4.5);
-  await until(() => PD.task === 'staffing');
+  await pdGate(() => PD.task === 'staffing', () => { PD.task = 'staffing'; PD.x = PD_STAFF.ax; PD.z = PD_STAFF.az; });
   PD.free = false; G.obj = '';
-  await scene(async () => {
+  await pdScene('c4-staff', async () => {
     pdShot([PD.x, 1.6 + PD.gy, PD.z], [PD_FAR.x, 0, PD_FAR.z]);
     await say('leo', 'It’s too far to hop.');
     await wsay('如意金箍棒，长！长！长！', 'Rúyì jīngū bàng, cháng! Cháng! Cháng!', 'Staff, grow! Grow! Grow!');
@@ -2293,10 +2395,10 @@ async function pdChapter4(cp) {
   if (PD.run !== run) return;
   M.staffK = M.staffTo = 1; PD.task = 'lookout'; pdFree(PD.x, PD.z, Math.atan2(-(PD_FAR.x - PD.x), -(PD_FAR.z - PD.z)));
   G.obj = 'Cross the staff to the far island'; pdWkGo(PD_FAR.x - Math.cos(PD_FAR.a) * .4 + Math.sin(PD_FAR.a) * 1.3, PD_FAR.z - Math.sin(PD_FAR.a) * .4 - Math.cos(PD_FAR.a) * 1.3, 3);
-  await until(() => PD.task === 'lookingout');
+  await pdGate(() => PD.task === 'lookingout', () => { PD.task = 'lookingout'; PD.x = PD_FAR.x; PD.z = PD_FAR.z; });
   PD.free = false; G.obj = '';
   pdLookout(); F.x = PD_FAR.x + Math.sin(PD_FAR.a) * 1; F.z = PD_FAR.z - Math.cos(PD_FAR.a) * 1; F.tgt = null; pdRufAct('grab', 1.4);
-  await scene(async () => {
+  await pdScene('c4-lookout', async () => {
     const bx = PD_FAR.x - Math.cos(PD_FAR.a) * 5, bz = PD_FAR.z - Math.sin(PD_FAR.a) * 5;
     pdShot([PD_FAR.x + Math.sin(PD_FAR.a) * 4, 1.5, PD_FAR.z - Math.cos(PD_FAR.a) * 4], [PD_FAR.x, .6, PD_FAR.z]);
     await say('vox', 'A lookout, a lantern and a flag. They’ll see it from the hub');
@@ -3591,7 +3693,7 @@ async function pdChapter5(cp) {
     PD.x = Math.cos(0) * 33; PD.z = 0; F.x = 32.6; F.z = -1.2; W.x = 32.4; W.z = 1.6; W.lift = 0; W.tgt = null;
     pdShot([30.2, 2.2, 4.6], [35, .8, -1.5], [30.6, 1.9, 3.4], [35, .9, -.5], 5);
     fd.classList.remove('on');
-    await scene(async () => {
+    await pdScene('c5-dusk', async () => {
       caption('Mandalink world', 'The ring road, at dusk');
       await say('vox', 'They’ll come through where Wukong saw the seams. I turned the barricades across the road');
       pdShot([31.2, 1.6, .9], [33, 1.2, 0]);
@@ -3641,7 +3743,7 @@ async function pdChapter5(cp) {
     pdSgReset({ pwN: 3 }); pdSgCp0Set(true); pdSgNight(.42);
     PD.x = 32.6; PD.z = 0; const st = pdPolar(30, 33); fd.classList.remove('on');
     F.x = st[0] - .8; F.z = st[1] - 1; W.x = st[0] + .6; W.z = st[1] - .8;
-    await scene(async () => {
+    await pdScene('c5-seams', async () => {
       pdShot([st[0] - 1.4, 2, st[1] - 2], [st[0] + 6, 9, st[1] + 2]);
       M.seams.forEach((s, i) => { if (i % 2) s.to = 1; }); AU.sfx('whoosh');
       await say('vox', 'More seams, all along the road. There are too many to hold here');
@@ -3680,7 +3782,7 @@ async function pdChapter5(cp) {
     pdLookout(); M.lookout.t = 9;
     const far = []; for (let k = 0; k < pdN(4); k++) { const a = PD_FAR.a + Math.PI + (k - (pdN(4) - 1) / 2) * .55, x = PD_FAR.x + Math.cos(a) * 1.4, z = PD_FAR.z + Math.sin(a) * 1.4; const g = pdSgSpawn(k % 3 === 2 ? 'sealer' : 'reg', x, z); if (g) { g.far = true; g.st = 'go'; g.cd = 2 + k; g.e.o.scale.setScalar(g.h / 1.8 / M8); far.push(g); } }
     fd.classList.remove('on');
-    await scene(async () => {
+    await pdScene('c5-far', async () => {
       pdShot([sx, 1.7, sz], [PD_FAR.x, .9, PD_FAR.z]);
       await say('vox', 'They’ve taken the far island. Our lookout. They can see the whole road from there');
       await say('leo', 'And they can shoot the whole road from there.');
@@ -3703,7 +3805,7 @@ async function pdChapter5(cp) {
     pdSgReset({ pwN: 5 }); pdSgNight(.66); M.staffTo = 0; M.staff.visible = false; if (W.hand) W.hand.visible = true; S.keepStaff = false; M.staffK = 0;
     pdSgHubSet();
     PD.x = .6; PD.z = 1.6; F.x = -.8; F.z = 1.2; W.x = 1.4; W.z = -.6; fd.classList.remove('on');
-    await scene(async () => {
+    await pdScene('c5-hub', async () => {
       pdShot([0, 3.2, 6.5], [0, 1, 0]);
       await say('vox', 'Three barricades on the hub, ammo in the middle. This is the last place to go back to');
       await wsay('最后一次。全都来吧！', 'Zuìhòu yí cì. Quán dōu lái ba!', 'One last time. Come on, all of you!');
@@ -3731,7 +3833,7 @@ async function pdChapter5(cp) {
     pdSgReset({ pwN: 5 }); pdVgSet(); pdSgNight(.82); pdSgDecay(2); S.hzRate = 6; S.crHeal = true;
     PD.x = .4; PD.z = 2.6; F.x = -1.6; F.z = 3.2; W.x = 1.9; W.z = 2.4; fd.classList.remove('on');
     const V = pdVgStart(0, -4.5); V.st = 'in'; S.ve.o.visible = false;
-    await scene(async () => {
+    await pdScene('c5-vance', async () => {
       pdLeoMark('vance in', .4, 3.4, 0, -3);
       pdShot(...pdOts(pdLA(), { x: 0, z: -3.0, h: 1.86 }));
       M.seams.forEach(s => { s.to = 0; }); const big = S.seam[0]; big.m.position.set(0, 1.15 + pdMlGround(0, -4.5), -4.5); big.m.rotation.y = 0; big.to = 1; big.close = null; AU.sfx('whoosh');
@@ -3758,15 +3860,15 @@ async function pdChapter5(cp) {
     pdSgClones(2, 22); fpos(.4, 2.6, 0, -3); G.obj = 'Vance: shoot him when he comes out of cover';
     pdSgToast('Walk into the blocks to take cover. Aim or fire to come up. When his red line shows, get down', 'Walk into the blocks to take cover. Aim or Fire to come up. Red line: get down');
     let spT = 6, lt = G.time;
-    await until(() => {
+    await pdGate(() => {
       spT -= G.time - lt; lt = G.time; if (spT <= 0 && pdSgLive().length < 2) { spT = 12 / pdDiff().n; const s = pdPolar([-150, -90, -30][Math.random() * 3 | 0], 11.5); pdSgSpawn('reg', s[0], s[1]); }
       return V.hp <= PD_VG.half;
-    });
+    }, () => { V.hp = PD_VG.half; });
     if (PD.run !== run) return;
     // Wukong's freeze fails on him; Vance takes the staff, drives him into the plaza, and the Registry drags him off.
     // Then two more of them come out of the seam on the island next to the hub and take Vox.
     PD.free = false; for (const a of S.ag) if (a.on) { a.st = 'down'; a.t = .9; }
-    await scene(async () => {
+    await pdScene('c5-noted', async () => {
       V.st = 'stand'; V.cr = 0; V.floor = 0; pdVgPose(0); S.ve.beam.visible = false; pdLeoMark('freeze', .4, 3.3, V.x, V.z);
       W.x = V.x + 2.4; W.z = V.z + 1.4; W.tgt = null; W.face = [V.x, V.z];
       pdShot(...pdOts({ x: W.x, z: W.z, h: 1.5, o: W.o }, { x: V.x, z: V.z, h: 1.86 }));
@@ -3782,7 +3884,7 @@ async function pdChapter5(cp) {
       pdLeoUnmark();
     });
     if (PD.run !== run) return;
-    await scene(async () => {
+    await pdScene('c5-voxtaken', async () => {
       pdLeoMark('vox taken', .4, 3.3, PD_VOX_ISL[0], PD_VOX_ISL[1]);
       await pdVoxTaken(run);
       pdLeoUnmark();
@@ -3802,13 +3904,13 @@ async function pdChapter5(cp) {
     pdSgToast('Stay behind the blocks. Come up when he does. Crates: ammo and a patch kit', 'Stay behind the blocks. Come up when he does. Crates: ammo and a patch kit');
     for (const x of [-2.6, 2.6]) pdSgSpawn('reg', x, -4.2);
     let spT = 10, lt = G.time;
-    await until(() => {
+    await pdGate(() => {
       spT -= G.time - lt; lt = G.time; if (spT <= 0 && pdSgLive().length < 2) { spT = 14 / pdDiff().n; pdSgSpawn('reg', Math.random() < .5 ? -2.6 : 2.6, -4.2); }
       return V.dead;
-    });
+    }, () => { V.dead = true; });
     if (PD.run !== run) return;
     PD.free = false; for (const a of S.ag) if (a.on) { a.st = 'down'; a.t = .9; }
-    await scene(async () => {
+    await pdScene('c5-down', async () => {
       // he goes down behind the last of his cover, and the sidearm skids away
       pdLeoMark('vance down', .4, 3.3, V.x, V.z); const e = S.ve; V.out = true; e.beam.visible = false; e.tell.material.opacity = 0; e.gun.visible = false; AU.sfx('hit'); haptic(80);
       pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.2 }));
@@ -4133,7 +4235,7 @@ async function pdSiegeEnd(run, cp0) {
   const e = S.ve, vx = B.x, vz = B.z;
   if (e) { e.o.visible = true; e.gun.visible = false; e.beam.visible = false; e.o.position.set(vx, pdMlGround(vx, vz), vz); e.o.rotation.set(0, pdYaw(PD.x - vx, PD.z - vz), -1.5); e.brow.visible = e.collar.visible = true; e.tell.material.opacity = 0; }
   // 1. the seam comes for Vance
-  await scene(async () => {
+  await pdScene('c5-badge', async () => {
     const gv = pdMlGround(vx, vz);
     pdFaceShot(vx, gv + .35, vz, .8, 2.9, .9, 4);
     caption('Vance', 'Out cold');
@@ -4156,7 +4258,7 @@ async function pdSiegeEnd(run, cp0) {
   const G2 = pdGrabbers(), [ix, iz] = PD_VOX_ISL, a30 = Math.atan2(iz, ix), at = [Math.cos(a30) * 5.0, .02, Math.sin(a30) * 5.0];
   const kneel = pdPolar(30, 4.4), yawOut = pdYaw(Math.cos(a30), Math.sin(a30));
   pdVoxIsl();
-  await scene(async () => {
+  await pdScene('c5-run', async () => {
     const lm = pdPolar(30, 4.5); pdLeoMark('vox falls', lm[0], lm[1], ix, iz);
     pdShot(...pdOts(pdLA(), { x: ix, z: iz, h: 1.2, o: F.e && F.e.o }, 3));
     const sm = S.seam[2], [sx, sz] = PD_VOX_SEAM; sm.to = 1; AU.sfx('whoosh', .5);
@@ -4191,7 +4293,7 @@ async function pdSiegeEnd(run, cp0) {
   const ctx = { eye, look, rt, sh: [eye[0] - fwd[0] * .05 + rt[0] * .34, eye[1] - .26, eye[2] - fwd[1] * .05 + rt[1] * .34], bits: pdRimBits(at, a30) };
   PD.ml.decoy.o.visible = false; PD.x = kneel[0]; PD.z = kneel[1]; PD.yaw = yawOut;
   let R = null;
-  await scene(async () => {
+  await pdScene('c5-grip', async () => {
     pdVoxIslSink(.6); F.hang.at = [at[0] + fwd[0] * .1, .16, at[2] + fwd[1] * .1];
     R = await pdGrip(run, ctx);
     // 4. the slip: his hand slides out; hold on Leo's empty hand
@@ -4218,7 +4320,7 @@ async function pdSiegeEnd(run, cp0) {
   });
   if (PD.run !== run) return;
   // 5. Leo sits at the rim where he went over, his legs over the edge. He says nothing.
-  await scene(async () => {
+  await pdScene('c5-rim', async () => {
     const L = M.decoy, sx = Math.cos(a30) * 4.96, sz = Math.sin(a30) * 4.96;
     pdLeoMark('seated', sx, sz, sx * 2, sz * 2); pdSeatRim(L, sx, sz, a30);
     pdShot(...pdSeatShot(L, a30));
@@ -4269,7 +4371,7 @@ async function pdEnding(run) {
   PD.sc = U.sc; PD.where = 'uni'; PD.cam.far = 900; PD.cam.near = .5; fd.classList.remove('on');
   const tall = V.H > V.W, wide = tall ? [70, 60, 190] : [95, 55, 150];
   const wp = o => { P.e.o.updateMatrixWorld(true); return pdWp(o); };
-  await scene(async () => {
+  await pdScene('e-planets', async () => {
     caption('Somewhere else', '');
     // wide: him, a planet in each hand, arms out
     pdUniHold(P, 0);
@@ -4480,7 +4582,7 @@ async function pdPostVox(run) {
   // lying on his back across the street, face up, head towards the camera's side
   const lie = () => { o.position.set(-.7, .2, 0); o.rotation.set(0, pdYaw(-1, 0), Math.PI / 2); e.legs.forEach(l => l.rotation.set(0, 0, 0)); e.arms.forEach(a => a.a.rotation.set(0, 0, .15)); e.head.rotation.set(0, 0, 0); };
   lie(); PD.sc = D.sc; PD.where = 'post'; PD.lock = true; PD.shot = null; PD.cam.near = .05; PD.cam.far = 9500;
-  await scene(async () => {
+  await pdScene('p-vox', async () => {
     AU.noise(14, .025, 90, .7, 'lowpass');
     const h0 = wp(e.head);
     pdShot([h0[0] - .3, h0[1] + 1.05, h0[2] + .95], h0, [h0[0] - .25, h0[1] + .9, h0[2] + .8], h0, 4);
@@ -4669,7 +4771,7 @@ async function pdPostWukong(run) {
   const thud = (v) => { AU.voice(48, .7, 'sine', .14 * v, 30); AU.noise(.25, .05 * v, 300, .8, 'lowpass'); };
   const crack = () => AU.noise(.12, .07, 2600, 3, 'bandpass');
   const groan = (d) => AU.voice(70, d, 'triangle', .035, 52, 0, null, .4);
-  await scene(async () => {
+  await pdScene('p-wukong', async () => {
     AU.voice(62, 40, 'sine', .025, 62, 0, null, 2);
     // through the glass, past the agents: him, small, chained, his head down
     pdShot(tall ? [-1.0, 2.7, 7.3] : [-1.3, 2.55, 7.2], [0, .6, -.6], tall ? [-.85, 2.6, 7.0] : [-1.1, 2.5, 6.9], [0, .6, -.6], 4);
@@ -4876,7 +4978,7 @@ async function pdAfter(run) {
   G.obj = 'Look around';
   const t0 = performance.now(); setTimeout(() => { if (PD.run === run && S.aft) bark('leo', 'Quiet.', 3); }, 2500);
   setTimeout(() => { if (PD.run === run && S.aft) bark('leo', 'He’d have had something to say about this.', 4); }, 11000);
-  await until(() => PD.run !== run || performance.now() - t0 > 24000 || G.failed);
+  await pdGate(() => PD.run !== run || performance.now() - t0 > 24000 || G.failed);
   if (PD.run !== run) return;
   PD.free = false; G.obj = '';
   // 2. Prime: a rift opens a few steps in front of Leo, and he walks out of it
@@ -4885,7 +4987,7 @@ async function pdAfter(run) {
   const P = pdPrime(M.root), rift = pdRift(M.root); if (!S.redL) { S.redL = new T.PointLight(0xd8262a, 0, 6, 2); M.root.add(S.redL); }
   let fx = PD.x - Math.sin(PD.yaw) * 4.2, fz = PD.z - Math.cos(PD.yaw) * 4.2; if (!pdOkMl(fx, fz) || Math.hypot(fx, fz) > 4.4) { const a = Math.atan2(PD.z, PD.x) + Math.PI; fx = Math.cos(a) * 2.6; fz = Math.sin(a) * 2.6; }
   const lx = PD.x, lz = PD.z;
-  await scene(async () => {
+  await pdScene('e-prime', async () => {
     rift.position.set(fx, 1.4, fz); rift.rotation.y = Math.atan2(lx - fx, lz - fz); rift.visible = true; AU.noise(1.4, .05, 180, 2, 'bandpass');
     pdShot([lx, 1.6, lz], [fx, 1.4, fz]);
     for (let i = 0; i <= 12; i++) { rift.scale.x = Math.max(.001, i / 12); await wait(RM ? 0 : .07); }
@@ -4919,18 +5021,18 @@ async function pdAfter(run) {
   pdSgShow(true); G.obj = 'Shoot';
   pdSgToast('Fire', 'Fire');
   const t2 = G.time; let told = 0;
-  await until(() => {
+  await pdGate(() => {
     if (PD.run !== run || G.failed) return true;
     const pp = P.e.o.position, dx = PD.x - pp.x, dz = PD.z - pp.z, d = Math.hypot(dx, dz);
     if (P.w) P.w.goal = d > 1.3 ? [PD.x - dx / d * 1.2, PD.z - dz / d * 1.2, d > 6 ? 1.3 : .9] : null;
     if (!told && S.prHits >= 8) { told = 1; bark('leo', 'Why isn’t it doing anything?', 2.6); }
     return d < 1.45 || (S.g.rifle.mag <= 0 && G.time - S.dryT > 2.5) || G.time - t2 > 45;
-  });
+  }, () => { S.g.rifle.mag = 0; });
   if (PD.run !== run) return;
   // the gun's empty; he closes the last step and catches Leo by the collar, and throws him into the tree
   PD.free = false; pdSgShow(false); S.mode = 'none'; S.prShoot = false; if (P.w) P.w.goal = null;
   const Tr = pdTree();
-  await scene(async () => {
+  await pdScene('e-thrown', async () => {
     const x0 = PD.x, z0 = PD.z, pp = P.e.o.position; let qx = pp.x, qz = pp.z;
     { const d = Math.hypot(qx - x0, qz - z0) || 1; if (d > 1.6) { qx = x0 + (qx - x0) / d * 1.25; qz = z0 + (qz - z0) / d * 1.25; P.e.o.position.set(qx, pdMlGround(qx, qz), qz); } }
     pdPrFace(P, pdYaw(x0 - qx, z0 - qz), true);
@@ -4970,7 +5072,7 @@ async function pdAfter(run) {
   pdSgToast('Get away from him', 'Get away from him');
   setTimeout(() => { if (PD.run === run && S.drag) bark('leo', 'Come on. Move. Move.', 3); }, 1500);
   const t1 = performance.now();
-  await until(() => PD.run !== run || (S.aft.pd != null && S.aft.pd < 1.35) || performance.now() - t1 > 20000);
+  await pdGate(() => PD.run !== run || (S.aft.pd != null && S.aft.pd < 1.35) || performance.now() - t1 > 20000);
   if (PD.run !== run) return;
   S.aft.walk = false; PD.free = false; S.drag = null; PD.roll = 0; pdBlur(false);
   await pdTake(run);
@@ -5073,7 +5175,7 @@ function pdTakeStage(P, L) {
 // 5. the extraction: Prime lifts Leo by the neck and draws his skeleton out of him, in one continuous take
 async function pdTake(run) {
   const S = PD.sg, M = PD.ml, T = R3.T3, P = S.pr, L = M.decoy;
-  await scene(async () => {
+  await pdScene('e-take', async () => {
     // place them where nothing on the hub stands between the camera and Leo's chest (pdTakeStage)
     const G0 = pdTakeStage(P, L), { px, pz, ux, uz, lx, lz, cx, cz } = G0, gy = pdMlGround(px, pz);
     P.e.o.position.set(px, gy, pz); P.e.o.rotation.set(0, pdYaw(ux, uz), 0);

@@ -27,6 +27,8 @@ The story notes are in `STORY.md`.
 
 After the credits come two short scenes that point at what's next. Each has its own Skip.
 
+**Scenes:** the main menu has a Scenes list (`PD_SCN` in `js/pastdue.js`) with every cutscene in story order, grouped by chapter: the Prologue (Registry HQ, Prime, Dubai erased, the title), each chapter's scenes, the ending and the two after the credits. A scene stays "Locked", with no title, until you've seen it in your own save (kept as `pif-pd-scenes`); seeing it once unlocks it for good. Picking one plays just that scene with the game's own cameras, letterbox, music, Skip (X) and reduced-motion behaviour, then brings you back to the list. Watch all plays every unlocked scene in order. A replay runs the real chapter code from the nearest checkpoint, silently and behind a black cover, up to the scene, so it never changes your progress, checkpoints or achievements. It works with a keyboard, a controller and touch, and on phones.
+
 To play it locally, serve the folder (see *Play it*) and open http://localhost:8000/pastdue/. The plan and the rules it's written to are in `docs/part2-ch-home-ground.md`; Part 3 is planned in `docs/part3-paid-in-blood.md`.
 
 ## Play it
@@ -194,9 +196,19 @@ node tests/freeroam.js
 node tests/postcredits.js
 ```
 
+```bash
+node tests/pastdue.js
+```
+
+```bash
+node tests/scenes.js
+```
+
 - **`part1.js`:** the prologue to the credits.
 - **`part2.js`:** all five chapters. Pass a chapter number as a second argument to start later.
 - **`postcredits.js`:** Past Due's two scenes after the credits, played to the end and then skipped. It checks that Vox, the island and Prime are all in frame at the end of the pull-back, and takes a screenshot at each beat. Add `phone` or `reduce` after the screenshot folder for a phone or reduced motion.
+- **`pastdue.js`:** Past Due's chapters from the prologue to the credits. Pass `1`, `2`, `5` or `v` after the folder and the mode (`phone`, `reduce` or `-`) to start later.
+- **`scenes.js`:** the Scenes menu. It checks that unseen scenes are locked with no titles, then unlocks them all and plays every one (a few to the end, the rest skipped with X), checking each comes back to the list and leaves the save unchanged, then Watch all and quitting a replay. Set `SCENES=id,id` to try just a few. Add `phone` or `reduce` after the screenshot folder.
 - **`freeroam.js`:** every quest (with both scripted losses and the rematch), the postcards, every interior, stalls, the abra, the metro, the radio, the call to prayer and the four encounters.
 
 Set `BASE` to test somewhere other than localhost:8000. Screenshots go to the folder given as the first argument. Software rendering is slow, so each one takes 10 to 25 minutes.

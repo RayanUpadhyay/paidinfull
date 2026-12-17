@@ -32,6 +32,8 @@ addEventListener('keydown', e => {
   if (NAV.includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   K[e.code] = true; IN.last = 'key'; AU.init();
+  // a quick tap of Skip counts even if no frame ran while the key was down
+  if ((e.code === 'KeyX' || e.code === 'Backspace') && typeof G !== 'undefined' && G.scene && G.mode === 'play' && !G.paused && typeof SKIP !== 'undefined') SKIP.on = true;
   if (IN.touch) { IN.touch = false; document.body.classList.remove('touch'); }
   switch (e.code) {
     case 'KeyE': tapAct = true; break;
