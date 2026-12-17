@@ -445,7 +445,10 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   for (const id of ['vance in', 'freeze', 'vox taken', 'vance down', 'vox falls', 'seated', 'prime']) if (!ml.some(r => r.id === id && r.n > 0)) errs.push('MARK no scene on the mark ' + id);
   for (const r of ml) if (r.bad) errs.push('MARK Leo left his mark in ' + r.id + ' (' + r.bad + ' of ' + r.n + ' frames)');
   markRun = false;
-  await until(() => PIF.G.mode === 'menu', 120000); await p.waitForTimeout(1200); await shot('40menu');
+  // the end card, then the two scenes after the credits (tests/postcredits.js covers them in detail)
+  await until(() => PD.post && PD.post.id === 1 && PD.where === 'post', 120000); await p.waitForTimeout(1500); await shot('67post1');
+  await until(() => PD.post && PD.post.id === 2 && PD.where === 'post', 240000); await p.waitForTimeout(1500); await shot('68post2');
+  await until(() => PIF.G.mode === 'menu', 240000); await p.waitForTimeout(1200); await shot('40menu');
   console.log('save', await ev(() => localStorage.getItem('pif-pd')), 'menu', await ev(() => document.getElementById('mNewS').textContent));
   if (await ev(() => document.getElementById('mNewS').textContent) !== 'All chapters played') errs.push('MENU the menu doesn\'t say All chapters played');
   console.log('hscroll', await ev(() => document.documentElement.scrollWidth > innerWidth));

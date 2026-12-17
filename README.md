@@ -10,6 +10,25 @@ A first-person stealth, shooting and driving thriller set in the same world as r
 
 The story notes are in `STORY.md`.
 
+## Past Due: the sequel
+
+*Past Due* is the sequel to Paid in Full, and the new Part 2 (it replaces Borrowed Time). It's in the `pastdue/` folder, with its own page, save and Android app, and it's drawn in the site's 3D style.
+
+**What it's about:** Leo paid off a debt that was never meant to be paid. Prime, the man who sold everything in his own world and now collects other worlds, runs the Registry, a polite agency of helmeted agents who step out of seams of white light and close files. To him a zero balance is an error, and errors get reconciled. He erases Part 1's Dubai and sends Assessor Vance to find Leo. Leo has gone home to Bangalore, to a room on floor 7 kept by Vox, and the Registry follows him there, then through the moon gate into Mandalink world, where Sun Wukong decides the Registry is the most boring thing he's ever seen and joins the fight.
+
+| # | Chapter | How it plays |
+|---|---|---|
+| 0 | The Registry | A cinematic: Prime's office, and Dubai erased |
+| 1 | A Room to Chill | A quiet evening in the room with Vox: talk, cook dinner at the desk (and burn the first pan), fall asleep to the lo-fi |
+| 2 | The Knock | The power goes and two agents search the room in the dark. Hide by noise and their lights, with Vox whispering where they'll look |
+| 3 | Behind the Bookshelf | A chase through the passage behind the bookshelf and the server room, cornered by Vance at the moon gate |
+| 4 | Mandalink Island | A fist fight at the gate, then the floating islands: meet Wukong and get the islands ready as the seams open |
+| 5 | The Siege | A gunfight across the burning islands with Wukong's copied rifle and clones, then Vance from cover, and an ending with Prime |
+
+After the credits come two short scenes that point at what's next. Each has its own Skip.
+
+To play it locally, serve the folder (see *Play it*) and open http://localhost:8000/pastdue/. The plan and the rules it's written to are in `docs/part2-ch-home-ground.md`; Part 3 is planned in `docs/part3-paid-in-blood.md`.
+
 ## Play it
 
 It's a static web game with no build step. Serve the folder and open it in a browser:
@@ -155,7 +174,7 @@ This builds `dist/paid-in-full.html`: Part 1 as one self-contained file (about 1
 
 ## Testing
 
-There's no test suite, but there are three headless playthroughs in `tests/`. Each one plays through, mostly by teleporting, and prints each step and any page errors. They need Node and Playwright with Chromium. Serve the folder first (`python3 -m http.server 8000`), then run any of:
+There's no test suite, but there are headless playthroughs in `tests/`. Each one plays through, mostly by teleporting, and prints each step and any page errors. They need Node and Playwright with Chromium. Serve the folder first (`python3 -m http.server 8000`), then run any of:
 
 ```bash
 node tests/part1.js
@@ -169,8 +188,13 @@ node tests/part2.js
 node tests/freeroam.js
 ```
 
+```bash
+node tests/postcredits.js
+```
+
 - **`part1.js`:** the prologue to the credits.
 - **`part2.js`:** all five chapters. Pass a chapter number as a second argument to start later.
+- **`postcredits.js`:** Past Due's two scenes after the credits, played to the end and then skipped. It checks that Vox, the island and Prime are all in frame at the end of the pull-back, and takes a screenshot at each beat. Add `phone` or `reduce` after the screenshot folder for a phone or reduced motion.
 - **`freeroam.js`:** every quest (with both scripted losses and the rematch), the postcards, every interior, stalls, the abra, the metro, the radio, the call to prayer and the four encounters.
 
 Set `BASE` to test somewhere other than localhost:8000. Screenshots go to the folder given as the first argument. Software rendering is slow, so each one takes 10 to 25 minutes.
