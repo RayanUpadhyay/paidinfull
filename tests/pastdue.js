@@ -1,9 +1,11 @@
 const { chromium } = require('playwright');
-// Past Due, Chapters 1 to 4, played through. Run with the game served locally, e.g. python3 -m http.server 8000, then:
-// node tests/pastdue.js [screenshot-dir] [phone|reduce]
+// Past Due, Chapters 1 to 5, played through. Run with the game served locally, e.g. python3 -m http.server 8000, then:
+// node tests/pastdue.js [screenshot-dir] [phone|reduce] [5]
+// A third argument of 5 starts at Chapter 5 instead of playing Chapters 1 to 4 first; 2 starts at Chapter 2.
 const BASE = process.env.BASE || 'http://localhost:8000';
 (async () => {
-  const out = process.argv[2] || '.', mode = process.argv[3] || '';
+  const out = process.argv[2] || '.', mode = process.argv[3] || ''; let from5 = process.argv[4] === '5', from2 = process.argv[4] === '2', from1 = process.argv[4] === '1', fromV = process.argv[4] === 'v';   // v: Chapter 5 from Vance (checkpoint 4)
+  if (fromV) from5 = true;   // 1: Chapter 1 from the room (no prologue or taxi)
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const phone = mode === 'phone';
   const p = await b.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 960, height: 540 }, hasTouch: phone, isMobile: phone, reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference' });
@@ -22,21 +24,143 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   // on a phone, tap the Use button where it is, as a finger would (its pulse when lit can upset Playwright's own checks)
   const use = async () => { if (phone) { const r = await ev(() => { const b = document.getElementById('bAct').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }); await p.touchscreen.tap(r[0], r[1]); } else await p.keyboard.press('KeyE'); };
   await p.goto(BASE + '/pastdue/index.html'); await ev(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); });
-  await p.goto(BASE + '/pastdue/index.html?pd=1');
-  // Chapter 1: the taxi (a cutscene), then the room and dinner
-  await until(() => PD.where === 'taxi', 60000); await p.waitForTimeout(2600); await shot('1taxi');
+  await p.goto(BASE + '/pastdue/index.html' + (fromV ? '?pd=1&ch=4&cp=4' : from5 ? '?pd=1&ch=4' : from2 ? '?pd=1&ch=1' : from1 ? '?pd=1&ch=0&cp=1' : '?pd=1'));
+  // every scene that puts Leo on a mark: a still of it, once a mark has held for a moment
+  const marks = new Set(); let markRun = true;
+  (async () => { while (markRun) { try { const m = await ev(() => PD.mark && PD.mark.id); if (m && !marks.has(m)) { marks.add(m); await p.waitForTimeout(900); await shot('mark_' + m.replace(/ /g, '_')); } } catch (e) { /* page busy */ } await p.waitForTimeout(250); } })();
+  // Chapter 5's combat solver. It runs in the page every frame and plays through the game's own inputs (the stick, the
+  // touch buttons' flags in PD.sg.tin), the way a player would: it moves, aims, fires, reloads, uses Wukong's powers,
+  // and against Vance it stays down behind cover and comes up to shoot when he does (getting down again before his red
+  // line fills). `idle` makes it stand still and do nothing, to be Downed on purpose.
+  const botStart = () => ev(() => {
+    if (window.__bot) return;
+    const B = window.__bot = { mode: 'play', path: [], log: [], pt: 0, mv: [0, 0], lastPw: 0, stuck: 0, best: 1e9, bt: 0 };
+    const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    const aimAt = (x, y, z) => { const dx = x - PD.x, dz = z - PD.z, ey = PD.eye + (PD.gy || 0); PD.yaw = Math.atan2(-dx, -dz); PD.pitch = Math.atan2(y - ey, Math.hypot(dx, dz)); };
+    const stick = (wx, wz, sp) => {
+      if (wx == null) { STK.id = null; STK.x = STK.y = 0; return; }
+      const d = Math.hypot(wx, wz) || 1, fx = -Math.sin(PD.yaw), fz = -Math.cos(PD.yaw), rx = Math.cos(PD.yaw), rz = -Math.sin(PD.yaw);
+      const f = (wx * fx + wz * fz) / d, r = (wx * rx + wz * rz) / d, m = sp || .9;
+      STK.id = 77; STK.x = r * m; STK.y = -f * m;
+    };
+    const wp = (o) => { const v = new R3.T3.Vector3(); o.getWorldPosition(v); return v; };
+    const clear = (p) => { const S = PD.sg, o = [PD.x, PD.eye + (PD.gy || 0), PD.z], d = [p.x - o[0], p.y - o[1], p.z - o[2]], L = Math.hypot(...d); return { o, d: d.map(v => v / L), L }; };
+    // what to shoot at: the boss's next part (one the shot would really reach), or the nearest agent
+    const target = () => {
+      const S = PD.sg, V = S.boss;
+      // Prime: straight at him (it does nothing)
+      if (S.prShoot && S.pr) { const q = S.pr.e.o.position; return { p: new R3.T3.Vector3(q.x, q.y + 1.3, q.z), boss: 1, d: 0 }; }
+      // Vance: only while he's up, and only early in his aim (then it's time to get down)
+      if (V && !V.dead && !V.out) {
+        const tw = PD_VG.tw * pdDiff().tele / .55, up = V.cr < .6 && (V.st === 'move' || (V.st === 'aim' && V.t < tw * .5));
+        if (up && pdVgRay(clear(new R3.T3.Vector3(V.x, pdMlGround(V.x, V.z) + 1.3, V.z)))) return { p: new R3.T3.Vector3(V.x, pdMlGround(V.x, V.z) - V.cr * .42 + 1.3, V.z), boss: 1, d: 0 };
+      }
+      let best = null;
+      for (const a of pdSgLive()) { if (a.st === 'down' || a.st === 'fall') continue; const d = Math.hypot(a.x - PD.x, a.z - PD.z) - (a.far ? 6 : 0); if (!best || d < best.d) best = { a, d }; }
+      if (!best) return null;
+      const a = best.a, s = a.e.o.scale.y * M8_S;
+      return { p: new R3.T3.Vector3(a.x, (a.gy || 0) + 1.62 * s, a.z), a, d: best.d };
+    };
+    const M8_S = typeof M8 === 'number' ? M8 : 1;
+    // the route for each checkpoint
+    const P = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r];
+    const ROUTE = {
+      1: [P(30, 30), P(30, 24), P(30, 16), P(30, 11.5), P(30, 9.4), P(30, 7.5), P(30, 6.1), P(30, 4.3), [0, 0], P(-30, 4.3), P(-30, 6.1), P(-30, 7.5), P(-30, 9.4), P(-30, 11.5), P(-30, 16), P(-30, 21), P(-30, 27), P(-30, 32.9), P(-24, 33), P(-18.8, 33.1), [PD_STAFF.ax, PD_STAFF.az]],
+      2: [P(-18.8, 38), P(-18.8, 46), P(-18.8, 52.4)]
+    };
+    const tick = () => {
+      requestAnimationFrame(tick);
+      const S = PD.sg; if (!S || !PD.on) return;
+      const t = S.tin, now = performance.now() / 1000;
+      if (!S.on || !PD.free || PD.lock || PIF.G.failed || PIF.G.scene || B.mode === 'off') { t.fire = false; t.block = false; stick(); return; }
+      if (B.mode === 'idle') { t.fire = false; const a = pdSgLive()[0]; if (a) { aimAt(a.x, 1.5, a.z); const d = Math.hypot(a.x - PD.x, a.z - PD.z); if (d > 2.5) stick(a.x - PD.x, a.z - PD.z, .6); else stick(); } else stick(); return; }
+      const cp = PIF.G.cp;
+      if (S.mode !== 'gun') { stick(); return; }
+      // the one gun: reload when it's empty, and note it if it ever runs dry in a wave
+      const am = S.g.rifle;
+      if (am.mag === 0 && am.res > 0 && S.rl <= 0) t.reload = true;
+      if (am.mag + am.res === 0 && !S.prShoot) B.dry = (B.dry || 0) + 1;
+      const tg = target();
+      // powers: the freeze on a crowd, the eyes when they're ready, the decoy and clones when there's a fight on
+      if (now - B.lastPw > 1.2) {
+        const live = pdSgLive(), near = live.filter(a => Math.hypot(a.x - PD.x, a.z - PD.z) < 10).length, rd = i => i < S.pwN && S.pw[i].cd <= 0;
+        let k = -1;
+        if (rd(1) && pdSgGapNear()) k = 1;
+        else if (rd(0) && near >= 2) k = 0;
+        else if (rd(4) && live.length >= 3) k = 4;
+        else if (rd(3) && live.length >= 2) k = 3;
+        else if (rd(2) && S.q.length) k = 2;
+        if (k >= 0) { t.pw[k] = 1; B.lastPw = now; B.log.push('pw' + k); }
+      }
+      // moving: along the route, or out of a Stamp wave's way
+      const R = ROUTE[cp]; let mv = null;
+      if (R) {
+        while (B.ri == null || B.rcp !== cp) { B.rcp = cp; B.ri = 0; let bd = 1e9; R.forEach((w, i) => { const d = Math.hypot(w[0] - PD.x, w[1] - PD.z); if (d < bd) { bd = d; B.ri = i; } }); }
+        const w = R[B.ri], d = Math.hypot(w[0] - PD.x, w[1] - PD.z);
+        if (d < .6 && B.ri < R.length - 1) { B.ri++; B.best = 1e9; }
+        else if (d > .4 && !(cp === 2 && B.ri === R.length - 1 && d < 1.2)) mv = [w[0] - PD.x, w[1] - PD.z];
+        if (mv) { if (d < B.best - .05) { B.best = d; B.bt = now; } else if (now - B.bt > 4 && pdSgGapNear() && S.pw[1].cd <= 0) { t.pw[1] = 1; B.bt = now; } }
+      }
+      // a patch kit or ammo on the ground nearby, when it's needed: go and get it
+      if (!mv) { const ammoLow = S.g.rifle.res + S.g.rifle.mag < 30; for (const o of S.pk) { if (!o.on || !o.land) continue; if (o.k === 'kit' ? S.hp > S.hpMax * .8 : !ammoLow) continue; const dx = o.m.position.x - PD.x, dz = o.m.position.z - PD.z; if (Math.hypot(dx, dz) < 7) { mv = [dx, dz]; break; } } }
+      // against Vance: down behind the nearest of Leo's barricades; to a crate when hurt
+      const V = S.boss;
+      if (V && !V.dead && !V.out && !mv) {
+        const spots = PD_VG_LEO.map(([x, z]) => [x, z + .62]); let sp = spots[0], bd = 1e9; for (const q of spots) { const d = Math.hypot(q[0] - PD.x, q[1] - PD.z); if (d < bd) { bd = d; sp = q; } }
+        if (S.hp < S.hpMax * .45) { let cb = null, cd = 1e9; for (const c of S.crates) if (c.g.visible && c.cd <= 0) { const d = Math.hypot(c.x - PD.x, c.z - PD.z); if (d < cd) { cd = d; cb = c; } } if (cb && cd > .8) sp = [cb.x, cb.z]; }
+        if (Math.hypot(sp[0] - PD.x, sp[1] - PD.z) > .25) mv = [sp[0] - PD.x, sp[1] - PD.z];
+      }
+      // aim and fire; while walking, only at agents who are close, otherwise look where it goes
+      if (tg && (!mv || tg.boss || tg.d < 14)) {
+        aimAt(tg.p.x, tg.p.y, tg.p.z);
+        t.fire = true;
+      } else { t.fire = false; if (mv && !PD.hop) { PD.yaw = Math.atan2(-mv[0], -mv[1]); PD.pitch = 0; } }
+      if (mv) stick(mv[0], mv[1]); else stick();
+    };
+    requestAnimationFrame(tick);
+  });
+  const bot = (mode) => ev(m => { window.__bot.mode = m; }, mode);
+  if (!from5) {
+  if (!from2) {
+  if (!from1) {
+  // the prologue: the Registry, Prime's office, Dubai
+  await until(() => PD.where === 'hq', 60000); await p.waitForTimeout(2500); await shot('0hq');
+  await line('Erase it'); await p.waitForTimeout(900); await shot('0order');
+  await until(() => PD.where === 'dxb', 90000); await p.waitForTimeout(3000); await shot('0dubai');
+  // the software renderer draws the whole city at about a frame a second, so read on past the shot (the probes cover it)
+  await ev(() => { SKIP.on = true; });
+  await line('Now find Leo'); await p.waitForTimeout(600); await shot('0prime');
+  // Chapter 1: the taxi (a cutscene), then the room: an evening to walk about in, and cooking at the desk
+  await until(() => PD.where === 'taxi', 180000); await p.waitForTimeout(2600); await shot('1taxi');
   await until(() => !!document.querySelector('.bub.them'), 60000, false); await p.waitForTimeout(1500); await shot('1phone');
   await line('First time'); await p.waitForTimeout(1200); await shot('1cab');
   if (phone) await p.tap('#skip'); else await p.keyboard.press('KeyX');
-  await line('Welcome to Rayan'); await p.waitForTimeout(900); await shot('2welcome');
-  console.log('arrive', JSON.stringify(await ev(() => ({ food: PD.room.food.g.visible, door: +PD.room.door.rotation.y.toFixed(2), free: PD.free }))));
-  await line('I could get used to this'); await p.waitForTimeout(1500); await shot('3chill');
-  await line('So are you Rayan'); await p.waitForTimeout(1500); await shot('4ruf');
-  await line('I.m Vox, Rayan.s assistant'); console.log('vox', await ev(() => document.getElementById('dlgN') ? document.getElementById('dlgN').textContent : ''));
-  await line('Saffron Table!'); await p.waitForTimeout(900); await shot('5delivery');
-  await line('I don.t eat'); await p.waitForTimeout(1500); await shot('6dinner');
+  }
+  await line('Welcome in. Floor 7'); await p.waitForTimeout(900); await shot('2welcome');
+  await until(() => PD.task === 'eve' && PD.free, 60000); await p.waitForTimeout(800); await shot('3evening');
+  // three things in the room; each is a little exchange between them (game time runs slowly here, so give them time)
+  const at = (x, z, yaw = 0) => ev(([x, z, yaw]) => { PD.x = x; PD.z = z; PD.yaw = yaw; PD.pitch = -.35; }, [x, z, yaw]);
+  const prompt = () => ev(() => { const r = pdPrompt(); return r && r.label; });
+  for (const [x, z, yaw] of [[4.0, 2.9, -Math.PI / 2], [3, -3.2, 0], [-.9, -2.6, 0]]) { await until(() => !PD.chat, 300000, false); await at(x, z, yaw); await p.waitForTimeout(300); console.log('  ', await prompt()); await use(); await p.waitForTimeout(600); }
+  await shot('3record');
+  await until(() => PD.task === 'cook' && PD.cook, 200000, false); console.log('cooking', await ev(() => PIF.G.obj));
+  // cooking, seated at the desk: walk to the chair, sit, then every step from the chair (no walking between them)
+  await at(-2.95, -2.6, 0); await p.waitForTimeout(300); console.log('  ', await prompt()); await use();
+  await until(() => PD.seat && PD.cook.st === 'fridge', 20000, false); await p.waitForTimeout(700); await shot('4seated');
+  const seat0 = await ev(() => [PD.x, PD.z]);
+  const press = async (want) => { const t0 = Date.now(); while (Date.now() - t0 < 240000) { const c = await ev(() => [PD.cook.st, PD.chat]); if (want.includes(c[0])) return; if (!c[1]) { const l = await prompt(); if (l) { await use(); console.log('  ', l); } } await p.waitForTimeout(450); } throw new Error('cook stuck ' + JSON.stringify(await ev(() => PD.cook))); };
+  await press(['chop']); await p.waitForTimeout(500); await shot('4fridge');
+  await press(['off']); await p.waitForTimeout(700); await shot('5burnt');
+  await press(['plate']); await p.waitForTimeout(300); await shot('5stir');
+  await press(['eat']); await p.waitForTimeout(400); await shot('5plate');
+  await press(['done']);
+  const seat1 = await ev(() => [PD.x, PD.z, PD.seat]); if (Math.hypot(seat0[0] - seat1[0], seat0[1] - seat1[1]) > .01) throw new Error('moved while seated ' + JSON.stringify([seat0, seat1]));
+  console.log('cooked', JSON.stringify(await ev(() => PD.cook)));
+  await line('So who are you, exactly'); await p.waitForTimeout(1500); await shot('6dinner');
+  await line('I.m Vox. I look after the place'); console.log('vox', await ev(() => document.getElementById('dlgN') ? document.getElementById('dlgN').textContent : ''));
   await line('Just for a minute'); await p.waitForTimeout(600); await shot('7doze');
   console.log('clock', await ev(() => pdTime()));
+  }
   // Chapter 2: the door, the speakers, the seal
   await until(() => PD.ch === 1 && PD.free && PD.task === 'door', 90000); await p.waitForTimeout(600); await shot('8morning');
   console.log('ch2', JSON.stringify(await st()), await ev(() => localStorage.getItem('pif-pd')));
@@ -44,7 +168,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await until(() => PD.task === 'speakers', 4000, false);
   await ev(() => { PD.x = 3; PD.z = -3.2; PD.yaw = 0; }); await p.waitForTimeout(200); await use();
   await until(() => PD.task !== 'speakers', 4000, false); console.log('lofi off', await ev(() => !PD.lofi));
-  await until(() => PD.room.reg.seal.visible, 15000, false); await p.waitForTimeout(1200); await shot('9seal');
+  await until(() => PD.room.reg.seal.visible, 120000); await p.waitForTimeout(1200); await shot('9seal');
   await until(() => PD.free && PD.task === 'hide', 40000);
   // first try: the plan where the lamp is searched (PD.regVar: which place gets only a passing look); stay by it and get seen
   await ev(() => { PD.regVar = 1; PD.x = PD_SPOT[0].x; PD.z = PD_SPOT[0].z; PD.yaw = -Math.PI / 2; IN.sneak = true; });
@@ -102,12 +226,33 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   console.log('rack prompt', await ev(() => { const r = pdPrompt(); return r && r.label; }));
   await use(); await p.waitForTimeout(700); await shot('20rack');
   console.log('after the door', JSON.stringify(await ev(() => ({ rack: PD.room.rackTo, stun: PD.chase.ag.map(a => +a.stun.toFixed(1)), failed: PIF.G.failed }))));
-  console.log('back to the fork', await leg([[14.08, 1.02], [12.0, 1.02], [11.9, .3], [10.2, .2]]));
+  if (await ev(() => PIF.G.failed)) errs.push('RACK opening Rack 07 failed the chapter');
+  const fork = await leg([[14.08, 1.02], [12.0, 1.02], [11.9, .3], [10.2, .2]]); console.log('back to the fork', fork);
+  if (fork !== 'ok' || await ev(() => PIF.G.failed)) errs.push('RACK caught on the way back to the fork: ' + fork);
   await p.waitForTimeout(300); await shot('21vance');
   console.log('the courtyard', await leg([[10.2, -1.9], [10.6, -4.0]]));
   await line('balance is zero'); await p.waitForTimeout(600); await shot('22cornered');
   await line('moon gate goes to'); await p.waitForTimeout(600); await shot('23gate');
-  await until(() => !document.getElementById('cap').classList.contains('hide') && /Mandalink world/.test(document.getElementById('cap').textContent), 60000); await shot('24through');
+  // Chapter 4 opens at the moon gate: two agents, fists; strike when they're close (a raised slate leaves them open)
+  await until(() => PD.duel && !PD.duel.done && PD.free, 90000);
+  await p.waitForTimeout(1500); await shot('23duel');
+  const duel = await ev(() => new Promise(res => {
+    const t0 = performance.now();
+    const tick = () => {
+      const D = PD.duel; if (!D || D.done || PIF.G.failed) return res(PIF.G.failed ? 'failed' : 'won');
+      if (performance.now() - t0 > 180000) return res('timeout');
+      const L = pdDuelLive(); if (L.length) { let g = L[0], bd = 1e9; for (const h of L) { const d = Math.hypot(h.a.x - PD.x, h.a.z - PD.z); if (d < bd) { bd = d; g = h; } }
+        const dx = g.a.x - PD.x, dz = g.a.z - PD.z, d = Math.hypot(dx, dz); PD.yaw = Math.atan2(-dx, -dz);
+        if (d > 1.7) { const nx = PD.x + dx / d * .05, nz = PD.z + dz / d * .05; if (pdOk(nx, nz)) { PD.x = nx; PD.z = nz; } }
+        else if (D.cd <= 0) pdDuelHit(); }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
+  console.log('gate duel', duel); if (duel !== 'won') errs.push('DUEL ' + duel);
+  await until(() => PD.where === 'tun', 60000); await p.waitForTimeout(2500); await shot('24tunnel');
+  await until(() => !document.getElementById('cap').classList.contains('hide') && /Mandalink/.test(document.getElementById('cap').textContent), 90000); await shot('24through');
+  await line('That came through after us'); await p.waitForTimeout(400); await shot('24arm');
   // Chapter 4 follows straight on: Mandalink world. Walking here goes through the game's own movement (the keys on a
   // desktop, the stick on a phone), so the hops between stones and islands are played, not skipped
   const walk = (pts, ms = 120000) => ev(([pts, phone, ms]) => new Promise(res => {
@@ -125,6 +270,22 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   }), [pts, phone, ms]);
   const polar = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r];
   await line('You collect radicals'); await p.waitForTimeout(800); await shot('26land');
+  // signs: none left on the main island (boards, stands, posts, labels, floating cards); the radical islands keep theirs; both door faces show
+  { const sg = await ev(() => { const T = R3.T3, bb = new T.Box3(), c = new T.Vector3(), M = PD.ml, root = M.door.parent;
+      const pic = m => m && m.map && (m.map.image || m.map.source && m.map.source.data), seen = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+      const up = (o, k) => { for (let q = o; q; q = q.parent) if (q.userData && q.userData[k]) return true; return false; };
+      let hub = 0, isl = 0, posts = 0; root.updateMatrixWorld(true);
+      root.traverse(o => { if (!(o.userData || {}).kw || !seen(o) || up(o, 'mldoor')) return; const m = o.material;
+        const sign = o.isSprite || (o.isMesh && (Array.isArray(m) ? m.some(pic) : pic(m) && o.geometry.type === 'PlaneGeometry'));
+        const post = o.isMesh && (up(o, 'mlsign') || up(o, 'questboard') || up(o, 'mlmap'));
+        if (!sign && !post) return; bb.setFromObject(o); bb.getCenter(c); const r = Math.hypot(c.x, c.z);
+        if (r < PD_HUB_SIGNS) { if (sign) hub++; else posts++; } else if (r > 9 && r < 14) isl += sign ? 1 : 0; });
+      const doorFaces = []; M.door.traverse(o => { if (o.isMesh && o.geometry.type === 'PlaneGeometry') doorFaces.push(seen(o)); });
+      return { hub, posts, isl, removed: M.signs.length, door: seen(M.door), doorFaces }; });
+    console.log('signs', JSON.stringify(sg));
+    if (sg.hub || sg.posts) errs.push('SIGNS left on the main island ' + JSON.stringify(sg));
+    if (sg.isl < 8) errs.push('SIGNS missing on the radical islands ' + JSON.stringify(sg));
+    if (!sg.door || !sg.doorFaces.length || sg.doorFaces.some(v => !v)) errs.push('DOOR not shown ' + JSON.stringify(sg)); }
   await until(() => PD.ch === 3 && PD.free && PD.task === 'portal', 60000);
   console.log('to the portal', await walk([[0, 2.9]])); console.log('portal prompt', await ev(() => { const r = pdPrompt(); return r && r.label; })); await use();
   await p.waitForTimeout(700); await shot('27sealed');
@@ -156,6 +317,13 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   console.log('to the second', await walk([polar(20, 33), polar(10, 33), polar(0, 32.9)])); await use(); await p.waitForTimeout(400);
   console.log('to the third', await walk([polar(-10, 33), polar(-20, 33), polar(-30, 32.9)])); await use(); await p.waitForTimeout(400);
   console.log('barricades', await ev(() => PD.ml.bar.length), 'task', await ev(() => PD.task));
+  // the staff prompt: from about 2.8 m off Wukong's edge when facing him (the same on a phone), and not when facing away
+  await until(() => !PD.ml.wk.tgt, 60000, false);
+  const ask = await ev(() => { const W = PD.ml.wk, a = Math.atan2(PD.z - W.z, PD.x - W.x), out = {};
+    for (const d of [3.1, 3.5]) { const x = W.x + Math.cos(a) * d, z = W.z + Math.sin(a) * d; PD.x = x; PD.z = z; PD.yaw = Math.atan2(-(W.x - x), -(W.z - z)); const r = pdPrompt(); out['face' + d] = r && r.label; }
+    PD.yaw += Math.PI; const r = pdPrompt(); out.away = r && r.label; PD.yaw -= Math.PI; PD.x = W.x + Math.cos(a) * 3.0; PD.z = W.z + Math.sin(a) * 3.0; return out; });
+  console.log('staff prompt by Wukong', JSON.stringify(ask)); await p.waitForTimeout(500); await shot('36staffask');
+  if (!ask['face3.1'] || ask.away) errs.push('STAFF prompt: ' + JSON.stringify(ask));
   console.log('to the staff', await walk([polar(-24, 33), polar(-18.8, 33.1)]));
   console.log('staff prompt', await ev(() => { const r = pdPrompt(); return r && r.label; })); await use();
   await line('look down'); await p.waitForTimeout(600); await shot('37bridge');
@@ -165,8 +333,121 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await use();
   await line('That.s me'); await p.waitForTimeout(700); await shot('38decoy');
   await line('Here they come'); await p.waitForTimeout(700); await shot('39seams');
+  }
+  // Chapter 5 follows straight on: The Siege. The solver above plays it through the game's own inputs
+  await botStart();
+  const failOn = () => ev(() => !document.getElementById('fail').classList.contains('hide'));
+  const retry = async () => { if (phone) { const r = await ev(() => { const b = document.querySelector('#fail [data-act="retry"]').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }); await p.touchscreen.tap(r[0], r[1]); } else await p.click('#fail [data-act="retry"]'); };
+  const fails = [];
+  // play until cond holds: read on through scenes, and retry any checkpoint that's lost
+  async function play(cond, ms, arg) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) {
+      if (await ev(cond, arg)) return;
+      const s = await ev(() => ({ sc: !!PIF.G.scene, dlg: !document.getElementById('dlg').classList.contains('hide'), fail: !document.getElementById('fail').classList.contains('hide') }));
+      if (s.fail) {
+        const f = await ev(() => [document.getElementById('failT').textContent, PIF.G.cp, PD.sg && PD.sg.hp]); fails.push(f); console.log('  lost a checkpoint', JSON.stringify(f));
+        await shot('5fail' + fails.length); await p.waitForTimeout(400); await retry(); await p.waitForTimeout(800);
+        if (fails.length > 12) throw new Error('too many fails');
+      } else if (s.sc || s.dlg) await advance();
+      await p.waitForTimeout(300);
+    }
+    throw new Error('play timeout ' + cond.toString().slice(0, 80) + ' ' + JSON.stringify(await st()) + ' ' + JSON.stringify(await ev(() => ({ cp: PIF.G.cp, obj: PIF.G.obj, live: pdSgLive().length, q: PD.sg.q.length, hp: PD.sg.hp, boss: PD.sg.boss && PD.sg.boss.ph }))));
+  }
+  const fight = () => ev(() => ({ cp: PIF.G.cp, obj: PIF.G.obj, hp: Math.round(PD.sg.hp), kits: PD.sg.kits, live: pdSgLive().length, night: +PD.sg.night.toFixed(2), x: +PD.x.toFixed(1), z: +PD.z.toFixed(1), pw: window.__bot.log.slice(-6).join(' ') }));
+  await play(() => PD.ch === 4 && PD.free && PD.sg && PD.sg.on, 300000);
+  // Vance is a long boss now (several minutes): only the v mode plays him at full health and checks how long he lasts
+  const VG_FULL = fromV; if (!VG_FULL) await ev(() => { PD_VG.hp = 320; PD_VG.half = 160; });
+  const VT = VG_FULL ? 3600000 : 600000;
+  if (!fromV) {
+  await p.waitForTimeout(1500); await shot('41road');
+  console.log('ch5 start', JSON.stringify(await fight()), 'guns', await ev(() => PD.sg.have.join(',')));
+  // first try: walk out from behind the barricades to the agents and do nothing, and Leo is Downed
+  // (the fights are easy now, so start him low: this only checks what being Downed looks like)
+  await bot('idle'); await ev(() => { PD.sg.hp = Math.min(PD.sg.hp, 25); });
+  // (a line of dialogue can open meanwhile: read on past it, and only then)
+  { const t0 = Date.now(); while (!(await ev(() => !document.getElementById('fail').classList.contains('hide')))) { if (Date.now() - t0 > 400000) throw new Error('timeout: never Downed ' + JSON.stringify(await st())); if (await ev(() => PIF.G.scene)) await advance(); await p.waitForTimeout(300); } }
+  await p.waitForTimeout(400); await shot('42down');
+  console.log('first try', await ev(() => document.getElementById('failT').textContent), JSON.stringify(await fight()));
+  await bot('play'); await retry();
+  await play(() => PD.free && PD.sg.on && PIF.G.cp === 0 && pdSgLive().length > 0, 120000);
+  await p.waitForTimeout(2500); await shot('43barricades');
+  await play(() => PIF.G.cp >= 1 && PD.free && PD.sg.on, 600000);
+  console.log('barricades held', JSON.stringify(await fight())); await p.waitForTimeout(3000); await shot('44islands');
+  await play(() => PIF.G.cp >= 2 && PD.free && PD.sg.on, 600000);
+  console.log('back across the islands', JSON.stringify(await fight())); await p.waitForTimeout(2000); await shot('45lookout');
+  await play(() => PIF.G.cp >= 3 && PD.free && PD.sg.on, 600000);
+  console.log('the lookout', JSON.stringify(await fight())); await p.waitForTimeout(3000); await shot('46hub');
+  await play(() => PIF.G.cp >= 4 && PD.free && PD.sg.on, 600000);
+  console.log('the last stand', JSON.stringify(await fight())); await p.waitForTimeout(2500); await shot('47vance');
+  }
+  await bot('play'); await p.waitForTimeout(2500); await shot('47vcover');
+  await play(() => (PD.sg.boss && PD.sg.boss.st === 'aim' && PD.sg.boss.t > .5) || PIF.G.cp >= 5, 240000); await shot('47vaim');
+  await play(() => (PD.sg.boss && PD.sg.boss.cr < .3 && PD.sg.boss.flash > 0) || PIF.G.cp >= 5, 240000); await shot('47vhit');
+  await play(() => PD.sg.wkAt || PIF.G.cp >= 5, VT); await line('Wukong\\?'); await p.waitForTimeout(400); await shot('48wkdown');
+  await line('Not him'); await p.waitForTimeout(300); await shot('48staff');
+  await line('stop shooting'); await p.waitForTimeout(400); await shot('49taken');
+  await play(() => PIF.G.cp >= 5 && PD.free && PD.sg.on, VT);
+  console.log('Vance, half', JSON.stringify(await fight())); await p.waitForTimeout(2500); await shot('48alone');
+  { const h = await ev(() => ({ held: PD.sg.voxHeld, vox: [+PD.ruf.x.toFixed(1), +PD.ruf.z.toFixed(1)], wk: PD.ml.wk.o.visible, staff: PD.ml.staff.visible, crack: !!(PD.sg.crack && PD.sg.crack.visible) }));
+    console.log('half: vox held', JSON.stringify(h)); if (!h.held || h.wk || !h.staff) errs.push('HALF Vox not held across the gap, or Wukong still there, or no staff ' + JSON.stringify(h)); }
+  // the map gets smaller as it sinks: nothing out past the radical islands can be stood on by now
+  { const k = await ev(() => ({ spoke: pdOkMl(...pdPolar(30, 22)), north: pdOkMl(0, -31), outer: pdOkMl(...pdPolar(0, 38)), far: pdOkMl(PD_FAR.x, PD_FAR.z), isl: pdOkMl(...pdPolar(-90, 11.5)), hub: pdOkMl(.5, .5) }));
+    console.log('sunk (decay 2)', JSON.stringify(k)); if (k.spoke || k.north || k.outer || k.far || !k.isl || !k.hub) errs.push('SUNK sunk islands still walkable, or the hub not ' + JSON.stringify(k)); }
+  await play(() => PIF.G.cp >= 7, VT);
+  console.log('Vance down', JSON.stringify(await fight()), 'dry', await ev(() => window.__bot.dry || 0));
+  if (await ev(() => window.__bot.dry || 0)) errs.push('AMMO the rifle ran dry in a fight');
+  await bot('off');
+  { const v = await ev(() => PD.sg.vgLog); console.log('vance lasted', JSON.stringify(v));
+    if (VG_FULL && (!v || v.hits < 150 || v.t < 120)) errs.push('VANCE the fight was too short ' + JSON.stringify(v)); }
+  await line('File escalated'); await p.waitForTimeout(500); await shot('51shard');
+  await line('Go\\. Go, go'); await p.waitForTimeout(400); await shot('52run');
+  await until(() => PD.ruf.hang, 120000); await p.waitForTimeout(600); await shot('52rim');
+  // the grip: hold for a while, let go, and it always ends in the slip; Leo's arm and Vox's hand both in view
+  await until(() => PD.sg.grip && !PD.sg.grip.slip, 120000, false);
+  await ev(() => { window.__pdGripHold = true; }); await p.waitForTimeout(2600); await shot('53grip');
+  { const g = await ev(() => { const T = R3.T3, c = PD.cam, S = PD.sg, F = PD.ruf; c.updateMatrixWorld(); const cp = [c.position.x, c.position.y, c.position.z];
+      const one = (o, sk) => { const v = o.getWorldPosition(new T.Vector3()), n = v.clone().project(c); return { ndc: [+n.x.toFixed(2), +n.y.toFixed(2)], in: Math.abs(n.x) < 1 && Math.abs(n.y) < 1 && n.z < 1, see: pdSeeOk(cp, [v.x, v.y, v.z], sk) }; };
+      return { arm: S.garm && S.garm.g.visible ? one(S.garm.hand, [S.garm.g, F.e.o]) : null, vox: one(F.e.arms[1].hd, [S.garm && S.garm.g, F.e.o].filter(Boolean)) }; });
+    console.log('grip view', JSON.stringify(g)); if (!g.arm || !g.arm.in || !g.vox.in || !g.vox.see) errs.push('GRIP Leo\'s arm or Vox\'s hand not in view ' + JSON.stringify(g)); }
+  await ev(() => { window.__pdGripHold = false; });
+  await until(() => PD.sg.grip && PD.sg.grip.slip, 60000, false);
+  { const g = await ev(() => PD.sg.grip); console.log('grip', JSON.stringify(g)); if (!g.slip || g.t < 5.5) errs.push('GRIP it didn\'t end in the slip at about 6 s ' + JSON.stringify(g)); }
+  await until(() => PD.ruf.hang && PD.ruf.hang.fall > 4, 60000, false); await p.waitForTimeout(800); await shot('54fall');
+  await until(() => PD.mark && PD.mark.id === 'seated', 120000); await p.waitForTimeout(1500); await shot('55seated');
+  { const f = await ev(() => { const T = R3.T3, c = PD.cam, L = PD.ml.decoy; c.updateMatrixWorld(); L.o.updateMatrixWorld(true); const cp = [c.position.x, c.position.y, c.position.z];
+      return L.legs.map(l => { const v = new T.Vector3(0, -.78, 0); l.localToWorld(v); const n = v.clone().project(c); return { ndc: [+n.x.toFixed(2), +n.y.toFixed(2)], in: Math.abs(n.x) < .95 && Math.abs(n.y) < .95 && n.z < 1, see: pdSeeOk(cp, [v.x, v.y, v.z], [L.o]), y: +v.y.toFixed(2) }; }); });
+    console.log('seated feet', JSON.stringify(f)); if (f.some(q => !q.in || !q.see || q.y > 0)) errs.push('SEAT Leo\'s legs not hanging in view ' + JSON.stringify(f)); }
+  { const k = await ev(() => ({ isl: pdOkMl(...pdPolar(30, 11.5)), stone: pdOkMl(...pdPolar(30, 6.1)), hub: pdOkMl(.5, .5) })); console.log('sunk (Vox\'s island)', JSON.stringify(k));
+    if (k.isl || k.stone || !k.hub) errs.push('SUNK Vox\'s island can still be stood on ' + JSON.stringify(k)); }
+  // after the siege: Leo alone; Prime; a fight he can't win; the tree; the limp; the extraction
+  await until(() => PIF.G.obj === 'Look around' && PD.free, 90000); await p.waitForTimeout(2500); await shot('55aftermath');
+  if (!(await ev(() => PD.ml.home.visible && !PD.ml.rim1.visible))) errs.push('AFTER the portal should stand there dead and dark');
+  await line('past due, Leo'); await p.waitForTimeout(500); await shot('56prime');
+  await until(() => PIF.G.obj === 'Shoot' && PD.free, 60000); await bot('play');
+  await until(() => PD.sg.prHits >= 4, 120000, false); await shot('57shoot');
+  await until(() => !PD.sg.prShoot, 120000, false); await bot('off'); console.log('prime: hits', await ev(() => PD.sg.prHits));
+  await until(() => PD.sg.thrown, 60000); await shot('58tree');
+  await until(() => !!PD.sg.drag && PD.free, 60000); await ev(() => { IN.my = -.8; }); await p.waitForTimeout(2500); await shot('59limp');
+  console.log('limp', JSON.stringify(await ev(() => ({ k: PD.sg.drag && PD.sg.drag.k, hp: PD.sg.hp, roll: +(PD.roll || 0).toFixed(3) }))));
+  await until(() => PD.sg.bones && PD.sg.bones.g.visible, 60000, false); await ev(() => { IN.my = 0; });
+  await p.waitForTimeout(RM_WAIT); await shot('60take1'); await p.waitForTimeout(2600); await shot('61take2'); await p.waitForTimeout(2600); await shot('62take3');
+  await line('Paid'); await shot('63paid');
+  await until(() => !PD.sg.pr.e.o.visible, 60000); await p.waitForTimeout(800); await shot('64portal'); await p.waitForTimeout(3500); await shot('65empty');
+  await until(() => PD.where === 'uni', 120000); await p.waitForTimeout(2500); await shot('66uni1');
+  await until(() => PD.sg.uni && PD.sg.uni.fx, 120000); await p.waitForTimeout(900); await shot('66uni2');
+  await until(() => PD.sg.uni && PD.sg.uni.gr, 120000); await p.waitForTimeout(900); await shot('66uni3');
+  await line('back for the monkey'); await p.waitForTimeout(500); await shot('66universe');
+  console.log('fails in Chapter 5', fails.length + 1, JSON.stringify(fails));
+  // Leo on his mark: in each of Chapter 5's scenes that happen in one place, he's on it and still the whole time
+  const ml = await ev(() => (PD.markLog || []).map(r => ({ id: r.id, bad: r.bad, n: r.n })));
+  console.log('marks', JSON.stringify(ml), 'stills', [...marks].join(','));
+  for (const id of ['vance in', 'freeze', 'vox taken', 'vance down', 'vox falls', 'seated', 'prime']) if (!ml.some(r => r.id === id && r.n > 0)) errs.push('MARK no scene on the mark ' + id);
+  for (const r of ml) if (r.bad) errs.push('MARK Leo left his mark in ' + r.id + ' (' + r.bad + ' of ' + r.n + ' frames)');
+  markRun = false;
   await until(() => PIF.G.mode === 'menu', 120000); await p.waitForTimeout(1200); await shot('40menu');
   console.log('save', await ev(() => localStorage.getItem('pif-pd')), 'menu', await ev(() => document.getElementById('mNewS').textContent));
+  if (await ev(() => document.getElementById('mNewS').textContent) !== 'All chapters played') errs.push('MENU the menu doesn\'t say All chapters played');
   console.log('hscroll', await ev(() => document.documentElement.scrollWidth > innerWidth));
   console.log(errs.length ? errs.join('\n') : 'no errors');
   await b.close();

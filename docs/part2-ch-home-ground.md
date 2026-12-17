@@ -7,15 +7,17 @@ untouched until Past Due can replace it. Status is at the end.
 announced). It no longer waits for Season 13. Part 3 is planned in [part3-paid-in-blood.md](part3-paid-in-blood.md).
 
 ## Rules for every chapter
-- **No explicit or graphic words anywhere** (text, comments, ids, file names). The downloads are copied into
-  rayanupadhyay.com, and the school's web filter blocks the whole site over a single word. Scan before every commit.
-- Nothing graphic. Registry agents who lose fold back into the seam of white light they came out of; their slates go
-  dark. Leo's end in Chapter 7 cuts to black before the blast lands.
-- **Vox** is Vox from the site, and Rayan's assistant. Past Due calls him Vox throughout (the speaker
-  label, captions and his portrait). Past Due launches on 13 January 2027, before the site's Season 4, where he tells the
-  player his name; there he says Leo used it too, so Past Due is where the name was first heard. Otherwise he keeps the site's rules: he talks about Rayan in the third person ("This is
-  Rayan's room"), short factual lines in his own voice, never hurt, never dies, never on the shelf. Rayan himself never
-  appears.
+- **Neutral ids and file names.** Rayan decided the school's restrictions don't apply to Past Due's story, so its two
+  deaths (Vance's and Leo's, both in Chapter 5) are shown in full. Code ids, file names and comments stay neutral
+  (`fx_red`, `down`, `gone`), because the downloads are linked from rayanupadhyay.com and its web filter blocks the
+  whole site over a single word. Scan before every commit.
+- Registry agents who lose fold back into the seam of white light they came out of.
+- **Vox** is Vox from the site. Past Due calls him Vox throughout (the speaker label, captions and his portrait). Past
+  Due launches on 13 January 2027, before the site's Season 4, where he tells the player his name; there he says Leo
+  used it too, so Past Due is where the name was first heard. Short lines in his own voice. Chapter 1 never mentions
+  Rayan and doesn't explain Mandalink; Chapter 5's ending doesn't mention Rayan either. Rayan himself never appears. In
+  Chapter 5 Vox falls from the hub's rim into the cloud below; what happens to him isn't shown (no impact, no body), so
+  his fate stays open.
 - **Sun Wukong** speaks as he does on the site: short, simple Mandarin, with pinyin and English under it.
 - Dialogue follows SEASON_PLANS.md's rules: short lines, subtext, no monologues, no catchphrases, every villain has a
   reason.
@@ -24,44 +26,52 @@ announced). It no longer waits for Season 13. Part 3 is planned in [part3-paid-i
   describes him (original too). Only the site's own places, its character, its Monkey King and Prime appear.
 
 ## The Registry
-Prime's collectors (SEASON_PLANS.md's "Prime's collectors" in Homecoming), an agency that closes files. Charcoal suits, grey gloves, blank brass badges, slates that glow
-white. They step out of seams of white light that open in walls. They're polite, and they never raise their voices.
-- **Stamp:** a slate pressed to a door or a person freezes it in place for a few seconds (a white seal on it).
+Prime's collectors (SEASON_PLANS.md's "Prime's collectors" in Homecoming), an agency that closes files. Charcoal suits, grey gloves, blank brass badges, and (for
+the field agents) helmets with a lit slit and a lit band round the base. They step out of seams of white light that open in walls. They're polite, and they never raise their voices.
+- **Stamp:** a gloved hand pressed to a door or a person freezes it in place for a few seconds (a white seal on it).
 - **Seal:** locks a door or a doorway for good, until the agent who sealed it is gone.
-- **Assessor Vance** leads them. Grey at the temples, a heavier slate. "Reconciling file" is his only habit.
+- **Assessor Vance** leads them. Grey at the temples, no helmet. "Reconciling file" is his only habit.
 - Their reason: Leo paid off a debt that was meant never to be paid. A zero balance is an error in Prime's books,
   and errors get reconciled. Prime is the man who sold everything in his own world and now collects other worlds, so
   everything is a debt to him.
-- They text as "Registry": "Please remain where you are. Your file is under review."
+- They text as "Registry": "Please remain where you are. Your file is under review." (Leo has no phone in Mandalink world:
+  it's left behind in the room.)
 
 ## Story
 
-### Prologue: Zero
-Dubai airport, departures, night. Leo checks his banking app at the gate: the balance ticks down to **AED 0**. Paid in
-full. He breathes out. Cut to a white room full of slates, every one dark but one. It lights: LEO, a red line, AED 0.
-An alarm, soft and polite. A gloved hand picks the slate up.
+### Prologue: The Registry
+Registry headquarters, as a working office the size of a sky: desks to the horizon, clerks stamping files, screens
+showing other universes, agents in their helmets carrying out assignments. In his office Prime sits with his Sceptre
+beside him (shown, never used). Vance reports that Leo came back from Dubai and interfered with what was meant to
+happen there. "Show me." A projection of Dubai. "Erase it." "All of Dubai?" "The buildings. The streets. Everyone in
+them." Dubai (Part 1's own city: the creek and its abras, Deira's streets, the Spire downtown), at night as Part 1
+shows it, ordinary, and then it simply isn't there: no blast, no fire, the outlines go white
+and are gone. "It's done. Dubai is closed." "Now find Leo." Not moved to another column: "By your hand, Vance."
+"Understood." The screens show FILE: LEO, and the title: PAST DUE.
 
 ### Chapter 1: A Room to Chill
-A cutscene, skippable. Leo lands at Kempegowda International Airport and rides into town in a taxi, seen mostly from
-the back seat: the windscreen, the side window, the driver. Vox texts: "Tower on the lake road. Floor 7.
-The yellow door." No wide shot of the tower: it cuts straight to Rayan's room, facing the yellow door, and Vox welcomes
-him. Leo asks if he's Rayan: "I'm Vox, Rayan's assistant. Not Rayan."
-
-Dinner, about 75 seconds, hands off. Leo drops onto the beanbag; Vox puts the lo-fi on and recommends
-Saffron Table (the site's own made-up restaurant), and Leo orders. Nobody explains anything: they just chill, a few
-easy lines while they wait. A knock at the yellow door. Leo tenses: who knows he's here?
-It's the delivery. They eat by the beanbag (Vox doesn't eat, and says so); the door is left ajar. The
-wall clock passes midnight, Vox yawns, and Leo dozes off on the beanbag with the lo-fi still playing.
-
-Nothing in the room is clickable. The only new things in it are the takeaway bag and boxes, and only during dinner.
+The taxi from the airport (a cutscene, skippable), then the room on floor 7. Vox welcomes Leo ("Welcome in. Floor 7, top of the tower."); Leo can't shake the feeling
+he's late for something. Then the evening is played, not watched: walk about, and three things in the room (the
+window, the record, the beanbag, the desk, the bookshelf) each start a short exchange between Leo and Vox, shown while
+you keep walking. Then Leo's starving. Vox clears half of the desk and sets up a hot plate there; Leo sits down (E) and
+cooks at the desk, seated the whole time: ingredients from the fridge, chop the onion, into the pan, and while they talk it burns (smoke, a
+blackened pan, "That's… black. That's very black."). Off the heat, Vox's "first pancake" rule, chop again, rice and eggs
+in, stir, plate it up and eat at the desk. They talk, Leo asks who Vox is ("I'm Vox. I look after the place"), the wall clock passes midnight, and Leo dozes off on the beanbag with the lo-fi still playing. Warm, a little funny,
+nothing ominous.
 
 ### Chapter 2: The Knock
 Morning. The lo-fi played all night. Leo's phone: a text from "Registry": "Please remain where you are. Your file is
 under review." A polite knock at the yellow door, then again, and again. Leo shuts the door and switches off the
-speakers. A seam of white light runs round the door frame and the door is Sealed from outside.
+speakers. The lights flicker and go out; a red emergency light pulses, Vox says where to hide and goes quiet, and a
+seam of white light runs round the door frame: the door is Sealed from outside.
+
+In the dark the agents (helmeted, but people underneath: plain, quiet voices with a little radio click, a steady walk,
+looking left and right as they go) talk about Leo's file and search the room. They see by their helmet lights, and they hear: walking makes noise, running makes a lot, crouching hardly any.
+A Noise meter and a Seen meter show how close he is; a heard sound brings an agent over to look ("Heard" if he makes
+noise right beside one), and a heartbeat comes in when one is close.
 
 Leo hides by position only, no gadgets: the corner by the floor lamp, behind the beanbag, or beside the bookshelf,
-crouched. Two agents step out of seams of white light in the side walls and search the room with their slates. Their
+crouched. Two agents step out of seams of white light in the side walls and search the room with their lights. Their
 light shows on the floor. Each hiding place gets checked, at different times: a check finds anyone in or near that
 place, and moving through their light gets Leo seen (a fail, back to the start of the search). Vox
 stays with him, gets down beside him, and whispers when one is heading for his place and where they've already
@@ -78,14 +88,21 @@ lights come up. Leo: "They'll find me anywhere." Vox: "Then don't be here when t
 line for this moment). A chase through the passage behind it: the corridor, past the alcove, to the fork. A seam of
 white light opens in the courtyard wall ("Not left. Straight on"), so they go straight on into the server room, which
 has no other way out: Leo leads the two agents round the console and swings Rack 07's door open into the gap behind
-it, which holds them up for a few seconds, then doubles back to the fork. The courtyard's seam closes, one opens by the
+it: everyone following him ends up behind the door and held up for a few seconds (its swing never reaches where
+Leo can stand), then doubles back to the fork. The courtyard's seam closes, one opens by the
 greenhouse's glass door, and Assessor Vance steps out of it. Left into the courtyard. Cornered at the moon gate. Vance:
 "Leo. Your balance is zero. That is an error, and errors get reconciled." Leo is Stamped and can't move. Vox:
 "The moon gate goes to Mandalink world. Hold on". He takes hold of Leo and they tip back through the gate,
 seen from Leo's eyes, into white.
 
 ### Chapter 4: Mandalink Island
-They land in Mandalink world: floating islands in a warm peach sky, a green hub island with a cream plaza, pink
+It opens at the moon gate. Vox wakes it while Leo holds off the two agents who followed him, a short fist fight in
+third person (they raise a hand before they strike, which leaves them open; three hits and Leo is "Stamped").
+The last one goes down by the gate as it opens, and his arm, cut off clean by the closing gate, goes through ahead of
+them. The trip: rings of colour, glimpses of other places, then fog thinning over the islands. On the hub the arm
+drops through a tear and bounces to a stop: "That came through after us." "They'll want it back."
+
+They land in Mandalink world: floating islands in a pastel sky, a green hub island with a cream plaza, pink
 blossom trees, the stone Mandalink tablet, the shrine with its yellow crystal, and six smaller islands in a ring, one
 for each radical (氵 木 女 日月 亻 口). The hub's two doorways won't open: the blue portal home and the Mandalink door are
 both Sealed from the room's side.
@@ -104,50 +121,121 @@ As built (three checkpoints: the landing, seams in the sky, getting ready):
 - **Seams in the sky.** White seams open high over the hub and the Registry's voice asks everyone to remain where they
   are. Wukong decides it's the most boring thing he's ever seen and joins in. Vox explains the Stamp (it holds a person
   still for a moment) and the Seal (it shuts a door for good). One agent steps out of a seam on the 木 island. Leo gets
-  his attention and leads him back to Wukong: an agent who keeps his slate on Leo for a second Stamps him (he can't move
+  his attention and leads him back to Wukong: an agent who keeps his eyes on Leo for a second Stamps him (he can't move
   for a moment), and one who reaches him is a fail. Close to Wukong, the agent is frozen with **定身法**, Wukong's own Stamp
   turned back on them ("定！"), and the **staff grows** (如意金箍棒) and knocks the seam shut: the agent is folded back into
   the light.
 - **Getting ready.** Wukong's **fiery golden eyes** (火眼金睛) see where seams will open: three gold marks on the ring road,
   where the golden paths on the east side meet it. At each one Vox stacks a barricade of blocks along the road's outer
-  edge, with two posts and a red cloth. Then the staff grows again, into a bridge from the ring road to one of the
+  edge, with two posts and a small red flag (low enough to see heads and shoulders over). Then the staff grows again, into a bridge from the ring road to one of the
   far-off islands the site floats beyond it, and Leo crosses to set up a lookout (blocks, a lantern on a pole, a flag).
   There Wukong shows his **seventy-two transformations** (七十二变): a puff of cloud, and a decoy that looks just like Leo
-  stands where he was. Then clones, from his hairs (分身). At dusk the seams open over every island, Vance's voice comes
+  stands where he was. Then clones (分身), from his hairs. At dusk the seams open over every island, Vance's voice comes
   down from them ("Reconciling file."), and Wukong grins: "来吧！好玩了！" Next: The Siege.
 - Wukong keeps everything for the siege: the staff that grows and shrinks, the fiery golden eyes, the freezing spell,
   the transformations and the clones, as well as his red staff with gold caps and his cloud from the site.
 
-### Chapter 5: The Siege
-A long, hard fight across the islands, hard through the gameplay. Sun Wukong's red staff and his clones (七十二变),
-Vox throwing blocks from cover (never hurt, ducks out of sight when things get close), and Leo standing
-his ground. Waves come through seams over every island, then Vance's lieutenants, then Vance on the hub. Vance falls
-last. Every agent is gone, folded back into the light.
+### Chapter 5: The Siege (the last chapter)
+Dusk, straight after Chapter 4's "来吧！好玩了！", and night by the time Vance comes. Every agent who comes is folded back
+into the light, and Past Due ends with Prime.
 
-### Chapter 6: A Life on the Island
-Quiet. Leo builds a small life on the hub: a lean-to by the blossom trees, tea with the people of the outer ring,
-lessons from Sun Wukong, blocks with Vox. Short scenes over days, no fights. The first time the story
-lets him rest.
+As built (eight checkpoints):
+- **The barricades.** The seams open at Chapter 4's three gold marks. Wukong copies a rifle with 七十二变 after one
+  look ("看一次就会。" Kàn yí cì jiù huì: "See it once, I can do it."), red with gold bands like his staff; it's the only
+  gun. A 40-round magazine and a big reserve, ammo crates by the cover, a refill at every checkpoint and a slow top-up
+  when the reserve runs low, so it never runs dry. Three waves teach it (reloading, hip fire or aiming down the
+  sights), cover and the freeze. Shots count anywhere on the body, a little more on the head; no weak points.
+- **The island burning.** All through the chapter Mandalink world comes apart: fires on the radical islands with smoke
+  columns over them, embers in the air round Leo, fallen and broken trees burnt black, scorched ground and rubble, and a
+  darker, redder sky. It gets worse at each stage (three islands burning at the start, five by Vance, all six after,
+  rubble round the hub's rim). Everything sits beside the walking lines and low round the hub, so no sightline is
+  blocked; it's sprites, one set of points and instanced rubble with no new lights, thinner on the lowest graphics
+  setting, and still under reduced motion.
+- **Pushed back.** Agents hunt Leo back along the golden paths and across the radical islands. Sealers Seal the
+  stepping stones in front of him (a white seal on the stone; it can't be crossed), and the staff bridges a Sealed gap.
+- **The lookout.** Agents hold the far island with the lookout and fire at range. Leo crosses the staff bridge under
+  fire, and the decoy draws their aim.
+- **The last stand.** Every kind of agent at once on the hub, with Wukong's clones fighting beside him.
+- **Assessor Vance: a gunfight from cover.** He steps out of a seam on the far side of the hub in his armour, the
+  frame's look fitted to him (charcoal plates with brass trim on his chest, back, shoulders and thighs, grey joints at
+  the elbows and knees, white light in the seams, the slate on his right forearm). It's only a look: a hit anywhere on
+  him counts. He's a real boss now, several minutes of cover play: 2,600 health, no single hit takes more than 12, and
+  for 0.4 s after a hit he can't be hurt, so holding the trigger down does no more than careful bursts. It stays fair:
+  his shots do 5, he aims long with a clear tell and fires slowly. He takes cover
+  behind the blocks there. Leo has three cover spots of his own (walk into the blocks to crouch behind them; aiming
+  or firing brings him up), with crates of ammo and patch kits beside them. Vance moves between his three spots, comes
+  up to aim with a clear tell (a red line on Leo, a rising tone and "Red line on you: get down"), fires three shots and
+  ducks again: shoot him while he's up. Two agents at a time keep coming. At half his health Wukong's "定！" fails;
+  Vance: "Noted." He takes the staff, lifts Wukong on the end of it and drives him into the plaza: the stone cracks,
+  his cloud scatters, he tries to stand twice and can't ("Wukong?"). A seam opens on the radical island next to the
+  hub and two agents drag him across the stepping stones into it. A last shot of the staff alone on the plaza. Vox
+  runs after him ("No. Not him"); the two come back out of the seam and take hold of him ("Leo. Don't stop shooting.").
+  The fight carries on with Vox held across the gap, until Vance goes down behind his last cover. Nothing graphic.
+- **Leo on his mark.** Each scene that happens in one place (Vance's entrance, the failed freeze, Vox taken, Vance
+  down, Vox falls, Leo sitting at the rim, Prime's arrival) puts Leo on a set mark, holds him still for the whole scene, takes any crate or barricade
+  that would stand in front of his legs out of the shot, and puts him back where he was afterwards.
+- **Vance's end (cutscene).** Out cold behind his cover; a seam opens over him and takes him back, and his blank brass
+  badge spins on the stone: "File escalated."
+- **Vox falls.** The two holding Vox are called back through the seam. He breaks free and runs for the hub as his
+  island starts to sink ("Go. Go, go"); the stepping stones drop from under him, he jumps, falls short and catches the
+  hub's rim with one hand. Low, over Leo's shoulder.
+- **The grip (playable, about 6 s).** "Hold on to him": hold E or the mouse button (desktop), or the big Hold button
+  (phones). In first person, Leo's arm reaches down and Vox's blocky hand is in his. The grip meter drains; holding fills
+  it back, more slowly each second; the rim crumbles at three beats. It can't be won: at about six seconds it always
+  fails, and holding only changes the lines ("Your hand's slipping.", then "Keep the lamp on." if you held on, or
+  "Leo—" if you let go). Reduced motion: the meter steps down in three beats and nothing shakes.
+- **The slip.** His hand slides out; hold on Leo's empty hand. One shot from above: Vox shrinking into the cloud below
+  until it closes over him. No impact, no sound, no body. The island goes under. Leo says nothing, and sits at the rim
+  where he went over, his legs over the edge (side-on and low, so his legs are in the shot).
+- **The aftermath (playable).** Leo alone on the hub. The portal home stands there dead and dark. The wind, debris
+  settling, the islands sinking, the barricades broken, a tree on the hub. Half a minute to walk about ("Quiet.", and
+  later "He'd have had something to say about this.").
+- **The map gets smaller.** Whatever sinks can't be walked on: from the last stand the outer islands, the north island
+  and the far lookout go, from Vance's fight the spokes and the south island too, and at the end Vox's island and its
+  stones. The agents' graph is rebuilt each time and every agent re-routes; the hub and the six radical islands stay.
+- **Prime.** A rift opens a few steps in front of him and Prime walks out, never running. Flatly, like an
+  administrative decision: "You've been avoiding this for far too long. Your death is past due, Leo." Leo raises the
+  rifle ("Stay there.").
+- **Shoot (playable, unwinnable).** Leo fires and every shot lands: a red spark, a dull tick, and nothing. Prime
+  keeps walking at the same unhurried pace, never running ("Why isn't it doing anything?"). The magazine runs dry
+  (there's no reserve here) and the gun clicks twice; he catches Leo by the arm and throws him into the tree.
+- **The limp (playable).** Leo gets up slowly and limps at about 40% speed: an uneven step, a sway, stumbles that
+  pull him sideways for a moment, breathing and pain sounds, a slight blur (no sway or blur with reduced motion).
+  Prime walks after him (a steady, weighted stride) and always catches up; after 20 seconds, or when he reaches Leo, the controls lock.
+- **The extraction.** Prime lifts Leo by the neck. Leo kicks and claws at the arm, then freezes: arms rigid, head
+  back, shaking, and a rising scream cut short. Prime's free hand goes to his chest and, in one continuous take of
+  about seven seconds, draws out a blocky skeleton of light, the same proportions as Leo: the skull and ribs show
+  through his body first (it turns partly see-through, his colours kept), then it slides out of the front of him,
+  the arms and legs drawn out after it. The camera is chosen so nothing stands between it and Leo's chest (a ray test
+  over spots on the hub and side-on angles), and holds or drifts slowly; with reduced motion it cuts between three
+  holds. Leo's body drops. Prime looks at what he's holding, and it comes apart into light and goes into his hand. He
+  looks down at the body ("Paid."), opens a rift, carries the body through in both arms, and the rift closes. The empty
+  hub holds for a few seconds: the wind, a piece of the island falling away in the distance. Nothing graphic anywhere: light
+  and bone only. The Sceptre isn't used. Vox and Wukong see none of it, and where Prime took him isn't shown.
+- **Another universe.** Prime, huge, in space, a planet in each hand. He brings them together, slowly. Dead silence
+  when they meet; a shockwave ring and debris drifting past the camera; then one low rumble. Close on his hand
+  crushing a moon like gravel. Last, he looks into the camera as the stars go out behind him, region by region ("I'll
+  be back for the monkey. And anyone else who thinks they can stop me."), and the shot ends on his empty hand opening.
+  Wordless otherwise, no Sceptre. Cheap: two planets of 12 patches, one instanced mesh of debris, one Points of
+  gravel, one ring. Reduced motion: still beats. Cut to black. The end of Past Due.
 
-### Chapter 7: Collected
-Sunset over the islands. Prime comes for Leo himself (SEASON_PLANS.md: "Part 2, Collected: Prime comes for Leo
-himself"). He steps out of a rift onto the sandy top of the far island, the one where Sun Wukong's cloud duel was.
-This is the only time he's seen, and he's exactly the site's Prime: the evil variant of the player's own character
-(the Traveller, as the player would be if they'd said yes to the Salvager and sold the meteor's core on the first
-night), god-emperor of the other Bangalore, in black and red, with a crown of black iron. Part 2 is set during Season
-13, after Season 8, so the side of his face the rift burned in Season 8 is scarred, and he keeps it turned from the
-light. No magic: what he has is rift technology and the player's own weapons. Calm, unhurried. "You're the error." One
-shot. Cut to black before it lands. Leo is gone. Prime takes the body and leaves through the rift.
-
-### Epilogue: Undelivered
-Only Leo's phone is left on the sand. His contact greys out in Mum's thread. The last text reads "Undelivered". Cut
-to a room in Prime's palace at the top of the red city: a table, a white light, and Leo's eyes open. That sets up his return with an original team in Season 15.
+Controls: on a keyboard, WASD, the mouse to aim (left click fires, right click aims), R reloads, walking into the blocks takes cover,
+Shift sprints, C while sprinting slides, Space rolls (or jumps standing still), V shoves, 1 to 5 the powers. On a phone, a stick to move,
+drag to aim, and buttons for Fire, Aim, Reload, Shove, Roll and the five powers (on a phone, walking into the blocks takes
+cover too). Wukong's powers have cooldowns: Freeze (定身法), the staff (a sweep down a lane, or a
+bridge over a Sealed gap), 火眼金睛 (shows where the next seams open), a decoy Leo (七十二变) and clones (分身). Vox
+throws blocks (they only stagger), rebuilds barricades, passes ammo and patch kits, and ducks out of sight when agents
+come close. There's no health regeneration: at low health Leo limps, breathes hard and the edges of the screen go grey.
+Checkpoints for the ending: Vance's end (the seam, Vox falls, the grip) and The aftermath (from Leo alone on the hub to
+the end). Fails, each back to its checkpoint: "Stamped" (two agents reached him while he was frozen), "Down" (his health ran
+out). Story is the easiest setting (more health and patch kits, less damage, smaller groups, slower and wider tells). Difficulty (Settings): Story, Normal or Brutal. At most about 8 agents
+are on screen on a phone (11 on a computer).
 
 ## What I checked against the site, and changed
 - **Where the moon gate goes.** On rayanupadhyay.com the moon gate, in the courtyard behind the bookshelf, leads to
   **Mandalink world**: floating islands in the sky, not an island in a sea. So Chapter 4 is set there and the
   siege is across the hub and the ring of radical islands.
-- **What it looks like.** A warm peach sky and fog (#F7C9B0), a green hub island with a cream plaza, pink blossom
+- **What it looks like.** A pastel sky and fog (see below), a green hub island with a cream plaza, pink blossom
   trees, the Mandalink tablet, the shrine and its crystal, the blue portal home, the Mandalink door, six radical islands
   in a ring, and the outer ring road with its tea garden and bamboo grove further out. There's no beach, so Prime
   doesn't step onto a beach: he steps onto the sandy top of the far island where the cloud duel happens.
@@ -156,7 +244,7 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
 - **Sun Wukong's role.** In 猴王闹海岛 he isn't a guardian waiting for help. He came out of his book because it was
   boring, took all the radicals, played tricks through seven chapters, lost the cloud duel and became the visitor's
   friend ("I just wanted a friend"), and he lives there now. So he teams up with Leo as a bored friend glad of company,
-  not as a protector. His kit is the site's: a red staff with gold caps, the somersault cloud (筋斗云) and his clones.
+  not as a protector. His kit is the site's: a red staff with gold caps, the somersault cloud (筋斗云) and his clones (分身).
 - **The chase route.** On the site the server room is straight on from the fork and the courtyard is to the left; the
   server room has no other way out. So the chase goes into the server room, round the console, Rack 07's door swung into the
   agents, then back across the fork past the greenhouse door to the courtyard.
@@ -177,8 +265,8 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
 - **Prime, settled.** SEASON_PLANS.md's Prime is not Leo's other self: he's the player's evil variant (the Traveller
   who said yes to the Salvager), glimpsed in Season 7, arriving in Season 8, then building the Shear in Seasons 9 to 14.
   Past Due follows that: he's the god-emperor of the other Bangalore, the Registry are his collectors, he uses rift
-  technology and no magic (so the old "dark magic" question is gone), and (as first planned, when Part 2 was set after
-  Season 8) his face is scarred. With the January launch that scar needs another look: see the Part 3 plan's open questions. His speaker label is just "Prime" (the site's {N} Prime uses the player's hero name, which
+  technology and dark red magic as well, and his face is scarred (first planned when Part 2 was set after Season 8; with
+  the January launch that scar needs another look: see the Part 3 plan's open questions). His speaker label is just "Prime" (the site's {N} Prime uses the player's hero name, which
   Past Due doesn't have).
 - **Chapter 1 without the projects.** The dinner doesn't explain Rayan's work any more: no shots or lines about the two
   papers or the AgriBridge map. They just chill.
@@ -196,7 +284,7 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
   site's code isn't touched (its Mandalink code is frozen). It's saved with the site's own story finished, so Wukong is
   on the hub as a friend and the far island of the cloud duel is there. Everything the site has is where it is.
 - **What differs from the site in Chapter 4.**
-  - **The colours.** The plan said a warm peach sky with #F7C9B0 fog. That's what the site's `buildWorld` sets first, but
+  - **The colours.** An earlier plan said a warm peach sky with #F7C9B0 fog. That's what the site's `buildWorld` sets first, but
     the site then repaints Mandalink world in its pastel style (`kawaiiWorld`): a light blue sky down to cream, fog
     #D8ECF8, toon shading. Visitors see the pastel version, so the game matches that.
   - **Left out:** the speech bubbles over the outer ring's people, the story's beacon, the player's view hands. The Hall
@@ -208,7 +296,7 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
   - **Not interactive:** the shrine, the tablet, the quest board, the radicals and the gems do nothing here; the islands'
     people don't talk.
 
-## Chapters 1 to 4: how they're built
+## Chapters 1 to 5: how they're built
 - `js/pdroomdata.js` is the site's own scene (the bedroom, its hallway and the passage behind the bookshelf), saved
   from rayanupadhyay.com by `tools/export-room.js` and pruned by `tools/prune-room.js`: every mesh, colour, canvas
   texture and light, with the textures re-encoded as WebP. The companion, the view hands and the December extras are
@@ -224,25 +312,37 @@ to a room in Prime's palace at the top of the red city: a table, a white light, 
   a little map of the passage (`PD_NAV`). They walk at 1.9 m/s and Vance at 1.3, slower than Leo's 2.2, so a phone, which
   has no run, can always keep ahead. An agent who reaches him Stamps him (a fail, back to the last checkpoint).
 - Past Due is its own app (`pastdue/`, built by `tools/build-pastdue.py`). `?pd=1` starts it, `&ch=1` for Chapter 2, `&ch=2`
-  for Chapter 3, `&ch=3` for Chapter 4, `&cp=` for a checkpoint. `tests/pastdue.js` plays all four chapters: it gets seen
+  for Chapter 3, `&ch=3` for Chapter 4, `&ch=4` for Chapter 5, `&cp=` for a checkpoint. `tests/pastdue.js` plays all four chapters: it gets seen
   once in Chapter 2, caught once in Chapter 3 and Stamped once in Chapter 4, retries, and gets through each. In Chapter 4
   it walks with the game's own controls (the keys, or the stick on a phone), so the hops are played.
 - Chapter 4: `js/pdmlwdata.js` is the site's Mandalink world (made by `tools/export-mandalink.js`, loaded only when
   Chapter 4 starts), drawn by the same loader as the room. `PD_MLP` is the site's walkable platforms; `pdHop` hops gaps;
   `PD.ml` holds Wukong (the site's own figure), the staff, the seals, the seams, the marks, the barricades and the
-  agents.
+  agents. There are no signs on the main island: `pdMlInit` hides every flat picture and sprite within `PD_HUB_SIGNS`
+  (6 m) of the hub's centre (the welcome sign on its stand, the quest board and the map with their posts, the shrine's
+  plate, the portal's label, the floating character cards; kept in `M.signs`), plus any thin post standing under a
+  board it hides. The radical islands and every other island keep their signs, and nothing in a door is touched (the
+  portal and both faces of the moon door show). Nothing there was solid, so the paths and colliders are unchanged.
+- Chapter 5 (`pdChapter5`, `&ch=4`): the fight lives in `PD.sg`. `pdSgInit` builds everything once and pools it, since a
+  light added later would recompile every shader: the guns (`PD_GUN`), drawn in their own little scene over the view;
+  the agents (`PD_KIND`: regular, Sealer, shield, runner), who route over a graph of the islands (`pdSgNav`); the powers
+  (`PD_PW`); Vox and Wukong in the fight; the night falling (`pdSgNight`: the exported lights, fog and sky are dimmed
+  step by step, and the barricade lanterns come up); Vance's gunfight (`pdVgSet`, `pdVgStart`, `pdVgStep`, `PD_VG`, his armour `pdVanceArmour`); the burning island
+  (`pdSgBurnBuild`, `pdSgBurnStep`); what's sunk (`pdPlatSunk`, which `pdOkBase` checks, and `pdSgRenav`); Wukong's knockout and Vox taken (`pdWkDown`, `pdVoxTaken`, `pdSgHoldVox`); the grip and the fall (`pdGrip`, `PD_GRIP`, `pdRufHang`, `pdVoxIslSink`, `pdFallCloud`, `pdSeatRim`, `pdSeatShot`); Leo's marks (`pdLeoMark`, `pdLeoUnmark`, checked each frame by `pdMarkStep`); Prime's walk
+  (`pdGait`, `pdPrGo`: one stride clock on real time); and the ending (`pdSiegeEnd`, with Prime, `pdPrime`, and the other universe, `pdUniverse`).
+  Difficulty is `PD_DIFF`.
 
 ## Status
 | Part | Status |
 | --- | --- |
 | Story plan | Done (this file) |
-| Prologue: Zero | To build |
+| Prologue: Zero | Next week |
 | 1 A Room to Chill | Built (reworked: taxi cutscene, dinner) |
 | 2 The Knock | Built |
 | 3 Behind the Bookshelf | Built |
 | 4 Mandalink Island | Built (the site's Mandalink world, exported) |
-| 5 The Siege | Next |
-| 6 A Life on the Island | To build |
-| 7 Collected | To build |
-| Epilogue: Undelivered | To build |
-| Replace Borrowed Time, downloads, site cards | Last |
+| 5 The Siege | Built (the last chapter) |
+| Replace Borrowed Time, downloads, site cards | After the Prologue |
+
+Chapters 6 (A Life on the Island) and 7 (Collected) and the Epilogue (Undelivered) were cut: Chapter 5 now ends Past
+Due, with Prime.
