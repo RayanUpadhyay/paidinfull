@@ -136,7 +136,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await line('First time'); await p.waitForTimeout(1200); await shot('1cab');
   if (phone) await p.tap('#skip'); else await p.keyboard.press('KeyX');
   }
-  await line('Welcome to Rayan'); await p.waitForTimeout(900); await shot('2welcome');
+  await line('Welcome in. Floor 7'); await p.waitForTimeout(900); await shot('2welcome');
   await until(() => PD.task === 'eve' && PD.free, 60000); await p.waitForTimeout(800); await shot('3evening');
   // three things in the room; each is a little exchange between them (game time runs slowly here, so give them time)
   const at = (x, z, yaw = 0) => ev(([x, z, yaw]) => { PD.x = x; PD.z = z; PD.yaw = yaw; PD.pitch = -.35; }, [x, z, yaw]);
@@ -156,8 +156,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await press(['done']);
   const seat1 = await ev(() => [PD.x, PD.z, PD.seat]); if (Math.hypot(seat0[0] - seat1[0], seat0[1] - seat1[1]) > .01) throw new Error('moved while seated ' + JSON.stringify([seat0, seat1]));
   console.log('cooked', JSON.stringify(await ev(() => PD.cook)));
-  await line('So are you Rayan'); await p.waitForTimeout(1500); await shot('6dinner');
-  await line('I.m Vox, Rayan.s assistant'); console.log('vox', await ev(() => document.getElementById('dlgN') ? document.getElementById('dlgN').textContent : ''));
+  await line('So who are you, exactly'); await p.waitForTimeout(1500); await shot('6dinner');
+  await line('I.m Vox. I look after the place'); console.log('vox', await ev(() => document.getElementById('dlgN') ? document.getElementById('dlgN').textContent : ''));
   await line('Just for a minute'); await p.waitForTimeout(600); await shot('7doze');
   console.log('clock', await ev(() => pdTime()));
   }
