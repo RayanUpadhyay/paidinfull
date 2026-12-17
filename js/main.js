@@ -105,7 +105,7 @@ G.fail = function (reason) {
 /* ---------- level setup helpers (used by the chapters) ---------- */
 function setLevel(L) {
   AU.siren(false);
-  G.level = L; G.guards = []; G.npcs = []; G.cars = []; G.items = []; G.pickups = []; G.throws = []; G.posts = null; G.pursuit = null; G.hold = null; G.prompt = null;
+  G.level = L; G.guards = []; G.npcs = []; G.cars = []; G.items = []; G.pickups = []; G.props = []; G.throws = []; G.posts = null; G.pursuit = null; G.hold = null; G.prompt = null;
   PT.length = 0; SKID.length = 0; TRAF.want = 0; G.target = null; setObj('');
   P.mode = 'foot'; P.car = null; P.sneak = false; IN.sneak = false; P.carry = false; P.coins = 0; P.goal = null; P.vx = P.vy = 0;
   L.mini = miniImage(L); LIGHTS = []; LIGHTS_PREV = []; $('pbar').classList.add('hide');
@@ -153,12 +153,12 @@ function shoot() {
     let tEnd = rayWorld(L, P.x, P.y, oz, dx, dy, dz, S && S.range ? S.range : 1000), hitG = null, head = false;
     for (const g of G.guards) {
       if (g.state === 'down') continue;
-      const gr = g.look && g.look.dog ? R * .8 : R * (g.look && g.look.scale || 1), gh = g.look && g.look.dog ? H * .45 : H * (g.look && g.look.scale || 1);
+      const gr = R * (g.look && g.look.scale || 1), gh = H * (g.look && g.look.scale || 1);
       const fx = P.x - g.x, fy = P.y - g.y, a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - gr * gr, disc = b * b - 4 * a * c;
       if (disc < 0) continue;
       const t = (-b - Math.sqrt(disc)) / (2 * a); if (t <= 0 || t >= tEnd) continue;
       const z = oz + dz * t; if (z < 0 || z > gh) continue;
-      tEnd = t; hitG = g; head = !(g.look && g.look.dog) && (fp ? z > 12.4 * (g.look && g.look.scale || 1) : Math.random() < .12);
+      tEnd = t; hitG = g; head = (fp ? z > 12.4 * (g.look && g.look.scale || 1) : Math.random() < .12);
     }
     const ex = P.x + dx * tEnd, ey = P.y + dy * tEnd, ez = oz + dz * tEnd;
     FX.push({ t: 'tr', x0: P.x + Math.cos(P.a) * 4 - Math.sin(P.a) * 1.6, y0: P.y + Math.sin(P.a) * 4 + Math.cos(P.a) * 1.6, z0: oz - 1.6, x1: ex, y1: ey, z1: ez, l: .06, L: .06, col: '#ffe9b0', mine: true });
@@ -172,6 +172,13 @@ function shoot() {
   }
   if (hits.size) { AU.sfx('hitm'); G.hitT = anyHead ? .35 : .22; G.hitHead = anyHead; }
   for (const [g, dmg] of hits) {
+    // a riot shield stops anything from the front: sparks and a clang
+    if (g.shield && Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) < 1.15) {
+      AU.sfx('clang'); for (let i = 0; i < 6; i++) puff(g.x + Math.cos(g.a) * 9, g.y + Math.sin(g.a) * 9, { vx: (Math.random() - .5) * 140, vy: (Math.random() - .5) * 140, s: 2, s2: 1, c: '#ffe08a', a: 1, add: true, L: .25, dr: 5 });
+      g.last = { x: P.x, y: P.y }; guardAlert(g);
+      if (!G.flags.toldShield) { G.flags.toldShield = true; toast('Bullets bounce off the shield. ' + hint('<kbd>F</kbd>', '<b>Whip</b>') + ' it out of his hands, or get round his side.', 5); }
+      continue;
+    }
     g.hp -= dmg;
     if (g.hp <= 0) { knockDown(g, 'shot'); G.downs = (G.downs || 0) + 1; }
     else { g.last = { x: P.x, y: P.y }; guardAlert(g); if (g.kind === 'heavy' && !G.flags.toldHeavy) { G.flags.toldHeavy = true; toast('Heavies take a lot of rounds. Aim for the head, or keep your distance.', 4); } }
@@ -194,7 +201,74 @@ function knifeAttack() {
   if (behind || (best.state !== 'alert' && best.sus < .6)) { knockDown(best, 'quiet'); AU.sfx('knock'); emitNoise(best.x, best.y, 60); }
   else { best.hp -= 55; if (best.hp <= 0) knockDown(best, 'knife'); else { best.last = { x: P.x, y: P.y }; guardAlert(best); } emitNoise(best.x, best.y, 90); }
 }
+// the pistol whip: whatever gun Leo holds, swung at whoever is in front of him, about a step and a half away. Quiet, like a takedown.
+// Most go down at once; heavies and shield men take two. Catching someone with his gun up knocks it out of his hand.
+function pistolWhip() {
+  if (P.whipCD > 0) return; P.whipCD = .55; P.whip = .32;
+  const fp = fpOn(), range = fp ? 24 : 44;
+  let best = null, bd = 1e9;
+  for (const g of G.guards) { if (g.state === 'down' || g.passive) continue; const d = dist(P.x, P.y, g.x, g.y); if (d < range * (g.look && g.look.scale || 1) && d < bd && Math.abs(angDiff(P.a, Math.atan2(g.y - P.y, g.x - P.x))) < .8) { bd = d; best = g; } }
+  if (!best) { AU.sfx('whoosh'); return; }
+  AU.sfx('whip'); shake(fp ? 2 : 3); haptic(28); G.hitT = .22; G.hitHead = false;
+  for (let i = 0; i < 4; i++) puff(best.x, best.y, { vx: (Math.random() - .5) * 50, vy: (Math.random() - .5) * 50, s: 3, s2: 10, c: '#a49c90', a: .4, L: .4 });
+  const front = Math.abs(angDiff(best.a, Math.atan2(P.y - best.y, P.x - best.x))) < 1.15;
+  emitNoise(best.x, best.y, 70);
+  if (best.shield && front) {
+    best.shield = false; best.stag = 1.1; AU.sfx('clang'); best.last = { x: P.x, y: P.y };
+    if (!G.flags.toldShield2) { G.flags.toldShield2 = true; toast('The shield\'s gone. Again, before he gets his feet back.', 3.5); }
+    return;
+  }
+  if (best.armed && (best.aim || best.tell > 0)) {
+    best.armed = false; best.tell = 0; best.burst = 0;
+    G.pickups.push({ x: best.x + Math.cos(P.a) * 16, y: best.y + Math.sin(P.a) * 16, type: 'ammo', n: 6 + (Math.random() * 6 | 0) });
+    if (!G.flags.toldDisarm) { G.flags.toldDisarm = true; toast('Knocked the gun out of his hand.', 2.5); }
+  }
+  const KD = KINDS[best.kind], tough = (KD && KD.tough) || best.kind === 'shield';
+  best.whips = (best.whips || 0) + 1;
+  if (tough && best.whips < 2) { best.stag = 1.2; best.last = { x: P.x, y: P.y }; if (best.state !== 'alert') guardAlert(best); return; }
+  knockDown(best, 'quiet'); G.downs = (G.downs || 0) + 1;
+}
+// chairs and crates that go over with a shove (E): whoever is standing where it lands goes down, or reels if he's big
+function addShove(x, y, kind = 'crate', a = 0) {
+  const pr = { x, y, a, kind, fall: 0, fell: false, dir: 0 };
+  (G.props = G.props || []).push(pr);
+  pr.item = addItem({ x, y, r: fpOn() ? 26 : 40, label: kind === 'chair' ? 'Shove the chair over' : 'Shove the crates over', cond: () => !pr.fell && !pr.dir, use: () => { pr.dir = Math.atan2(y - P.y, x - P.x); pr.a = pr.dir; AU.sfx('topple'); } });
+  return pr;
+}
+function propStep(dt) {
+  for (const pr of G.props || []) {
+    if (!pr.dir || pr.fell) continue;
+    pr.fall = Math.min(1, pr.fall + dt * (RM ? 9 : 3.2));
+    if (pr.fall < 1) continue;
+    pr.fell = true; shake(2); emitNoise(pr.x, pr.y, 160);
+    const fp = fpOn(), lx = pr.x + Math.cos(pr.dir) * (fp ? 10 : 18), ly = pr.y + Math.sin(pr.dir) * (fp ? 10 : 18);
+    for (let i = 0; i < 6; i++) puff(lx, ly, { vx: (Math.random() - .5) * 70, vy: (Math.random() - .5) * 70, s: 4, s2: 14, c: '#9a9085', a: .4, L: .6 });
+    for (const g of G.guards) {
+      if (g.state === 'down' || dist(g.x, g.y, lx, ly) > (fp ? 22 : 38)) continue;
+      const KD = KINDS[g.kind];
+      if (KD && KD.tough) { g.stag = 1.6; g.last = { x: P.x, y: P.y }; } else { knockDown(g, 'quiet'); G.downs = (G.downs || 0) + 1; }
+    }
+    G.items = G.items.filter(it => it !== pr.item);
+  }
+}
+// a few shove-over props near where people stand guard: crates outside, chairs where people sit
+function scatterProps(L, n, kind = 'crate') {
+  let k = 0;
+  for (const d of L.guards || []) {
+    if (k >= n) break;
+    const [gx, gy] = d.route[0];
+    for (const [ox, oy] of [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, -2]]) {
+      const tx = gx + ox, ty = gy + oy;
+      if (!L.inb(tx, ty) || L.solidT(tx, ty) || L.solidT(tx + 1, ty) || L.solidT(tx - 1, ty)) continue;
+      const x = (tx + .5) * T, y = (ty + .5) * T;
+      if ((G.props || []).some(p => dist(p.x, p.y, x, y) < T * 3)) continue;
+      addShove(x, y, kind, Math.random() * TAU); k++; break;
+    }
+  }
+}
 function weaponStep(dt) {
+  P.whipCD = Math.max(0, (P.whipCD || 0) - dt); P.whip = Math.max(0, (P.whip || 0) - dt);
+  IN.fWhip = (G.part === 1 || G.free) && !G.brawl && P.mode === 'foot' && P.gun.has && P.wpn === 'gun';
   if (G.brawl) return; // fists are handled by the fight itself (roam.js)
   const gn = P.gun; gn.cd = Math.max(0, gn.cd - dt); P.recoil = Math.max(0, P.recoil - dt * .45); P.knifeCD = Math.max(0, P.knifeCD - dt); P.swing = Math.max(0, P.swing - dt);
   if (!G.scene && P.mode === 'foot' && gn.has && (IN.swap || IN.sel)) { const w = IN.sel === 1 ? 'gun' : IN.sel === 2 ? 'knife' : P.wpn === 'gun' ? 'knife' : 'gun'; if (w !== P.wpn) { P.wpn = w; gn.reload = 0; AU.sfx('swap'); } }
@@ -202,6 +276,7 @@ function weaponStep(dt) {
   if (G.scene || G.failed || P.mode !== 'foot' || !gn.has) return;
   if (P.wpn === 'knife') { if (IN.fire) knifeAttack(); return; }
   if (IN.reload) reload();
+  if (IN.whip) { pistolWhip(); return; }
   if (IN.fire) shoot();
 }
 function placePlayer(x, y, a = 0) { Object.assign(P, { x, y, a, vx: 0, vy: 0, mode: 'foot', car: null, goal: null, speed: 0, pitch: 0 }); CAM.x = CAM.tx = x; CAM.y = CAM.ty = y; CAM.view = CAM.tview = 620; }
@@ -270,13 +345,18 @@ function pursuitStep(dt) {
   }
   const sirs = pu.cars.filter(c => c.siren); AU.siren(sirs.length > 0, sirs.length ? Math.min(...sirs.map(c => dist(c.x, c.y, tg.x, tg.y))) : 999);
   if (pu.o.police && P.car) pu.o.guns = true;
+  // the cars in a chase shoot too: a glint from the window first, no more than two of them at a time
+  // (before this round: every 0.9-1.8 s, half of them hitting, 2 off the car's health a hit)
   if (pu.o.guns && P.car) for (const c of pu.cars) {
-    c.gunCD = (c.gunCD ?? 1 + Math.random()) - dt; const d = dist(c.x, c.y, tg.x, tg.y);
-    if (c.gunCD > 0 || d > 340 || !losClear(G.level, c.x, c.y, tg.x, tg.y, false)) continue;
-    c.gunCD = .9 + Math.random() * .9; const hit = Math.random() < .5;
+    c.gunCD = (c.gunCD ?? 1.6 + Math.random()) - dt; c.slot = Math.max(0, (c.slot || 0) - dt); const d = dist(c.x, c.y, tg.x, tg.y);
+    if (c.gunCD > 0 || d > 340 || !losClear(G.level, c.x, c.y, tg.x, tg.y, false)) { c.tell = 0; continue; }
+    if (!(c.slot > 0)) { if (pu.cars.filter(o => o !== c && o.slot > 0).length >= 2) { c.gunCD = .5; continue; } c.slot = 1.4; }
+    if (!(c.tell > 0)) c.tell = .45;
+    c.tell -= dt; FX.push({ t: 'tell', x: c.x - Math.sin(c.a) * 10, y: c.y + Math.cos(c.a) * 10, z: 16, l: .05, L: .05 }); if (c.tell > 0) continue;
+    c.gunCD = 1.6 + Math.random() * 1.1; const hit = Math.random() < .34 * fireK();
     FX.push({ t: 'tr', x0: c.x - Math.sin(c.a) * 10, y0: c.y + Math.cos(c.a) * 10, z0: 16, x1: tg.x + (hit ? 0 : (Math.random() - .5) * 40), y1: tg.y + (hit ? 0 : (Math.random() - .5) * 40), z1: 10, l: .08, L: .08, col: '#ffcf8a' });
     FX.push({ t: 'mz', x: c.x - Math.sin(c.a) * 10, y: c.y + Math.cos(c.a) * 10, z: 16, l: .06, L: .06 });
-    AU.sfx('shotE', clamp(1 - d / 500, .3, 1)); if (hit) { P.car.hp -= pu.o.police ? 1.2 : 2; AU.sfx('hit'); shake(2); }
+    AU.sfx('shotE', clamp(1 - d / 500, .3, 1)); if (hit) { P.car.hp -= pu.o.police ? .9 : 1.5; AU.sfx('hit'); shake(2); }
   }
   $('pbarF').style.width = (pu.escT / need * 100).toFixed(1) + '%';
   $('pbar').classList.toggle('warn', pu.bustT > .4);
@@ -386,7 +466,7 @@ function update(dt) {
   if (L && !G.card) {
     for (const d of L.doors) d.open = d.want ? Math.min(1, d.open + dt * 3) : Math.max(0, d.open - dt * 3);
     if (P.mode === 'foot') { playerFoot(dt); AU.engine(false, 0); } else playerCar(dt);
-    weaponStep(dt); p2Step(dt); roamStep(dt); lifeStep(dt);
+    weaponStep(dt); propStep(dt); p2Step(dt); roamStep(dt); lifeStep(dt);
     P.hurtT += dt; if (P.hurtT > 4 && P.hp < 100) P.hp = Math.min(100, P.hp + 14 * dt);
     for (let i = FX.length - 1; i >= 0; i--) { FX[i].l -= dt; if (FX[i].l <= 0) FX.splice(i, 1); }
     if (IN.view && P.mode === 'car') { R3.chase = !R3.chase; toast(R3.chase ? 'Chase camera' : 'Driver\'s seat', 1.5); }
@@ -463,6 +543,12 @@ function render() {
   skidDraw(ctx, rdt);
   drawDecoLow(ctx, L);
   for (const d of L.doors) drawDoor(ctx, d);
+  for (const pr of G.props || []) {
+    // seen from above a prop goes over as a widening shape along the way it fell
+    const k = pr.fall, w = pr.kind === 'chair' ? 8 : 14; ctx.save(); ctx.translate(pr.x + Math.cos(pr.dir || 0) * k * 12, pr.y + Math.sin(pr.dir || 0) * k * 12); ctx.rotate(pr.a);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-w + 3, -w + 3, w * 2 * (1 + k * .6), w * 2);
+    ctx.fillStyle = pr.kind === 'chair' ? '#6b5440' : '#9a6a43'; ctx.fillRect(-w, -w, w * 2 * (1 + k * .6), w * 2); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.5; ctx.strokeRect(-w, -w, w * 2 * (1 + k * .6), w * 2); ctx.restore();
+  }
   for (const p of G.pickups) { if (p.type === 'gun') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(G.time); ctx.fillStyle = '#2a2d33'; ctx.fillRect(-9, -2.5, 18, 5); ctx.strokeStyle = '#ffd36a'; ctx.lineWidth = 1; ctx.strokeRect(-9, -2.5, 18, 5); ctx.restore(); continue; } ctx.fillStyle = '#d9b24a'; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, TAU); ctx.fill(); }
   if (G.target) { const t = G.time; ctx.strokeStyle = 'rgba(255,200,80,.7)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(G.target.x, G.target.y, G.target.r * (.9 + .1 * Math.sin(t * 3)), 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   const people = [...G.guards.filter(g => g.state === 'down'), ...G.guards.filter(g => g.state !== 'down'), ...G.npcs];
@@ -484,7 +570,7 @@ function render() {
   for (const it of G.items) if (it.mark && (!it.cond || it.cond())) { const s = 1 + .15 * Math.sin(G.time * 4); glow(ctx, it.x, it.y, 18 * s, '#ffd36a', .9); }
   if (G.target) glow(ctx, G.target.x, G.target.y, 26 + 6 * Math.sin(G.time * 3), '#ffb347', .7);
   for (const t of G.throws) { const x = lerp(t.x0, t.x1, t.t), y = lerp(t.y0, t.y1, t.t) - Math.sin(t.t * Math.PI) * 40; glow(ctx, x, y, 8, '#ffe6a0'); }
-  for (const f of FX) { const k = f.l / f.L; if (f.t === 'tr') { ctx.strokeStyle = rgba(f.col, k); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.lineTo(f.x1, f.y1); ctx.stroke(); } else if (f.t === 'mz') glow(ctx, f.x, f.y, 18, '#ffd08a', k); }
+  for (const f of FX) { const k = f.l / f.L; if (f.t === 'tr') { ctx.strokeStyle = rgba(f.col, k); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.lineTo(f.x1, f.y1); ctx.stroke(); } else if (f.t === 'mz') glow(ctx, f.x, f.y, 18, '#ffd08a', k); else if (f.t === 'tell') glow(ctx, f.x, f.y, 9, '#fff4c0', 1); }
   ctx.globalCompositeOperation = 'source-over';
   // overlays in world space
   if (P.mode === 'foot') {
@@ -555,7 +641,7 @@ function hudStep(dt) {
   const dm = $('dmg'); const op = +dm.style.opacity || 0; if (op > 0) dm.style.opacity = Math.max(P.hp < 30 ? .35 : 0, op - dt * .8).toFixed(3);
   setCls('lockHint', 'hide', !(aiming && !IN.touch && !locked() && !G.paused && !G.failed));
   setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && ((P.mode === 'foot' && P.gun.has) || (P.mode === 'car' && G.free)))); setText('bReloadL', P.mode === 'car' ? 'Radio' : 'Reload'); setCls('bView', 'hide', !(inPlay && (P.mode === 'car' || (G.part === 2 && P2.who === 'trav')))); setText('bViewL', P.mode === 'foot' && G.part === 2 ? 'Scan' : 'View'); setCls('bSwap', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has) || !!G.brawl); setText('bFireL', G.brawl ? 'Punch' : P.wpn === 'knife' ? 'Stab' : 'Fire');
-  setCls('bBlock', 'hide', !(inPlay && G.brawl)); setCls('bDodge', 'hide', !(inPlay && G.brawl)); if (G.brawl) { setCls('bReload', 'hide', true); setCls('bThrow', 'hide', true); setCls('bSneak', 'hide', true); }
+  setCls('bWhip', 'hide', !(inPlay && IN.fWhip)); setCls('bBlock', 'hide', !(inPlay && G.brawl)); setCls('bDodge', 'hide', !(inPlay && G.brawl)); if (G.brawl) { setCls('bReload', 'hide', true); setCls('bThrow', 'hide', true); setCls('bSneak', 'hide', true); }
   setCls('lookpad', 'hide', !(fpv && P.mode === 'foot'));
   if (G.scene || G.card || !inPlay) unlockPointer();
   if (inPlay) drawMini();
@@ -661,7 +747,7 @@ function settingsHTML() {
   return `<h3>Settings</h3><label class="tog"><span>Look speed</span><input class="rng" type="range" min=".4" max="2.2" step=".1" value="${SET.sens}" data-sens></label>${row('invert', 'Invert look')}${row('snd', 'Sound')}${row('mus', 'Music')}${row('shake', 'Screen shake')}${gfx}${row('hq', 'Sharper 2.5D view')}<button class="pbtn ghost" data-act="reset">Reset progress</button><button class="pbtn" data-act="close">Done</button>`;
 }
 function controlsHTML() {
-  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause${P2ON ? '<br>Part 2: <kbd>Tab</kbd> switch Leo and Traveller · <kbd>V</kbd> scan' : ''}</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
+  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br>Click fire · <kbd>F</kbd> pistol whip (quiet) · <kbd>R</kbd> reload<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause${P2ON ? '<br>Part 2: <kbd>Tab</kbd> switch Leo and Traveller · <kbd>V</kbd> scan' : ''}</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. With a gun, <b>Fire</b>, and <b>Whip</b> to hit whoever's in front of you. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RT</b> fire · <b>R3</b> whip · <b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
 }
 function part2HTML() {
   let h = `<h3>Part 2 · ${P2TITLE}</h3><p class="p2s">Prime's Bangalore, on the other side of the tear. Forty years of Leo's life, and one night with Traveller.</p>`;

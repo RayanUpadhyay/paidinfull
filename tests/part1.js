@@ -120,7 +120,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   console.log('escape', JSON.stringify(await st()));
   await p.screenshot({ path: out + '/q_ch5esc.png' });
   await ev(() => { GD.R = 0; const m = PIF.G.level.marks.car; PIF.P.x = m.x + 10; PIF.P.y = m.y; });
-  await until(() => PIF.G.card === 'dawn', 6000, false);
+  await until(() => PIF.G.card === 'dawn', 12000);
   await p.waitForTimeout(1500); await p.screenshot({ path: out + '/q_dawn.png' });
   await until(() => PIF.G.card === 'tear', 30000);
   await until(() => PIF.G.card === 'home', 40000); await p.waitForTimeout(1500); await p.screenshot({ path: out + '/q_home.png' });

@@ -24,7 +24,7 @@ const SET = { snd: store.get('snd', true), mus: store.get('mus', true), hq: stor
 /* ---------------- input ---------------- */
 const K = {};
 const BTN = { brake: false, act: false, fire: false, block: false };
-let tapDodge = false, mouseBlock = false;
+let tapDodge = false, mouseBlock = false, tapWhip = false;
 const IN = { mx: 0, my: 0, mag: 0, thr: 0, steer: 0, point: false, sprint: false, sneak: false, brake: false, act: false, actHeld: false, throw: false, adv: false, pause: false, touch: false, last: 'key', lookX: 0, lookY: 0, fire: false, reload: false, view: false };
 let tapSel = 0, tapSw = false, tapSwap = false, tapAct = false, tapThrow = false, tapAdv = false, tapPause = false, tapReload = false, tapView = false, lookAX = 0, lookAY = 0, mouseFire = false;
 const NAV = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'];
@@ -42,6 +42,7 @@ addEventListener('keydown', e => {
     case 'Escape': case 'KeyP': tapPause = true; break;
     case 'KeyR': tapReload = true; break;
     case 'KeyV': tapView = true; break;
+    case 'KeyF': tapWhip = true; break;
     case 'Digit1': tapSel = 1; break;
     case 'Digit2': tapSel = 2; break;
   }
@@ -104,6 +105,7 @@ function setupTouch() {
       else if (k === 'reload') tapReload = true;
       else if (k === 'view') tapView = true;
       else if (k === 'swap') tapSwap = true;
+      else if (k === 'whip') tapWhip = true;
       b.classList.add('on');
     });
     const up = () => { if (k === 'block') BTN.block = false; if (k === 'brake') BTN.brake = false; if (k === 'act') BTN.act = false; if (k === 'fire') BTN.fire = false; b.classList.remove('on'); };
@@ -136,6 +138,7 @@ function pollInput(dt = .016) {
     if (edge(8)) tapView = true;
     if (edge(12) || edge(13)) tapSwap = true;
     if (edge(9)) tapPause = true;
+    if (edge(11)) tapWhip = true;
     if (b(5) || b(10)) sprint = true;
     if (b(6) || b(4)) { brake = true; padBlock = true; }
     if (b(0)) held = true;
@@ -152,11 +155,11 @@ function pollInput(dt = .016) {
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   IN.mx = mx; IN.my = my; IN.mag = Math.min(1, m); IN.point = point; IN.sprint = sprint; IN.brake = brake; IN.actHeld = held;
   IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause; IN.reload = tapReload; IN.view = tapView; IN.swap = tapSwap; IN.sel = tapSel; IN.sw = tapSw;
-  IN.fire = mouseFire || BTN.fire || padFire || !!K.KeyF; IN.padThr = padThr;
+  IN.fire = mouseFire || BTN.fire || padFire || (!!K.KeyF && !IN.fWhip); IN.whip = tapWhip && !!IN.fWhip; IN.padThr = padThr;
   // fist fights: hold to block (right mouse, Q, LB/LT, the Block button); tap to dodge (Space, B, the Dodge button)
   IN.block = mouseBlock || BTN.block || padBlock || !!K.KeyQ; IN.dodge = tapDodge;
   IN.lookX = lookAX; IN.lookY = lookAY; lookAX = lookAY = 0;
-  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = tapSwap = tapSw = tapDodge = false; tapSel = 0;
+  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = tapSwap = tapSw = tapDodge = tapWhip = false; tapSel = 0;
 }
 function advTap() { tapAdv = true; }
 
@@ -244,8 +247,27 @@ const AU = {
       case 'slash': this.noise(.12, .35, 3200, 1.2, 'highpass'); this.voice(900, .08, 'sawtooth', .04, 300); break;
       case 'press': this.voice(1200, .03, 'triangle', .05); this.noise(.03, .05, 3000, 2); break;
       case 'swap': this.voice(500, .05, 'square', .05); this.voice(800, .06, 'square', .04, 0, .06); break;
+      case 'cock': this.voice(1500, .03, 'square', .03 * k); this.noise(.05, .08 * k, 2800, 2, 'bandpass', .05); break;
+      case 'whip': this.noise(.1, .22, 1800, 1, 'highpass'); this.voice(90, .18, 'sine', .45, 45, .07); this.noise(.12, .35, 300, .8, 'lowpass', .07); break;
+      case 'clang': this.voice(620, .45, 'triangle', .08, 540); this.voice(930, .3, 'triangle', .05, 880); this.noise(.06, .2, 2600, 2); break;
+      case 'topple': this.noise(.35, .4, 240, .6, 'lowpass'); this.voice(70, .25, 'sine', .4, 35, .12); this.noise(.1, .2, 900, 1, 'bandpass', .12); break;
     }
   },
+  // a closed room's fluorescent hum, and a low drone under one man's voice: while he talks the hum drops and the drone comes up
+  room(on) {
+    const a = this.ac; if (!a) return;
+    if (on && !this.rm) {
+      const g = a.createGain(); g.gain.value = 0; g.connect(this.fx);
+      const h = a.createOscillator(); h.type = 'sawtooth'; h.frequency.value = 100; const hl = a.createBiquadFilter(); hl.type = 'lowpass'; hl.frequency.value = 420; const hg = a.createGain(); hg.gain.value = .035; h.connect(hl); hl.connect(hg); hg.connect(g); h.start();
+      const dg = a.createGain(); dg.gain.value = 0; dg.connect(g); const ds = [];
+      for (const f of [41.2, 61.7, 82.4]) { const o = a.createOscillator(); o.type = 'sine'; o.frequency.value = f; const og = a.createGain(); og.gain.value = f < 50 ? .12 : .05; o.connect(og); og.connect(dg); o.start(); ds.push(o); }
+      g.gain.setTargetAtTime(1, a.currentTime, .4);
+      this.rm = { g, hg, dg, os: [h, ...ds] };
+    } else if (!on && this.rm) {
+      const r = this.rm; this.rm = null; r.g.gain.setTargetAtTime(0, a.currentTime, .3); setTimeout(() => { for (const o of r.os) try { o.stop(); } catch (e) { /* stopped */ } }, 1500);
+    }
+  },
+  roomVoice(on) { const r = this.rm, a = this.ac; if (!r || !a) return; r.hg.gain.setTargetAtTime(on ? .008 : .035, a.currentTime, .25); r.dg.gain.setTargetAtTime(on ? 1 : 0, a.currentTime, on ? .5 : .9); },
   // footsteps that follow the ground: soft on sand, ringing on metal, a tap on stone
   foot(surf, k = 1) {
     if (!this.ac) return;

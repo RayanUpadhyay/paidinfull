@@ -19,10 +19,15 @@ const LOOK = {
   heavy: { name: 'Heavy', skin: '#9a6644', hair: '#141414', top: '#2a2a2e', top2: '#222226', legs: '#18181c', vest: '#4a4434', beard: true, scale: 1.2, col: '#ff5a5a' },
   spotter: { name: 'Spotter', skin: '#a8714b', hair: '#141414', top: '#3d3f30', top2: '#33352a', legs: '#24261e', cap: '#2a2c22', col: '#ff5a5a' },
   runner: { name: 'Runner', skin: '#b07a54', hair: '#141414', top: '#5c2a2a', top2: '#4a2222', legs: '#1d1d22', hood: true, col: '#ff5a5a' },
-  dog: { name: 'Dog', dog: true, coat: '#6b4a2e', coat2: '#3a2816', col: '#ff5a5a' },
+  shield: { name: 'Shield', skin: '#9c6a46', hair: '#111', top: '#2a3442', top2: '#222b37', legs: '#171c24', cap: '#1a2029', vest: '#38424f', col: '#ff5a5a' },
+  torch: { name: 'Night guard', skin: '#a8714b', hair: '#111', top: '#3b4652', top2: '#313b45', legs: '#1d232b', cap: '#2a323b', col: '#ff5a5a' },
+  // the men who stand behind the boss: big, quiet, sunglasses indoors
+  heavyset: { name: 'Big man', skin: '#9a6644', hair: '#141414', top: '#16161a', top2: '#101013', legs: '#121215', bald: true, shades: true, scale: 1.22, col: '#ff5a5a' },
   hamid: { name: 'Hamid', skin: '#a8714b', hair: '#1a1410', top: '#c9b99a', top2: '#b5a585', legs: '#5a4b3a', beard: true, scarf: '#8a3b2a', col: '#f0a060' },
   // Rayan's character from rayanupadhyay.com: a blocky figure built from Rayan's photo. No name, ever
   boss: { name: "Rayan's character", blocky: true, skin: '#a8735f', hair: '#2a2527', top: '#7e534b', top2: '#977666', legs: '#7b3c30', shoe: '#591816', col: '#ffd36a' },
+  // the same figure dressed for the back room in Karama: clothes hung over the skin, no cape (Part 1 only)
+  bossDark: { name: 'The man at the table', blocky: true, dressed: true, skin: '#a8735f', hair: '#2a2527', top: '#1d1a19', top2: '#1d1a19', legs: '#7b3c30', shoe: '#591816', col: '#ffd36a' },
   n: { name: 'N', skin: '#b5835c', hair: '#141010', top: '#333', legs: '#222', col: '#c9b8ff' }
 };
 
@@ -109,7 +114,6 @@ class Person {
 
 function drawPerson(c, p) {
   const L = p.look; c.save(); c.translate(p.x, p.y); if (L.scale) c.scale(L.scale, L.scale);
-  if (L.dog) { drawDog(c, p, L); c.restore(); return; }
   c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(3, 4, 13, 10, 0, 0, TAU); c.fill();
   if (p.down) {
     c.rotate(p.da || 0);
@@ -135,20 +139,10 @@ function drawPerson(c, p) {
   else if (L.bald) { c.fillStyle = L.hair; c.beginPath(); c.arc(0, 0, 6.3, Math.PI * .55, Math.PI * 1.45); c.lineTo(0, 0); c.fill(); }
   else { c.fillStyle = L.hair; c.beginPath(); c.arc(0, 0, 6.4, Math.PI * .38, Math.PI * 1.62); c.lineTo(1, 0); c.fill(); }
   if (L.beard) { c.fillStyle = L.hair; c.beginPath(); c.arc(4.2, 0, 3.4, -1.25, 1.25); c.fill(); }
+  if (L.shades) { c.fillStyle = '#050506'; c.fillRect(5, -4, 2.2, 8); }
+  if (p.shield) { c.fillStyle = '#3c4b5e'; rr(c, 10, -12, 4.5, 24, 2); c.fill(); c.fillStyle = 'rgba(190,220,255,.45)'; c.fillRect(11, -8, 2.5, 6); }
+  if (p.torchOn) { c.fillStyle = '#fff1cf'; c.beginPath(); c.arc(9, 9, 2, 0, TAU); c.fill(); }
   c.restore();
-}
-
-// a dog from above: long body, four legs, head and ears, a tail
-function drawDog(c, p, L) {
-  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(2, 3, 13, 7, 0, 0, TAU); c.fill();
-  c.rotate(p.down ? (p.da || 0) : p.a);
-  const sw = p.down ? 0 : Math.sin(p.phase * 1.6) * Math.min(1, p.speed / 60);
-  c.fillStyle = L.coat2;
-  for (const [x, y, k] of [[6, -4.5, 1], [6, 4.5, -1], [-6, -4.5, -1], [-6, 4.5, 1]]) { c.beginPath(); c.ellipse(x + sw * 4 * k, y * (p.down ? 1.6 : 1), 2.6, 1.8, 0, 0, TAU); c.fill(); }
-  c.fillStyle = L.coat; c.beginPath(); c.ellipse(0, 0, 11, 5, 0, 0, TAU); c.fill();
-  c.strokeStyle = L.coat; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-10, 0); c.quadraticCurveTo(-15, sw * 5, -17, Math.sin(G.time * 12) * (p.down ? 0 : 2)); c.stroke();
-  c.beginPath(); c.ellipse(12, 0, 4.6, 4, 0, 0, TAU); c.fill();
-  c.fillStyle = L.coat2; c.beginPath(); c.ellipse(16.4, 0, 2.6, 2, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(10.5, -3.6, 2, 1.3, .5, 0, TAU); c.fill(); c.beginPath(); c.ellipse(10.5, 3.6, 2, 1.3, -.5, 0, TAU); c.fill();
 }
 
 /* ---------- pathfinding (A* on the tile grid) ---------- */
@@ -198,40 +192,65 @@ function knockDown(g, how) {
   if (g.kind === 'heavy') G.pickups.push({ x: px, y: py, type: 'gun', kind: 'shotgun', n: 8 });
   else if (g.kind === 'spotter') G.pickups.push({ x: px, y: py, type: 'gun', kind: 'carbine', n: 30 });
   else if (g.armed) G.pickups.push({ x: px, y: py, type: 'ammo', n: 6 + (Math.random() * 6 | 0) });
-  if (g.kind === 'dog') AU.sfx('hurt');
+  g.stag = 0; g.tell = 0;
+  g.shield = false;
 }
-// how each kind shoots: the heavy's shotgun is short and wide, the spotter's rifle shows its red line before it fires
+// how each kind shoots. Every gun shows a tell first (the gun comes up and its muzzle glints; the spotter's rifle shows its
+// red line), no more than two people shoot at Leo at once (fireSlot), and a level can ease its gunfire with L.fireK.
+// Before this round: guards 8-14 a hit, bursts of 2-4 every 1.1-2.4 s, 60% at close range; heavies 6 x 4.5; spotters 26.
+const rnd = (a, b) => a + Math.random() * (b - a);
+const FIRE = { slots: 2, slotT: 2.6, tell: .5, cd0: [1, 1.8], cd: [1.9, 3.2], burst: [2, 3], gap: .24, p: .42, pmin: .06, dmg: [6, 10] };
+function fireK() { return (G.level && G.level.fireK) || 1; }
+// only a couple of people get to shoot at a time; the rest hold their aim until a slot comes free
+function fireSlot(g) {
+  if (g.slot > 0) return true;
+  let n = 0; for (const o of G.guards) if (o !== g && o.slot > 0 && o.state !== 'down') n++;
+  if (n >= FIRE.slots) return false;
+  g.slot = FIRE.slotT; return true;
+}
+function fireTell(g, mx, my, z) { FX.push({ t: 'tell', x: mx, y: my, z, l: .05, L: .05 }); }
 function guardFire(g, d, dt) {
   if (g.kind === 'heavy') return heavyFire(g, d, dt);
   if (g.kind === 'spotter') return spotterFire(g, d, dt);
-  g.cd = (g.cd ?? .5 + Math.random() * .7) - dt;
-  if (g.cd > 0 || d > GD.shootR || G.scene || G.won || G.failed) return;
+  const fk = fireK();
+  g.cd = (g.cd ?? rnd(FIRE.cd0[0], FIRE.cd0[1])) - dt * fk;
+  if (g.cd > 0 || d > GD.shootR || G.scene || G.won || G.failed || g.stag > 0) { if (!(g.cd > 0)) g.tell = 0; return; }
   if (Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > .4) return;
-  if (!g.burst) g.burst = 2 + (Math.random() * 3 | 0);
-  g.burst--; g.cd = g.burst > 0 ? .17 : 1.1 + Math.random() * 1.3;
   const fp = FPK() < 1, mx = g.x + Math.cos(g.a) * (fp ? 5 : 14), my = g.y + Math.sin(g.a) * (fp ? 5 : 14);
-  const cover = losClear(G.level, g.x, g.y, P.x, P.y, true) ? 1 : .35;
-  const p = clamp(.6 - d / (fp ? 700 : 900), .1, .6) * (P.sneak ? .7 : 1) * (P.speed > (fp ? 45 : 150) ? .7 : 1) * cover * (g.acc || 1);
+  if (!g.burst) {
+    // the tell: he steadies, the gun comes up and glints, and only then does the burst start
+    if (!fireSlot(g)) { g.cd = .4; return; }
+    if (!(g.tell > 0)) { g.tell = FIRE.tell; if (d < 380) AU.sfx('cock', clamp(1 - d / 500, .3, .8)); }
+    g.tell -= dt; fireTell(g, mx, my, 11.4); if (g.tell > 0) return;
+    g.burst = FIRE.burst[0] + (Math.random() * (FIRE.burst[1] - FIRE.burst[0] + 1) | 0);
+  }
+  g.fired = true; g.burst--; g.cd = g.burst > 0 ? FIRE.gap : rnd(FIRE.cd[0], FIRE.cd[1]); if (g.burst > 0) g.slot = Math.max(g.slot, .5);
+  const cover = losClear(G.level, g.x, g.y, P.x, P.y, true) ? 1 : .3;
+  const p = clamp(FIRE.p - d / (fp ? 700 : 900), FIRE.pmin, FIRE.p) * (P.sneak ? .7 : 1) * (P.speed > (fp ? 45 : 150) ? .6 : 1) * cover * (g.acc || 1) * fk;
   const hit = Math.random() < p;
   const tx = P.x + (hit ? 0 : (Math.random() - .5) * 34), ty = P.y + (hit ? 0 : (Math.random() - .5) * 34);
   FX.push({ t: 'tr', x0: mx, y0: my, z0: 11.4, x1: tx, y1: ty, z1: hit ? 10 : 4 + Math.random() * 12, l: .08, L: .08, col: '#ffcf8a' });
   FX.push({ t: 'mz', x: mx, y: my, z: 11.4, l: .06, L: .06 });
   AU.sfx('shotE', clamp(1 - d / 900, .25, 1));
   emitNoise(g.x, g.y, 420, false);
-  if (hit && P.mode === 'car' && P.car) { P.car.hp -= 1.4; AU.sfx('hit'); shake(2); }
-  else if (hit) hurtPlayer(8 + Math.random() * 6, g); else if (Math.random() < .35) AU.sfx('ric');
+  if (hit && P.mode === 'car' && P.car) { P.car.hp -= 1.1; AU.sfx('hit'); shake(2); }
+  else if (hit) hurtPlayer(rnd(FIRE.dmg[0], FIRE.dmg[1]), g); else if (Math.random() < .35) AU.sfx('ric');
 }
 function heavyFire(g, d, dt) {
-  g.cd = (g.cd ?? .8) - dt;
-  if (g.cd > 0 || d > 250 || G.scene || G.won || G.failed) return;
+  const fk = fireK();
+  g.cd = (g.cd ?? 1.2) - dt * fk;
+  if (g.cd > 0 || d > 250 || G.scene || G.won || G.failed || g.stag > 0) return;
   if (Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > .5) return;
-  g.cd = 1.35 + Math.random() * .5;
   const fp = FPK() < 1, mx = g.x + Math.cos(g.a) * (fp ? 5 : 14), my = g.y + Math.sin(g.a) * (fp ? 5 : 14);
+  if (!fireSlot(g)) { g.cd = .4; return; }
+  if (!(g.tell > 0)) { g.tell = .6; AU.sfx('cock', .9); }
+  g.tell -= dt; fireTell(g, mx, my, 11); if (g.tell > 0) return;
+  g.cd = 2 + Math.random() * .6; g.tell = 0;
   const cover = losClear(G.level, g.x, g.y, P.x, P.y, true) ? 1 : .3;
   let dmg = 0;
   for (let i = 0; i < 6; i++) {
-    const hit = Math.random() < clamp(.95 - d / 240, .04, .85) * cover * (P.sneak ? .8 : 1);
-    if (hit) dmg += 4.5;
+    const hit = Math.random() < clamp(.8 - d / 220, .03, .7) * cover * (P.sneak ? .8 : 1) * fk;
+    if (hit) dmg += 3.5;
     FX.push({ t: 'tr', x0: mx, y0: my, z0: 11, x1: P.x + (Math.random() - .5) * (hit ? 8 : 50), y1: P.y + (Math.random() - .5) * (hit ? 8 : 50), z1: 3 + Math.random() * 10, l: .07, L: .07, col: '#ffbf7a' });
   }
   FX.push({ t: 'mz', x: mx, y: my, z: 11.4, l: .09, L: .09 });
@@ -240,32 +259,34 @@ function heavyFire(g, d, dt) {
   else if (dmg) hurtPlayer(dmg, g);
 }
 function spotterFire(g, d, dt) {
-  const fp = FPK() < 1, mx = g.x + Math.cos(g.a) * (fp ? 5 : 14), my = g.y + Math.sin(g.a) * (fp ? 5 : 14);
+  const fp = FPK() < 1, mx = g.x + Math.cos(g.a) * (fp ? 5 : 14), my = g.y + Math.sin(g.a) * (fp ? 5 : 14), fk = fireK();
   if (g.tele > 0) {
     g.tele -= dt;
     FX.push({ t: 'tr', x0: mx, y0: my, z0: 11.6, x1: P.x, y1: P.y, z1: fp ? EYE - 1 : 10, l: .03, L: .03, col: '#ff2b2b', laser: true });
     if (g.tele > 0) return;
-    g.cd = 2 + Math.random() * .8;
+    g.cd = 2.9 + Math.random() * .8;
     const cover = losClear(G.level, g.x, g.y, P.x, P.y, true) ? 1 : .25, moving = P.speed > (fp ? 45 : 150);
-    const hit = Math.random() < .8 * cover * (moving ? .5 : 1);
+    const hit = Math.random() < .65 * cover * (moving ? .45 : 1) * fk;
     FX.push({ t: 'tr', x0: mx, y0: my, z0: 11.6, x1: P.x + (hit ? 0 : (Math.random() - .5) * 30), y1: P.y + (hit ? 0 : (Math.random() - .5) * 30), z1: 10, l: .12, L: .12, col: '#ffe0e0' });
     FX.push({ t: 'mz', x: mx, y: my, z: 11.6, l: .07, L: .07 });
     AU.sfx('shotE', 1); emitNoise(g.x, g.y, 700, false);
-    if (hit && P.mode === 'car' && P.car) { P.car.hp -= 4; AU.sfx('hit'); }
-    else if (hit) hurtPlayer(26, g); else AU.sfx('ric');
+    if (hit && P.mode === 'car' && P.car) { P.car.hp -= 3; AU.sfx('hit'); }
+    else if (hit) hurtPlayer(20, g); else AU.sfx('ric');
     return;
   }
-  g.cd = (g.cd ?? 1) - dt;
-  if (g.cd > 0 || d > 760 || G.scene || G.won || G.failed) return;
+  g.cd = (g.cd ?? 1.4) - dt * fk;
+  if (g.cd > 0 || d > 760 || G.scene || G.won || G.failed || g.stag > 0) return;
   if (Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > .25) return;
-  g.tele = .95; AU.sfx('sus');
+  if (!fireSlot(g)) { g.cd = .5; return; }
+  g.tele = 1.2; AU.sfx('sus');
   if (!G.flags.toldLaser) { G.flags.toldLaser = true; G.toast('A red line means a rifle is about to fire. Move, or get behind something.', 4.5); }
 }
 const KINDS = {
-  heavy: { hp: 260, look: 'heavy', run: .72, R: 1 },
+  heavy: { hp: 260, look: 'heavy', run: .72, R: 1, tough: true },
   spotter: { hp: 90, look: 'spotter', run: .9, R: 1.4 },
   runner: { hp: 80, look: 'runner', run: 1.15, R: 1 },
-  dog: { hp: 45, look: 'dog', run: 1.55, R: .8, armed: false, light: false }
+  shield: { hp: 150, look: 'shield', run: .8, R: 1 },
+  torch: { hp: 100, look: 'torch', run: 1, R: 1.3 }
 };
 function makeGuard(def, i, look = 'guard') {
   const r = def.route.map(([x, y]) => ({ x: (x + .5) * T, y: (y + .5) * T }));
@@ -273,9 +294,9 @@ function makeGuard(def, i, look = 'guard') {
   Object.assign(g, { guard: true, hp: def.hp || 100, armed: def.armed !== false && !def.knife, knife: !!def.knife, route: r, ri: r.length > 1 ? 1 : 0, state: 'patrol', sus: 0, wait: 0, flash: def.light !== false, path: null, pi: 0, repath: 0, last: null, lost: 0, searchT: 0, lookT: 0, susT: 0, inv: null, heard: false, idx: i, lookAround: !!def.look, mark: 0, found: false, sees: false });
   if (r.length > 1) g.a = Math.atan2(r[1].y - r[0].y, r[1].x - r[0].x);
   if (def.a != null) g.a = def.a;
-  g.baseA = g.a;
+  g.baseA = g.a; g.cover = !def.kind && !def.knife && def.cover !== false && i % 2 === 0;
   const K = KINDS[def.kind];
-  if (K) { const lk = typeof def.look === 'string' ? def.look : K.look; g.kind = def.kind; g.look = LOOK[lk]; g.key = lk; g.hp = def.hp || K.hp; if (K.armed === false) { g.armed = false; g.knife = false; } if (K.light === false) g.flash = false; }
+  if (K) { const lk = typeof def.look === 'string' ? def.look : K.look; g.kind = def.kind; g.look = LOOK[lk]; g.key = lk; g.hp = def.hp || K.hp; if (K.armed === false) { g.armed = false; g.knife = false; } if (K.light === false) g.flash = false; if (def.kind === 'shield') g.shield = true; if (def.kind === 'torch') { g.torchOn = true; g.lookAround = true; } }
   return g;
 }
 function guardMove(g, tx, ty, spd, dt) {
@@ -314,6 +335,9 @@ function guardStep(g, dt) {
   if (g.state === 'down') return;
   if (g.passive) { g.speed = 0; g.sees = false; g.mark = 0; return; }
   if (g.delay > 0) { g.delay -= dt; g.speed = 0; return; }
+  g.slot = Math.max(0, (g.slot || 0) - dt);
+  // a pistol whip or a falling crate leaves him reeling for a moment
+  if (g.stag > 0) { g.stag -= dt; g.speed = 0; g.aim = false; g.tell = 0; g.burst = 0; return; }
   g.r = PR();
   const L = G.level; g.mark = Math.max(0, g.mark - dt);
   let sees = false; const dx = P.x - g.x, dy = P.y - g.y, d = Math.hypot(dx, dy);
@@ -321,7 +345,7 @@ function guardStep(g, dt) {
   const R = GD.R * (g.state === 'alert' ? 1.35 : g.state === 'search' ? 1.15 : 1) * (L.alarm ? 1.12 : 1) * (KD ? KD.R : 1);
   if (!G.scene && P.mode === 'foot' && !G.won) {
     if (d < R) {
-      const inFov = Math.abs(angDiff(g.a, Math.atan2(dy, dx))) < GD.FOV * (g.state === 'alert' ? 1.4 : 1) * (g.kind === 'dog' ? 1.8 : 1) || d < GD.near * (P.sneak ? .55 : 1) * (g.kind === 'dog' ? 1.8 : 1);
+      const inFov = Math.abs(angDiff(g.a, Math.atan2(dy, dx))) < GD.FOV * (g.state === 'alert' ? 1.4 : 1) || d < GD.near * (P.sneak ? .55 : 1);
       if (inFov && losClear(L, g.x, g.y, P.x, P.y, P.sneak && d > 64)) sees = true;
     }
     if (sees) {
@@ -365,9 +389,10 @@ function guardStep(g, dt) {
       const fp = FPK() < 1;
       if (sees && d < (fp ? 19 : 28) && !G.scene && !G.won && P.mode === 'foot') {
         g.speed = 0; g.a += clamp(angDiff(g.a, Math.atan2(dy, dx)), -8 * dt, 8 * dt);
-        g.melee = (g.melee || 0) - dt; if (g.melee <= 0) { g.melee = g.knife ? .7 : .9; hurtPlayer(g.knife ? 20 : 13, g); AU.sfx(g.knife ? 'slash' : 'hit'); }
+        g.melee = (g.melee ?? .35) - dt; if (g.melee <= 0) { g.melee = g.knife ? .85 : 1; hurtPlayer(g.knife ? 16 : 10, g); AU.sfx(g.knife ? 'slash' : 'hit'); }
         break;
       }
+      if (g.cover && g.armed && coverStep(g, sees, d, dt)) { g.aim = sees && g.armed && g.cvPh === 'peek'; if (g.aim) guardFire(g, d, dt); break; }
       if (sees && g.armed && d < (fp ? 230 : 280)) { g.speed = 0; g.a += clamp(angDiff(g.a, Math.atan2(dy, dx)), -6 * dt, 6 * dt); g.lost = 0; }
       else {
         const arrived = guardMove(g, tgt.x, tgt.y, GD.run * (L.chaseK || 1) * (g.knife ? 1.25 : 1), dt);
@@ -392,26 +417,52 @@ function guardStep(g, dt) {
       break;
     }
   }
+  // the night guard's torch sweeps from side to side as he walks the rows
+  if (g.kind === 'torch' && g.state !== 'alert') g.a += Math.sin(G.time * 1.5 + g.idx * 2) * 1.6 * dt;
+}
+// cover: he runs to somewhere you can't see him, waits, leans out for one burst, then moves to the next spot
+function coverStep(g, sees, d, dt) {
+  const L = G.level, fp = FPK() < 1;
+  if (d < (fp ? 40 : 60)) return false;
+  g.cvT = (g.cvT || 0) - dt;
+  if (!g.cvPh || (g.cvPh === 'go' && !g.cv)) { g.cvPh = 'go'; g.cv = findCover(g); g.cvT = 4; }
+  if (g.cvPh === 'go') {
+    if (!g.cv) { g.cvPh = 'peek'; g.cvT = 3; return false; }
+    const at = guardMove(g, g.cv.x, g.cv.y, GD.run * (L.chaseK || 1), dt);
+    if (at || g.cvT <= 0) { g.cvPh = 'hide'; g.cvT = 1.4 + Math.random() * 1.4; g.speed = 0; }
+    return true;
+  }
+  if (g.cvPh === 'hide') {
+    g.speed = 0; if (g.last) g.a += clamp(angDiff(g.a, Math.atan2(g.last.y - g.y, g.last.x - g.x)), -5 * dt, 5 * dt);
+    if (g.cvT <= 0) { g.cvPh = 'peek'; g.cvT = 2.8; g.peekN = g.burstN || 0; }
+    return true;
+  }
+  // peek: step towards where he last saw you until he can see you, fire once, then find new cover
+  if (!sees) { const tg = g.last || P; guardMove(g, tg.x, tg.y, GD.walk * 1.3, dt); }
+  else { g.speed = 0; g.a += clamp(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x)), -6 * dt, 6 * dt); }
+  if (g.cvT <= 0 || (g.fired && !g.burst)) { g.fired = false; g.cvPh = 'go'; g.cv = findCover(g); g.cvT = 4; }
+  return true;
+}
+function findCover(g) {
+  const L = G.level; let best = null, bd = 1e9;
+  for (let i = 0; i < 14; i++) {
+    const a = Math.random() * TAU, r = 30 + Math.random() * 130, x = g.x + Math.cos(a) * r, y = g.y + Math.sin(a) * r;
+    if (circleHits(L, x, y, 12) || dist(x, y, P.x, P.y) < 120) continue;
+    if (losClear(L, P.x, P.y, x, y, false)) continue;
+    const dd = dist(x, y, g.x, g.y) + dist(x, y, P.x, P.y) * .25; if (dd < bd) { bd = dd; best = { x, y }; }
+  }
+  return best;
 }
 // alert behaviour for the special kinds; returns false to fall back to the ordinary guard's
 function kindAlert(g, KD, sees, d, dx, dy, dt) {
   const L = G.level, fp = FPK() < 1, foot = !G.scene && !G.won && P.mode === 'foot', face = k => { g.a += clamp(angDiff(g.a, Math.atan2(dy, dx)), -k * dt, k * dt); };
-  if (g.kind === 'dog') {
-    // dogs follow your scent, not just their eyes
-    const tgt = d < 520 && foot ? P : g.last;
-    if (!tgt) { g.state = 'search'; g.searchT = 6; return true; }
-    if (foot && d < (fp ? 16 : 25)) { g.speed = 0; face(10); g.melee = (g.melee || 0) - dt; if (g.melee <= 0) { g.melee = .65; hurtPlayer(9, g); AU.sfx('slash'); } return true; }
-    guardMove(g, tgt.x, tgt.y, GD.run * KD.run * (L.chaseK || 1), dt);
-    if (d > 520 && !sees) { g.lost += dt; if (g.lost > 6) { g.state = 'search'; g.searchT = 8; g.path = null; } } else g.lost = 0;
-    return true;
-  }
   if (g.kind === 'heavy') {
     // the heavy walks straight at you, firing, and shoves you off your feet up close
     const tgt = sees ? P : g.last;
     if (!tgt) { g.state = 'search'; g.searchT = 8; return true; }
     if (sees && foot && d < (fp ? 20 : 30)) {
       g.speed = 0; face(8); g.melee = (g.melee || 0) - dt;
-      if (g.melee <= 0) { g.melee = 1.1; hurtPlayer(15, g); AU.sfx('hit'); shake(5); const k = 34 / (d || 1); moveCircle(L, P, dx * k, dy * k, P.r || 11); }
+      if (g.melee <= 0) { g.melee = 1.3; hurtPlayer(12, g); AU.sfx('hit'); shake(5); const k = 34 / (d || 1); moveCircle(L, P, dx * k, dy * k, P.r || 11); }
       return true;
     }
     const arrived = guardMove(g, tgt.x, tgt.y, (sees && d < 260 ? GD.walk * .9 : GD.run * KD.run), dt);
@@ -429,18 +480,32 @@ function kindAlert(g, KD, sees, d, dx, dy, dt) {
     if (!sees) { g.lost += dt; if (arrived || g.lost > 6) { g.state = 'search'; g.searchT = 9; g.path = null; } }
     return true;
   }
+  if (g.kind === 'shield') {
+    // the shield walks straight at you behind it; bullets from the front just spark off. Whip it out of his hands, or get round him
+    const tgt = sees ? P : g.last;
+    if (!tgt) { g.state = 'search'; g.searchT = 8; return true; }
+    if (sees && foot && d < (fp ? 20 : 30)) {
+      g.speed = 0; face(8); g.melee = (g.melee ?? .5) - dt;
+      if (g.melee <= 0) { g.melee = 1.4; hurtPlayer(9, g); AU.sfx('hit'); shake(4); const k = 26 / (d || 1); moveCircle(L, P, dx * k, dy * k, P.r || 11); }
+      return true;
+    }
+    const arrived = guardMove(g, tgt.x, tgt.y, GD.walk * (g.shield ? .85 : 1.6), dt);
+    if (sees) { face(6); g.lost = 0; } else { g.lost += dt; if (arrived || g.lost > 6) { g.state = 'search'; g.searchT = 9; g.path = null; } }
+    g.acc = .7; g.aim = sees; if (sees) guardFire(g, d, dt);
+    return true;
+  }
   if (g.kind === 'runner') {
-    // the runner goes round the side of you, shooting as it goes
+    // the runner closes the distance fast, round the side of you, and goes for you up close
     if (!sees || !foot) return false;
     if (d < (fp ? 19 : 28)) return false;
     g.flT = (g.flT || 0) - dt;
     if (!g.fl || g.flT <= 0 || dist(g.x, g.y, g.fl.x, g.fl.y) < 20) {
-      const base = Math.atan2(g.y - P.y, g.x - P.x), side = g.idx % 2 ? 1 : -1;
-      for (let i = 0; i < 6; i++) { const a = base + side * (1.1 + i * .25), r = 150 + Math.random() * 60, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; if (!L.solidAt(x, y)) { g.fl = { x, y }; break; } }
-      g.flT = 2.2;
+      const base = Math.atan2(g.y - P.y, g.x - P.x), side = g.idx % 2 ? 1 : -1, close = d < 200;
+      for (let i = 0; i < 6; i++) { const a = base + side * (close ? .5 + i * .15 : .7 + i * .2), r = close ? 10 : 70 + Math.random() * 40, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; if (!L.solidAt(x, y)) { g.fl = { x, y }; break; } }
+      g.flT = close ? .8 : 1.6;
     }
     if (g.fl) guardMove(g, g.fl.x, g.fl.y, GD.run * KD.run * (L.chaseK || 1), dt);
-    g.a = Math.atan2(dy, dx); g.lost = 0; g.aim = true; guardFire(g, d, dt);
+    g.a = Math.atan2(dy, dx); g.lost = 0; g.aim = d > 120; if (g.aim) guardFire(g, d, dt);
     return true;
   }
   return false;
@@ -448,7 +513,8 @@ function kindAlert(g, KD, sees, d, dx, dy, dt) {
 function guardLight(g) {
   if (g.state === 'down' || !g.flash) return;
   const col = g.state === 'alert' ? '#ff7a6a' : g.state === 'suspect' || g.state === 'search' ? '#ffd27a' : '#fff1cf';
-  addLight(g.x + Math.cos(g.a) * 8, g.y + Math.sin(g.a) * 8, GD.R * (g.state === 'alert' ? 1.2 : 1), col, .6, g.a, GD.FOV);
+  const tk = g.kind === 'torch' ? 1.3 : 1;
+  addLight(g.x + Math.cos(g.a) * 8, g.y + Math.sin(g.a) * 8, GD.R * tk * (g.state === 'alert' ? 1.2 : 1), col, g.kind === 'torch' ? .85 : .6, g.a, GD.FOV * (g.kind === 'torch' ? .7 : 1));
 }
 function guardOverlay(c, g) {
   if (g.state === 'down') return;
