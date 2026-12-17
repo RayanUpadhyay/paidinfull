@@ -239,7 +239,7 @@ As built (eight checkpoints):
     齐天大圣, Great Sage, Equal of Heaven (the four characters are an inline subset of Noto Serif SC, OFL). His
     figure is the site's chibi Wukong with limbs added, so its parts scale in stages (`PD_WKG`): the chibi; longer
     limbs and a broader chest with the head smaller against him; heroic proportions, 4.8 m, 2.7 times Leo. No body
-    horror, no gore: silhouette, light and sound.
+    horror, nothing graphic: silhouette, light and sound.
   - Cheap: a few hundred instances at most (the drops, the rubble), plain boxes and canvases, no shadows. Reduced
     motion: four still beats for the pull-back and one still per stage of the change, no flicker or shaking.
     `tests/postcredits.js` plays both to the end, checks that Vox, the island, the Spire and Prime are all in frame at
