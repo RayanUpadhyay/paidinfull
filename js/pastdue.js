@@ -338,32 +338,53 @@ function pdClock(force) {
 }
 function pdTime() { const mins = Math.floor(PD.hr * 60) % 1440, h = Math.floor(mins / 60), m = mins % 60; return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); }
 
-/* ---------- lo-fi from the speakers (the site's startLofi, on the game's audio) ---------- */
+/* ---------- lo-fi from the speakers: three real CC0 loops (js/pdlofidata.js, MUSIC.md) ----------
+   The data loads the first time the speakers go on (it's inlined in the one-file build). Each loop is baked to join
+   on itself, and loopStart/loopEnd skip the MP3's encoder delay, so it loops on the sample with no click. After two
+   times round, it crossfades into the next track. */
+const PDL = { i: 0, bufs: [], load: null };
+function pdLofiData() {
+  if (window.PD_LOFI) return Promise.resolve();
+  return PDL.load || (PDL.load = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = (document.querySelector('meta[name="pif-app"]') ? '../' : '') + 'js/pdlofidata.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+  }));
+}
+async function pdLofiBuf(i) {
+  if (PDL.bufs[i]) return PDL.bufs[i];
+  const a = AU.ac, t = window.PD_LOFI[i], A = window.PD_LOFI_A, B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', map = {};
+  for (let k = 0; k < 64; k++) map[A[k]] = B64[k];
+  let b = ''; for (let k = 0; k < t.d.length; k += 8192) b += t.d.slice(k, k + 8192).replace(/./g, c => map[c]);
+  const bin = atob(b + '==='.slice((b.length + 3) % 4)), u = new Uint8Array(bin.length);
+  for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+  const buf = await new Promise((res, rej) => a.decodeAudioData(u.buffer, res, rej));
+  const r = buf.sampleRate / 44100, want = t.n * r, extra = Math.max(0, buf.length - want);
+  const off = Math.min(extra, 1105 * r) / buf.sampleRate, len = t.n / 44100;
+  return (PDL.bufs[i] = { buf, off, len: Math.min(len, buf.duration - off) });
+}
 function pdLofi(on) {
   const a = AU.ac;
-  if (!on) { const l = PD.lofi; PD.lofi = null; if (l && a) { l.bus.gain.cancelScheduledValues(a.currentTime); l.bus.gain.setValueAtTime(l.bus.gain.value, a.currentTime); l.bus.gain.linearRampToValueAtTime(0, a.currentTime + .8); clearInterval(l.timer); setTimeout(() => { try { l.crackle.stop(); l.bus.disconnect(); } catch (e) { /* gone */ } }, 1000); } return; }
+  if (!on) {
+    const l = PD.lofi; PD.lofi = null; if (!l || !a) return; l.dead = true; clearTimeout(l.timer);
+    l.bus.gain.cancelScheduledValues(a.currentTime); l.bus.gain.setValueAtTime(l.bus.gain.value, a.currentTime); l.bus.gain.linearRampToValueAtTime(0, a.currentTime + .8);
+    setTimeout(() => { try { l.src.forEach(x => x.stop()); l.bus.disconnect(); } catch (e) { /* gone */ } }, 1000); return;
+  }
   if (PD.lofi || !a) return;
-  const bus = a.createGain(); bus.gain.setValueAtTime(0, a.currentTime); bus.gain.linearRampToValueAtTime(.55, a.currentTime + 1.5); bus.connect(AU.fx);
-  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600; lp.connect(bus);
-  const mtof = m => 440 * Math.pow(2, (m - 69) / 12), chords = [[57, 60, 64, 67], [53, 57, 60, 64], [50, 53, 57, 60], [52, 55, 59, 62]];
-  const beat = 60 / 74; let next = a.currentTime + .1, step = 0;
-  const env = (node, t, peak, att, dec) => { node.gain.setValueAtTime(.0001, t); node.gain.exponentialRampToValueAtTime(peak, t + att); node.gain.exponentialRampToValueAtTime(.0001, t + att + dec); };
-  const pad = (f, t, d) => [0, 4].forEach(det => { const o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = det; env(g, t, .045, .4, d); o.connect(g); g.connect(lp); o.start(t); o.stop(t + d + .6); });
-  const pluck = (f, t) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f; env(g, t, .06, .01, .5); o.connect(g); g.connect(lp); o.start(t); o.stop(t + .6); };
-  const kick = t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(45, t + .15); env(g, t, .2, .025, .3); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .3); };
-  const hiss = (t, fr, vol, dec) => { const s = a.createBufferSource(); s.buffer = AU.nb; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fr; const g = a.createGain(); env(g, t, vol, .002, dec); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * .5); s.stop(t + dec + .05); };
-  const crackle = a.createBufferSource(); crackle.buffer = AU.nb; crackle.loop = true; const cf = a.createBiquadFilter(); cf.type = 'highpass'; cf.frequency.value = 3000; const cg = a.createGain(); cg.gain.value = .012; crackle.connect(cf); cf.connect(cg); cg.connect(bus); crackle.start();
-  const timer = setInterval(() => {
-    while (next < a.currentTime + .4) {
-      const bar = Math.floor(step / 8) % 4, p8 = step % 8, t = next + (p8 % 2 ? beat * .08 : 0);
-      if (p8 === 0) chords[bar].forEach(m => pad(mtof(m), t, beat * 4));
-      if (p8 === 0 || p8 === 5) kick(t);
-      if (p8 === 4) hiss(t, 900, .035, .22);
-      if (p8 === 3 || p8 === 6) pluck(mtof(chords[bar][Math.floor(Math.random() * 4)] + 12), t);
-      next += beat / 2; step++;
-    }
-  }, 100);
-  PD.lofi = { bus, timer, crackle };
+  const bus = a.createGain(); bus.gain.setValueAtTime(0, a.currentTime); bus.gain.linearRampToValueAtTime(.6, a.currentTime + 1.5); bus.connect(AU.fx);
+  const l = PD.lofi = { bus, src: [], timer: 0, dead: false };
+  const play = async (fade) => {
+    try { await pdLofiData(); } catch (e) { return; }
+    if (l.dead || !window.PD_LOFI) return;
+    const i = PDL.i % window.PD_LOFI.length; PDL.i++;
+    let B; try { B = await pdLofiBuf(i); } catch (e) { return; }
+    if (l.dead) return;
+    const s = a.createBufferSource(), g = a.createGain(), t0 = a.currentTime + .05;
+    s.buffer = B.buf; s.loop = true; s.loopStart = B.off; s.loopEnd = B.off + B.len; s.connect(g); g.connect(bus);
+    g.gain.setValueAtTime(fade ? 0 : 1, t0); if (fade) g.gain.linearRampToValueAtTime(1, t0 + 3);
+    const old = l.src.slice(); old.forEach(o => { try { o._g.gain.cancelScheduledValues(t0); o._g.gain.setValueAtTime(o._g.gain.value, t0); o._g.gain.linearRampToValueAtTime(0, t0 + 3); o.stop(t0 + 3.2); } catch (e) { /* gone */ } });
+    s._g = g; s.start(t0, B.off); l.src = [s];
+    l.timer = setTimeout(() => play(true), Math.max(20, B.len * 2 - 3) * 1000);
+  };
+  play(false);
 }
 
 /* ---------- the taxi from the airport ---------- */

@@ -38,7 +38,7 @@ if not P2 and not PD:
 def inline(m):
     src = m.group(1)
     js = read('tools/part2-stub.js') if src == 'js/part2.js' and not P2 else read(src)
-    if src == 'js/pastdue.js': js = read('js/pdroomdata.js') + '\n' + read('js/pdmlwdata.js') + '\n' + js  # the room and Mandalink world, inlined, so the file works on its own
+    if src == 'js/pastdue.js': js = read('js/pdroomdata.js') + '\n' + read('js/pdmlwdata.js') + '\n' + read('js/pdlofidata.js') + '\n' + js  # the room and Mandalink world, inlined, so the file works on its own
     return '<script>\n' + safe(js) + '\n</script>'
 html = re.sub(r'<script src="((?:js|tools)/[a-z0-9-]+\.js)"></script>', inline, html)
 for old in ([] if P2 or PD else [r"<br>Part 2: <kbd>Tab</kbd> switch Leo and Traveller · <kbd>V</kbd> scan",
