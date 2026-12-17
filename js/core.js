@@ -193,6 +193,13 @@ const AU = {
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + atk); g.gain.exponentialRampToValueAtTime(.0001, t + d);
     o.connect(g); g.connect(dest || this.fx); o.start(t); o.stop(t + d + .05);
   },
+  soft(f, d, v, t0 = 0) {
+    const a = this.ac; if (!a) return; const t = a.currentTime + t0;
+    const o = a.createOscillator(), lp = a.createBiquadFilter(), g = a.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(f, t); lp.type = 'lowpass'; lp.frequency.value = 1400;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(lp); lp.connect(g); g.connect(this.fx); o.start(t); o.stop(t + d + .05);
+  },
   noise(d, v = .2, fq = 1000, q = 1, type = 'bandpass', t0 = 0, dest = null) {
     const a = this.ac; if (!a) return;
     const t = (t0 > 10 ? t0 : a.currentTime + t0);
@@ -202,8 +209,13 @@ const AU = {
   },
   sfx(n, k = 1) {
     if (!this.ac) return;
+    // warning sounds never repeat or stack: several guards spotting you at once, or one flipping in and out of view,
+    // make one sound, then nothing until the gap has passed (on the audio clock, so a slow frame can't double it)
+    const gap = { alert: 4, sus: 1.5, horn: 4, buzz: .8 }[n];
+    if (gap) { this.last = this.last || {}; const t = this.ac.currentTime; if (t - (this.last[n] ?? -99) < gap) return; this.last[n] = t; }
     switch (n) {
-      case 'alert': this.voice(880, .16, 'square', .1); this.voice(660, .3, 'square', .09, 0, .13); break;
+      // a soft, low two-note call (not a hi-lo square-wave siren): filtered triangle, short
+      case 'alert': this.soft(587, .22, .05, 0); this.soft(494, .34, .045, .16); break;
       case 'sus': this.voice(500, .18, 'triangle', .1, 760); break;
       case 'knock': this.noise(.16, .5, 260); this.voice(110, .22, 'sine', .45, 40); break;
       case 'coin': this.voice(1900, .07, 'square', .05); this.voice(2600, .25, 'sine', .07, 0, .06); break;
@@ -217,7 +229,7 @@ const AU = {
       case 'step': this.noise(.045, .045 * k, 1600, 1.5); break;
       case 'type': this.voice(1100 + Math.random() * 400, .025, 'square', .018); break;
       case 'pick': this.voice(990, .1, 'triangle', .1); this.voice(1480, .16, 'triangle', .09, 0, .07); break;
-      case 'horn': this.voice(392, .28, 'square', .045); this.voice(470, .28, 'square', .04); break;
+      case 'horn': this.soft(392, .3, .045); this.soft(466, .3, .04); break;
       case 'whoosh': this.noise(.6, .12, 500, .6, 'lowpass'); break;
       case 'hit': this.noise(.08, .3, 900, 1); break;
       case 'buzz': this.voice(180, .35, 'square', .04); this.voice(180, .35, 'square', .04, 0, .45); break;
