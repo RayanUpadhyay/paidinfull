@@ -1,5 +1,5 @@
 /* Paid in Full: offline cache (Past Due, in pastdue/, has its own). Bump VERSION whenever a file changes. */
-const VERSION = 'pif-v21';
+const VERSION = 'pif-v22';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'js/core.js', 'js/world.js', 'js/actors.js', 'js/story.js', 'js/roam.js', 'js/life.js', 'js/r3d.js', 'js/cine.js', 'js/main.js', 'vendor/three-0.187.0.min.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

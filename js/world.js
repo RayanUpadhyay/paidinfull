@@ -586,7 +586,6 @@ function buildCity() {
   L.posts = [{ x: 30 * T, y: 24 * T, cx: 31.5 * T, cy: 23.4 * T, a: -Math.PI / 2 }, { x: 62 * T, y: 45 * T, cx: 61.4 * T, cy: 46.5 * T, a: 0 }, { x: 69 * T, y: 22 * T, cx: 70.5 * T, cy: 22.6 * T, a: -Math.PI / 2 }, { x: 44 * T, y: 64 * T, cx: 41.5 * T, cy: 63.4 * T, a: Math.PI / 2 }];
   L.drops = [
     { x: 62.5 * T, y: 17 * T, px: 62.5 * T, py: 18.6 * T, who: 'shop', name: 'Deira' },
-    { x: 50.5 * T, y: 45 * T, px: 50.5 * T, py: 43.4 * T, who: 'doorman', name: 'Downtown' },
     { x: 18 * T, y: 52 * T, px: 16.4 * T, py: 52 * T, who: 'cafe', name: 'Marina' }
   ];
   buildGraph(L);
@@ -754,18 +753,46 @@ function buildPort() {
   L.bld(2, 18, 2, 19, 30, { col: '#c9a227', roof: 'rail', tile: TL.FENCE, noTile: true, gate: true, vert: true });
   L.runs(TL.RAIL, 14, { col: '#8a8f98', roof: 'rail' });
   L.gate = [[2, 18], [2, 19]];
-  // office
-  L.rect(27, 4, 35, 9, TL.FLOOR); L.rect(32, 4, 35, 9, TL.CARPET);
-  const W = (a, b, c, d) => L.wall(a, b, c, d, 54, '#d9d3c4', { roof: 'flat', col: '#cfc8b8' });
-  W(26, 3, 32, 3); W(34, 3, 36, 3); W(26, 10, 28, 10); W(30, 10, 36, 10); W(26, 4, 26, 9); W(36, 4, 36, 9); W(31, 4, 31, 5); W(31, 7, 31, 9);
-  L.door(29, 10, { col: '#5a5f68' }); L.door(33, 3, { col: '#5a5f68' }); L.door(31, 6, { vert: true, floor: TL.CARPET });
-  L.bld(33, 5, 34, 5, 16, { col: '#5a3b26', roof: 'desk', tile: TL.CRATE });
-  L.bld(27, 4, 27, 6, 14, { col: '#7d8a99', roof: 'sofa', tile: TL.CRATE });
-  L.bld(29, 7, 30, 7, 16, { col: '#3a3f48', roof: 'desk', tile: TL.CRATE });
-  L.deco({ t: 'safe', x: 35.5 * T, y: 4.5 * T });
-  L.light(29 * T, 7 * T, 150, '#f0f4ff', .6); L.light(34 * T, 6.5 * T, 130, '#ffd9a0', .6);
-  L.deco({ t: 'sign', x: 31.5 * T, y: 10.9 * T, text: 'KESAR FREIGHT', col: '#ffb347', size: 14, z: 66 });
-  L.light(31.5 * T, 11.6 * T, 120, '#ffb347', .55);
+  // the port office (Kesar Freight): four rooms of different sizes, with a route the light picks out.
+  // The front door (30, 10) opens into a low vestibule; an archway (29-31, 7) leads into the dispatch hall with its
+  // two pillars; the records room is off it to the west; Kesar's office is east, through the door at 34, 5, with
+  // the safe in an alcove and the passport on his desk. A back door (38, 3) lets out onto the north road
+  L.rect(23, 4, 33, 9, TL.FLOOR); L.rect(35, 4, 39, 9, TL.CARPET);
+  const W = (a, b, c, d, h) => L.wall(a, b, c, d, h || 54, '#d9d3c4', { roof: h ? 'wall' : 'owall', col: '#cfc8b8' });   // plain walls, nothing on top
+  W(22, 3, 37, 3); W(39, 3, 40, 3); W(22, 10, 29, 10); W(31, 10, 40, 10); W(22, 4, 22, 9); W(40, 4, 40, 9);
+  W(26, 4, 26, 4); W(26, 6, 26, 9);                                  // records room | hall, door at 26, 5
+  W(34, 4, 34, 4); W(34, 6, 34, 9);                                  // hall | Kesar's office, door at 34, 5
+  W(27, 7, 28, 7, 17); W(32, 7, 33, 7, 17);                          // the vestibule's low partition, archway at 29-31
+  W(35, 7, 36, 7, 22);                                               // the alcove for the safe
+  L.door(30, 10, { col: '#5a5f68' }); L.door(38, 3, { col: '#5a5f68' }); L.door(26, 5, { vert: true }); L.door(34, 5, { vert: true, floor: TL.CARPET });
+  // vestibule: a counter, a water cooler and two chairs for whoever's waiting
+  L.bld(27, 8, 28, 8, 14, { col: '#6b5a4a', roof: 'counter', tile: TL.CRATE });
+  L.bld(27, 9, 27, 9, 14, { col: '#cfd6dd', roof: 'cooler', tile: TL.CRATE });
+  L.bld(32, 9, 33, 9, 14, { col: '#5f6a78', roof: 'sofa', tile: TL.CRATE });
+  // dispatch hall: two pillars, a long desk of screens against the north wall, a board of shipping times
+  L.bld(28, 5, 28, 5, 54, { col: '#bdb6a6', roof: 'pillar', tile: TL.BLD });
+  L.bld(32, 5, 32, 5, 54, { col: '#bdb6a6', roof: 'pillar', tile: TL.BLD });
+  L.bld(29, 4, 31, 4, 16, { col: '#3a3f48', roof: 'desk', tile: TL.CRATE });
+  L.deco({ t: 'rug', x: 28.6 * T, y: 4.9 * T, w: 3.8 * T, h: 1.6 * T, col: '#3d4450' });
+  // records room: shelves in rows, and a nook behind the last row
+  L.bld(23, 4, 25, 4, 22, { col: '#7a7f88', roof: 'shelf', tile: TL.CRATE });
+  L.bld(24, 6, 25, 6, 22, { col: '#7a7f88', roof: 'shelf', tile: TL.CRATE });
+  L.bld(24, 8, 25, 8, 22, { col: '#7a7f88', roof: 'shelf', tile: TL.CRATE });
+  // Kesar's office: the desk facing the door, a side table with the laptop, the sofa, the safe in its alcove
+  L.bld(37, 5, 38, 5, 16, { col: '#5a3b26', roof: 'desk', tile: TL.CRATE });
+  L.bld(39, 6, 39, 7, 16, { col: '#4a3020', roof: 'desk', tile: TL.CRATE });
+  L.bld(38, 9, 39, 9, 14, { col: '#7d8a99', roof: 'sofa', tile: TL.CRATE });
+  L.deco({ t: 'rug', x: 35.6 * T, y: 4.4 * T, w: 3.2 * T, h: 3.2 * T, col: '#5a1f2a' });
+  L.deco({ t: 'safe', x: 35.6 * T, y: 9.3 * T });
+  // light: one key light a room and dark corners; warm accents along the way to the passport
+  L.light(30.5 * T, 5.2 * T, 170, '#e8eeff', .62);                  // the hall, overhead
+  L.light(24.2 * T, 5.4 * T, 80, '#cfd8ff', .3);                    // the records room, one dim tube
+  L.light(30.5 * T, 9 * T, 80, '#f4efe2', .35);                     // the vestibule
+  L.light(37.8 * T, 5.6 * T, 120, '#ffd59a', .7);                   // Kesar's desk lamp
+  L.light(30.5 * T, 7.4 * T, 46, '#ffb347', .5); L.light(33.6 * T, 5.5 * T, 46, '#ffb347', .5);   // amber: the archway, his door
+  L.light(37.5 * T, 6.4 * T, 34, '#ffcf6a', .55);                   // gold on the passport
+  L.deco({ t: 'sign', x: 30.5 * T, y: 10.9 * T, text: 'KESAR FREIGHT', col: '#ffb347', size: 14, z: 66 });
+  L.light(30.5 * T, 11.6 * T, 120, '#ffb347', .55);
   // containers
   const cc = ['#b23a2e', '#2e6fb2', '#d18a2b', '#3a8a5a', '#7a3fa0', '#c9c3b5', '#1f5f7a', '#a33f6b'];
   const crow = [[14, 15], [18, 19], [22, 23], [27, 28]], ccol = [[5, 9], [12, 16], [19, 23], [26, 30], [33, 37], [40, 44], [47, 51], [53, 57]];
@@ -775,18 +802,18 @@ function buildPort() {
     L.bld(x0, y0, x1, y1, st * 52, { col: pick(cc), roof: 'container', split: true, tile: TL.BLD });
   }
   for (const [x0, y0, x1, y1] of [[5, 4, 9, 5], [5, 8, 9, 9], [41, 4, 45, 5], [41, 8, 45, 9], [49, 4, 53, 5], [14, 6, 15, 10], [20, 4, 21, 8]]) L.bld(x0, y0, x1, y1, 52 * (R() < .5 ? 2 : 1), { col: pick(cc), roof: 'container', tile: TL.BLD });
-  for (const [x, y] of [[11, 12], [17, 11], [38, 7], [46, 12], [24, 31], [52, 25], [8, 25]]) L.bld(x, y, x, y, 22, { col: '#9a6a43', roof: 'crate', tile: TL.CRATE });
+  for (const [x, y] of [[11, 12], [17, 11], [38, 12], [46, 12], [24, 31], [52, 25], [8, 25]]) L.bld(x, y, x, y, 22, { col: '#9a6a43', roof: 'crate', tile: TL.CRATE });
   // floodlights, cranes, ship
   for (const [x, y] of [[11, 12.5], [42, 12.5], [21, 31], [50, 31]]) { L.deco({ t: 'flood', x: x * T, y: y * T }); L.light(x * T, y * T, 300, '#e6eeff', .85); L.obst.push({ x: x * T, y: y * T, r: 8 }); }
   for (const [x, w] of [[12, 240], [38, 240]]) { L.deco({ t: 'crane', x: x * T, y: 34.5 * T, w, big: true }); L.obst.push({ x: x * T, y: 34.5 * T - 14, r: 7 }, { x: x * T + w, y: 34.5 * T - 14, r: 7 }); }
   L.deco({ t: 'boat', x: 30 * T, y: 38.3 * T, a: 0, L: 1300, W: 110, col: '#283244', deck: '#3a2f2a', lit: true, big: true });
   for (let x = 4; x < 58; x += 5) L.light(x * T, 34.3 * T, 120, '#ffcf8a', .5);
   for (let y = 3; y < 35; y += 6) L.light(3.5 * T, y * T, 110, '#ffcf8a', .45);
-  L.mark('start', 1, 31); L.mark('hole', 2, 31); L.mark('noor', 0, 30); L.mark('car', 0, 18); L.mark('kesarIn', 29, 12);
-  L.mark('passport', 34, 6); L.mark('laptop', 33, 6); L.mark('door', 29, 10);
+  L.mark('start', 1, 31); L.mark('hole', 2, 31); L.mark('noor', 0, 30); L.mark('car', 0, 18); L.mark('kesarIn', 30, 12);
+  L.mark('passport', 37, 6); L.mark('laptop', 38, 7); L.mark('door', 30, 10); L.mark('records', 23, 9); L.mark('kesarDesk', 36, 6);
   L.guards = [
-    { route: [[4, 4], [4, 33]] }, { route: [[4, 16], [57, 16]] }, { route: [[57, 24], [4, 24]] }, { route: [[26, 12], [33, 12]], look: true },
-    { route: [[28, 8], [30, 5]], light: false }, { route: [[24, 2], [39, 2]] }, { route: [[5, 33], [55, 33]] }, { route: [[47, 6], [47, 11], [57, 11]] }
+    { route: [[4, 4], [4, 33]] }, { route: [[4, 16], [57, 16]] }, { route: [[57, 24], [4, 24]] }, { route: [[27, 12], [34, 12]], look: true },
+    { route: [[29, 6], [33, 6]], light: false }, { route: [[24, 2], [39, 2]] }, { route: [[5, 33], [55, 33]] }, { route: [[47, 6], [47, 11], [57, 11]] }
   ];
   return L;
 }

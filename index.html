@@ -98,6 +98,7 @@ body:not(.touch) #stick,body:not(.touch) #btns,body:not(.touch) #lookpad{display
 #lbT{top:0}#lbB{bottom:0}
 body.cine .lb{height:9vh}
 body.cine #hud,body.cine #touch,body.menu #hud,body.menu #touch,body.paused #touch{opacity:0;pointer-events:none}
+body.cine #lookpad,body.menu #lookpad,body.paused #lookpad{pointer-events:none}
 body.cine #bPause{opacity:0}
 #dlg{position:fixed;left:50%;bottom:calc(9vh + 14px + var(--sb));transform:translateX(-50%);width:min(780px,94vw);display:flex;gap:14px;align-items:flex-start;background:linear-gradient(180deg,rgba(10,12,24,.93),rgba(10,12,24,.84));border:1px solid var(--line);border-radius:16px;padding:12px 16px 14px;z-index:12;box-shadow:0 16px 50px rgba(0,0,0,.5);cursor:pointer}
 #por{width:60px;height:60px;border-radius:50%;flex:none;border:2px solid var(--c,#fff);background:#111}

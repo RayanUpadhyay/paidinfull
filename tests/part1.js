@@ -21,7 +21,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await ev(() => { const v = PIF.G.cars.find(c => c.kind === 'van' && c.enter); PIF.P.x = v.x + 40; PIF.P.y = v.y; });
   await p.waitForTimeout(200); await p.keyboard.press('KeyE');
   await until(() => PIF.P.mode === 'car', 5000, false);
-  for (let i = 0; i < 3; i++) {
+  const ND = await ev(() => PIF.G.level.drops.length); if (ND !== 2) errs.push('DROPS expected 2 deliveries, got ' + ND);
+  for (let i = 0; i < ND; i++) {
     await until(() => /Deliver/.test(PIF.G.obj), 8000);
     await ev(i => { const L = PIF.G.level, d = L.drops[i], c = PIF.P.car; c.x = d.x; c.y = d.y; c.vx = c.vy = 0; PIF.G.pursuit = null; }, i);
     await p.waitForTimeout(300);
@@ -70,7 +71,9 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await p.waitForTimeout(1200); await p.screenshot({ path: out + '/q_karama.png' });
   await ev(() => { GD.R = 0; GD.near = 0; const it = PIF.G.items.find(i => /medicine/.test(i.label)); PIF.P.x = it.x; PIF.P.y = it.y + 4; });
   await p.waitForTimeout(300); await hold(1900);
-  await until(() => /back to Noor/.test(PIF.G.obj), 8000, false);
+  // the way back is the back stairs: two of Kesar's men are at the front door (Noor texts; Enter moves the phone on)
+  await until(() => /back stairs/.test(PIF.G.obj) && !PIF.G.scene, 20000);
+  await p.waitForTimeout(600); await p.screenshot({ path: out + '/q_backstairs.png' });
   await ev(() => { const t = PIF.G.target; PIF.P.x = t.x; PIF.P.y = t.y; });
   await until(() => PIF.G.card === 'flat', 8000, false); await p.waitForTimeout(1500); await p.screenshot({ path: out + '/q_flat.png' });
   await until(() => PIF.G.ch === 6 && /south/.test(PIF.G.obj), 240000);
@@ -129,10 +132,12 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await ev(() => { GD.R = 0; const m = PIF.G.level.marks.car; PIF.P.x = m.x + 10; PIF.P.y = m.y; });
   await until(() => PIF.G.card === 'dawn', 12000);
   await p.waitForTimeout(1500); await p.screenshot({ path: out + '/q_dawn.png' });
-  await until(() => PIF.G.card === 'tear', 30000);
+  const tEnd = Date.now();
   await until(() => PIF.G.card === 'home', 40000); await p.waitForTimeout(1500); await p.screenshot({ path: out + '/q_home.png' });
-  await p.waitForTimeout(5000); await p.screenshot({ path: out + '/q_tear.png' });
+  await until(() => PIF.G.cardK, 30000); await p.waitForTimeout(600); await p.screenshot({ path: out + '/q_passport.png' });
+  await until(() => PIF.G.card === 'stamp', 30000); await p.waitForTimeout(2200); await p.screenshot({ path: out + '/q_stamp.png' });
   await until(() => PIF.G.mode === 'credits', 120000);
+  { const s = (Date.now() - tEnd) / 1000; console.log('ending took', s.toFixed(1), 's'); }
   await p.waitForTimeout(800); await p.screenshot({ path: out + '/q_credits.png' });
   console.log('end', JSON.stringify(await st()), JSON.stringify(await ev(() => PIF.SAVE())));
   // the Past Due teaser starts on its own after the credits: watch a little, skip it with X, and it comes back to the credits
