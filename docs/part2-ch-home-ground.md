@@ -54,9 +54,11 @@ The taxi from the airport (a cutscene, skippable), then the room on floor 7. Vox
 he's late for something. Then the evening is played, not watched: walk about, and three things in the room (the
 window, the record, the beanbag, the desk, the bookshelf) each start a short exchange between Leo and Vox, shown while
 you keep walking. Then Leo's starving. Vox clears half of the desk and sets up a hot plate there; Leo sits down (E) and
-cooks at the desk, seated the whole time: ingredients from the fridge, chop the onion, into the pan, and while they talk it burns (smoke, a
-blackened pan, "That's… black. That's very black."). Off the heat, Vox's "first pancake" rule, chop again, rice and eggs
-in, stir, plate it up and eat at the desk. They talk, Leo asks who Vox is ("I'm Vox. I look after the place"), the wall clock passes midnight, and Leo dozes off on the beanbag with the lo-fi still playing. Warm, a little funny,
+cooks at the desk, seated the whole time, in under a minute: the fridge, three chops, then four stirs before the pan
+catches (a heat bar climbs between stirs; let it fill and it burns, "Leo. The pan", and it's off the heat and two stirs
+back). Each stir brings something small that's wrong, so the player notices before Leo does: the lights flicker ("The
+lights do that sometimes"), an unknown number calls ("Unknown number. Not tonight."), and a car downstairs keeps its
+engine running (a low hum under the room until dinner's over). Plate it up and eat at the desk. They talk, Leo asks who Vox is ("I'm Vox. I look after the place"), the wall clock passes midnight, and Leo dozes off on the beanbag with the lo-fi still playing. Warm, a little funny,
 nothing ominous.
 
 ### Chapter 2: The Knock
@@ -139,6 +141,12 @@ Dusk, straight after Chapter 4's "来吧！好玩了！", and night by the time 
 into the light, and Past Due ends with Prime.
 
 As built (eight checkpoints):
+- **Building the barricades.** Before the first wave there are seven crates in a pile and a countdown (two minutes on
+  Story, 95 s on Normal, 75 s on Brutal). Leo drags one crate at a time from the pile (slow while dragging, a scraping
+  sound) and sets it down on one of the three marks: each one lands with a thud and a snap, and a mark takes up to
+  three rows. The countdown's sounds come closer, the seams creep open at the marks, and the last ten seconds tick.
+  Seven crates can't fill nine rows, so one mark is always weaker. When the agents come, the weakest barricade is
+  where they break through (a bare mark lets one more in), and Vox says so.
 - **The barricades.** The seams open at Chapter 4's three gold marks. Wukong copies a rifle with 七十二变 after one
   look ("看一次就会。" Kàn yí cì jiù huì: "See it once, I can do it."), red with gold bands like his staff; it's the only
   gun. A 40-round magazine and a big reserve, ammo crates by the cover, a refill at every checkpoint and a slow top-up
@@ -155,22 +163,32 @@ As built (eight checkpoints):
 - **The lookout.** Agents hold the far island with the lookout and fire at range. Leo crosses the staff bridge under
   fire, and the decoy draws their aim.
 - **The last stand.** Every kind of agent at once on the hub, with Wukong's clones fighting beside him.
-- **Assessor Vance: a gunfight from cover.** He steps out of a seam on the far side of the hub in his armour, the
-  frame's look fitted to him (charcoal plates with brass trim on his chest, back, shoulders and thighs, grey joints at
-  the elbows and knees, white light in the seams, the slate on his right forearm). It's only a look: a hit anywhere on
-  him counts. He's a real boss now, several minutes of cover play: 2,600 health, no single hit takes more than 12, and
-  for 0.4 s after a hit he can't be hurt, so holding the trigger down does no more than careful bursts. It stays fair:
-  his shots do 5, he aims long with a clear tell and fires slowly. He takes cover
-  behind the blocks there. Leo has three cover spots of his own (walk into the blocks to crouch behind them; aiming
-  or firing brings him up), with crates of ammo and patch kits beside them. Vance moves between his three spots, comes
-  up to aim with a clear tell (a red line on Leo, a rising tone and "Red line on you: get down"), fires three shots and
-  ducks again: shoot him while he's up. Two agents at a time keep coming. At half his health Wukong's "定！" fails;
-  Vance: "Noted." He takes the staff, lifts Wukong on the end of it and drives him into the plaza: the stone cracks,
-  his cloud scatters, he tries to stand twice and can't ("Wukong?"). A seam opens on the radical island next to the
-  hub and two agents drag him across the stepping stones into it. A last shot of the staff alone on the plaza. Vox
-  runs after him ("No. Not him"); the two come back out of the seam and take hold of him ("Leo. Don't stop shooting.").
-  The fight carries on with Vox held across the gap, until Vance goes down behind his last cover. Nothing graphic.
-- **Leo on his mark.** Each scene that happens in one place (Vance's entrance, the failed freeze, Vox taken, Vance
+- **Assessor Vance: three phases, about three minutes.** He steps out of a seam on the far side of the hub in his
+  armour, the frame's look fitted to him (charcoal plates with brass trim on his chest, back, shoulders and thighs, grey
+  joints at the elbows and knees, white light in the seams, the slate on his right forearm). It's only a look: a hit
+  anywhere on him counts. 2,600 health, no single hit takes more than 12, and for 0.4 s after a hit he can't be hurt.
+  His motive is plain from his first lines ("Leo. The file with the hole in it." / "Paid isn't closed."): a zero balance
+  is an error to him.
+  - **Phase 1 (to two thirds), cover and Wukong.** Dusk, the outer islands crumbling, rocks falling with red rings. Leo
+    has three cover spots, with crates of ammo and patch kits. Vance moves between his three spots, comes up to aim
+    with a clear tell (a red line on Leo, a rising tone, "Red line on you: get down"), fires three shots and ducks:
+    shoot him while he's up. Then Wukong's "定！" fails ("Noted."); Vance drives him into the plaza with his own staff,
+    and two agents drag him off; two more take Vox and hold him across the gap ("Leo. Don't stop shooting.").
+  - **Phase 2 (to one third), alone, and the stone goes.** Darker. Every eight to eleven seconds his slate comes up,
+    one of Leo's barricades gets a red ring and a tone climbs for about two seconds, then the stone under it drops away
+    with the blocks on it (and hurts Leo if he's still there). The last of the three always stays.
+  - **The turn.** His slate flickers and shows his own file, "Balance outstanding". "That's your name on it." /
+    "Everyone has a file." / "How much is left on yours?" / "Less, every time I close one." / "And mine?" / "Yours is
+    the last one." He's in debt too, and Leo's file is what clears his.
+  - **Phase 3, the dark and the staff.** The lanterns go out one by one, his cover sinks into the seam, and he stands
+    Sealed in front of it: shots stop at the light. Every third volley the seam flares (it brightens, a white ring runs
+    out across the ground, a rising tone): anyone not behind a block is held and hurt. Wukong's staff is lying where
+    he fell; it's what shut a seam on Mandalink Island in Chapter 4 ("The staff. It shut one on the island."). Leo
+    picks it up and the 棒 power comes back as his own: at the seam (out to 11 m) it shuts it, takes a chunk off
+    Vance, and leaves him staggered and open for five seconds before he gets back to it.
+  - **The finish (cutscene).** His slate reads zero. "Zero." / "Paid." / "Paid isn't—" and he goes down. Nothing
+    graphic.
+- **Leo on his mark.** Each scene that happens in one place (Vance's entrance, the failed freeze, Vox taken, his file, Vance
   down, Vox falls, Leo sitting at the rim, Prime's arrival) puts Leo on a set mark, holds him still for the whole scene, takes any crate or barricade
   that would stand in front of his legs out of the shot, and puts him back where he was afterwards.
 - **Vance's end (cutscene).** Out cold behind his cover; a seam opens over him and takes him back, and his blank brass

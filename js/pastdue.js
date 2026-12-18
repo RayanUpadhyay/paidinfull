@@ -105,7 +105,7 @@ const PD_SCN = [
   ['c4-wukong', 4, 'Sun Wukong', 3, 0], ['c4-tag', 4, 'Caught', 3, 0], ['c4-review', 4, 'Your file is under review', 3, 1], ['c4-freeze', 4, 'The freezing spell', 3, 1],
   ['c4-eyes', 4, 'Fiery golden eyes', 3, 2], ['c4-staff', 4, 'The staff bridge', 3, 2], ['c4-lookout', 4, 'Seventy-two transformations', 3, 2],
   ['c5-dusk', 5, 'The ring road at dusk', 4, 0], ['c5-seams', 5, 'Too many seams', 4, 1], ['c5-far', 5, 'The far island', 4, 2], ['c5-hub', 5, 'The last stand', 4, 3],
-  ['c5-vance', 5, 'Assessor Vance', 4, 4], ['c5-noted', 5, 'Noted', 4, 4], ['c5-voxtaken', 5, 'They take Vox', 4, 4], ['c5-down', 5, 'Vance goes down', 4, 5],
+  ['c5-vance', 5, 'Assessor Vance', 4, 4], ['c5-noted', 5, 'Noted', 4, 4], ['c5-voxtaken', 5, 'They take Vox', 4, 4], ['c5-file', 5, 'His file', 4, 5], ['c5-down', 5, 'Zero', 4, 5],
   ['c5-badge', 5, 'File escalated', 4, 7], ['c5-run', 5, 'Go, go', 4, 7], ['c5-grip', 5, 'The grip', 4, 7], ['c5-rim', 5, 'At the rim', 4, 7],
   ['e-prime', 6, 'Prime', 4, 8], ['e-thrown', 6, 'Thrown', 4, 8], ['e-take', 6, 'Past due', 4, 8], ['e-planets', 6, 'Somewhere else', 4, 8],
   ['p-vox', 7, 'Vox wakes', 4, 20], ['p-wukong', 7, 'A holding cell', 4, 20]
@@ -327,7 +327,7 @@ function pdKitReset() {
   const K = PD.room.kit; K.out.visible = false; K.flame.material.opacity = 0; K.pan.visible = false; K.fill.visible = false; K.onion.visible = false; K.bits.forEach(b => b.visible = false); K.items.forEach(i => i.visible = false);
   K.plate.visible = false; K.plateOn = false; if (K.plate.parent !== PD.room.root) PD.room.root.add(K.plate); K.plate.scale.setScalar(1); K.plate.rotation.set(0, 0, 0); K.plate.position.set(PD_KIT.plate[0], PD_KIT.top + .035, PD_KIT.plate[1]);
   K.burn = 0; K.smoke.forEach(s => s.sp.material.opacity = 0); K.fill.material.color.setHex(0xc8a26a); PD.room.fridgeDoor.rotation.y = 0; PD.room.fridgeDoor.position.copy(PD.room.fridgeDoor.userData.p0);
-  PD.cook = null;
+  PD.cook = null; pdIdle(false);
 }
 function pdKitStep(dt) {
   const K = PD.room.kit; if (!K) return;
@@ -335,6 +335,13 @@ function pdKitStep(dt) {
   if (!RM && K.flame.material.opacity > .1) K.flame.scale.setScalar(1 + Math.sin(G.time * 30) * .06);
   for (const s of K.smoke) { if (K.burn > 0) { s.t = (s.t + dt * .5) % 1; s.sp.position.set(PD_KIT.hob[0] + Math.sin(s.t * 9) * .05, PD_KIT.top + .12 + s.t * .9, PD_KIT.hob[1]); s.sp.scale.setScalar(.15 + s.t * .5); s.sp.material.opacity = (1 - s.t) * .55 * Math.min(1, K.burn); } else s.sp.material.opacity = Math.max(0, s.sp.material.opacity - dt); }
   if (K.burn > 0 && PD.cook && !PD.cook.burning) K.burn = Math.max(0, K.burn - dt * .3);
+  // the timed stir: the pan heats (slower under reduced motion), and the objective shows how close it is to catching
+  const C = PD.cook;
+  if (C && C.st === 'stir' && PD.seat && !G.paused && !G.scene) {
+    C.heat += dt * (RM ? .13 : .2);
+    const n = Math.min(5, Math.floor(C.heat * 5)); G.obj = `Stir before it catches · ${4 - C.n} more  ${'▮'.repeat(n)}${'▯'.repeat(5 - n)}`;
+    if (C.heat >= 1) { C.st = 'off'; C.burning = true; C.burnt = true; K.burn = 1.2; K.fill.material.color.setHex(0x2a1d12); AU.voice(90, .25, 'sawtooth', .04); bark('vox', 'Leo. The pan', 2.4); G.obj = 'It caught. Take the pan off and start again'; }
+  }
 }
 // the desk's right half, cleared for cooking: the stack of papers and the voicemail go on top of the mini fridge,
 // the desk phone to the empty left end; put back the way they were when the room is reset
@@ -549,7 +556,7 @@ function pdMove(dt) {
   if (PD.hop || PD.stampT > 0) { PD.pitch = clamp(PD.pitch - IN.lookY, -1.3, 1.3); return; } PD.pitch = clamp(PD.pitch - IN.lookY, -1.3, 1.3);
   let f = -IN.my, s = IN.mx; const m = Math.hypot(f, s);
   if (m < .05) return;
-  const sp = (IN.sneak ? 1.3 : IN.sprint ? 3.4 : 2.2) * (IN.point ? clamp(m * 1.3, .4, 1) : 1) / Math.max(1, m), ca = Math.cos(PD.yaw), sa = Math.sin(PD.yaw);
+  const sp = (PD.drag ? 1.5 : IN.sneak ? 1.3 : IN.sprint ? 3.4 : 2.2) * (IN.point ? clamp(m * 1.3, .4, 1) : 1) / Math.max(1, m), ca = Math.cos(PD.yaw), sa = Math.sin(PD.yaw);
   const dx = (-sa * f + ca * s) * sp * dt, dz = (-ca * f - sa * s) * sp * dt;
   if (pdOk(PD.x + dx, PD.z + dz)) { PD.x += dx; PD.z += dz; } else if (PD.area === 'ml' && pdHop(dx, dz)) { /* hopping to the next island */ }
   else if (pdOk(PD.x + dx, PD.z) && Math.abs(dx) > Math.abs(dz) * .25) PD.x += dx; else if (pdOk(PD.x, PD.z + dz) && Math.abs(dz) > Math.abs(dx) * .25) PD.z += dz;
@@ -1233,7 +1240,7 @@ async function pdEvening(run) {
   G.obj = 'Settle in (look around the room)';
   toast(IN.touch ? 'Drag on the left to walk, on the right to look. Action uses.' : 'WASD to walk, the mouse to look. E uses.', 4);
   const t0 = performance.now();
-  await pdGate(() => PD.run !== run || PD.eve.size >= 3 || (performance.now() - t0 > 100000 && !PD.chat));
+  await pdGate(() => PD.run !== run || PD.eve.size >= 2 || (performance.now() - t0 > 60000 && !PD.chat));
   await pdGate(() => PD.run !== run || !PD.chat);
   if (PD.run !== run) return;
   PD.task = ''; G.obj = '';
@@ -1242,57 +1249,49 @@ async function pdEvening(run) {
 function pdEvePrompt(near) {
   if (PD.chat) return null;
   const a = PD_EVE.find(a => !PD.eve.has(a.id) && near(a.x, a.z, a.r)); if (!a) return null;
-  return { label: a.label, fn: async () => { PD.eve.add(a.id); if (a.fn) a.fn(); PD.chat = true; G.obj = PD.eve.size >= 3 ? '' : 'Settle in (' + PD.eve.size + ' of 3)'; await pdChat(a.lines, PD.run); PD.chat = false; } };
+  return { label: a.label, fn: async () => { PD.eve.add(a.id); if (a.fn) a.fn(); PD.chat = true; G.obj = PD.eve.size >= 2 ? '' : 'Settle in (' + PD.eve.size + ' of 2)'; await pdChat(a.lines, PD.run); PD.chat = false; } };
 }
-// cooking, sitting at the desk: Leo takes the desk chair and does it all from there, one step at a time in the same
-// spot: the fridge beside the desk, chop, fry (it burns), start again, stir in the rice and eggs, plate up, eat
+// cooking, under a minute: sit at the desk, the fridge, chop, then a timed stir. The pan heats while he works (the
+// objective shows how close it is to catching); four stirs in time and it's done, too slow and it burns once and he
+// starts the pan again. While he stirs the evening goes slightly wrong: the lights dip, an unknown number calls, and a
+// car idles in the street below and doesn't leave. Nothing is explained; Chapter 2's knock is what it was.
 async function pdCooking(run) {
-  const R = PD.room, K = R.kit;
-  PD.task = 'cook'; PD.cook = { st: 'sit', n: 0 }; G.obj = 'Sit at the desk';
+  PD.task = 'cook'; PD.cook = { st: 'sit', n: 0, heat: 0, beat: 0 }; G.obj = 'Sit at the desk';
   await pdGate(() => PD.run !== run || PD.cook.st !== 'sit', () => pdCookTo('fridge')); if (PD.run !== run) return;
-  const st = s2 => { PD.cook.st = s2; PD.cook.n = 0; };
   G.obj = 'Get the ingredients from the mini fridge';
   await pdGate(() => PD.run !== run || PD.cook.st === 'chop', () => pdCookTo('chop')); if (PD.run !== run) return;
   G.obj = 'Chop the onion';
-  await pdGate(() => PD.run !== run || PD.cook.st === 'pan', () => pdCookTo('pan')); if (PD.run !== run) return;
-  G.obj = 'Onion into the pan';
-  await pdGate(() => PD.run !== run || PD.cook.st === 'fry', () => pdCookTo('fry')); if (PD.run !== run) return;
-  // the onions burn while they talk
-  PD.chat = true; G.obj = ''; PD.cook.fire = true; K.fill.visible = true;
-  await pdChat([['leo', 'So what do you do all day, when nobody’s here?'], ['vox', 'Watch the window. Count the buses. Wait for the door'], ['leo', 'That sounds lonely.'], ['vox', 'It’s quiet. You’d like it. You’ve had three weeks of the opposite']], run);
-  if (PD.run !== run) return;
-  PD.cook.burning = true; K.burn = 1.2; K.fill.material.color.setHex(0x2a1d12); AU.voice(90, .25, 'sawtooth', .04);
-  bark('vox', 'Leo. The pan', 2.4); await wait(1.4);
-  bark('leo', 'That’s… black. That’s very black.', 3); PD.chat = false; G.obj = 'Take the pan off'; st('off');
-  await pdGate(() => PD.run !== run || PD.cook.st === 'redo', () => pdCookTo('redo')); if (PD.run !== run) return;
-  PD.cook.burning = false; PD.cook.fire = false; K.fill.visible = false; K.fill.material.color.setHex(0xc8a26a);
-  await pdChat([['vox', 'The first one is for the bin. Everyone knows that'], ['leo', 'Everyone except me, apparently.']], run);
-  G.obj = 'Start again: a fresh onion in the pan'; st('again');
-  await pdGate(() => PD.run !== run || PD.cook.st === 'mix', () => pdCookTo('mix')); if (PD.run !== run) return;
-  PD.cook.fire = true; K.fill.visible = true; G.obj = 'Rice and eggs in, and stir';
+  await pdGate(() => PD.run !== run || PD.cook.st === 'stir', () => pdCookTo('stir')); if (PD.run !== run) return;
   await pdGate(() => PD.run !== run || PD.cook.st === 'plate', () => pdCookTo('plate')); if (PD.run !== run) return;
-  PD.cook.fire = false; K.fill.material.color.setHex(0xd9a441); G.obj = 'Plate it up';
+  G.obj = 'Plate it up';
   await pdGate(() => PD.run !== run || PD.cook.st === 'eat', () => pdCookTo('eat')); if (PD.run !== run) return;
-  bark('leo', 'Not burnt. Not even a bit.', 3); setTimeout(() => { if (PD.run === run) bark('vox', 'Look at you. A cook', 3); }, 3000);
+  bark('leo', PD.cook.burnt ? 'Round two. Not burnt.' : 'Not burnt. Not even a bit.', 3);
   G.obj = 'Eat';
   await pdGate(() => PD.run !== run || PD.cook.st === 'done', () => pdCookTo('done')); if (PD.run !== run) return;
   PD.free = false; PD.task = ''; G.obj = '';
 }
+// what goes slightly wrong while he stirs, one thing per stir
+function pdCookBeat(n) {
+  const C = PD.cook; if (!C || C.beat >= n) return; C.beat = n;
+  if (n === 1) { const fl = RM ? [.5] : [.35, 1, .5, 1]; fl.forEach((k, i) => setTimeout(() => { if (PD.on && PD.cook) pdDark(k); }, i * 110)); setTimeout(() => { if (PD.on) pdDark(1); }, fl.length * 110 + 60); AU.sfx('buzz', .25); setTimeout(() => PD.on && bark('vox', 'The lights do that sometimes', 2.6), 500); }
+  if (n === 2) { AU.sfx('buzz'); setTimeout(() => PD.on && AU.sfx('buzz'), 700); toast('<b>Unknown number</b> calling…', 2.6); setTimeout(() => PD.on && bark('leo', 'Unknown number. Not tonight.', 2.6), 900); }
+  if (n === 3) { pdIdle(true); setTimeout(() => PD.on && bark('vox', 'That car downstairs has had its engine on a while', 3), 600); }
+}
+// a car idling in the street below: a low engine note, now and then, until Leo sleeps
+function pdIdle(on) { clearInterval(PD.idleT); PD.idleT = null; if (on) PD.idleT = setInterval(() => { if (PD.on && !G.paused && PD.ch === 0) AU.voice(41, 1.1, 'sawtooth', .018, 39); }, 1200); }
 function pdCookPrompt(near) {
   const C = PD.cook, K = PD.room.kit; if (!C || PD.chat) return null;
   const st = s2 => { C.st = s2; C.n = 0; };
   if (C.st === 'sit') return near(-2.95, -3.0, 1.2) ? { label: 'Sit at the desk', fn: () => {
     // the seat: the papers moved off the right half of the desk, the camera at the chair looking down at it, no walking
     pdDeskClear(true); K.out.visible = true; PD.seat = true; PD.yaw = 0; PD.pitch = -.6; pdShot(PD_KIT.eye, PD_KIT.look); AU.voice(160, .08, 'triangle', .03);
-    bark('leo', 'Papers on the fridge. Phone over there. Now there’s room.', 3); st('fridge'); } } : null;
+    st('fridge'); } } : null;
   if (!PD.seat) return null;
   if (C.st === 'fridge') return { label: 'Get the ingredients', fn: () => { const d = PD.room.fridgeDoor; d.position.z = d.userData.p0.z + .04; d.position.x = d.userData.p0.x - .22; d.rotation.y = -1.35; AU.sfx('door', .4); K.items.forEach(i => i.visible = true); K.onion.visible = true; bark('leo', 'Eggs. Yesterday’s rice. An onion. That’s a meal.', 3); setTimeout(() => { d.rotation.y = 0; d.position.copy(d.userData.p0); }, 1600); st('chop'); } };
-  if (C.st === 'chop') return { label: 'Chop the onion', fn: () => { C.n++; AU.voice(520 + C.n * 30, .04, 'square', .04); for (let i = 0; i < Math.min(8, C.n * 3); i++) K.bits[i].visible = true; K.onion.scale.setScalar(Math.max(.2, 1 - C.n * .3)); if (C.n >= 3) { K.onion.visible = false; st('pan'); } } };
-  if (C.st === 'pan') return { label: 'Onion into the pan', fn: () => { K.pan.visible = true; K.bits.forEach(b => b.visible = false); AU.voice(220, .2, 'triangle', .03); st('fry'); } };
-  if (C.st === 'off') return { label: 'Take the pan off', fn: () => { AU.sfx('door', .3); st('redo'); } };
-  if (C.st === 'again') return { label: 'Fresh onion in', fn: () => { K.pan.visible = true; AU.voice(240, .2, 'triangle', .03); st('mix'); } };
-  if (C.st === 'mix') return { label: 'Stir', fn: () => { C.n++; K.pan.rotation.y += .7; AU.voice(300 + C.n * 40, .08, 'triangle', .03); if (C.n >= 3) st('plate'); } };
-  if (C.st === 'plate') return { label: 'Plate it up', fn: () => { K.pan.visible = false; K.plate.visible = true; K.items.forEach(i => i.visible = false); AU.voice(660, .05, 'triangle', .03); st('eat'); } };
+  if (C.st === 'chop') return { label: 'Chop the onion', fn: () => { C.n++; AU.voice(520 + C.n * 30, .04, 'square', .04); for (let i = 0; i < Math.min(8, C.n * 3); i++) K.bits[i].visible = true; K.onion.scale.setScalar(Math.max(.2, 1 - C.n * .3)); if (C.n >= 3) { K.onion.visible = false; K.pan.visible = true; K.bits.forEach(b => b.visible = false); K.fill.visible = true; C.fire = true; C.heat = 0; AU.voice(220, .2, 'triangle', .03); st('stir'); } } };
+  if (C.st === 'stir') return { label: 'Stir', fn: () => { C.n++; C.heat = Math.max(0, C.heat - .55); K.pan.rotation.y += .7; AU.voice(300 + C.n * 40, .08, 'triangle', .03); pdCookBeat(Math.min(3, C.n)); if (C.n >= 4) { C.fire = false; K.fill.material.color.setHex(0xd9a441); st('plate'); } } };
+  if (C.st === 'off') return { label: 'Pan off, start again', fn: () => { AU.sfx('door', .3); C.burning = false; K.fill.material.color.setHex(0xc8a26a); C.heat = 0; C.fire = true; const n = C.n; st('stir'); C.n = Math.max(0, n - 2); } };
+  if (C.st === 'plate') return { label: 'Plate it up', fn: () => { K.pan.visible = false; K.fill.visible = false; K.plate.visible = true; K.items.forEach(i => i.visible = false); AU.voice(660, .05, 'triangle', .03); st('eat'); } };
   if (C.st === 'eat') return { label: 'Eat', fn: () => { K.plateOn = true; AU.voice(500, .05, 'triangle', .03); st('done'); } };
   return null;
 }
@@ -1328,7 +1327,7 @@ async function pdDinner(run) {
     caption('Floor 7', 'Leo sleeps on the beanbag. The lo-fi plays on.');
     await wait(2.8);
   });
-  fd.style.transition = ''; fd.classList.add('on'); pdFoodHide(); pdLeo(null); PD.rate = 0;
+  fd.style.transition = ''; fd.classList.add('on'); pdFoodHide(); pdLeo(null); PD.rate = 0; pdIdle(false);
   if (PD.run === run) await playWait(.4);
 }
 
@@ -2108,7 +2107,8 @@ function pdMlReset() {
   if (PD.armHub) { if (PD.armHub.parent) PD.armHub.parent.remove(PD.armHub); PD.armHub = null; }
   const M = PD.ml, W = M.wk; M.staffK = M.staffTo = 0; M.staff.visible = false; if (W.hand) W.hand.visible = true;
   for (const s of M.seams) { s.k = s.to = 0; s.m.visible = false; }
-  for (const k of M.marks) { k.g.visible = false; k.done = false; }
+  for (const k of M.marks) { k.g.visible = false; k.done = false; k.rows = 0; }
+  PD.drag = null; M.stock = 0; M.buildEnd = false; if (M.pile) { M.pile.visible = false; M.dragC.visible = false; }
   for (const b of M.bar) M.root.remove(b.g); M.bar = []; if (M.lookout) { M.root.remove(M.lookout.g); M.lookout = null; }
   for (const a of M.ag) { a.on = false; a.frz = 0; a.fold = 0; a.e.o.visible = false; a.e.o.scale.setScalar(1.84 / 1.8 / M8); }
   M.seamA.to = M.seamA.k = 0; pdSeamStep(M.seamA, 0); M.aura.visible = false; M.decoy.o.visible = false;
@@ -2123,16 +2123,33 @@ function pdPuff(x, y, z) {
   const T = R3.T3, M = PD.ml, m = new T.Mesh(new T.SphereGeometry(.5, 14, 10), pdMat('MeshBasicMaterial', { color: 0xFFFFFF, transparent: true, opacity: .9, depthWrite: false }));
   m.position.set(x, y, z); M.root.add(m); M.puffs.push({ m, t: 0 }); AU.sfx('whoosh', .5);
 }
-// Vox stacks a barricade of blocks along the outer edge of the road, facing out to where the seam will open
-function pdBarricade(mk) {
+// a barricade along the outer edge of the road, facing out to where the seam will open, built a row at a time: each
+// crate Leo drags over is one row (five blocks, then four, then two), and the posts and flag go up with the first
+function pdBarRow(mk) {
   const T = R3.T3, M = PD.ml, g = new T.Group(), a = mk.p.an, tx = -Math.sin(a), tz = Math.cos(a), x = Math.cos(a) * 33.5, z = Math.sin(a) * 33.5;
-  g.position.set(x, 0, z); g.rotation.y = Math.atan2(-tz, tx) + 0; M.root.add(g);
-  const blocks = [];
+  g.position.set(x, 0, z); g.rotation.y = Math.atan2(-tz, tx); M.root.add(g);
+  const r = mk.rows || 0, blocks = [];
   const put = (lx, y, m) => { const b = new T.Mesh(M.blockG, M.blockM[m % 4]); b.position.set(lx, y + .21, 0); b.rotation.y = (m % 3 - 1) * .04; b.scale.setScalar(.001); g.add(b); blocks.push(b); };
-  for (let i = 0; i < 5; i++) put(-.88 + i * .44, 0, i); for (let i = 0; i < 4; i++) put(-.66 + i * .44, .42, i + 1); for (let i = 0; i < 2; i++) put(-.22 + i * .44, .84, i + 2);
-  for (const sx of [-1.25, 1.25]) { const p = new T.Mesh(new T.CylinderGeometry(.06, .07, 1.7, 8), M.woodM); p.position.set(sx, .85, 0); g.add(p); }
-  const cl = new T.Mesh(new T.PlaneGeometry(.45, .3), M.clothM); cl.position.set(1.5, 1.5, 0); g.add(cl);   // a small flag on one post, not a banner across
-  const B = { g, blocks, t: 0 }; M.bar.push(B); return B;
+  if (r === 0) for (let i = 0; i < 5; i++) put(-.88 + i * .44, 0, i);
+  else if (r === 1) for (let i = 0; i < 4; i++) put(-.66 + i * .44, .42, i + 1);
+  else for (let i = 0; i < 2; i++) put(-.22 + i * .44, .84, i + 2);
+  if (r === 0) {
+    for (const sx of [-1.25, 1.25]) { const p = new T.Mesh(new T.CylinderGeometry(.06, .07, 1.7, 8), M.woodM); p.position.set(sx, .85, 0); g.add(p); }
+    const cl = new T.Mesh(new T.PlaneGeometry(.45, .3), M.clothM); cl.position.set(1.5, 1.5, 0); g.add(cl);   // a small flag on one post, not a banner across
+  }
+  mk.rows = r + 1; const B = { g, blocks, t: 0 }; M.bar.push(B); return B;
+}
+// Vox's pile of crates on the road between the first two marks, and the one Leo is dragging
+const PD_PILE = (() => { const a = 15 * Math.PI / 180; return { x: Math.cos(a) * 32.7, z: Math.sin(a) * 32.7 }; })();
+function pdPileSet(n) {
+  const T = R3.T3, M = PD.ml;
+  if (!M.pile) {
+    M.pile = new T.Group(); M.root.add(M.pile); M.crateG = new T.BoxGeometry(.56, .5, .56); M.pileC = [];
+    for (let i = 0; i < 8; i++) { const c = new T.Mesh(M.crateG, M.woodM); c.position.set((i % 3 - 1) * .6, .25 + Math.floor(i / 3) * .5, (Math.floor(i / 3) % 2) * .1); c.rotation.y = (i % 2 - .5) * .12; M.pile.add(c); M.pileC.push(c); }
+    M.pile.position.set(PD_PILE.x, 0, PD_PILE.z); M.pile.rotation.y = -15 * Math.PI / 180;
+    M.dragC = new T.Mesh(M.crateG, M.woodM); M.dragC.visible = false; M.root.add(M.dragC);
+  }
+  M.pile.visible = n > 0 || PD.task === 'build'; M.pileC.forEach((c, i) => { c.visible = i < n; });
 }
 function pdLookout() {
   const T = R3.T3, M = PD.ml, g = new T.Group(), cx = PD_FAR.x - Math.cos(PD_FAR.a) * 1.3, cz = PD_FAR.z - Math.sin(PD_FAR.a) * 1.3;
@@ -2174,6 +2191,8 @@ function pdMlStep(dt) {
   for (const b of M.bar) { b.t += dt; b.blocks.forEach((m, i) => { const k = RM ? 1 : clamp((b.t - i * .09) / .22, 0, 1); m.scale.setScalar(Math.max(.001, k < 1 ? k * (1.15 - .15 * k) : 1)); }); }
   for (let i = M.puffs.length - 1; i >= 0; i--) { const p = M.puffs[i]; p.t += dt; const k = p.t / .7; p.m.scale.setScalar(.4 + k * 1.6); p.m.material.opacity = .9 * (1 - k); if (k >= 1) { M.root.remove(p.m); M.puffs.splice(i, 1); } }
   for (const c of M.clones) { c.position.y = .1 + (RM ? 0 : Math.sin(t * 2.4 + c.userData.p) * .14); c.rotation.y = Math.atan2(PD.x - c.position.x, PD.z - c.position.z); }
+  if (PD.drag && M.dragC) { const bx = PD.x + Math.sin(PD.yaw) * .95, bz = PD.z + Math.cos(PD.yaw) * .95; M.dragC.position.set(bx, pdMlGround(bx, bz) + .25, bz); M.dragC.rotation.y = PD.yaw; }
+  pdBuildStep(dt);
   pdMlAgStep(dt);
   pdRufStep(dt);
 }
@@ -2217,16 +2236,37 @@ function pdMlPrompt() {
   const M = PD.ml, near = (x, z, r) => Math.hypot(PD.x - x, PD.z - z) < r;
   if (PD.task === 'portal' && near(0, 3.4, 1.5)) return { label: 'Try the portal home', fn: () => { PD.task = 'door'; AU.sfx('stamp', .5); pdFlash(); pdBark('Sealed. From the room’s side', 3.5); G.obj = 'Try the Mandalink door'; } };
   if (PD.task === 'door' && near(-2.1, -1.05, 1.5)) return { label: 'Try the Mandalink door', fn: () => { PD.task = 'doors'; AU.sfx('stamp', .5); pdFlash(); } };
-  if (PD.task === 'build') { const k = M.marks.find(k => !k.done && near(k.p.x, k.p.z, 1.7)); if (k) return { label: 'Build a barricade here', fn: () => pdMlBuild(k) }; }
+  if (PD.task === 'build') {
+    if (!PD.drag && M.stock > 0 && near(PD_PILE.x, PD_PILE.z, 1.8)) return { label: 'Drag a crate', fn: () => pdDragStart() };
+    if (PD.drag) { const k = M.marks.find(k => (k.rows || 0) < 3 && near(k.p.x, k.p.z, 1.8)); if (k) return { label: k.rows ? 'Stack it higher' : 'Set it down here', fn: () => pdMlBuild(k) }; }
+  }
   if (PD.task === 'staff' && (near(PD_STAFF.ax, PD_STAFF.az, 1.7) || pdFacing(M.wk.x, M.wk.z, .4 + 2.8))) return { label: 'Ask Wukong for his staff', fn: () => { PD.task = 'staffing'; } };
   if (PD.task === 'lookout' && pdOnPlat(PD.x, PD.z, PD_FAR)) return { label: 'Set up the lookout', fn: () => { PD.task = 'lookingout'; } };
   return null;
 }
+function pdDragStart() {
+  const M = PD.ml; M.stock--; pdPileSet(M.stock); PD.drag = { st: 0 }; M.dragC.visible = true;
+  AU.sfx('door', .4); AU.voice(70, .18, 'sawtooth', .04, 50); haptic(20);
+}
+// a crate set down at a mark: a thud, a snap as it locks into the row, and Vox squares the blocks up
 function pdMlBuild(k) {
-  const F = PD.ruf; k.done = true; k.g.visible = false; AU.sfx('door', .5);
-  pdBarricade(k); F.x = k.p.x - Math.cos(k.p.an) * .7 + Math.sin(k.p.an) * .9; F.z = k.p.z - Math.sin(k.p.an) * .7 - Math.cos(k.p.an) * .9; F.tgt = null; pdRufAct('grab', 1.2);
-  const left = PD.ml.marks.filter(m => !m.done).length;
-  pdBark(left ? pdPick1(['One barricade. ' + left + ' to go', 'Blocks, stacked. ' + left + ' more marks']) : 'That’s the last mark', 3);
+  const F = PD.ruf, M = PD.ml; PD.drag = null; M.dragC.visible = false;
+  AU.sfx('crash', .55); AU.voice(1200, .05, 'square', .035); haptic([30, 20, 40]); PD.shake = Math.max(PD.shake || 0, .25);
+  pdBarRow(k); k.done = true; if (k.rows >= 3) k.g.visible = false;
+  F.x = k.p.x - Math.cos(k.p.an) * .7 + Math.sin(k.p.an) * .9; F.z = k.p.z - Math.sin(k.p.an) * .7 - Math.cos(k.p.an) * .9; F.tgt = null; pdRufAct('grab', 1.2);
+  const bare = M.marks.filter(m => !m.rows).length;
+  pdBark(M.stock <= 0 ? 'That’s every crate. Whatever’s thin stays thin' : bare ? pdPick1(['Good. ' + bare + ' still bare', 'That holds. ' + bare + ' mark' + (bare > 1 ? 's' : '') + ' with nothing']) : pdPick1(['All three have something. Thicken one?', k.rows >= 3 ? 'That one’s a wall now' : 'Higher’s better. Your call where']), 3);
+}
+// the building phase's clock: the seams creep open and the sound of them comes closer; the objective counts down
+function pdBuildStep(dt) {
+  const M = PD.ml; if (PD.task !== 'build' || !PD.free || G.scene || G.paused || M.buildEnd) return;
+  M.buildT -= dt; const k = 1 - Math.max(0, M.buildT) / M.build0;
+  G.obj = `Barricade the marks · ${M.stock} crate${M.stock === 1 ? '' : 's'} left · ${Math.max(0, Math.ceil(M.buildT))}s` + (PD.drag ? ' · dragging' : '');
+  M.seams.forEach((sm, i) => { sm.to = i < Math.ceil(k * M.seams.length) ? .12 + k * .25 : 0; });
+  if ((M.nearT -= dt) <= 0) { M.nearT = 5.5 - 4.2 * k; AU.voice(55 + 70 * k, .7, 'sine', .012 + .04 * k, 40 + 50 * k); if (k > .35) AU.sfx('whoosh', .15 + .5 * k); }
+  if (M.buildT < 10 && Math.ceil(M.buildT) !== M.tick) { M.tick = Math.ceil(M.buildT); AU.voice(880, .05, 'square', .03); }
+  if (PD.drag && (Math.abs(IN.mx) + Math.abs(IN.my) > .1) && (PD.drag.st -= dt) <= 0) { PD.drag.st = .32; AU.voice(90 + Math.random() * 30, .1, 'sawtooth', .015); }
+  if (M.buildT <= 0 || (M.stock <= 0 && !PD.drag)) M.buildEnd = true;
 }
 // lay the staff from one point to another (a, its height, and b, its height)
 function pdStaffLay(ax, ay, az, bx, by, bz) {
@@ -2372,10 +2412,20 @@ async function pdChapter4(cp) {
     });
     if (PD.run !== run) return;
   }
+  // seven crates for three marks, three rows each at most: every one is a choice, and the clock is running
   PD.task = 'build'; for (const k of M.marks) k.g.visible = true;
-  pdFree(PD.x, PD.z, PD.yaw); G.obj = 'Build barricades at the gold marks on the ring road';
+  M.stock = 7; M.build0 = M.buildT = { story: 120, normal: 95, brutal: 75 }[pdDiffK()]; M.buildEnd = false; M.nearT = 0; M.tick = 0; pdPileSet(M.stock);
+  pdFree(PD.x, PD.z, PD.yaw);
   pdWkGo(10, 4, 4.5); W.face = null;
-  await pdGate(() => M.marks.every(k => k.done), () => { for (const k of M.marks) if (!k.done) pdMlBuild(k); });
+  pdBark('Seven crates. Three marks. Not enough for all of them, so pick', 4);
+  toast(IN.touch ? 'Action by the pile to drag a crate, Action at a gold mark to set it down. Each crate is one row.' : 'E by the pile drags a crate; E at a gold mark sets it down. Each crate is one row.', 5);
+  await pdGate(() => M.buildEnd, () => { M.stock = 0; [[0, 3], [1, 2], [2, 2]].forEach(([i, n]) => { for (let r = 0; r < n; r++) pdBarRow(M.marks[i]); M.marks[i].done = true; }); M.buildEnd = true; pdPileSet(0); });
+  if (PD.drag) { PD.drag = null; M.dragC.visible = false; }
+  for (const k of M.marks) k.g.visible = false; M.seams.forEach(sm => { sm.to = 0; });
+  // what's built goes to the siege: the thinnest barricade is where they come through first
+  const rows = M.marks.map(k => k.rows || 0); pdSaveSet({ bars: rows });
+  const weak = rows.indexOf(Math.min(...rows));
+  pdBark(rows[weak] === 0 ? 'One mark has nothing on it. They’ll find that' : rows.every(r => r === rows[0]) ? 'Even all round. Nowhere obvious for them' : 'The thin one’s the worry', 4);
   // the lookout, past the road: Wukong's staff grows into a bridge
   PD.task = 'staff'; G.obj = 'Meet Wukong where the road looks out to the far island';
   pdWkGo(PD_STAFF.ax - Math.cos(PD_FAR.a) * .2 + Math.sin(PD_FAR.a) * 1.1, PD_STAFF.az - Math.sin(PD_FAR.a) * .2 - Math.cos(PD_FAR.a) * 1.1, 6);
@@ -2748,8 +2798,10 @@ function pdSgReset(o) {
     on: true, mode: 'gun', hpMax: D.hp, hp: D.hp, kits: D.kits, kitCd: 4, ammoCd: 3, gun: 0, have: ['rifle'], cd: 0, rl: 0, swapT: 0, ads: 0, adsT: false, kick: 0, bloom: 0,
     mv: null, rollCd: 0, shoveCd: 0, hurtT: 0, stampImm: 0, frzT: 0, eyesT: 0, decoy: null, down: 0, spawned: 0, eye: 1.6, sprint: false, limp: 0, last: [],
     pw: PD_PW.map(() => ({ cd: 0 })), pwN: 1, wkT: 2, wk: { mode: 'follow', a: null }, vox: { t: 3, duck: 0, job: null }, sweep: null, boss: null, fist: null, firePrev: false, hitT: 0, cap: IN.touch ? 8 : 11,
-    noVox: false, noWk: false, waveOn: false
+    noVox: false, noWk: false, waveOn: false, pwOnly: null, leoStaff: false, stfT: 0, staffHits: 0, slTold: 0, pulseTold: 0, sealTold: 0
   }, o || {});
+  for (const k of ['vgWall', 'vgRing', 'vgRingW']) if (S[k]) S[k].visible = false;
+  for (const q of S.sinks || []) q.g.visible = false; S.sinks = [];
   S.g = { rifle: { mag: 40, res: 240 } }; S.topT = 0;
   PD.stampT = 0; PD.hop = null; S.firePrev = true;
   pdSgShow(true);
@@ -2961,8 +3013,8 @@ function pdSgShard(x, y, z, n, col) {
 /* Wukong's powers: 1 freeze (定身法), 2 the staff, 3 the fiery golden eyes, 4 a decoy Leo, 5 clones (分身) */
 function pdSgPowers(dt, inp) {
   const S = PD.sg; S.pw.forEach(p => { p.cd = Math.max(0, p.cd - dt); });
-  if (S.noWk || PD.stampT > 0) return;
-  inp.pw.forEach((on, i) => { if (on && i < S.pwN && S.pw[i].cd <= 0) { if (pdSgPower(i)) S.pw[i].cd = PD_PW[i].cd * (pdDiffK() === 'brutal' ? 1.2 : 1); else AU.sfx('buzz', .4); } });
+  if ((S.noWk && S.pwOnly == null) || PD.stampT > 0) return;
+  inp.pw.forEach((on, i) => { if (on && (S.pwOnly == null ? i < S.pwN : i === S.pwOnly) && S.pw[i].cd <= 0) { if (pdSgPower(i)) S.pw[i].cd = PD_PW[i].cd * (pdDiffK() === 'brutal' ? 1.2 : 1); else AU.sfx('buzz', .4); } });
 }
 function pdSgPower(i) {
   const S = PD.sg, M = PD.ml, W = M.wk, fx = -Math.sin(PD.yaw), fz = -Math.cos(PD.yaw), wsay = (zh, py) => bark('wukong', zh + ' <i>' + py + '</i>', 2.2);
@@ -2974,6 +3026,7 @@ function pdSgPower(i) {
     if (S.boss && !S.boss.out) { const B = S.boss, d = Math.hypot(B.x - PD.x, B.z - PD.z); if (d < 13) { B.frz = 2.2; n++; } }
     wsay('定！', 'Dìng!'); AU.sfx('stamp', .6); pdFlash(); if (!n) toast('Nobody in front of you to freeze', 1.6); return true;
   }
+  if (i === 1 && S.leoStaff) return pdVgStaff();
   if (i === 1) {
     // a Sealed gap near Leo: the staff bridges it; otherwise it sweeps the lane in front of him
     const gap = pdSgGapNear();
@@ -3449,7 +3502,7 @@ function pdSgNightStep(dt) {
   const C = S.cc, mix = (c0, d, n, out) => { if (k < .4) out.copy(c0).lerp(d, k / .4); else out.copy(d).lerp(n, (k - .4) / .6); return out; };
   if (root.fog && S.fog0) { mix(S.fog0, S.warm ? C.warm : C.dusk, C.night, root.fog.color); root.fog.near = S.fogN[0] * (1 - .25 * k); root.fog.far = S.fogN[1] * (1 - .2 * k); }
   if (M.sky && S.sky0) mix(S.sky0, S.warm ? C.sW : C.sD, C.sN, M.sky.material.color);
-  for (const l of S.lan) l.l.intensity = l.g.visible ? 1.6 + 3.2 * k : 0;
+  for (const l of S.lan) l.l.intensity = l.g.visible && !(S.lantOff && l.offAt && G.time > l.offAt) ? 1.6 + 3.2 * k : 0;
   // the burning: a red cast over the fog and the sky, stronger at each stage (not once the island is quiet, S.warm)
   // (these colours are linear: a little goes a long way on screen, so the targets are dark)
   if (S.burn) { pdSgBurnStep(dt); const b = S.warm ? 0 : S.burn.k; if (!C.red) { C.red = new T.Color(.09, .018, .01); C.sR = new T.Color(.12, .02, .012); C.fl = new T.Color(1, .5, .25); }
@@ -3507,8 +3560,8 @@ function pdSgHud() {
   if (S.mode === 'gun') { const id = S.have[S.gun], A = S.g[id]; $('sgAmV').innerHTML = (S.rl > 0 ? '··' : A.mag) + ' <small>/ ' + A.res + '</small>'; setText('sgAmW', PD_GUN[id].name + (S.rl > 0 ? ' · reloading' : '')); }
   else { $('sgAmV').innerHTML = ''; setText('sgAmW', ''); }
   $('sgAm').classList.toggle('hide', S.mode !== 'gun');
-  $('sgPw').classList.toggle('hide', S.mode !== 'gun' || S.noWk);
-  document.querySelectorAll('#sgPw .sgp').forEach((b, i) => { const lk = i >= S.pwN, p = S.pw[i]; b.classList.toggle('hide', lk); b.classList.toggle('off', p.cd > 0); b.classList.toggle('rdy', p.cd <= 0); b.querySelector('i').style.height = (p.cd / PD_PW[i].cd * 100).toFixed(0) + '%'; });
+  $('sgPw').classList.toggle('hide', S.mode !== 'gun' || (S.noWk && S.pwOnly == null));
+  document.querySelectorAll('#sgPw .sgp').forEach((b, i) => { const lk = S.pwOnly == null ? i >= S.pwN : i !== S.pwOnly, p = S.pw[i]; b.classList.toggle('hide', lk); b.classList.toggle('off', p.cd > 0); b.classList.toggle('rdy', p.cd <= 0); b.querySelector('i').style.height = (p.cd / PD_PW[i].cd * 100).toFixed(0) + '%'; });
   const x = $('sgX'); x.classList.toggle('hit', S.hitT > 0); x.classList.toggle('ads', S.ads > .5); x.classList.toggle('hide', S.mode !== 'gun');
   $('sgStamp').classList.toggle('hide', !(PD.stampT > 0)); if (PD.stampT > 0) setText('sgStamp', 'Stamped · ' + PD.stampT.toFixed(1));
   const B = S.boss; $('sgBoss').classList.toggle('hide', !B);
@@ -3530,7 +3583,7 @@ function pdSgHud() {
 // Vance is a real boss: a lot of health, no hit takes more than cap, and for iv seconds after a hit he can't be hurt,
 // so a full magazine into him does no more than a few careful shots. Several minutes of cover play (PD.sg.boss.hits and t0
 // are what the test reads). His bolts still only take 5, and his tells stay slow.
-const PD_VG = { hp: 2600, half: 1300, tw: 1.85, burst: 3, gap: .45, sp: 1.9, hk: 1.3, bolt: 5, cap: 12, iv: .4 };
+const PD_VG = { hp: 2600, half: 1730, tw: 1.85, burst: 3, gap: .45, sp: 1.9, hk: 1.3, bolt: 5, cap: 12, iv: .4 };
 // his cover (the far side of the hub) and Leo's (the near side), and the crates by Leo's
 const PD_VG_LEO = [[-1.4, 1.5], [1.4, 1.5], [-2.7, 2.7]], PD_VG_HIS = [[-1.8, -2.0], [1.8, -2.0], [0, -3.3]], PD_VG_CR = [[0, 2.4], [2.5, 2.6], [-1.6, .7]];
 // his armour, as the frame had it: charcoal plates with brass trim over his suit (chest, back, shoulders, thighs),
@@ -3606,6 +3659,8 @@ function pdVgStep(dt, busy) {
       const [tx, tz] = pdVgSpot(B.cv), dx = tx - B.x, dz = tz - B.z, d = Math.hypot(dx, dz);
       if (d < .12) { B.x = tx; B.z = tz; B.st = 'hide'; B.t = 0; B.hideT = 1.2 + Math.random() * .8; }
       else { const sp = Math.min(d, PD_VG.sp * D.vs * dt); B.x += dx / d * sp; B.z += dz / d * sp; B.walk += dt * 8; B.yaw = pdYaw(dx, dz); }
+    } else if (B.ph === 3 && pdVgSeal(dt, B, D)) {
+      // phase 3: Sealed in front of his seam, or staggered by the staff, or getting back to it (pdVgSeal)
     } else if (B.st === 'hide') {
       // Leo's round the side of his cover: he moves
       if (B.t > .6 && !pdVgCovered(B) && B.n > 0) { B.cv = (B.cv + 1 + (Math.random() * 2 | 0)) % 3; B.st = 'move'; B.t = 0; B.n = 0; }
@@ -3620,6 +3675,8 @@ function pdVgStep(dt, busy) {
       if (B.k >= PD_VG.burst) { B.st = 'hide'; B.t = 0; B.n++; B.hideT = (2.4 + Math.random() * 1.4) / D.vs; }
     }
   }
+  if (B.ph === 2 && !busy && !B.out && !B.dead) pdVgSlam(dt, B, D);
+  pdVgFx(dt, busy);
   pdVgPose(dt);
   // the red line from his hand to Leo while he aims, filling in as it comes
   const aim = B.st === 'aim' && !B.out && !B.dead && !busy;
@@ -3630,27 +3687,133 @@ function pdVgStep(dt, busy) {
 // how he stands: down behind cover, up to aim and fire, walking between, or frozen by Wukong
 function pdVgPose(dt) {
   const S = PD.sg, B = S.boss, e = S.ve; if (!B || !e || B.out) return;
-  const up = B.st === 'hide' ? 1 : B.st === 'move' ? .2 : 0;
+  const up = B.st === 'hide' && B.ph !== 3 ? 1 : B.st === 'move' || B.st === 'stun' ? .2 : 0;
   B.cr += (up - B.cr) * (RM || !dt ? 1 : Math.min(1, dt * 7));
   const gy = pdMlGround(B.x, B.z), yaw = B.st === 'move' ? B.yaw : pdYaw(PD.x - B.x, PD.z - B.z), sw = B.st === 'move' && !RM ? Math.sin(B.walk) : 0, c = B.cr;
   e.o.position.set(B.x, gy - c * .42, B.z); e.o.rotation.set(0, yaw, B.flash > 0 && !RM ? -.12 : 0);
   e.body.rotation.z = c * .32;
   e.legs[0].rotation.z = sw * .5 - c * 1.1; e.legs[1].rotation.z = -sw * .5 + c * .5;
-  e.arms[0].a.rotation.z = B.frz > 0 ? .6 : -sw * .4 + c * .5; e.arms[1].a.rotation.z = B.frz > 0 ? 1.6 : B.st === 'aim' || B.st === 'fire' ? 1.6 : .4 + c * .7;
+  e.arms[0].a.rotation.z = B.frz > 0 ? .6 : -sw * .4 + c * .5; e.arms[1].a.rotation.z = B.frz > 0 ? 1.6 : B.st === 'aim' || B.st === 'fire' ? 1.6 : B.st === 'pulse' || (B.sl && B.ph === 2) ? 2.4 : .4 + c * .7;
+  if (B.st === 'stun') { e.body.rotation.z = .55; e.arms[0].a.rotation.z = e.arms[1].a.rotation.z = -.2; }
 }
 // Leo's shots: while he's down behind cover, they hit the cover
 function pdVgRay(r) {
   const S = PD.sg, B = S.boss; if (!B || B.out || B.dead || B.cr > .6) return null;
+  if (B.sealed && S.vgWall && r.d[2] < -.05) { const t = (S.vgWall.position.z - r.o[2]) / r.d[2], x = r.o[0] + r.d[0] * t, y = r.o[1] + r.d[1] * t; if (t > 0 && Math.abs(x - S.vgWall.position.x) < 1.5 && y < 2.7) return { t, boss: 1, part: 'seal' }; return null; }
   const gy = pdMlGround(B.x, B.z) - B.cr * .42; let best = null;
   for (const [part, hy, rr] of [['head', 1.68, .15], ['body', 1.32, .28], ['body', .98, .26], ['body', .55, .22]]) { const t = pdRaySph(r, [B.x, gy + hy, B.z], rr); if (t > 0 && (!best || t < best.t)) best = { t, boss: 1, part }; }
   return best;
 }
 function pdVgHit(h, dmg, r) {
   const S = PD.sg, B = S.boss, p = [r.o[0] + r.d[0] * h.t, r.o[1] + r.d[1] * h.t, r.o[2] + r.d[2] * h.t];
+  if (h.part === 'seal') { pdSgShard(p[0], p[1], p[2], 2, 0xdfeaff); AU.sfx('buzz', .2); if (!S.sealTold) { S.sealTold = 1; bark('leo', 'Nothing gets through that.', 2.6); } return; }
   pdVgDmg(dmg * (h.part === 'head' ? 1.4 : 1)); pdSgShard(p[0], p[1], p[2], 3, 0xfff1d6);
 }
 function pdVgDmg(d) { const B = PD.sg.boss; if (!B || B.out || B.dead || B.iv > 0) return; B.hp = Math.max(B.floor || 0, B.hp - Math.min(PD_VG.cap, d * PD_VG.hk)); B.iv = PD_VG.iv; B.hits = (B.hits || 0) + 1; B.flash = .12; AU.sfx('hit', .5); if (B.hp <= 0) B.dead = true; }
-function pdVgBar() { const B = PD.sg.boss; return { k: B.hp / B.max, name: 'Assessor Vance', sub: B.st === 'aim' ? 'Aiming: get down' : B.cr > .6 ? 'In cover' : 'Out of cover: now' }; }
+function pdVgBar() {
+  const S = PD.sg, B = S.boss;
+  const sub = B.st === 'pulse' ? 'The seam’s flaring: get behind a block' : B.sl ? 'The ring: off that block' : B.st === 'aim' ? 'Aiming: get down' : B.sealed ? (S.leoStaff ? 'Sealed: shut the seam with the staff' : 'Sealed') : B.st === 'stun' || B.st === 'reseal' ? 'Open: now' : B.cr > .6 ? 'In cover' : 'Out of cover: now';
+  return { k: B.hp / B.max, name: 'Assessor Vance', sub };
+}
+const pdVgP3 = () => Math.round(PD_VG.hp / 3);
+// the red ring for his slate (phase 2) and the white one for the seam's flare (phase 3), and the Seal in front of him
+function pdVgRing(k, col) {
+  const S = PD.sg, T = R3.T3, key = k ? 'vgRingW' : 'vgRing';
+  if (!S[key]) { const m = new T.Mesh(new T.RingGeometry(.92, 1.12, 48), pdMat('MeshBasicMaterial', { color: col, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.noDecal = 1; S.root.add(m); S[key] = m; }
+  return S[key];
+}
+function pdVgWallMesh() {
+  const S = PD.sg, T = R3.T3;
+  if (!S.vgWall) { const m = new T.Mesh(new T.PlaneGeometry(2.9, 2.7), pdMat('MeshBasicMaterial', { color: 0xdfeaff, transparent: true, opacity: .3, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })); m.visible = false; m.userData.noDecal = 1; S.root.add(m); S.vgWall = m; }
+  return S.vgWall;
+}
+// phase 2: his slate. He marks the barricade Leo's nearest with a red ring, the tone climbs, and the stone under it
+// drops away with the blocks on it. The last of Leo's three always stays
+function pdVgSlam(dt, B, D) {
+  const S = PD.sg, ring = pdVgRing(0, 0xff4a3a);
+  if (!B.sl) {
+    B.slT = (B.slT == null ? 6 : B.slT) - dt;
+    if (B.slT > 0 || B.st !== 'hide') return;
+    const mine = S.obs.slice(0, 3).filter(o => o.hp > 0 && !o.gone);
+    if (mine.length < 2) { B.slT = 1e9; return; }
+    let b = mine[0], bd = 1e9; for (const o of mine) { const d = Math.hypot((o.ax + o.bx) / 2 - PD.x, (o.az + o.bz) / 2 - PD.z); if (d < bd) { bd = d; b = o; } }
+    const x = (b.ax + b.bx) / 2, z = (b.az + b.bz) / 2;
+    B.sl = { b, x, z, t: 0, T: 2.1 * D.tele / .55 }; B.st = 'hide'; B.t = 0; B.hideT = 99;
+    ring.visible = true; ring.position.set(x, pdMlGround(x, z) + .03, z); ring.scale.setScalar(1.35);
+    AU.voice(160, B.sl.T, 'sawtooth', .035, 520);
+    if (!S.slTold) { S.slTold = 1; pdBark('His slate’s up. The ring: that block’s going. Move', 3.4); }
+    return;
+  }
+  const L = B.sl; L.t += dt; const k = Math.min(1, L.t / L.T);
+  ring.material.opacity = .3 + k * .6; if (!RM) ring.scale.setScalar(1.35 * (1 + .06 * Math.sin(L.t * (6 + k * 14))));
+  if (L.t < L.T) return;
+  // it goes: the blocks, the posts, and the stone under them
+  ring.visible = false; const b = L.b; b.hp = 0; b.gone = true; pdSgBarLook(b); S.sinks = S.sinks || []; S.sinks.push({ g: b.g, y0: b.g.position.y, t: 0 });
+  AU.sfx('crash', .8); pdSgShard(L.x, .5, L.z, 10, 0xC9BFAC); if (!RM) { S.kick += .05; haptic(70); }
+  if (Math.hypot(PD.x - L.x, PD.z - L.z) < 1.5) pdSgHurt(18, 'slate');
+  B.sl = null; B.slT = (8 + Math.random() * 3) / D.vs; B.hideT = 1.2; B.t = 0;
+}
+// phase 3: Sealed in front of his seam (shots stop at the light), he fires and, every third time, the seam flares:
+// a white ring runs out from him and anyone not behind a block is held and hurt. Wukong's staff shuts the seam
+// (pdVgStaff), and he's open until he gets back to it. Returns true while this owns his state
+function pdVgSeal(dt, B, D) {
+  const S = PD.sg, wr = pdVgRing(1, 0xeef4ff), [hx, hz] = pdVgSpot(2);
+  if (B.st === 'stun') { B.stT -= dt; if (B.stT <= 0) { B.st = 'reseal'; B.t = 0; } return true; }
+  if (B.st === 'reseal') {
+    const dx = hx - B.x, dz = hz - B.z, d = Math.hypot(dx, dz);
+    if (d > .12) { const sp = Math.min(d, PD_VG.sp * D.vs * dt); B.x += dx / d * sp; B.z += dz / d * sp; B.walk += dt * 8; B.yaw = pdYaw(dx, dz); return true; }
+    if (B.t > 1.6) { pdVgSealOn(true); B.st = 'hide'; B.t = 0; B.hideT = 1.4; B.n = 0; } else S.seam[0].to = 1;
+    return true;
+  }
+  if (B.st === 'pulse') {
+    const T = 1.9 * D.tele / .55, k = Math.min(1, B.t / T);
+    wr.visible = true; wr.position.set(B.x, pdMlGround(B.x, B.z) + .04, B.z); wr.scale.setScalar(RM ? 7 : 1 + k * 6); wr.material.opacity = .25 + k * .55;
+    S.seam[0].to = 1 + k * .6;
+    if (B.t >= T) {
+      wr.visible = false; S.seam[0].to = 1; AU.sfx('stamp', .7); pdFlash();
+      if (!pdVgCovered(B)) { pdSgHurt(20, 'seal'); pdSgStamp(1.1); } else for (const o of S.obs.slice(0, 3)) if (o.hp > 0 && pdSegX(B.x, B.z, PD.x, PD.z, o)) pdSgBarHit(o, 20);
+      B.st = 'hide'; B.t = 0; B.n = 0; B.hideT = (2 + Math.random()) / D.vs;
+    }
+    return true;
+  }
+  if (B.st === 'hide' && B.sealed && B.n >= 2 && B.t > B.hideT) {
+    B.st = 'pulse'; B.t = 0; AU.voice(240, 1.9 * D.tele / .55, 'triangle', .045, 880);
+    if (!S.pulseTold) { S.pulseTold = 1; pdBark('The seam’s flaring. Get a block between you', 3.2); }
+    return true;
+  }
+  return false;
+}
+function pdVgSealOn(on) {
+  const S = PD.sg, B = S.boss, w = pdVgWallMesh(); if (!B) return;
+  B.sealed = on; w.visible = on;
+  if (on) { const [hx, hz] = pdVgSpot(2); w.position.set(hx, pdMlGround(hx, hz) + 1.35, hz + .95); w.rotation.set(0, 0, 0); const sm = S.seam[0]; sm.m.position.set(hx, 1.15 + pdMlGround(hx, hz - .55), hz - .55); sm.m.rotation.y = 0; sm.to = 1; sm.close = null; AU.sfx('whoosh', .5); }
+  else S.seam[0].to = 0;
+}
+// the staff in Leo's hands: at the seam (out to 11 m) it shuts it, and Vance staggers; anywhere else it sweeps
+function pdVgStaff() {
+  const S = PD.sg, M = PD.ml, B = S.boss, fx = -Math.sin(PD.yaw), fz = -Math.cos(PD.yaw);
+  if (B && B.sealed && Math.hypot(B.x - PD.x, B.z - PD.z) < 11) {
+    pdStaffLay(PD.x + fx * .4, 1.1 + pdMlGround(PD.x, PD.z), PD.z + fz * .4, B.x, 1.4, B.z - .5); M.staffTo = 1; S.stfT = .9;
+    pdVgSealOn(false); B.st = 'stun'; B.stT = pdDiffK() === 'brutal' ? 4 : 5.5; B.t = 0; B.flash = .2; B.iv = 0;
+    B.hp = Math.max(B.floor || 0, B.hp - Math.round(PD_VG.hp * .08)); B.hits = (B.hits || 0) + 1; if (B.hp <= 0) B.dead = true;
+    S.staffHits = (S.staffHits || 0) + 1;
+    AU.sfx('stamp', .8); pdFlash(); if (!RM) { S.kick += .05; haptic(90); }
+    if (S.staffHits === 1) bark('leo', 'Shut.', 1.8);
+    return true;
+  }
+  toast(B && B.sealed ? 'Closer to the seam' : 'Only while he’s Sealed', 1.6); return false;
+}
+// the dropping stone, the staff going back, and picking the staff up off the stone in phase 3
+function pdVgFx(dt, busy) {
+  const S = PD.sg, M = PD.ml, B = S.boss;
+  if (S.sinks) for (const q of S.sinks) if (q.t < 1.2) { q.t += dt; const k = RM ? 1 : Math.min(1, q.t / 1.2); q.g.position.y = q.y0 - k * k * 3; if (k >= 1) q.g.visible = false; }
+  if (S.stfT > 0) { S.stfT -= dt; if (S.stfT <= 0) { M.staffTo = 0; M.staff.visible = false; } }
+  if (B && B.ph === 3 && !S.leoStaff && !busy && S.wkAt && Math.hypot(PD.x - S.wkAt[0], PD.z - S.wkAt[1]) < 1.1) {
+    S.leoStaff = true; S.pwOnly = 1; S.pw[1].cd = 0; M.staff.visible = false; pdSgGoal(null); AU.sfx('pick');
+    G.obj = 'Shut his seam with the staff, then shoot';
+    pdSgToast('Press 2 to shut the seam (out to 11 m). Shoot him while it’s shut', 'Tap 棒 to shut the seam. Shoot him while it’s shut');
+  }
+}
 function pdSgWallStep(dt) { for (const w of PD.sg.walls) if (w.on) { w.t -= dt; w.m.material.opacity = Math.min(1, w.t) * (RM ? 1 : .85 + Math.sin(G.time * 6) * .15); if (w.t <= 0) { w.on = false; w.m.visible = false; } } }
 
 /* ---------- Chapter 5: the script ---------- */
@@ -3714,7 +3877,14 @@ async function pdChapter5(cp) {
     pdSgToast('Left click fire · right click aim · R reload · Tab swap guns · Shift run, Space roll, C slide', 'Fire, Aim, Reload and Swap are on the right. Drag Fire to turn while you shoot.');
     pdBark('Stay behind the barricades. A Stamp can’t get through the blocks', 4);
     const m30 = pdPolar(30, 33.15), mN = pdPolar(-30, 33.15), m0 = pdPolar(0, 36.4);
-    pdSgWave(pdSgMix([m30, mN], [['reg', 3]], 1.4));
+    // the first push comes through the thinnest barricade Leo built: a weak one is broken open, a bare mark is already open
+    const wk = pdWeak();
+    if (wk.even) pdSgWave(pdSgMix([m30, mN], [['reg', 3]], 1.4));
+    else {
+      const wb = S.obs.find(b => b.mark === wk.i); if (wb) pdSgBarHit(wb, wk.rows[wk.i] ? 30 : 100);
+      pdBark(wk.rows[wk.i] ? 'They went straight for the thin one' : 'Nothing at that mark. They’re walking through it', 3.5);
+      pdSgWave(pdSgMix([wk.pt, wk.pt, wk.i === 2 ? m30 : mN], [['reg', 3 + (wk.rows[wk.i] ? 0 : 1)]], 1.4));
+    }
     await until(() => pdSgClear());
     if (PD.run !== run) return;
     await wait(1);
@@ -3892,32 +4062,79 @@ async function pdChapter5(cp) {
     checkpoint(5); cp = 5; cont = true;
   }
   if (cp < 6) {
-    // Leo alone against Vance and two agents: the crates have patch kits now, as well as ammo
+    // phase 2: Leo alone against Vance and two agents. His slate marks Leo's cover and the stone under it drops away.
+    // Crates have patch kits now, as well as ammo
     if (!cont) { pdSgReset({ pwN: 0 }); pdVgSet(); pdVgStart(0, -4.0, PD_VG.half); PD.x = .4; PD.z = 2.6; }
-    const V = S.boss; V.st = 'hide'; V.t = 0; V.hideT = 1.5; V.floor = 0; V.cv = 2; V.x = pdVgSpot(2)[0]; V.z = pdVgSpot(2)[1];
+    const V = S.boss; V.st = 'hide'; V.t = 0; V.hideT = 1.5; V.floor = pdVgP3(); V.cv = 2; V.x = pdVgSpot(2)[0]; V.z = pdVgSpot(2)[1]; V.ph = 2; V.slT = 5;
     pdSgNight(.88); S.noWk = true; S.pwN = 0; S.kits = 0; S.hp = S.hpMax; S.q = []; S.crHeal = true; for (const a of S.ag) pdAgOff(a);
     for (const id of PD_GUNS) { S.g[id].mag = PD_GUN[id].cap; S.g[id].res = 240; }
     pdSgKoWk(); pdSgHoldVox(); fd.classList.remove('on');
     fpos(PD.x, PD.z, V.x, V.z);
     G.obj = 'Vance: shoot him when he comes out of cover';
-    pdSgToast('Stay behind the blocks. Come up when he does. Crates: ammo and a patch kit', 'Stay behind the blocks. Come up when he does. Crates: ammo and a patch kit');
+    pdSgToast('His slate marks a block with a red ring: get off it before the stone goes. Crates: ammo and a patch kit', 'Red ring on your block: move. Crates: ammo and a patch kit');
     for (const x of [-2.6, 2.6]) pdSgSpawn('reg', x, -4.2);
     let spT = 10, lt = G.time;
     await pdGate(() => {
       spT -= G.time - lt; lt = G.time; if (spT <= 0 && pdSgLive().length < 2) { spT = 14 / pdDiff().n; pdSgSpawn('reg', Math.random() < .5 ? -2.6 : 2.6, -4.2); }
+      return V.hp <= V.floor;
+    }, () => { V.hp = V.floor; });
+    if (PD.run !== run) return;
+    // the turn: his slate shows his own file
+    PD.free = false; for (const a of S.ag) if (a.on) { a.st = 'down'; a.t = .9; }
+    if (V.sl) { pdVgRing(0, 0xff4a3a).visible = false; V.sl = null; }
+    await pdScene('c5-file', async () => {
+      pdLeoMark('his file', .4, 3.3, V.x, V.z); V.st = 'stand'; V.cr = 0; pdVgPose(0); S.ve.beam.visible = false; S.ve.tell.material.opacity = 0;
+      pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.3 }, 2.6));
+      AU.sfx('buzz', .4); await wait(RM ? .3 : 1);
+      caption('Assessor Vance', 'Balance outstanding');
+      await say('leo', 'That’s your name on it.');
+      pdShot(...pdOts({ x: V.x, z: V.z, h: 1.86, o: S.ve.o }, pdLA(), 3));
+      await say('vance', 'Everyone has a file.');
+      pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.86 }, 3));
+      await say('leo', 'How much is left on yours?');
+      await say('vance', 'Less, every time I close one.');
+      pdShot(...pdOts({ x: V.x, z: V.z, h: 1.86, o: S.ve.o }, pdLA(), 3));
+      await say('leo', 'And mine?');
+      pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.86 }, 2.4));
+      await say('vance', 'Yours is the last one.');
+      pdLeoUnmark();
+    });
+    if (PD.run !== run) return;
+    // phase 3: the lanterns die, his cover goes down the seam, and he stands Sealed in front of it. Wukong's staff,
+    // lying where he fell, is the one thing that shut a seam on the island
+    for (const o of S.obs.slice(3)) { o.hp = 0; o.gone = true; pdSgBarLook(o); S.sinks.push({ g: o.g, y0: o.g.position.y, t: 0 }); }
+    V.ph = 3; V.floor = 0; [V.x, V.z] = pdVgSpot(2); V.st = 'hide'; V.t = 0; V.hideT = 2; V.n = 0; pdVgSealOn(true);
+    pdSgNight(.97); pdSgDecay(3); S.hzRate = 5; S.hzT = 3; S.lantOff = true; S.lan.forEach((l, i) => { l.offAt = G.time + .4 + i * (RM ? 0 : .7); });
+    if (S.wkAt) pdSgGoal(S.wkAt[0], S.wkAt[1]);
+    fpos(PD.x, PD.z, V.x, V.z);
+    G.obj = 'He’s Sealed. Get Wukong’s staff';
+    bark('leo', 'The staff. It shut one on the island.', 3);
+    pdSgToast('Shots stop at the seam’s light. Wukong’s staff is by him, on the stone', 'Shots stop at the light. Get Wukong’s staff');
+    spT = 12; lt = G.time;
+    await pdGate(() => {
+      spT -= G.time - lt; lt = G.time; if (spT <= 0 && pdSgLive().length < 1) { spT = 16 / pdDiff().n; pdSgSpawn('reg', Math.random() < .5 ? -2.6 : 2.6, -4.2); }
       return V.dead;
     }, () => { V.dead = true; });
     if (PD.run !== run) return;
     PD.free = false; for (const a of S.ag) if (a.on) { a.st = 'down'; a.t = .9; }
+    pdVgSealOn(false); pdSgGoal(null); for (const k of ['vgRing', 'vgRingW']) if (S[k]) S[k].visible = false;
     await pdScene('c5-down', async () => {
-      // he goes down behind the last of his cover, and the sidearm skids away
+      // his slate reads zero, and the line he opened with comes back to him
       pdLeoMark('vance down', .4, 3.3, V.x, V.z); const e = S.ve; V.out = true; e.beam.visible = false; e.tell.material.opacity = 0; e.gun.visible = false; AU.sfx('hit'); haptic(80);
+      e.o.rotation.set(0, e.o.rotation.y, 0); e.body.rotation.z = .55;
+      pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.3 }, 2.6));
+      caption('Assessor Vance', 'Balance 0');
+      await say('vance', 'Zero.');
+      await say('leo', 'Paid.');
+      pdShot(...pdOts({ x: V.x, z: V.z, h: 1.5, o: e.o }, pdLA(), 2.6));
+      await say('vance', 'Paid isn’t—');
       pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.2 }));
       for (let i = 0; i <= 12; i++) { const k = i / 12; e.o.rotation.set(0, e.o.rotation.y, -k * 1.5); e.o.position.y = pdMlGround(V.x, V.z) - .42 * (1 - k); await wait(RM ? 0 : .05); }
       caption('Vance', 'Down');
       await wait(RM ? .5 : 1.6); pdLeoUnmark();
     });
     if (PD.run !== run) return;
+    S.lantOff = false;
     checkpoint(6); cp = 6; cont = true;
   }
   if (cp < 7) { checkpoint(7); cp = 7; }
@@ -3932,9 +4149,15 @@ function pdSgCp0Set(keep) {
   // across the road at ±16°, and across the neck of the outer island at 0°
   for (const deg of [-16, 16]) { const [x, z] = at(deg, 33.05), a = deg * Math.PI / 180; pdSgBar(x, z, a, 1.8); }
   { const [x, z] = at(0, 34.6); pdSgBar(x, z, Math.PI / 2, 2.6); }
+  // as strong as Leo built them in Chapter 4: the 30° mark's crates are the +16° barricade, 0° the outer neck, −30° the −16°
+  const rows = pdBarRows(); [[1, 0], [2, 1], [0, 2]].forEach(([bi, mi]) => { const b = S.obs[bi]; b.mark = mi; b.max = 100; b.hp = [30, 55, 80, 100][rows[mi]]; pdSgBarLook(b); });
   const cr = [at(-8, 32.55), at(8, 32.55), at(0, 33.4)]; S.crates.forEach((c, i) => { c.g.visible = true; c.x = cr[i][0]; c.z = cr[i][1]; c.g.position.set(c.x, 0, c.z); c.cd = 0; });
   pdSgLantern(0, ...at(-16, 32.35)); pdSgLantern(1, ...at(16, 32.35)); pdSgLantern(2, ...at(-4, 33.75)); pdSgLantern(3, ...at(4, 33.75));
 }
+// the rows Leo stacked at each mark in Chapter 4 (an old save, or a replay, gets the even default)
+function pdBarRows() { const b = (store.get('pd', {}) || {}).bars; return Array.isArray(b) && b.length === 3 ? b.map(n => clamp(n | 0, 0, 3)) : [3, 2, 2]; }
+// the weakest of them: where the first push comes through
+function pdWeak() { const rows = pdBarRows(), i = rows.indexOf(Math.min(...rows)), even = rows.every(r => r === rows[0]); return { i, rows, even, pt: [pdPolar(30, 33.15), pdPolar(0, 36.4), pdPolar(-30, 33.15)][i] }; }
 // the hub for the last stand and for Vance: barricades facing three of the islands, the crates and four lanterns
 function pdSgHubSet() {
   const S = PD.sg; for (const b of S.obs) S.root.remove(b.g); S.obs = [];

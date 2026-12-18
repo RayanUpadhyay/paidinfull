@@ -4,8 +4,8 @@ const { chromium } = require('playwright');
 // A third argument of 5 starts at Chapter 5 instead of playing Chapters 1 to 4 first; 2 starts at Chapter 2.
 const BASE = process.env.BASE || 'http://localhost:8000';
 (async () => {
-  const out = process.argv[2] || '.', mode = process.argv[3] || ''; let from5 = process.argv[4] === '5', from2 = process.argv[4] === '2', from1 = process.argv[4] === '1', fromV = process.argv[4] === 'v';   // v: Chapter 5 from Vance (checkpoint 4)
-  if (fromV) from5 = true;   // 1: Chapter 1 from the room (no prologue or taxi)
+  const out = process.argv[2] || '.', mode = process.argv[3] || ''; let from5 = process.argv[4] === '5', from2 = process.argv[4] === '2', from1 = process.argv[4] === '1', fromV = process.argv[4] === 'v', fromW = process.argv[4] === 'w';   // v: Chapter 5 from Vance (checkpoint 4)
+  if (fromV || fromW) from5 = true;   // w: from Vance too, at the short test health   // 1: Chapter 1 from the room (no prologue or taxi)
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const phone = mode === 'phone';
   const p = await b.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 960, height: 540 }, hasTouch: phone, isMobile: phone, reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference' });
@@ -24,7 +24,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   // on a phone, tap the Use button where it is, as a finger would (its pulse when lit can upset Playwright's own checks)
   const use = async () => { if (phone) { const r = await ev(() => { const b = document.getElementById('bAct').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }); await p.touchscreen.tap(r[0], r[1]); } else await p.keyboard.press('KeyE'); };
   await p.goto(BASE + '/pastdue/index.html'); await ev(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); });
-  await p.goto(BASE + '/pastdue/index.html' + (fromV ? '?pd=1&ch=4&cp=4' : from5 ? '?pd=1&ch=4' : from2 ? '?pd=1&ch=1' : from1 ? '?pd=1&ch=0&cp=1' : '?pd=1'));
+  await p.goto(BASE + '/pastdue/index.html' + (fromV || fromW ? '?pd=1&ch=4&cp=4' : from5 ? '?pd=1&ch=4' : from2 ? '?pd=1&ch=1' : from1 ? '?pd=1&ch=0&cp=1' : '?pd=1'));
   // every scene that puts Leo on a mark: a still of it, once a mark has held for a moment
   const marks = new Set(); let markRun = true;
   (async () => { while (markRun) { try { const m = await ev(() => PD.mark && PD.mark.id); if (m && !marks.has(m)) { marks.add(m); await p.waitForTimeout(900); await shot('mark_' + m.replace(/ /g, '_')); } } catch (e) { /* page busy */ } await p.waitForTimeout(250); } })();
@@ -51,8 +51,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
       // Prime: straight at him (it does nothing)
       if (S.prShoot && S.pr) { const q = S.pr.e.o.position; return { p: new R3.T3.Vector3(q.x, q.y + 1.3, q.z), boss: 1, d: 0 }; }
       // Vance: only while he's up, and only early in his aim (then it's time to get down)
-      if (V && !V.dead && !V.out) {
-        const tw = PD_VG.tw * pdDiff().tele / .55, up = V.cr < .6 && (V.st === 'move' || (V.st === 'aim' && V.t < tw * .5));
+      if (V && !V.dead && !V.out && !V.sealed) {
+        const tw = PD_VG.tw * pdDiff().tele / .55, up = V.cr < .6 && (V.st === 'move' || V.st === 'stun' || V.st === 'reseal' || (V.st === 'aim' && V.t < tw * .5));
         if (up && pdVgRay(clear(new R3.T3.Vector3(V.x, pdMlGround(V.x, V.z) + 1.3, V.z)))) return { p: new R3.T3.Vector3(V.x, pdMlGround(V.x, V.z) - V.cr * .42 + 1.3, V.z), boss: 1, d: 0 };
       }
       let best = null;
@@ -106,8 +106,12 @@ const BASE = process.env.BASE || 'http://localhost:8000';
       // against Vance: down behind the nearest of Leo's barricades; to a crate when hurt
       const V = S.boss;
       if (V && !V.dead && !V.out && !mv) {
-        const spots = PD_VG_LEO.map(([x, z]) => [x, z + .62]); let sp = spots[0], bd = 1e9; for (const q of spots) { const d = Math.hypot(q[0] - PD.x, q[1] - PD.z); if (d < bd) { bd = d; sp = q; } }
+        // not the one his slate has marked, nor one that's gone
+        const spots = PD_VG_LEO.map(([x, z]) => [x, z + .62]).filter((q, i) => S.obs[i] && !S.obs[i].gone && !(V.sl && V.sl.b === S.obs[i])); let sp = spots[0] || [.4, 2.6], bd = 1e9; for (const q of spots) { const d = Math.hypot(q[0] - PD.x, q[1] - PD.z); if (d < bd) { bd = d; sp = q; } }
         if (S.hp < S.hpMax * .45) { let cb = null, cd = 1e9; for (const c of S.crates) if (c.g.visible && c.cd <= 0) { const d = Math.hypot(c.x - PD.x, c.z - PD.z); if (d < cd) { cd = d; cb = c; } } if (cb && cd > .8) sp = [cb.x, cb.z]; }
+        // phase 3: fetch Wukong's staff off the stone, then shut the seam with it whenever he's Sealed
+        if (V.ph === 3 && !S.leoStaff && S.wkAt) sp = S.wkAt;
+        if (V.ph === 3 && S.leoStaff && V.sealed && S.pw[1].cd <= 0 && Math.hypot(V.x - PD.x, V.z - PD.z) < 10.5 && now - B.lastPw > .6) { t.pw[1] = 1; B.lastPw = now; B.log.push('staff'); }
         if (Math.hypot(sp[0] - PD.x, sp[1] - PD.z) > .25) mv = [sp[0] - PD.x, sp[1] - PD.z];
       }
       // aim and fire; while walking, only at agents who are close, otherwise look where it goes
@@ -141,7 +145,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   // three things in the room; each is a little exchange between them (game time runs slowly here, so give them time)
   const at = (x, z, yaw = 0) => ev(([x, z, yaw]) => { PD.x = x; PD.z = z; PD.yaw = yaw; PD.pitch = -.35; }, [x, z, yaw]);
   const prompt = () => ev(() => { const r = pdPrompt(); return r && r.label; });
-  for (const [x, z, yaw] of [[4.0, 2.9, -Math.PI / 2], [3, -3.2, 0], [-.9, -2.6, 0]]) { await until(() => !PD.chat, 300000, false); await at(x, z, yaw); await p.waitForTimeout(300); console.log('  ', await prompt()); await use(); await p.waitForTimeout(600); }
+  for (const [x, z, yaw] of [[4.0, 2.9, -Math.PI / 2], [3, -3.2, 0]]) { await until(() => !PD.chat, 300000, false); await at(x, z, yaw); await p.waitForTimeout(300); console.log('  ', await prompt()); await use(); await p.waitForTimeout(600); }
   await shot('3record');
   await until(() => PD.task === 'cook' && PD.cook, 200000, false); console.log('cooking', await ev(() => PIF.G.obj));
   // cooking, seated at the desk: walk to the chair, sit, then every step from the chair (no walking between them)
@@ -150,8 +154,10 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   const seat0 = await ev(() => [PD.x, PD.z]);
   const press = async (want) => { const t0 = Date.now(); while (Date.now() - t0 < 240000) { const c = await ev(() => [PD.cook.st, PD.chat]); if (want.includes(c[0])) return; if (!c[1]) { const l = await prompt(); if (l) { await use(); console.log('  ', l); } } await p.waitForTimeout(450); } throw new Error('cook stuck ' + JSON.stringify(await ev(() => PD.cook))); };
   await press(['chop']); await p.waitForTimeout(500); await shot('4fridge');
-  await press(['off']); await p.waitForTimeout(700); await shot('5burnt');
+  // the timed stir: wait for it to catch once (the burn, and starting the pan again), then stir it through
+  await press(['stir']); const ct0 = Date.now(); await until(() => PD.cook.st === 'off', 20000, false); console.log('caught after', Date.now() - ct0, 'ms'); await p.waitForTimeout(700); await shot('5burnt');
   await press(['plate']); await p.waitForTimeout(300); await shot('5stir');
+  console.log('beats', JSON.stringify(await ev(() => [PD.cook.beat, !!PD.idleT])));
   await press(['eat']); await p.waitForTimeout(400); await shot('5plate');
   await press(['done']);
   const seat1 = await ev(() => [PD.x, PD.z, PD.seat]); if (Math.hypot(seat0[0] - seat1[0], seat0[1] - seat1[1]) > .01) throw new Error('moved while seated ' + JSON.stringify([seat0, seat1]));
@@ -313,9 +319,18 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await line('That.s where the seams'); await p.waitForTimeout(1500); await shot('35marks');
   await until(() => PD.free && PD.task === 'build', 60000);
   console.log('to the first mark', await walk([polar(30, 4.3), polar(30, 6.1), polar(30, 7.5), polar(30, 10), polar(30, 14), polar(30, 32.6)]));
-  console.log('mark 1', await ev(() => { const r = pdPrompt(); return r && r.label; })); await use(); await p.waitForTimeout(1500); await shot('36barricade');
-  console.log('to the second', await walk([polar(20, 33), polar(10, 33), polar(0, 32.9)])); await use(); await p.waitForTimeout(400);
-  console.log('to the third', await walk([polar(-10, 33), polar(-20, 33), polar(-30, 32.9)])); await use(); await p.waitForTimeout(400);
+  // seven crates, a clock: drag one from the pile to each mark (two on the first), then let the clock run out
+  const lab = () => ev(() => { const r = pdPrompt(); return r && r.label; });
+  const pile = polar(15, 32.4);
+  const drag = async (to, n) => { console.log('  to the pile', await walk([pile])); console.log('  ', await lab()); await use(); await p.waitForTimeout(300); console.log('  dragging', await ev(() => !!PD.drag), 'to', JSON.stringify(to[to.length - 1]), await walk(to)); console.log('  ', await lab()); await use(); await p.waitForTimeout(400); };
+  console.log('clock', await ev(() => [PD.ml.stock, Math.round(PD.ml.buildT), PIF.G.obj]));
+  await drag([polar(30, 32.6)]); await shot('36barricade');
+  await drag([polar(30, 32.6)]);
+  await drag([polar(5, 32.9), polar(0, 32.9)]);
+  await drag([polar(5, 32.9), polar(-10, 33), polar(-20, 33), polar(-30, 32.9)]);
+  console.log('rows', await ev(() => PD.ml.marks.map(k => k.rows)), 'left', await ev(() => PD.ml.stock), PIF.G ? await ev(() => PIF.G.obj) : '');
+  await ev(() => { PD.ml.buildT = .5; }); await until(() => PD.task !== 'build', 20000, false);
+  console.log('saved bars', await ev(() => JSON.stringify(JSON.parse(localStorage.getItem('pif-pd') || '{}').bars)));
   console.log('barricades', await ev(() => PD.ml.bar.length), 'task', await ev(() => PD.task));
   // the staff prompt: from about 2.8 m off Wukong's edge when facing him (the same on a phone), and not when facing away
   await until(() => !PD.ml.wk.tgt, 60000, false);
@@ -357,9 +372,9 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   const fight = () => ev(() => ({ cp: PIF.G.cp, obj: PIF.G.obj, hp: Math.round(PD.sg.hp), kits: PD.sg.kits, live: pdSgLive().length, night: +PD.sg.night.toFixed(2), x: +PD.x.toFixed(1), z: +PD.z.toFixed(1), pw: window.__bot.log.slice(-6).join(' ') }));
   await play(() => PD.ch === 4 && PD.free && PD.sg && PD.sg.on, 300000);
   // Vance is a long boss now (several minutes): only the v mode plays him at full health and checks how long he lasts
-  const VG_FULL = fromV; if (!VG_FULL) await ev(() => { PD_VG.hp = 320; PD_VG.half = 160; });
+  const VG_FULL = fromV; if (!VG_FULL) await ev(() => { PD_VG.hp = 320; PD_VG.half = 160; const V = PD.sg.boss; if (V) { V.max = 320; V.hp = Math.min(V.hp, 320); if (V.floor) V.floor = 160; } });
   const VT = VG_FULL ? 3600000 : 600000;
-  if (!fromV) {
+  if (!fromV && !fromW) {
   await p.waitForTimeout(1500); await shot('41road');
   console.log('ch5 start', JSON.stringify(await fight()), 'guns', await ev(() => PD.sg.have.join(',')));
   // first try: walk out from behind the barricades to the agents and do nothing, and Leo is Downed
@@ -394,6 +409,21 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   // the map gets smaller as it sinks: nothing out past the radical islands can be stood on by now
   { const k = await ev(() => ({ spoke: pdOkMl(...pdPolar(30, 22)), north: pdOkMl(0, -31), outer: pdOkMl(...pdPolar(0, 38)), far: pdOkMl(PD_FAR.x, PD_FAR.z), isl: pdOkMl(...pdPolar(-90, 11.5)), hub: pdOkMl(.5, .5) }));
     console.log('sunk (decay 2)', JSON.stringify(k)); if (k.spoke || k.north || k.outer || k.far || !k.isl || !k.hub) errs.push('SUNK sunk islands still walkable, or the hub not ' + JSON.stringify(k)); }
+  // phase 2: his slate rings one of Leo's blocks and the stone under it drops away
+  await ev(() => { const V = PD.sg.boss; if (V && V.ph === 2) V.slT = Math.min(V.slT, .6); });
+  await play(() => (PD.sg.boss && PD.sg.boss.sl && PD.sg.boss.sl.t > .8) || (PD.sg.boss && PD.sg.boss.ph === 3) || PIF.G.cp >= 6, VT); await shot('49ring');
+  await play(() => (PD.sg.sinks && PD.sg.sinks.length) || (PD.sg.boss && PD.sg.boss.ph === 3) || PIF.G.cp >= 6, VT); await p.waitForTimeout(900); await shot('49drop');
+  { const r = await ev(() => ({ gone: PD.sg.obs.slice(0, 3).filter(o => o.gone).length, sinks: (PD.sg.sinks || []).length })); console.log('phase 2: slate', JSON.stringify(r)); if (!r.gone) errs.push('SLATE no block dropped in phase 2 ' + JSON.stringify(r)); }
+  // the turn: his own file
+  await play(() => (PD.mark && PD.mark.id === 'his file') || (PD.sg.boss && PD.sg.boss.ph === 3) || PIF.G.cp >= 6, VT);
+  { const t = await ev(() => PD.sg.boss && +(G.time - PD.sg.boss.t0).toFixed(0)); console.log('his file at', t, 's into the fight'); }
+  await line('Yours is the last one'); await p.waitForTimeout(400); await shot('50file');
+  // phase 3: Sealed; Wukong's staff off the stone shuts the seam
+  await play(() => PD.sg.boss && PD.sg.boss.ph === 3 && PD.free, VT); await p.waitForTimeout(1500); await shot('50sealed');
+  await play(() => PD.sg.leoStaff || PIF.G.cp >= 6, VT); await shot('50staff');
+  await play(() => PD.sg.staffHits > 0 || PIF.G.cp >= 6, VT); await p.waitForTimeout(300); await shot('50shut');
+  { const r = await ev(() => ({ staff: PD.sg.leoStaff, hits: PD.sg.staffHits, lant: PD.sg.lan.filter(l => l.l.intensity > 0).length })); console.log('phase 3', JSON.stringify(r)); if (!r.staff || !r.hits) errs.push('STAFF the staff never shut the seam ' + JSON.stringify(r)); }
+  await line('Paid isn'); await p.waitForTimeout(300); await shot('50zero');
   await play(() => PIF.G.cp >= 7, VT);
   console.log('Vance down', JSON.stringify(await fight()), 'dry', await ev(() => window.__bot.dry || 0));
   if (await ev(() => window.__bot.dry || 0)) errs.push('AMMO the rifle ran dry in a fight');
@@ -442,7 +472,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   // Leo on his mark: in each of Chapter 5's scenes that happen in one place, he's on it and still the whole time
   const ml = await ev(() => (PD.markLog || []).map(r => ({ id: r.id, bad: r.bad, n: r.n })));
   console.log('marks', JSON.stringify(ml), 'stills', [...marks].join(','));
-  for (const id of ['vance in', 'freeze', 'vox taken', 'vance down', 'vox falls', 'seated', 'prime']) if (!ml.some(r => r.id === id && r.n > 0)) errs.push('MARK no scene on the mark ' + id);
+  for (const id of ['vance in', 'freeze', 'vox taken', 'his file', 'vance down', 'vox falls', 'seated', 'prime']) if (!ml.some(r => r.id === id && r.n > 0)) errs.push('MARK no scene on the mark ' + id);
   for (const r of ml) if (r.bad) errs.push('MARK Leo left his mark in ' + r.id + ' (' + r.bad + ' of ' + r.n + ' frames)');
   markRun = false;
   // the end card, then the two scenes after the credits (tests/postcredits.js covers them in detail)
