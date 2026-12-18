@@ -15,6 +15,14 @@ The story notes are in `STORY.md`.
 
 *Past Due* is the sequel to Paid in Full. It's in the `pastdue/` folder, with its own page, save and Android app, and it's drawn in the site's 3D style.
 
+It has its own site, **[pastdue.rayanupadhyay.com](https://pastdue.rayanupadhyay.com)**: the Vercel project `pastdue`, deployed from this repo's `main` branch. Its build (set in the project's settings, not in a `vercel.json`, so it doesn't touch Paid in Full's site) puts `pastdue/` at the top with `js/` and `vendor/` beside it:
+
+```bash
+rm -rf out && mkdir out && cp -r pastdue/. out/ && cp -r js vendor out/
+```
+
+The page's `../js/` paths still work there, because at the top of a domain `../` stays at the top. paidinfull.rayanupadhyay.com/pastdue/ keeps working too.
+
 **What it's about:** Leo paid off a debt that was never meant to be paid. Prime, Leo's evil variant (the Leo who sold everything in his own world and now collects other worlds), runs the Registry, a polite agency of helmeted agents who step out of seams of white light and close files. To him a zero balance is an error, and errors get reconciled. He erases Part 1's Dubai and sends Assessor Vance to find Leo. Leo has gone home to Bangalore, to a room on floor 7 kept by Vox, and the Registry follows him there, then through the moon gate into Mandalink world, where Sun Wukong decides the Registry is the most boring thing he's ever seen and joins the fight.
 
 | # | Chapter | How it plays |
