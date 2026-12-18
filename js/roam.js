@@ -177,7 +177,7 @@ const CARDS_ROAM = [
   ['A conference poster', 'A research poster on a noticeboard: the Dependency Preservation Score.'],
   ['A journal on a bench', 'Journal of High School Science, 10(4), 2026: "Emotion-associated representations in the feed forward gates of a language model". Upadhyay and Balasubramanian.'],
   ['A pool timetable', 'A swimming club timetable, laminated. Lane 4 is circled: "early squad".'],
-  ['A newspaper from home', 'A Bangalore paper, weeks old. Front page: METEOR LIGHTS UP CITY SKY.']
+  ['A newspaper from home', 'A Bangalore paper, weeks old. Front page: PEDAL BOATS BACK ON THE CITY LAKE.']
 ];
 // two of them are indoors now: the record shop's listening post and a café laptop (life.js)
 const CARD_INDOORS = [2, 3];

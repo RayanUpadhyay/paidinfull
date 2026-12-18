@@ -84,8 +84,7 @@ sub(r'<div id="menu" class="hide">.*?\n</div>\n', MENU, re.S)
 sub(r'<div id="credits" class="hide">.*?\n</div>\n', '<div id="credits" class="hide"></div>\n', re.S)
 sub(r'<div id="stampT"[^\n]*</div>', '<div id="stampT" class="hide" aria-hidden="true"><i class="pdgap"></i></div>')
 
-# scripts from the folder above; Part 2 (Borrowed Time) is left out, as in the Part 1 download
-html = re.sub(r'<script src="js/part2\.js"></script>', '<script src="../tools/part2-stub.js"></script>', html)
+# scripts from the folder above
 sub(r'<script src="js/main\.js"></script>', '<script src="js/pdroom.js"></script>\n<script src="js/pastdue.js"></script>\n<script src="js/main.js"></script>')
 html = re.sub(r'<script src="(js/[a-z0-9]+\.js)"></script>', r'<script src="../\1"></script>', html)
 sub(r"import\('\./vendor/", "import('../vendor/")

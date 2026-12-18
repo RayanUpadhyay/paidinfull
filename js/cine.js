@@ -88,7 +88,7 @@ function cineBlocked(L, x0, z0, x1, z1) {
 async function beat(s = 1.2) { hideDlg(); tapeEv('hide'); await wait(s); }
 
 /* ---------- recording and replay ---------- */
-const TAPE = { rec: null, play: null, k: 0, db: null, ft: 0, seen: (() => { try { return JSON.parse(localStorage.getItem('pif-scenes') || '[]'); } catch (e) { return []; } })() };
+const TAPE = { rec: null, play: null, k: 0, db: null, ft: 0, seen: (() => { try { return JSON.parse(localStorage.getItem('pif-scenes') || '[]').filter(x => x.part !== 2); } catch (e) { return []; } })() };   // Part 2's old scenes went with it
 function tapeDB() {
   if (TAPE.db) return TAPE.db;
   return TAPE.db = new Promise((res, rej) => { try { const r = indexedDB.open('pif-scenes', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
@@ -96,7 +96,7 @@ function tapeDB() {
 async function tapePut(id, v) { try { v = JSON.parse(JSON.stringify(v)); const db = await tapeDB(); await new Promise((res, rej) => { const tx = db.transaction('t', 'readwrite'); tx.objectStore('t').put(v, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); return true; } catch (e) { console.warn('scene not saved', e); return false; } }
 async function tapeGet(id) { try { const db = await tapeDB(); return await new Promise((res, rej) => { const r = db.transaction('t').objectStore('t').get(id); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); } catch (e) { return null; } }
 const LOOKKEY = new Map(); function lookKey(p) { if (typeof p.key === 'string' && LOOK[p.key]) return p.key; if (LOOKKEY.has(p.look)) return LOOKKEY.get(p.look); for (const k in LOOK) if (LOOK[k] === p.look) { LOOKKEY.set(p.look, k); return k; } return 'n'; }
-function chName() { const C = G.part === 2 ? CHAPTERS2 : CHAPTERS, c = C && C[G.ch]; return c ? (G.part === 2 ? 'Part 2 · ' : '') + c.name : 'Scene'; }
+function chName() { const c = CHAPTERS && CHAPTERS[G.ch]; return c ? c.name : 'Scene'; }
 
 function tapeStart(kind) {
   if (TAPE.play || TAPE.rec || G.free || G.post) return;
@@ -141,7 +141,6 @@ async function tapePlay(id) {
   G.mode = 'play'; G.paused = false; G.failed = false; G.free = false; G.part = r.part; G.ch = r.ch;
   if (r.lvl && builders[r.lvl.src[0]]) { const L = setLevel(builders[r.lvl.src[0]](r.lvl.src[1])); Object.assign(L, { name: r.lvl.name, kind: r.lvl.kind, ambient: r.lvl.ambient, amb: r.lvl.amb }); }
   else G.level = null;
-  G.memory = r.lvl && r.lvl.kind === 'memory'; document.body.classList.toggle('memory', !!G.memory); document.body.classList.toggle('p2', r.part === 2);
   AU.init(); AU.mood = 1; TRAF.want = 0;
   TAPE.play = { r, t: 0, ei: 0, people: [], cars: [] };
   G.scene = true; SKIP.on = false; CAM.lock = true; document.body.classList.add('cine'); $('skip').classList.remove('hide');

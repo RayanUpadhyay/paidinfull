@@ -1,7 +1,7 @@
 /* Past Due: offline cache, separate from Paid in Full's (its scope is this folder). Bump VERSION whenever a file changes. */
-const VERSION = 'pd-v9';
+const VERSION = 'pd-v10';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-  '../js/core.js', '../js/world.js', '../js/actors.js', '../js/story.js', '../js/roam.js', '../js/life.js', '../tools/part2-stub.js', '../js/r3d.js', '../js/cine.js',
+  '../js/core.js', '../js/world.js', '../js/actors.js', '../js/story.js', '../js/roam.js', '../js/life.js', '../js/r3d.js', '../js/cine.js',
   '../js/pdroom.js', '../js/pastdue.js', '../js/pdroomdata.js', '../js/pdmlwdata.js', '../js/main.js', '../vendor/three-0.187.0.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('pd-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -455,6 +455,21 @@ R3.buildStatic = function (L) {
       case 'desk': { const lg = C('#4a3020'); mb.box(x0 + 4, 5.6, z0 + 10, x1 - 4, 6.2, z1 - 10, C('#5a3b26'), C('#6e4a2f'), GRP.plain); for (const [px, pz] of [[x0 + 5, z0 + 11], [x1 - 5, z0 + 11], [x0 + 5, z1 - 11], [x1 - 5, z1 - 11]]) mb.box(px - .5, 0, pz - .5, px + .5, 5.6, pz + .5, lg, lg, GRP.plain); break; }
       case 'sofa': mb.box(x0 + 6, 0, z0 + 8, x1 - 6, 3.4, z1 - 8, cw, C(shade(b.col, 1.15)), GRP.plain); mb.box(x0 + 6, 3.4, z0 + 8, x1 - 6, 6.5, z0 + 11, cw, cw, GRP.plain); break;
       case 'cabin': mb.box(x0, 0, z0, x1, Math.min(h, 24), z1, cw, C('#d9d6ce'), GRP.plain); break;
+      // an indoor wall at its full height, with no parapet or roof units (where two met, their parapets shared a plane)
+      case 'owall': mb.box(x0, 0, z0, x1, h, z1, cw, cr, GRP.plain); break;
+      // the port office's furniture: a square pillar to the wall tops with a base and a cap, steel shelving with box
+      // files, a counter with a lighter top, and a water cooler. Each stands on the floor and stays inside its tile
+      case 'pillar': { const top = h, sh = C(shade(b.col, .82)); mb.box(x0 + 7, 0, z0 + 7, x1 - 7, 1.6, z1 - 7, sh, sh, GRP.plain); mb.box(x0 + 9, 1.6, z0 + 9, x1 - 9, top - 2, z1 - 9, cw, cw, GRP.plain); mb.box(x0 + 7.5, top - 2, z0 + 7.5, x1 - 7.5, top, z1 - 7.5, sh, sh, GRP.plain); break; }
+      case 'shelf': {
+        const st = C('#5d6168'), top = Math.min(h, 20), vert = b.h > b.w, files = ['#b23a2e', '#2e6fb2', '#d1a12b', '#3a8a5a', '#e9e4da'];
+        const ax0 = vert ? x0 + 12 : x0 + 3, ax1 = vert ? x1 - 12 : x1 - 3, az0 = vert ? z0 + 3 : z0 + 12, az1 = vert ? z1 - 3 : z1 - 12;
+        for (const [px, pz] of [[ax0, az0], [ax1 - 1, az0], [ax0, az1 - 1], [ax1 - 1, az1 - 1]]) mb.box(px, 0, pz, px + 1, top, pz + 1, st, st, GRP.plain);
+        for (let k = 0; k < 4; k++) { const y = 1 + k * (top - 2) / 3; mb.box(ax0 + .3, y, az0 + .3, ax1 - .3, y + .6, az1 - .3, st, st, GRP.plain);
+          if (k < 3) { const len = vert ? az1 - az0 : ax1 - ax0; for (let u = 2, n = 0; u < len - 4; n++) { const wd = 2.2 + hash(b.id, k, n) * 2.4, fc = C(files[(hash(b.id, n, k + 7) * files.length) | 0]), fh = 3.2 + hash(b.id, n, k + 3) * 1.6; if (hash(b.id, n, k + 11) > .18) { if (vert) mb.box(ax0 + 1.5, y + .6, az0 + u, ax1 - 1.5, y + .6 + fh, az0 + u + wd, fc, fc, GRP.plain); else mb.box(ax0 + u, y + .6, az0 + 1.5, ax0 + u + wd, y + .6 + fh, az1 - 1.5, fc, fc, GRP.plain); } u += wd + .4; } } }
+        break;
+      }
+      case 'counter': { const tp = C(shade(b.col, 1.35)); mb.box(x0 + 3, 0, z0 + 10, x1 - 3, 9, z1 - 10, cw, cw, GRP.plain); mb.box(x0 + 2, 9, z0 + 9, x1 - 2, 10, z1 - 9, tp, tp, GRP.plain); break; }
+      case 'cooler': { const bl = C('#7fb6e0'); mb.box(x0 + 14, 0, z0 + 14, x1 - 14, 8, z1 - 14, cw, cw, GRP.plain); mb.box(x0 + 15.5, 8, z0 + 15.5, x1 - 15.5, 12.5, z1 - 15.5, bl, bl, GRP.plain); break; }
       case 'wall': mb.box(x0, 0, z0, x1, Math.min(h, this.L && this.L.ceil ? 999 : 26), z1, cw, cr, GRP.plain); break;
       case 'ware': mb.box(x0, 0, z0, x1, h, z1, cw, cr, GRP.rib, 'rib', GRP.plain); break;
       case 'dome': { mb.box(x0, 0, z0, x1, h, z1, cw, cr, GRP.plain); const r = Math.min(b.w, b.h) * .42; this.domes.push([(x0 + x1) / 2, h, (z0 + z1) / 2, r]); for (const [px, pz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) mb.box(px - 3, h, pz - 3, px + 3, h + 10, pz + 3, cw, cw, GRP.plain); for (let i = 0; i < 4; i++) { const ax = lerp(x0 + 8, x1 - 8, (i + .5) / 4); halos.push([ax, h * .45, z1 + 1, '#ffd9a0', 10, .8]); halos.push([ax, h * .45, z0 - 1, '#ffd9a0', 10, .8]); } break; }
@@ -979,7 +994,7 @@ R3.viewModel = function () {
   this.vmGun.position.set(.15 + bobX - wp * .14, -.15 - bobY - rel * .12 - (sprint ? .05 : 0) + Math.sin(t * 1.6) * .002 + wp * .05, -.32 + kick * .035 - wp * .1);
   this.vmGun.rotation.set(kick * .22 - rel * .6 - (sprint ? .35 : 0) - wp * .9, (sprint ? .45 : 0) + .05 + wp * .7, rel * .9 + wp * 1.1);
   this.vmSlide.position.z = -.05 + (gn.cd > .12 ? .03 : 0);
-  if (this.vmShot) { this.vmShot.visible = gn.kind === 'shotgun' && !gn.harpoon; this.vmCarb.visible = gn.kind === 'carbine' && !gn.harpoon; }
+  if (this.vmShot) { this.vmShot.visible = gn.kind === 'shotgun'; this.vmCarb.visible = gn.kind === 'carbine'; }
   const fl = FX.find(f => f.t === 'mz' && f.mine);
   this.vmFlash.visible = !!fl; if (fl) { this.vmFlash.material.rotation = Math.random() * 6; const s = .12 + Math.random() * .08; this.vmFlash.scale.set(s, s, 1); }
   return true;
@@ -1035,6 +1050,16 @@ R3.frameDyn = function (dt) {
         e.body.position.y = Math.abs(sw) * .25;
         // sitting: thighs forward, hips down to chair height, hands on the table
         if (p.sit) { for (const l of e.legs) l.rotation.z = 1.45; const hip = p.look.blocky ? .675 : .86 * (p.look.scale || 1); e.body.position.y = -(hip - .47) * M8; e.arms[0].a.rotation.set(0, 0, .75); e.arms[1].a.rotation.set(0, 0, .75); }
+        // the post-credit scene's reactions, eased in by p.rxK: looking up, stepping back, reaching out, calling out, covering up
+        if (p.rx) {
+          const k = p.rxK == null ? 1 : p.rxK;
+          if (p.rx === 'up') e.body.rotation.z = .24 * k;
+          else if (p.rx === 'back') { e.body.rotation.z = .28 * k; e.arms[0].a.rotation.set(-.3, 0, .9 * k); e.arms[1].a.rotation.set(.3, 0, .9 * k); }
+          else if (p.rx === 'reach') { e.body.rotation.z = -.14 * k; e.arms[1].a.rotation.set(0, 0, 1.5 * k); }
+          else if (p.rx === 'call') { e.body.rotation.z = .1 * k; e.arms[1].a.rotation.set(-.35, 0, 2.6 * k); }
+          else if (p.rx === 'cover') { e.body.rotation.z = -.22 * k; e.arms[0].a.rotation.set(-.5, 0, 2.7 * k); e.arms[1].a.rotation.set(.5, 0, 2.7 * k); }
+          else if (p.rx === 'stoop') { e.body.rotation.z = -.45 * k; e.arms[1].a.rotation.set(0, 0, .9 * k); }
+        }
         if (e.cape) e.cape.rotation.z = -Math.min(.5, .08 + (p.speed || 0) / 260 + Math.abs(sw) * .12);
       }
       e.carry.visible = !!p.carry;
@@ -1066,7 +1091,6 @@ R3.frameDyn = function (dt) {
     });
   }
   this.carSpot.intensity = spotted ? 900 : 0;
-  if (typeof p2Frame === 'function') p2Frame(this, dt);
   if (typeof lifeFrame === 'function') lifeFrame(this, dt);
   for (const d of G.level.doors) this.sync(d, () => this.door(d), e => { e.o.position.set(d.vert ? d.x : d.x - T / 2, 0, d.vert ? d.y - T / 2 : d.y); const ang = d.open * Math.PI / 2 * (d.vert ? -1 : 1); e.o.rotation.y = -((d.vert ? Math.PI / 2 : 0) + ang); e.m.material = this.std(d.locked ? '#5a2f2a' : d.col); });
   for (const it of G.items) { const vis = !!(it.mark && !G.scene && (!it.cond || it.cond())); this.sync(it, () => { const m = new THREE.Mesh(this.geo.oct, this.mats.gold); this.dynGroup.add(m); return { o: m }; }, e => { e.o.visible = vis; e.o.position.set(it.x, 14 + Math.sin(G.time * 3) * 1.2, it.y); e.o.rotation.y += dt * 2; }); }
@@ -1131,7 +1155,7 @@ R3.camera = function (dt) {
   } else {
     cam.fov = 72; const eh = EYE * (P.sneak ? .7 : 1) + Math.abs(Math.cos(P.phase * .5)) * Math.min(1, P.speed / 40) * .35;
     this.eh = lerp(this.eh || eh, eh, Math.min(1, dt * 10));
-    const tr = typeof P2K !== 'undefined' ? P2K.tremor() : 0, pit = P.pitch + P.recoil * .5 + tr * (Math.sin(G.time * 5.3) * .008 + Math.sin(G.time * 11.7) * .004), yaw = P.a + tr * (Math.sin(G.time * 4.1) * .01 + Math.sin(G.time * 9.3) * .005);
+    const tr = 0, pit = P.pitch + P.recoil * .5 + tr * (Math.sin(G.time * 5.3) * .008 + Math.sin(G.time * 11.7) * .004), yaw = P.a + tr * (Math.sin(G.time * 4.1) * .01 + Math.sin(G.time * 9.3) * .005);
     cam.position.set(P.x + sx, this.eh, P.y + sy);
     cam.lookAt(P.x + Math.cos(yaw) * Math.cos(pit) * 100, this.eh + Math.sin(pit) * 100, P.y + Math.sin(yaw) * Math.cos(pit) * 100);
   }

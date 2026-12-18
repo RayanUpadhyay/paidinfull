@@ -2,8 +2,7 @@
 /* Past Due. Chapter 1, A Room to Chill: a taxi from the airport (a cutscene), then Rayan's room, as it is on
    rayanupadhyay.com, and dinner there until Leo dozes off on the beanbag. Chapter 2, The Knock: the Registry comes for
    Leo's file, and he hides in the room while two of its agents search it.
-   It runs beside the old Part 2 (js/part2.js, untouched): its own scenes on the 3D renderer and first-person walking
-   in metres. The room itself is the site's own scene (js/pdroomdata.js, loaded only when Past Due starts), drawn the
+   It has its own scenes on the 3D renderer and first-person walking in metres. The room itself is the site's own scene (js/pdroomdata.js, loaded only when Past Due starts), drawn the
    way the site draws it (js/pdroom.js). Nothing in the room is clickable: the site's room is for the site. */
 
 const PD = {
@@ -16,8 +15,8 @@ const pdSaveSet = o => { if (!PD.rp) store.set('pd', Object.assign(PD_SAVE(), o)
 LOOK.cabbie = { name: 'Cab driver', skin: '#9c6a46', hair: '#141414', top: '#e9e6dc', top2: '#d6d2c4', legs: '#2c2c34', col: '#ffd23f' };
 LOOK.courier = { name: 'Delivery', skin: '#a8714b', hair: '#141414', top: '#d9832b', top2: '#c4731f', legs: '#2c2c34', cap: '#c4731f', col: '#ffb347' };
 LOOK.saffron = { name: 'Saffron Table', col: '#e9a23b' };
-// Rayan's character is Vox, Rayan's assistant, for the whole of Past Due (Part 2 is set after Season 4, where he tells
-// the player his name). Paid in Full's Part 1 keeps its own unnamed 'boss'; Vox is the same figure under his name.
+// Rayan's character is Vox, Rayan's assistant, for the whole of Past Due. Paid in Full keeps its own unnamed 'boss';
+// Vox is the same figure under his name.
 LOOK.vox = Object.assign({}, LOOK.boss, { name: 'Vox' });
 LOOK.registry = { name: 'Registry', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
 LOOK.agent = { name: 'Registry agent', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
@@ -220,7 +219,7 @@ function pdUI() {
 async function pdStart(i, cp) {
   abortWaits(); const run = ++G.run; PD.run = run;
   hideOverlays(); hideDlg(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.scene = false; G.flags = {}; G.ch = i; G.cp = cp || 0; G.card = null; G.level = null; SKIP.on = false; G.free = false; G.memory = false;
-  document.body.classList.remove('cine', 'carded', 'menu', 'paused', 'p2', 'memory'); document.body.classList.add('pd');
+  document.body.classList.remove('cine', 'carded', 'menu', 'paused'); document.body.classList.add('pd');
   G.debt = G.debtShown = 0; G.obj = ''; AU.init(); AU.mood = 0; AU.amb({}); if (AU.rad) AU.radio(0); IN.sneak = false;
   pdSaveSet({ ch: i, cp: G.cp, started: true, done: false });
   if (PD.sg) pdSgShow(false);
@@ -4075,7 +4074,7 @@ function pdSgSetClear() {
 }
 
 /* ---------- the end of Past Due ---------- */
-// Prime: the site's Prime, the Traveller's evil variant. Black and red, a crown of black iron, the burned side of his
+// Prime: Leo's evil variant, the Leo who sold everything in his own world. Black and red, a crown of black iron, the burned side of his
 // face kept from the light. His magic is dark red.
 function pdPrime(par) {
   const S = PD.sg, T = R3.T3; if (S.pr) { par.add(S.pr.e.o); S.pr.e.o.scale.setScalar(1.9 / 1.8 / M8); S.pr.e.arms.forEach(a => a.a.rotation.set(0, 0, .1)); if (S.pr.w) S.pr.w.last = null; return S.pr; }

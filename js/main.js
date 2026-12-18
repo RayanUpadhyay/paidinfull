@@ -18,9 +18,8 @@ const GUNS = {
 };
 function gunSpec() { return GUNS[P.gun.kind] || GUNS.pistol; }
 function setGun(kind, mag, res) { const S = GUNS[kind]; Object.assign(P.gun, { kind, cap: S.cap, mag, res, reload: 0, cd: 0 }); }
-function giveGun(res) { if (G.part !== 2 && P.gun.harpoon) P.gun = { has: false, mag: 0, cap: 12, res: 0, reload: 0, cd: 0 }; P.wpn = 'gun'; P.gun.has = true; if (!P.gun.harpoon) setGun('pistol', GUNS.pistol.cap, res); else { P.gun.mag = P.gun.cap; P.gun.res = res; P.gun.reload = 0; } }
+function giveGun(res) { P.wpn = 'gun'; P.gun.has = true; setGun('pistol', GUNS.pistol.cap, res); }
 function pickGun(p) {
-  if (P.gun.harpoon) return;
   const S = GUNS[p.kind];
   if (P.gun.kind === p.kind) { P.gun.res += p.n; toast('+' + p.n + ' ' + S.name.toLowerCase() + ' rounds', 1.6); return; }
   // swap: the gun in your hands goes on the floor, where you can come back for it
@@ -40,11 +39,10 @@ const DEBT_AT = [180000, 180000, 180600, 181000, 183400, 183400, 189000, 189000,
 let SAVE = Object.assign({ unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false }, store.get('save', {}));
 // v2 added the Dhow Wharf (4) and the Camp (7): move older saves' chapter numbers along
 if ((SAVE.v || 1) < 2) { const MV = [0, 1, 2, 3, 5, 6, 8, 9]; SAVE.ch = MV[SAVE.ch] ?? SAVE.ch; SAVE.unlocked = MV[SAVE.unlocked] ?? SAVE.unlocked; if (SAVE.ch === 8 || SAVE.ch === 6) SAVE.cp = 0; SAVE.v = 2; }
-// Part 2 keeps its own save, so starting it never touches Part 1's progress
-let SAVE2 = Object.assign({ unlocked: 0, ch: 0, cp: 0, age: 19, started: false }, store.get('save2', {}));
-function persist() { store.set('save', SAVE); store.set('save2', SAVE2); }
-LOOK.n.name = 'Traveller';
-const book = () => G.part === 2 ? { CH: CHAPTERS2, S: SAVE2, last: LAST_CH2 } : { CH: CHAPTERS, S: SAVE, last: LAST_CH };
+function persist() { store.set('save', SAVE); }
+// Part 2 · Borrowed Time was removed: drop its old save
+try { localStorage.removeItem('pif-save2'); } catch (e) { }
+const book = () => ({ CH: CHAPTERS, S: SAVE, last: LAST_CH });
 
 /* ---------- chapter flow ---------- */
 function abortWaits() { const ws = G.waits; G.waits = []; for (const w of ws) w.rej(FAILSYM); }
@@ -58,8 +56,7 @@ function checkWaits() {
 function startChapter(i, cp = 0, part) {
   if (part) G.part = part; if (!G.part) G.part = 1;
   const pd = typeof PD !== 'undefined'; if (pd && G.part === 'pd') return pdStart(i, cp); if (pd) pdStop();
-  if (G.part === 2) return startChapter2(i, cp);
-  abortWaits(); const run = ++G.run; document.body.classList.remove('p2', 'memory'); G.memory = false; TAPE.k = 0;
+  abortWaits(); const run = ++G.run; TAPE.k = 0;
   hideOverlays(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.scene = false; G.flags = {}; G.ch = i; G.cp = cp; G.card = null; SKIP.on = false;
   document.body.classList.remove('cine', 'carded', 'menu', 'paused');
   G.free = !!CHAPTERS[i].free;
@@ -68,21 +65,7 @@ function startChapter(i, cp = 0, part) {
   AU.init();
   CHAPTERS[i].run(cp).then(() => { if (run === G.run) chapterDone(i); }).catch(e => { if (e !== FAILSYM) console.error(e); });
 }
-function startChapter2(i, cp) {
-  abortWaits(); const run = ++G.run; TAPE.k = 0;
-  hideOverlays(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.scene = false; G.flags = {}; G.ch = i; G.cp = cp; G.card = null; SKIP.on = false; G.free = false; G.memory = false;
-  document.body.classList.remove('cine', 'carded', 'menu', 'paused', 'memory'); document.body.classList.add('p2');
-  P2.age = cp > 0 && SAVE2.ch === i && SAVE2.age ? SAVE2.age : AGE_AT[i];
-  SAVE2.ch = i; SAVE2.cp = cp; SAVE2.started = true; persist();
-  AU.init();
-  CHAPTERS2[i].run(cp).then(() => { if (run === G.run) chapterDone(i); }).catch(e => { if (e !== FAILSYM) console.error(e); });
-}
 function chapterDone(i) {
-  if (G.part === 2) {
-    SAVE2.unlocked = Math.max(SAVE2.unlocked, Math.min(LAST_CH2, i + 1));
-    if (i >= LAST_CH2) { SAVE2.ch = LAST_CH2; SAVE2.cp = 0; SAVE2.done = true; persist(); showCredits(); return; }
-    SAVE2.ch = i + 1; SAVE2.cp = 0; SAVE2.age = AGE_AT[i + 1]; persist(); startChapter2(i + 1, 0); return;
-  }
   SAVE.unlocked = Math.max(SAVE.unlocked, Math.min(LAST_CH, i + 1));
   if (i >= LAST_CH) { SAVE.ch = LAST_CH; SAVE.cp = 0; SAVE.done = true; persist(); showCredits(); return; }
   SAVE.ch = i + 1; SAVE.cp = 0; SAVE.debt = G.debt; persist();
@@ -92,8 +75,7 @@ function checkpoint(n) {
   if (G.free) return;
   if (G.part === 'pd' && PD.rp) { G.cp = n; return; }   // a replayed scene saves nothing
   if (G.part === 'pd') { G.cp = n; pdSaveSet({ cp: n }); const el = $('saved'); el.classList.remove('out'); clearTimeout(checkpoint.t); checkpoint.t = setTimeout(() => el.classList.add('out'), 1800); return; }
-  if (G.part === 2) { TAPE.k = 0; G.cp = n; SAVE2.ch = G.ch; SAVE2.cp = n; SAVE2.age = P2.age; persist(); }
-  else { TAPE.k = 0; G.cp = n; SAVE.ch = G.ch; SAVE.cp = n; SAVE.debt = G.debt; persist(); }
+  TAPE.k = 0; G.cp = n; SAVE.ch = G.ch; SAVE.cp = n; SAVE.debt = G.debt; persist();
   const el = $('saved'); el.classList.remove('out'); clearTimeout(checkpoint.t); checkpoint.t = setTimeout(() => el.classList.add('out'), 1800);
 }
 G.fail = function (reason) {
@@ -140,10 +122,10 @@ function fpOn() { return R3.use(); }
 function shoot() {
   const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.cd > 0) return;
   if (gn.mag <= 0) { AU.sfx('click'); gn.cd = .35; if (gn.res > 0) reload(); else toast('Out of ammo. Guards drop magazines when they go down.', 2.5); return; }
-  const S = gn.harpoon ? null : gunSpec();
-  gn.mag--; gn.cd = gn.harpoon ? .6 : S.cd; P.recoil = Math.min(.14, P.recoil + (S && S.pel > 1 ? .12 : .055));
+  const S = gunSpec();
+  gn.mag--; gn.cd = S.cd; P.recoil = Math.min(.14, P.recoil + (S && S.pel > 1 ? .12 : .055));
   const fp = fpOn(), L = G.level, oz = fp ? EYE : 11, R = fp ? 6 : 12, H = fp ? 15.5 : 30;
-  const pel = S ? S.pel : 1, tr = P2K.tremor();
+  const pel = S ? S.pel : 1, tr = 0;
   FX.push({ t: 'mz', x: P.x, y: P.y, z: oz, l: .05, L: .05, mine: true });
   AU.sfx('shot'); shake((fp ? 1.2 : 2.5) * (pel > 1 ? 2 : 1)); haptic(pel > 1 ? 34 : 18); if (G.free) lifePanic(P.x, P.y, 700);
   const hits = new Map(); let anyHead = false;
@@ -166,7 +148,7 @@ function shoot() {
     if (hitG) {
       // shotgun pellets lose punch with distance
       const fall = S && S.range ? clamp(1.25 - tEnd / S.range, .3, 1) : 1;
-      const dmg = (head ? (S ? S.head : 120) : (S ? S.dmg : 40)) * (gn.harpoon ? 3.5 : 1) * fall;
+      const dmg = (head ? (S ? S.head : 120) : (S ? S.dmg : 40)) * fall;
       hits.set(hitG, (hits.get(hitG) || 0) + dmg); if (head) anyHead = true;
       for (let i = 0; i < (pel > 1 ? 2 : 5); i++) puff(ex, ey, { vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, s: 3, s2: 9, c: '#5a1f1f', a: .6, L: .4 });
     } else if (tEnd < 1000 && (!S || !S.range || tEnd < S.range - 1)) { for (let i = 0; i < (pel > 1 ? 2 : 6); i++) puff(ex, ey, { vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, s: 2, s2: 1, c: '#ffcf6a', a: 1, add: true, L: .25, dr: 5 }); puff(ex, ey, { s: 3, s2: 14, c: '#9a9590', a: .35, L: .6 }); FX.push({ t: 'hit', x: ex, y: ey, z: ez, l: .3, L: .3 }); }
@@ -188,7 +170,7 @@ function shoot() {
   for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert') continue; const d = dist(g.x, g.y, P.x, P.y); if (d > 760) continue; g.last = { x: P.x, y: P.y }; if (d < 520 && losClear(L, g.x, g.y, P.x, P.y, false)) guardAlert(g); else { g.state = 'suspect'; g.inv = { x: P.x, y: P.y }; g.heard = true; g.susT = 0; g.lookT = 0; g.sus = Math.max(g.sus, .6); g.mark = 1; } }
   if (!G.flags.toldShot) { G.flags.toldShot = true; toast('Gunfire brings everyone within earshot. Quiet takedowns don\'t.', 4); }
 }
-function reload() { const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.mag >= gn.cap || gn.res <= 0) return; gn.reload = gn.harpoon ? 1.35 : gunSpec().rl; AU.sfx('reload'); }
+function reload() { const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.mag >= gn.cap || gn.res <= 0) return; gn.reload = gunSpec().rl; AU.sfx('reload'); }
 // the knife: silent; from behind (or on someone who hasn't noticed you) it drops them at once
 function knifeAttack() {
   if (P.knifeCD > 0) return; P.knifeCD = .45; P.swing = .3; AU.sfx('slash');
@@ -402,8 +384,8 @@ function playerFoot(dt) {
     const f = -my, s2 = mx, ca = Math.cos(P.a), sa = Math.sin(P.a);
     mx = ca * f - sa * s2; my = sa * f + ca * s2;
   }
-  const sprint = IN.sprint && !P.sneak && m > .1 && (!fp || -IN.my > .3) && P2K.canSprint();
-  const spd = P2K.speed() * P2K.flood() * (P.sneak ? 80 : sprint ? 210 : 128 * (IN.point ? clamp(m * 1.3, .4, 1) : 1)) * (fp ? (P.sneak ? .3 : sprint ? .32 : .33) : 1);
+  const sprint = IN.sprint && !P.sneak && m > .1 && (!fp || -IN.my > .3);
+  const spd = (P.sneak ? 80 : sprint ? 210 : 128 * (IN.point ? clamp(m * 1.3, .4, 1) : 1)) * (fp ? (P.sneak ? .3 : sprint ? .32 : .33) : 1);
   const n = m > .05 ? 1 / m : 0;
   const tvx = m > .12 ? mx * n * spd : 0, tvy = m > .12 ? my * n * spd : 0;
   const k = 1 - Math.exp(-14 * dt); P.vx = lerp(P.vx, tvx, k); P.vy = lerp(P.vy, tvy, k);
@@ -449,10 +431,9 @@ function interactStep(dt) {
   if (G.scene || G.failed || G.mode !== 'play') { G.hold = null; return; }
   if (P.mode === 'car') { if (G.carPrompt) G.prompt = G.carPrompt; else if (G.allowExit && P.car.sp < 40) G.prompt = { label: 'Get out', fn: exitCar }; }
   else {
-    for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert' || g.passive) continue; if (dist(P.x, P.y, g.x, g.y) < (fpOn() ? 24 : 40) && Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > 1.6) { if (P2K.old()) { g._td = g._td || { label: 'Takedown', hold: .9, use: () => takedown(g) }; G.prompt = { label: 'Takedown', item: g._td, hot: true }; } else G.prompt = { label: 'Takedown', fn: () => takedown(g), hot: true }; break; } }
-    if (!G.prompt && G.part === 2 && P2.who === 'leo') for (const g of G.guards) { if (!g.talk || g.passive || g.state === 'down' || g.state === 'alert' || dist(P.x, P.y, g.x, g.y) > 54) continue; g._tk = g._tk || { label: 'Talk him round', hold: 1.6, use: () => { g.passive = true; g.state = 'patrol'; g.sus = 0; g.mark = 0; bark('leo', ['You never saw me. Your sister\'s name is still clean.', 'Go and have your tea. I was never here.', 'I forged your father. Walk on.'][g.idx % 3], 3); AU.sfx('ui'); } }; G.prompt = { label: 'Talk him round', item: g._tk }; break; }
+    for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert' || g.passive) continue; if (dist(P.x, P.y, g.x, g.y) < (fpOn() ? 24 : 40) && Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > 1.6) { G.prompt = { label: 'Takedown', fn: () => takedown(g), hot: true }; break; } }
     if (!G.prompt) { let best = null, bd = 1e9; for (const it of G.items) { if (it.cond && !it.cond()) continue; const d = dist(P.x, P.y, it.x, it.y); if (d < it.r && d < bd) { bd = d; best = it; } } if (best) G.prompt = { label: best.label, item: best }; }
-    if (!G.prompt) { for (const d of G.level.doors) if (dist(P.x, P.y, d.x, d.y) < (fpOn() ? 38 : 50)) { const f2 = G.part === 2 && p2DoorPrompt(d); if (f2) { G.prompt = f2; break; } G.prompt = d.locked ? { label: 'Locked', fn: () => { toast(d.key === 'card' ? 'Locked. The card is on the bridge.' : 'Locked.'); AU.sfx('ui'); } } : { label: d.want ? 'Close door' : 'Open door', fn: () => { d.want = d.want ? 0 : 1; AU.sfx('door'); emitNoise(d.x, d.y, 80); } }; break; } }
+    if (!G.prompt) { for (const d of G.level.doors) if (dist(P.x, P.y, d.x, d.y) < (fpOn() ? 38 : 50)) { G.prompt = d.locked ? { label: 'Locked', fn: () => { toast(d.key === 'card' ? 'Locked. The card is on the bridge.' : 'Locked.'); AU.sfx('ui'); } } : { label: d.want ? 'Close door' : 'Open door', fn: () => { d.want = d.want ? 0 : 1; AU.sfx('door'); emitNoise(d.x, d.y, 80); } }; break; } }
     if (!G.prompt) { for (const c of G.cars) if ((c.enter || (G.free && !c.siren && !(c.ai && c.ai.type === 'chase'))) && dist(P.x, P.y, c.x, c.y) < 56) { G.prompt = { label: c.enter ? 'Get in' : 'Take car', fn: () => { if (!c.enter) AU.sfx('door'); enterCar(c); } }; break; } }
   }
   const it = G.prompt && G.prompt.item;
@@ -475,7 +456,7 @@ function update(dt) {
   if (L && !G.card) {
     for (const d of L.doors) d.open = d.want ? Math.min(1, d.open + dt * 3) : Math.max(0, d.open - dt * 3);
     if (P.mode === 'foot') { playerFoot(dt); AU.engine(false, 0); } else playerCar(dt);
-    weaponStep(dt); propStep(dt); p2Step(dt); roamStep(dt); lifeStep(dt);
+    weaponStep(dt); propStep(dt); roamStep(dt); lifeStep(dt);
     if (G.drops) for (const d of G.drops) d.t += dt; if (G.shims && G.shims.length) G.shims = G.shims.filter(q => (q.t += dt) < q.L);
     P.hurtT += dt; if (P.hurtT > 4 && P.hp < 100) P.hp = Math.min(100, P.hp + 14 * dt);
     for (let i = FX.length - 1; i >= 0; i--) { FX[i].l -= dt; if (FX[i].l <= 0) FX.splice(i, 1); }
@@ -566,7 +547,7 @@ function render() {
   people.sort((a, b) => (a.down ? -1 : 0) - (b.down ? -1 : 0) || a.y - b.y);
   for (const p of people) { p.down = p.state === 'down' ? 1 : 0; if (p.x > vb.x0 && p.x < vb.x1 && p.y > vb.y0 && p.y < vb.y1) drawPerson(ctx, p); }
   for (const c of visCars) drawCar(ctx, c);
-  p2Draw2D(ctx); lifeDraw2D(ctx);
+  lifeDraw2D(ctx);
   ptDraw(ctx, false);
   drawBuildings(ctx, L);
   drawDecoHigh(ctx, L);
@@ -621,8 +602,7 @@ function hudStep(dt) {
   if (typeof PD !== 'undefined' && PD.on && G.mode === 'play') return pdHud();
   if (PDAPP && !PD.on) return;
   G.debtShown = Math.abs(G.debtShown - G.debt) < 1 ? G.debt : lerp(G.debtShown, G.debt, Math.min(1, dt * 3.5));
-  if (G.part === 2) { setText('debtL', P2.who === 'leo' ? 'Leo' : 'Traveller'); setText('debtV', P2.who === 'leo' ? 'Age ' + (G.memory ? 19 : Math.floor(P2.age)) + (P2K.old() && P2.stam < .3 ? ' <small>· winded</small>' : '') : 'Scanner ' + (P2.scanCD > 0 ? Math.ceil(P2.scanCD) + 's' : 'ready')); }
-  else if (G.free) { setText('debtL', fmtTod() + ' · Cash'); setText('debtV', fmtAED(ROAM.cash)); }
+  if (G.free) { setText('debtL', fmtTod() + ' · Cash'); setText('debtV', fmtAED(ROAM.cash)); }
   else { setText('debtL', 'Owed'); setText('debtV', fmtAED(G.debtShown)); }
   setText('obj', G.obj || '');
   const inPlay = G.mode === 'play' && G.level && !G.card;
@@ -636,22 +616,22 @@ function hudStep(dt) {
   const foot = P.mode === 'foot', stealth = foot && G.guards.length > 0;
   setCls('eye', 'hide', !stealth || !inPlay);
   if (stealth) { const v = clamp((P.vis - .12) / 1.05, 0, 1); $('eyeF').style.width = (v * 100).toFixed(0) + '%'; setText('eyeT', v < .3 ? 'Hidden' : v < .6 ? 'Dim' : 'Lit'); setCls('eye', 'lit', v >= .6); }
-  setCls('coins', 'hide', !stealth || !inPlay || G.part === 2 || !!G.brawl); setCls('eye', 'hide', !stealth || !inPlay || !!G.brawl); setText('coinsV', String(P.coins));
+  setCls('coins', 'hide', !stealth || !inPlay || !!G.brawl); setCls('eye', 'hide', !stealth || !inPlay || !!G.brawl); setText('coinsV', String(P.coins));
   setCls('sneakChip', 'hide', !stealth || !inPlay || !P.sneak);
   const car = P.car;
   setCls('hp', 'hide', !(car && inPlay && (G.pursuit || car.hp < 100)));
   if (car) { $('hpF').style.width = clamp(car.hp, 0, 100).toFixed(0) + '%'; setCls('hp', 'low', car.hp < 35); }
-  setCls('bThrow', 'hide', G.part === 2 ? !(foot && P2.buddy) : !stealth); setText('bThrowL', G.part === 2 ? 'Switch' : 'Throw'); setCls('bSneak', 'hide', !stealth); setCls('bBrake', 'hide', foot); setCls('bSneak', 'on2', P.sneak);
+  setCls('bThrow', 'hide', !stealth); setText('bThrowL', 'Throw'); setCls('bSneak', 'hide', !stealth); setCls('bBrake', 'hide', foot); setCls('bSneak', 'on2', P.sneak);
   setCls('bAct', 'hide', !foot && !pr);
   const fpv = inPlay && fpOn(), aiming = fpv && P.mode === 'foot' && !G.scene;
   setCls('xh', 'hide', !aiming); setCls('hpP', 'hide', !inPlay || P.mode !== 'foot');
   $('hpPF').style.width = P.hp.toFixed(0) + '%'; setCls('hpP', 'low', P.hp < 35);
   setCls('ammo', 'hide', !inPlay || !P.gun.has || P.mode !== 'foot');
-  setText('ammoV', G.brawl ? 'Fists' : P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', G.brawl ? 'Hold block · tap dodge' : P.wpn === 'knife' ? '1 · 2 to switch' : P.gun.harpoon ? 'Harpoon' : gunSpec().name);
+  setText('ammoV', G.brawl ? 'Fists' : P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', G.brawl ? 'Hold block · tap dodge' : P.wpn === 'knife' ? '1 · 2 to switch' : gunSpec().name);
   G.hitT = Math.max(0, (G.hitT || 0) - dt); setCls('xh', 'hit', G.hitT > 0); setCls('xh', 'head', G.hitT > 0 && !!G.hitHead);
   const dm = $('dmg'); const op = +dm.style.opacity || 0; if (op > 0) dm.style.opacity = Math.max(P.hp < 30 ? .35 : 0, op - dt * .8).toFixed(3);
   setCls('lockHint', 'hide', !(aiming && !IN.touch && !locked() && !G.paused && !G.failed));
-  setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && ((P.mode === 'foot' && P.gun.has) || (P.mode === 'car' && G.free)))); setText('bReloadL', P.mode === 'car' ? 'Radio' : 'Reload'); setCls('bView', 'hide', !(inPlay && (P.mode === 'car' || (G.part === 2 && P2.who === 'trav')))); setText('bViewL', P.mode === 'foot' && G.part === 2 ? 'Scan' : 'View'); setCls('bSwap', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has) || !!G.brawl); setText('bFireL', G.brawl ? 'Punch' : P.wpn === 'knife' ? 'Stab' : 'Fire');
+  setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && ((P.mode === 'foot' && P.gun.has) || (P.mode === 'car' && G.free)))); setText('bReloadL', P.mode === 'car' ? 'Radio' : 'Reload'); setCls('bView', 'hide', !(inPlay && P.mode === 'car')); setText('bViewL', 'View'); setCls('bSwap', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has) || !!G.brawl); setText('bFireL', G.brawl ? 'Punch' : P.wpn === 'knife' ? 'Stab' : 'Fire');
   setCls('bWhip', 'hide', !(inPlay && IN.fWhip)); setCls('bBlock', 'hide', !(inPlay && G.brawl)); setCls('bDodge', 'hide', !(inPlay && G.brawl)); if (G.brawl) { setCls('bReload', 'hide', true); setCls('bThrow', 'hide', true); setCls('bSneak', 'hide', true); }
   setCls('lookpad', 'hide', !(fpv && P.mode === 'foot'));
   if (G.scene || G.card || !inPlay) unlockPointer();
@@ -679,9 +659,6 @@ function drawMini() {
 
 /* ---------- menus and overlays ---------- */
 function hideOverlays() { for (const id of ['menu', 'pause', 'fail', 'panel', 'credits']) $(id).classList.add('hide'); }
-// the web site is Part 1 only (its page has <meta name="pif-site" content="part1">): Part 2 is being rewritten,
-// so its menu entry stays hidden there; ?part=2&ch=N still opens it for testing
-const P2ON = CHAPTERS2.length > 0 && !document.querySelector('meta[name="pif-site"][content="part1"]');
 // the new game in pastdue/ is its own app (<meta name="pif-app" content="pastdue">): the same engine, its own title screen
 const PDAPP = typeof PD !== 'undefined' && !!document.querySelector('meta[name="pif-app"][content="pastdue"]');
 function showMenu() {
@@ -694,12 +671,9 @@ function showMenu() {
   const cont = SAVE.started && !(SAVE.done && SAVE.ch === LAST_CH && SAVE.cp === 0);
   $('mCont').classList.toggle('hide', !cont);
   $('mContS').textContent = cont ? (SAVE.ch === 0 ? 'Prologue' : 'Chapter ' + SAVE.ch) + ' · ' + CHAPTERS[SAVE.ch].name + (SAVE.cp ? ' · checkpoint' : '') : '';
-  // the Part 1 download has no Part 2, and a copy with no manifest can't be installed as an app
-  document.querySelectorAll('.p2b').forEach(b => b.classList.toggle('hide', !P2ON));
+  // a copy with no manifest can't be installed as an app
   document.querySelectorAll('[data-act="install"]').forEach(b => b.classList.toggle('hide', !document.querySelector('link[rel="manifest"]')));
-  if (P2ON && $('mPDS')) { const d = PD_SAVE(); $('mPDS').textContent = d.started && !d.done && d.cp ? 'Chapter 1 · checkpoint' : 'Chapter 1'; }
-  if (P2ON) $('mP2S').textContent = SAVE2.started && !SAVE2.done && CHAPTERS2[SAVE2.ch] ? 'Chapter ' + (SAVE2.ch + 1) + ' · ' + CHAPTERS2[SAVE2.ch].name : 'New';
-  G.part = 1; document.body.classList.remove('p2', 'memory'); G.memory = false;
+  G.part = 1;
   AU.mood = 1; AU.engine(false, 0); AU.siren(false);
 }
 function replayLogo(el) {
@@ -746,7 +720,7 @@ function togglePause(on) {
   if (G.paused) { AU.engine(false, 0); AU.siren(false); }
 }
 function showFail(reason) {
-  const R = { pdstamped: G.ch === 4 ? ['Stamped', 'Two agents reached Leo while he was frozen. Stay behind the blocks, shoot the slates off the agents who are aiming, and roll when a Stamp is coming.'] : ['Stamped', 'The agent reached Leo. Keep more than a few steps ahead, so his slate never stays on you, and lead him close to Wukong.'], pddown: ['Down', 'Leo’s health ran out. Fight from behind the barricades, keep moving, and pick up the patch kits Vox throws you.'], pdko: ['Knocked out', 'Vance won the fist fight. When his arm goes back, block or dodge, then hit him while he’s open. Mashing light punches gets you caught.'], pdcaught: ['Stamped', 'A Registry agent reached Leo. Keep ahead of them, and in the server room swing Rack 07’s door when they’re close behind.'], caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'], taken: ['Taken', 'Brine reached you. He walks, he never runs: keep a door with a clean name over it between you.'], drowned: ['Drowned', 'The water got too high. Keep moving and get everyone to the courtyard.'], pdgate: ['Stamped', 'The agents at the moon gate got three hits in. Wait for the raised slate, then hit while it’s open: those hits count double.'], pdheard: ['Heard', 'An agent heard Leo. In the dark, move slowly or crouch near them; running makes noise, and noise brings them over.'], pdseen: ['Seen', 'A Registry agent saw Leo. Stay low in a hiding place while their light passes, and move only when no light is on you. Go where they have already looked.'] }[reason] || ['Failed', ''];
+  const R = { pdstamped: G.ch === 4 ? ['Stamped', 'Two agents reached Leo while he was frozen. Stay behind the blocks, shoot the slates off the agents who are aiming, and roll when a Stamp is coming.'] : ['Stamped', 'The agent reached Leo. Keep more than a few steps ahead, so his slate never stays on you, and lead him close to Wukong.'], pddown: ['Down', 'Leo’s health ran out. Fight from behind the barricades, keep moving, and pick up the patch kits Vox throws you.'], pdko: ['Knocked out', 'Vance won the fist fight. When his arm goes back, block or dodge, then hit him while he’s open. Mashing light punches gets you caught.'], pdcaught: ['Stamped', 'A Registry agent reached Leo. Keep ahead of them, and in the server room swing Rack 07’s door when they’re close behind.'], caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'], pdgate: ['Stamped', 'The agents at the moon gate got three hits in. Wait for the raised slate, then hit while it’s open: those hits count double.'], pdheard: ['Heard', 'An agent heard Leo. In the dark, move slowly or crouch near them; running makes noise, and noise brings them over.'], pdseen: ['Seen', 'A Registry agent saw Leo. Stay low in a hiding place while their light passes, and move only when no light is on you. Go where they have already looked.'] }[reason] || ['Failed', ''];
   $('failT').textContent = R[0]; $('failS').textContent = R[1]; $('fail').classList.remove('hide'); AU.mood = 1; if (!IN.touch) setTimeout(focusFirst, 30);
 }
 function panel(html) { $('panelB').innerHTML = html; $('panel').classList.remove('hide'); if (!IN.touch) setTimeout(focusFirst, 30); }
@@ -758,28 +732,12 @@ function settingsHTML() {
   return `<h3>Settings</h3><label class="tog"><span>Look speed</span><input class="rng" type="range" min=".4" max="2.2" step=".1" value="${SET.sens}" data-sens></label>${row('invert', 'Invert look')}${row('snd', 'Sound')}${row('mus', 'Music')}${row('shake', 'Screen shake')}${gfx}${row('hq', 'Sharper 2.5D view')}<button class="pbtn ghost" data-act="reset">Reset progress</button><button class="pbtn" data-act="close">Done</button>`;
 }
 function controlsHTML() {
-  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br>Click fire · <kbd>F</kbd> pistol whip (quiet) · <kbd>R</kbd> reload<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause${P2ON ? '<br>Part 2: <kbd>Tab</kbd> switch Leo and Traveller · <kbd>V</kbd> scan' : ''}</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. With a gun, <b>Fire</b>, and <b>Whip</b> to hit whoever's in front of you. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RT</b> fire · <b>R3</b> whip · <b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
-}
-function part2HTML() {
-  let h = `<h3>Part 2 · ${P2TITLE}</h3><p class="p2s">Prime's Bangalore, on the other side of the tear. Forty years of Leo's life, and one night with Traveller.</p>`;
-  if (SAVE2.started && !SAVE2.done) h += `<button class="pbtn" data-act="p2cont">Continue · Chapter ${SAVE2.ch + 1}</button>`;
-  h += `<button class="pbtn${SAVE2.started && !SAVE2.done ? ' ghost' : ''}" data-act="p2new">${SAVE2.started ? 'Start Part 2 again' : 'Start Part 2'}</button><div class="chl">`;
-  CHAPTERS2.forEach((c, i) => { const ok = i <= SAVE2.unlocked; h += `<button class="chb" ${ok ? '' : 'disabled'} data-ch2="${i}"><span>Chapter ${i + 1}</span><b>${ok ? c.name : 'Locked'}</b><small>${ok ? c.place : ''}</small></button>`; });
-  return h + '</div><button class="pbtn ghost" data-act="close">Back</button>';
+  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br>Click fire · <kbd>F</kbd> pistol whip (quiet) · <kbd>R</kbd> reload<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. With a gun, <b>Fire</b>, and <b>Whip</b> to hit whoever's in front of you. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RT</b> fire · <b>R3</b> whip · <b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
 }
 function chaptersHTML() {
   let h = '<h3>Chapters</h3><div class="chl">';
   CHAPTERS.forEach((c, i) => { if (c.free) return; const ok = i <= SAVE.unlocked; h += `<button class="chb" ${ok ? '' : 'disabled'} data-ch="${i}"><span>${i ? 'Chapter ' + i : 'Prologue'}</span><b>${ok ? c.name : 'Locked'}</b><small>${ok ? c.place : ''}</small></button>`; });
   return h + '</div><button class="pbtn" data-act="close">Back</button>';
-}
-// where Paid in Full sits in the seasons on rayanupadhyay.com (no spoilers past what the game itself says)
-function storyHTML() {
-  return '<h3>The story so far</h3><div class="sty">'
-    + '<p>Paid in Full happens in the world of rayanupadhyay.com, where a new season starts every month. You don\'t need to have played them.</p>'
-    + '<p><b>Season 2 · High Water.</b> A wave came through the tear over the sea and drowned Bangalore. Leo was in his flat when it hit. A raider captain\'s crew pulled him out of the water and put him to work on their ship\'s pumps, until the Traveller freed him. Frank, his father, had given the Traveller Leo\'s harpoon, for when he wanted it back.</p>'
-    + '<p><b>Season 3 · The Syndicate.</b> When the water drained, the Marigold Syndicate owned half the city: they had sold pumps, boats and protection to the rooftop camps, and their marigold stamp went on every shutter. Frank had signed for pumps. The Traveller stayed to fight the Syndicate. Leo went to Dubai to pay.</p>'
-    + '<p><b>Rayan\'s character</b>, the blocky figure built from Rayan\'s photo, sat out the flood on a shelf. It has no name. This month it has a corner in Karama.</p>'
-    + '</div><button class="pbtn" data-act="close">Back</button>';
 }
 function installHTML() {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), droid = /Android/.test(navigator.userAgent);
@@ -795,7 +753,6 @@ function installHTML() {
   return h + '<button class="pbtn ghost" data-act="close">Close</button>';
 }
 function showCredits(after) {
-  $('credits').classList.toggle('p2c', G.part === 2);
   // Part 1's credits run for a few seconds, then the scene after them (a teaser for the sequel); "After the credits" replays it
   clearTimeout(showCredits.t); if (G.part === 1 && !after) { const r = G.run; showCredits.t = setTimeout(() => { if (G.mode === 'credits' && G.run === r) postCredits(); }, 7000); }
   G.mode = 'credits'; G.level = null; hideOverlays(); document.body.classList.remove('cine', 'carded'); document.body.classList.add('menu');
@@ -803,30 +760,25 @@ function showCredits(after) {
 }
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.sens != null) { SET.sens = +e.target.value; store.set('sens', SET.sens); } });
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-ch],[data-ch2],[data-set],[data-gfx]'); if (!t) return;
+  const t = e.target.closest('[data-act],[data-ch],[data-set],[data-gfx]'); if (!t) return;
   AU.init(); AU.sfx('ui');
   if (t.dataset.gfx) { R3.setPref(t.dataset.gfx); if (PDAPP) pdMenuAct('settings'); else panel(settingsHTML()); return; }
   if (t.dataset.set) { SET[t.dataset.set] = t.checked; store.set(t.dataset.set, t.checked); AU.apply(); if (t.dataset.set === 'hq') resize(); return; }
   if (t.dataset.ch) { const i = +t.dataset.ch; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 1)); return; }
-  if (t.dataset.ch2) { const i = +t.dataset.ch2; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 2)); return; }
   if (PDAPP && pdMenuAct(t.dataset.act)) return;
   switch (t.dataset.act) {
     case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true, v: 2 }); persist(); stampTo(() => startChapter(0, 0, 1)); break;
     case 'cont': stampTo(() => startChapter(SAVE.ch, SAVE.cp, 1)); break;
     case 'free': stampTo(() => startChapter(CHAPTERS.length - 1, 0, 1)); break;
-    case 'part2': panel(part2HTML()); break;
     case 'pd': { const d = PD_SAVE(); stampTo(() => startChapter(0, d.started && !d.done ? d.cp || 0 : 0, 'pd')); break; }
-    case 'p2cont': $('panel').classList.add('hide'); stampTo(() => startChapter(SAVE2.ch, SAVE2.cp, 2)); break;
-    case 'p2new': if (SAVE2.started && !confirm('Start Part 2 again? Your Part 2 checkpoint will be replaced.')) return; SAVE2 = Object.assign(SAVE2, { ch: 0, cp: 0, age: 19, started: true, done: false }); persist(); $('panel').classList.add('hide'); stampTo(() => startChapter(0, 0, 2)); break;
     case 'chapters': clearTimeout(showCredits.t); panel(chaptersHTML()); break;
     case 'scenes': panel(scenesHTML()); break;
     case 'settings': panel(settingsHTML()); break;
     case 'controls': panel(controlsHTML()); break;
     case 'install': panel(installHTML()); break;
-    case 'story': panel(storyHTML()); break;
     case 'bip': if (window.__bip) { window.__bip.prompt(); window.__bip = null; } $('panel').classList.add('hide'); break;
     case 'close': $('panel').classList.add('hide'); break;
-    case 'reset': if (confirm('Erase all progress?')) { SAVE = { unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false, v: 2 }; SAVE2 = { unlocked: 0, ch: 0, cp: 0, age: 19, started: false }; persist(); $('panel').classList.add('hide'); showMenu(); } break;
+    case 'reset': if (confirm('Erase all progress?')) { SAVE = { unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false, v: 2 }; persist(); $('panel').classList.add('hide'); showMenu(); } break;
     case 'resume': togglePause(false); break;
     case 'restart': togglePause(false); startChapter(G.ch, G.cp); break;
     case 'retry': startChapter(G.ch, G.cp); break;
@@ -867,9 +819,9 @@ function boot() {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
   const q = new URLSearchParams(location.search);
   if (q.has('pd') && typeof PD !== 'undefined') startChapter(clamp(+q.get('ch') || 0, 0, 4), +q.get('cp') || 0, 'pd');
-  else if (q.has('ch')) { const p2 = q.get('part') === '2' && CHAPTERS2.length > 0; startChapter(clamp(+q.get('ch') || 0, 0, (p2 ? CHAPTERS2 : CHAPTERS).length - 1), +q.get('cp') || 0, p2 ? 2 : 1); }
+  else if (q.has('ch')) startChapter(clamp(+q.get('ch') || 0, 0, CHAPTERS.length - 1), +q.get('cp') || 0, 1);
   else showMenu();
   requestAnimationFrame(frame);
 }
-window.PIF = { G, P, P2, SAVE: () => SAVE, SAVE2: () => SAVE2, startChapter, CAM, IN, K, SKIP, R3, FX, giveGun, setGun, GUNS };
+window.PIF = { G, P, SAVE: () => SAVE, startChapter, CAM, IN, K, SKIP, R3, FX, giveGun, setGun, GUNS };
 boot();
