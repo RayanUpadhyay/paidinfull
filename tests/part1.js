@@ -110,13 +110,20 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await p.screenshot({ path: out + '/q_ch5office.png' });
   await until(() => /Kesar is between/.test(PIF.G.obj), 30000);
   await p.screenshot({ path: out + '/q_kesar.png' });
-  await ev(() => { PIF.P.wpn = 'knife'; const k = PIF.G.guards.find(g => g.key === 'kesar'); PIF.P.x = k.x + 20; PIF.P.y = k.y + 10; });
+  // Leo can't shoot him: the trigger does nothing and Kesar is never a target
+  { const r = await ev(async () => { PIF.P.wpn = 'gun'; const g = PIF.P.gun || {}, m0 = g.mag; const t0 = performance.now(); while (performance.now() - t0 < 600) { PIF.IN.fire = true; await new Promise(r => requestAnimationFrame(r)); } return { hold: !!PIF.G.holdFire, shot: (PIF.P.gun || {}).mag !== m0, guard: PIF.G.guards.some(g => g.look === LOOK.kesar) }; });
+    console.log('kesar hold fire', JSON.stringify(r)); if (!r.hold || r.shot || r.guard) errs.push('KESAR could be shot ' + JSON.stringify(r)); }
+  await ev(() => { PIF.P.wpn = 'knife'; const k = PIF.G.npcs.find(n => n.look === LOOK.kesar); PIF.P.x = k.x + 20; PIF.P.y = k.y + 10; });
   await until(() => /Imran is at the west gate/.test(PIF.G.obj), 30000);
   console.log('kesar', JSON.stringify(await ev(() => PIF.G.flags)));
   await ev(() => { PIF.P.wpn = 'gun'; const im = PIF.G.guards.find(g => g.key === 'imran'); PIF.P.x = im.x + 260; PIF.P.y = im.y; GD.R = 250; GD.near = 44; });
   await p.waitForTimeout(3000); await p.screenshot({ path: out + '/q_imran2.png' });
   await ev(() => { GD.R = 0; GD.near = 0; PIF.P.hp = 100; const im = PIF.G.guards.find(g => g.key === 'imran'); im.hp = 10; });
-  await until(() => /Get to Noor/.test(PIF.G.obj), 30000);
+  // Imran goes back to the office for Kesar: slow motion, then a cut to black, then Leo at the gate
+  await until(() => PIF.G.slow < 1, 60000);
+  await p.screenshot({ path: out + '/q_kesarend.png' });
+  await until(() => /Get to Noor/.test(PIF.G.obj), 120000);
+  console.log('kesar end', JSON.stringify({ end: await ev(() => PIF.G.flags.kesarEnd), slow: await ev(() => PIF.G.slow) }));
   console.log('escape', JSON.stringify(await st()));
   await p.screenshot({ path: out + '/q_ch5esc.png' });
   await ev(() => { GD.R = 0; const m = PIF.G.level.marks.car; PIF.P.x = m.x + 10; PIF.P.y = m.y; });
@@ -128,6 +135,13 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await until(() => PIF.G.mode === 'credits', 120000);
   await p.waitForTimeout(800); await p.screenshot({ path: out + '/q_credits.png' });
   console.log('end', JSON.stringify(await st()), JSON.stringify(await ev(() => PIF.SAVE())));
+  // the Past Due teaser starts on its own after the credits: watch a little, skip it with X, and it comes back to the credits
+  await until(() => PIF.G.mode === 'play' && PIF.G.post, 20000, false);
+  await until(() => PIF.G.npcs.some(n => n.hidden) && PIF.G.drops.length > 0, 120000, false); await p.screenshot({ path: out + '/q_after.png' });
+  const gone = await ev(() => PIF.G.npcs.filter(n => n.hidden).length);
+  for (let i = 0; i < 40 && await ev(() => PIF.G.post); i++) { await p.keyboard.press('KeyX'); await p.keyboard.press('Enter'); await p.waitForTimeout(300); }
+  await until(() => PIF.G.mode === 'credits' && !PIF.G.post, 30000);
+  console.log('after the credits', JSON.stringify({ gone, mode: await ev(() => PIF.G.mode), lights: await ev(() => PIF.R3.nightK) }));
   console.log(errs.slice(0, 12).join('\n') || 'no errors');
   await b.close();
 })();

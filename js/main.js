@@ -106,7 +106,7 @@ G.fail = function (reason) {
 /* ---------- level setup helpers (used by the chapters) ---------- */
 function setLevel(L) {
   AU.siren(false);
-  G.level = L; G.guards = []; G.npcs = []; G.cars = []; G.items = []; G.pickups = []; G.props = []; G.throws = []; G.posts = null; G.pursuit = null; G.hold = null; G.prompt = null;
+  G.level = L; G.guards = []; G.npcs = []; G.cars = []; G.items = []; G.pickups = []; G.props = []; G.drops = []; G.shims = []; G.throws = []; G.posts = null; G.pursuit = null; G.hold = null; G.prompt = null;
   PT.length = 0; SKID.length = 0; TRAF.want = 0; G.target = null; setObj('');
   P.mode = 'foot'; P.car = null; P.sneak = false; IN.sneak = false; P.carry = false; P.coins = 0; P.goal = null; P.vx = P.vy = 0;
   L.mini = miniImage(L); LIGHTS = []; LIGHTS_PREV = []; $('pbar').classList.add('hide');
@@ -233,6 +233,8 @@ function pistolWhip() {
 function addShove(x, y, kind = 'crate', a = 0) {
   const pr = { x, y, a, kind, fall: 0, fell: false, dir: 0 };
   (G.props = G.props || []).push(pr);
+  // solid while it stands: nobody walks through a crate or a chair
+  if (kind !== 'glass' && G.level && G.level.obst) { pr.ob = { x, y, r: kind === 'chair' ? 9 : 17 }; G.level.obst.push(pr.ob); }
   pr.item = addItem({ x, y, r: fpOn() ? 26 : 40, label: kind === 'chair' ? 'Shove the chair over' : 'Shove the crates over', cond: () => !pr.fell && !pr.dir, use: () => { pr.dir = Math.atan2(y - P.y, x - P.x); pr.a = pr.dir; AU.sfx('topple'); } });
   return pr;
 }
@@ -241,7 +243,7 @@ function propStep(dt) {
     if (!pr.dir || pr.fell) continue;
     pr.fall = Math.min(1, pr.fall + dt * (RM ? 9 : 3.2));
     if (pr.fall < 1) continue;
-    pr.fell = true; shake(2); emitNoise(pr.x, pr.y, 160);
+    pr.fell = true; if (pr.ob && G.level && G.level.obst) G.level.obst = G.level.obst.filter(o => o !== pr.ob); shake(2); emitNoise(pr.x, pr.y, 160);
     const fp = fpOn(), lx = pr.x + Math.cos(pr.dir) * (fp ? 10 : 18), ly = pr.y + Math.sin(pr.dir) * (fp ? 10 : 18);
     for (let i = 0; i < 6; i++) puff(lx, ly, { vx: (Math.random() - .5) * 70, vy: (Math.random() - .5) * 70, s: 4, s2: 14, c: '#9a9085', a: .4, L: .6 });
     for (const g of G.guards) {
@@ -263,6 +265,8 @@ function scatterProps(L, n, kind = 'crate') {
       if (!L.inb(tx, ty) || L.solidT(tx, ty) || L.solidT(tx + 1, ty) || L.solidT(tx - 1, ty)) continue;
       const x = (tx + .5) * T, y = (ty + .5) * T;
       if ((G.props || []).some(p => dist(p.x, p.y, x, y) < T * 3)) continue;
+      // off every patrol route, so no guard's beat runs through it
+      if ((L.guards || []).some(g => g.route.some((q, j) => { const r2 = g.route[(j + 1) % g.route.length], ax = (q[0] + .5) * T, ay = (q[1] + .5) * T, bx = (r2[0] + .5) * T, by = (r2[1] + .5) * T, vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1, k = clamp(((x - ax) * vx + (y - ay) * vy) / l2, 0, 1); return dist(x, y, ax + vx * k, ay + vy * k) < T * 1.1; }))) continue;
       addShove(x, y, kind, Math.random() * TAU); k++; break;
     }
   }
@@ -275,6 +279,8 @@ function weaponStep(dt) {
   if (!G.scene && P.mode === 'foot' && gn.has && (IN.swap || IN.sel)) { const w = IN.sel === 1 ? 'gun' : IN.sel === 2 ? 'knife' : P.wpn === 'gun' ? 'knife' : 'gun'; if (w !== P.wpn) { P.wpn = w; gn.reload = 0; AU.sfx('swap'); } }
   if (gn.reload > 0) { gn.reload -= dt; if (gn.reload <= 0) { gn.reload = 0; const n = Math.min(gn.cap - gn.mag, gn.res); gn.mag += n; gn.res -= n; } }
   if (G.scene || G.failed || P.mode !== 'foot' || !gn.has) return;
+  // a moment where Leo won't use it (Kesar in the office): the trigger does nothing, and a level says why
+  if (G.holdFire && (IN.fire || IN.whip)) { if (G.holdFire.call) G.holdFire(); return; }
   if (P.wpn === 'knife') { if (IN.fire) knifeAttack(); return; }
   if (IN.reload) reload();
   if (IN.whip) { pistolWhip(); return; }
@@ -304,7 +310,9 @@ function deployOfficers(c, k) {
 }
 function postCars(p) { return [addCar('police', p.cx, p.cy, p.a, { parked: true }), addCar('police', p.cx + Math.cos(p.a) * 56, p.cy + Math.sin(p.a) * 56, p.a, { parked: true })]; }
 function setObj(text, target = null) {
-  G.obj = text; G.target = target ? { x: target.x, y: target.y, r: target.r || 40 } : null;
+  // a person as the target: the marker follows them (Imran at the gate used to leave it where he spawned)
+  const live = target instanceof Person;
+  G.obj = text; G.target = !target ? null : live ? { get x() { return target.x; }, get y() { return target.y; }, r: Math.max(target.r || 0, 30), who: target } : { x: target.x, y: target.y, r: target.r || 40 };
   if (text) { const el = $('obj'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
 }
 function debtTo(n) { if (n > G.debt) { $('debt').classList.add('up'); setTimeout(() => $('debt').classList.remove('up'), 1600); AU.sfx('stamp'); } G.debt = n; SAVE.debt = n; persist(); }
@@ -468,6 +476,7 @@ function update(dt) {
     for (const d of L.doors) d.open = d.want ? Math.min(1, d.open + dt * 3) : Math.max(0, d.open - dt * 3);
     if (P.mode === 'foot') { playerFoot(dt); AU.engine(false, 0); } else playerCar(dt);
     weaponStep(dt); propStep(dt); p2Step(dt); roamStep(dt); lifeStep(dt);
+    if (G.drops) for (const d of G.drops) d.t += dt; if (G.shims && G.shims.length) G.shims = G.shims.filter(q => (q.t += dt) < q.L);
     P.hurtT += dt; if (P.hurtT > 4 && P.hp < 100) P.hp = Math.min(100, P.hp + 14 * dt);
     for (let i = FX.length - 1; i >= 0; i--) { FX[i].l -= dt; if (FX[i].l <= 0) FX.splice(i, 1); }
     if (IN.view && P.mode === 'car') { R3.chase = !R3.chase; toast(R3.chase ? 'Chase camera' : 'Driver\'s seat', 1.5); }
@@ -785,8 +794,10 @@ function installHTML() {
   }
   return h + '<button class="pbtn ghost" data-act="close">Close</button>';
 }
-function showCredits() {
+function showCredits(after) {
   $('credits').classList.toggle('p2c', G.part === 2);
+  // Part 1's credits run for a few seconds, then the scene after them (a teaser for the sequel); "After the credits" replays it
+  clearTimeout(showCredits.t); if (G.part === 1 && !after) { const r = G.run; showCredits.t = setTimeout(() => { if (G.mode === 'credits' && G.run === r) postCredits(); }, 7000); }
   G.mode = 'credits'; G.level = null; hideOverlays(); document.body.classList.remove('cine', 'carded'); document.body.classList.add('menu');
   $('credits').classList.remove('hide'); replayLogo($('credits')); AU.mood = 1; AU.engine(false, 0); AU.sfx('stamp');
 }
@@ -807,7 +818,7 @@ document.addEventListener('click', e => {
     case 'pd': { const d = PD_SAVE(); stampTo(() => startChapter(0, d.started && !d.done ? d.cp || 0 : 0, 'pd')); break; }
     case 'p2cont': $('panel').classList.add('hide'); stampTo(() => startChapter(SAVE2.ch, SAVE2.cp, 2)); break;
     case 'p2new': if (SAVE2.started && !confirm('Start Part 2 again? Your Part 2 checkpoint will be replaced.')) return; SAVE2 = Object.assign(SAVE2, { ch: 0, cp: 0, age: 19, started: true, done: false }); persist(); $('panel').classList.add('hide'); stampTo(() => startChapter(0, 0, 2)); break;
-    case 'chapters': panel(chaptersHTML()); break;
+    case 'chapters': clearTimeout(showCredits.t); panel(chaptersHTML()); break;
     case 'scenes': panel(scenesHTML()); break;
     case 'settings': panel(settingsHTML()); break;
     case 'controls': panel(controlsHTML()); break;
@@ -820,7 +831,8 @@ document.addEventListener('click', e => {
     case 'restart': togglePause(false); startChapter(G.ch, G.cp); break;
     case 'retry': startChapter(G.ch, G.cp); break;
     case 'quit': togglePause(false); stampTo(showMenu); break;
-    case 'menu': stampTo(showMenu); break;
+    case 'menu': clearTimeout(showCredits.t); stampTo(showMenu); break;
+    case 'after': clearTimeout(showCredits.t); postCredits(); break;
   }
 });
 $('skip').addEventListener('click', e => { e.stopPropagation(); SKIP.on = true; });
@@ -844,7 +856,7 @@ function frame(now) {
   let dt = (now - last) / 1000; last = now; if (dt > .05) dt = .05; if (dt <= 0) return;
   pollInput(dt);
   padMenus();
-  if (G.mode === 'play' && !G.paused) update(dt);
+  if (G.mode === 'play' && !G.paused) update(dt * (G.slow || 1)); // G.slow: slow motion inside a scene
   else if (G.mode === 'play' && G.paused && IN.pause) togglePause(false);
   hudStep(dt);
   render();

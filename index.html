@@ -107,6 +107,14 @@ body.cine #bPause{opacity:0}
 #dlg.narr #por,#dlg.narr #dlgN{display:none}#dlg.narr #dlgT{font-style:italic;text-align:center;width:100%;padding:6px 0}
 @keyframes bob{50%{transform:translateY(-3px)}}
 #skip{position:fixed;right:calc(14px + var(--sr));top:calc(9vh + 10px);z-index:13;background:rgba(0,0,0,.55);border:1px solid var(--line);padding:7px 14px;border-radius:999px;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+/* the title after Part 1's post-credit scene, over black */
+#pdtease{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 16px;text-align:center;pointer-events:auto;animation:pdtIn 1.6s ease both}
+#pdtease.hide{display:none}
+#pdtease b{font-family:var(--disp);font-weight:400;font-size:clamp(44px,11vw,104px);letter-spacing:.08em;line-height:1;color:#efe6d6;text-shadow:0 0 30px rgba(200,40,40,.35)}
+#pdtease i{font-style:normal;color:#8a2f2a;font-size:22px;line-height:.6}
+#pdtease span{font-size:clamp(12px,3.4vw,16px);letter-spacing:.42em;text-transform:uppercase;color:#c8b9a2}
+@keyframes pdtIn{from{opacity:0;letter-spacing:.2em}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#pdtease{animation:none}}
 #cap{position:fixed;left:calc(22px + var(--sl));top:calc(9vh + 16px);z-index:12;transition:opacity 1s,transform 1s;text-shadow:0 2px 10px #000}
 #cap b{display:block;font-family:var(--disp);font-size:clamp(28px,5vw,44px);letter-spacing:.06em;font-weight:400;line-height:1}
 #cap span{display:block;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#e7d9c4;margin-top:4px}
@@ -242,6 +250,7 @@ body.memory #tl::after{content:'A memory';display:block;margin-top:6px;font-size
 <div id="dlg" class="hide"><canvas id="por" width="120" height="120"></canvas><div><div id="dlgN"></div><div id="dlgT"></div></div><div id="dlgMore" class="hide">▾</div></div>
 <button id="skip" class="hide">Skip scene ▸▸</button>
 <div id="cap" class="hide out"></div>
+<div id="pdtease" class="hide" role="status" aria-label="Past Due · Coming soon"><b>Past Due</b><i aria-hidden="true">·</i><span>Coming soon</span></div>
 <div id="chap" class="hide"></div>
 <div id="phone" class="hide"><div class="ph"><div class="phTop"><div id="phAv">K</div><div id="phWho">Kesar</div></div><div id="phMsgs"></div><div id="phHint" class="hide">Tap to continue</div></div></div>
 
@@ -311,7 +320,7 @@ body.memory #tl::after{content:'A memory';display:block;margin-top:6px;font-size
   <div class="stamp p2o">It was written</div>
   <p class="roll p2o">Leo held the door. Asha came through with the harpoon, and with his phone dry in a bag.<br><br>Part 2 of Paid in Full, in Prime's Bangalore, during Season 13.<br>Written, designed and built for the web.</p>
   <p class="roll p1o">Leo flew home with his passport and nothing else. In Bangalore the lights were about to go out.<br><br>A story set in the world of rayanupadhyay.com, alongside Season 3.<br>Written, designed and built for the web.</p>
-  <div class="mrow"><button class="mbtn" data-act="chapters">Chapters</button><button class="mbtn" data-act="menu">Title screen</button></div>
+  <div class="mrow"><button class="mbtn p1o" data-act="after">After the credits</button><button class="mbtn" data-act="chapters">Chapters</button><button class="mbtn" data-act="menu">Title screen</button></div>
 </div>
 <div id="fade"></div>
 <div id="stampT" class="hide" aria-hidden="true"><svg viewBox="0 0 400 170"><defs><filter id="ink3" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.42" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="t"/><feTurbulence type="turbulence" baseFrequency=".035" numOctaves="2" seed="9" result="w"/><feDisplacementMap in="t" in2="w" scale="4"/></filter></defs><g filter="url(#ink3)"><rect x="12" y="10" width="376" height="150" rx="14" fill="none" stroke="#e8322f" stroke-width="11"/><rect x="28" y="26" width="344" height="118" rx="6" fill="none" stroke="#e8322f" stroke-width="3.5"/><text x="200" y="134" text-anchor="middle" font-family="'Bebas Neue', Impact, sans-serif" font-size="140" letter-spacing="14" fill="#e8322f">PAID</text></g></svg></div>
