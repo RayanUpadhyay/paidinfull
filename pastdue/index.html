@@ -183,6 +183,8 @@ body.cine #bPause{opacity:0}
 .chb{display:grid;grid-template-columns:1fr;text-align:left;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
 .chb span{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}.chb b{font-family:var(--disp);font-weight:400;font-size:24px;letter-spacing:.05em}.chb small{color:var(--dim)}
 .chb:disabled{opacity:.35;cursor:default}
+#pdRpCov{position:fixed;inset:0;background:#000;z-index:30;display:grid;place-items:center;color:rgba(255,255,255,.45);font:600 12px Barlow,sans-serif;letter-spacing:.2em;text-transform:uppercase}#pdRpCov.hide{display:none}
+body.pdrp [data-act="restart"]{display:none}.pbtn small{font-weight:500;opacity:.7}
 .steps{margin:0 0 10px;padding-left:22px;line-height:1.5}.steps li{margin:3px 0}.panel .dim{color:var(--dim);font-size:13px}a.pbtn{display:block;text-align:center;text-decoration:none}
 .sty{max-height:min(62vh,560px);overflow-y:auto;line-height:1.5}.sty p{margin:0 0 10px;overflow-wrap:anywhere}
 .scl{max-height:min(60vh,520px);overflow-y:auto;padding-right:4px}.scl .chb b{font-family:inherit;font-weight:600;font-size:16px;letter-spacing:0;overflow-wrap:anywhere}.sch{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:10px 0 0}
@@ -286,6 +288,7 @@ body.memory #tl::after{content:'A memory';display:block;margin-top:6px;font-size
     <button class="mbtn" data-act="pdcont" id="mCont">Continue<small id="mContS"></small></button>
     <button class="mbtn" data-act="pdnew">New game<small id="mNewS"></small></button>
     <button class="mbtn" data-act="pdch">Chapters</button>
+    <button class="mbtn" data-act="pdscenes">Scenes</button>
   </div>
   <div class="mrow"><button class="mbtn" data-act="story">Story</button><button class="mbtn" data-act="controls">Controls</button><button class="mbtn" data-act="settings">Settings</button><button class="mbtn" data-act="install">Install</button></div>
   <div class="foot">Set in the world of rayanupadhyay.com</div>
