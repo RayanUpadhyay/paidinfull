@@ -979,7 +979,7 @@ R3.viewModel = function () {
   this.vmGun.position.set(.15 + bobX - wp * .14, -.15 - bobY - rel * .12 - (sprint ? .05 : 0) + Math.sin(t * 1.6) * .002 + wp * .05, -.32 + kick * .035 - wp * .1);
   this.vmGun.rotation.set(kick * .22 - rel * .6 - (sprint ? .35 : 0) - wp * .9, (sprint ? .45 : 0) + .05 + wp * .7, rel * .9 + wp * 1.1);
   this.vmSlide.position.z = -.05 + (gn.cd > .12 ? .03 : 0);
-  if (this.vmShot) { this.vmShot.visible = gn.kind === 'shotgun' && !gn.harpoon; this.vmCarb.visible = gn.kind === 'carbine' && !gn.harpoon; }
+  if (this.vmShot) { this.vmShot.visible = gn.kind === 'shotgun'; this.vmCarb.visible = gn.kind === 'carbine'; }
   const fl = FX.find(f => f.t === 'mz' && f.mine);
   this.vmFlash.visible = !!fl; if (fl) { this.vmFlash.material.rotation = Math.random() * 6; const s = .12 + Math.random() * .08; this.vmFlash.scale.set(s, s, 1); }
   return true;
@@ -1066,7 +1066,6 @@ R3.frameDyn = function (dt) {
     });
   }
   this.carSpot.intensity = spotted ? 900 : 0;
-  if (typeof p2Frame === 'function') p2Frame(this, dt);
   if (typeof lifeFrame === 'function') lifeFrame(this, dt);
   for (const d of G.level.doors) this.sync(d, () => this.door(d), e => { e.o.position.set(d.vert ? d.x : d.x - T / 2, 0, d.vert ? d.y - T / 2 : d.y); const ang = d.open * Math.PI / 2 * (d.vert ? -1 : 1); e.o.rotation.y = -((d.vert ? Math.PI / 2 : 0) + ang); e.m.material = this.std(d.locked ? '#5a2f2a' : d.col); });
   for (const it of G.items) { const vis = !!(it.mark && !G.scene && (!it.cond || it.cond())); this.sync(it, () => { const m = new THREE.Mesh(this.geo.oct, this.mats.gold); this.dynGroup.add(m); return { o: m }; }, e => { e.o.visible = vis; e.o.position.set(it.x, 14 + Math.sin(G.time * 3) * 1.2, it.y); e.o.rotation.y += dt * 2; }); }
@@ -1131,7 +1130,7 @@ R3.camera = function (dt) {
   } else {
     cam.fov = 72; const eh = EYE * (P.sneak ? .7 : 1) + Math.abs(Math.cos(P.phase * .5)) * Math.min(1, P.speed / 40) * .35;
     this.eh = lerp(this.eh || eh, eh, Math.min(1, dt * 10));
-    const tr = typeof P2K !== 'undefined' ? P2K.tremor() : 0, pit = P.pitch + P.recoil * .5 + tr * (Math.sin(G.time * 5.3) * .008 + Math.sin(G.time * 11.7) * .004), yaw = P.a + tr * (Math.sin(G.time * 4.1) * .01 + Math.sin(G.time * 9.3) * .005);
+    const tr = 0, pit = P.pitch + P.recoil * .5 + tr * (Math.sin(G.time * 5.3) * .008 + Math.sin(G.time * 11.7) * .004), yaw = P.a + tr * (Math.sin(G.time * 4.1) * .01 + Math.sin(G.time * 9.3) * .005);
     cam.position.set(P.x + sx, this.eh, P.y + sy);
     cam.lookAt(P.x + Math.cos(yaw) * Math.cos(pit) * 100, this.eh + Math.sin(pit) * 100, P.y + Math.sin(yaw) * Math.cos(pit) * 100);
   }

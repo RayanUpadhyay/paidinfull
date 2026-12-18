@@ -384,14 +384,11 @@ function inRect(x0, y0, x1, y1) { return P.x > x0 * T && P.x < (x1 + 1) * T && P
 async function prologue() {
   AU.mood = 1;
   await card('bangalore', async () => {
-    caption('Bangalore', 'Two days after the water went down');
+    caption('Bangalore', 'The night before the flight');
     await wait(1.2);
-    await say('frank', 'The pumps were never free. I knew that when I signed.');
+    await say('frank', 'The loan was never small. I knew that when I signed.');
     await say('leo', 'How much?');
     await say('frank', 'Enough that they want it paid in dirhams.');
-    await say('frank', 'Your friend came by. The one who got you off that ship.');
-    await say('leo', 'The Traveller?');
-    await say('frank', "They're busy. There's a marigold on every shutter on our street.");
     await say('frank', "There's a man in Dubai. Kesar. He says you can work it off.");
     await say('leo', "And if I don't go?");
     await say('frank', '…');
@@ -846,7 +843,7 @@ async function backRoom(at) {
     });
   }
 }
-const BOSS_LINES = ['Business is slow. I like it slow.', "You came back. Most people send someone.", 'Tea is free. Advice costs a coin. Nobody has paid yet.', "No name. Names end up in ledgers.", "Safest corner in Karama. Also the smallest.", "I sat out the flood on a shelf. Water and blocks don't mix.", "The Traveller doesn't need me this month. Bangalore has enough trouble without me.", 'Two hundred and nine phones went off at once. The uncles still talk about it.'];
+const BOSS_LINES = ['Business is slow. I like it slow.', "You came back. Most people send someone.", 'Tea is free. Advice costs a coin. Nobody has paid yet.', "No name. Names end up in ledgers.", "Safest corner in Karama. Also the smallest.", 'Two hundred and nine phones went off at once. The uncles still talk about it.'];
 
 async function chDesert(cp) {
   const L = setLevel(buildCity()); L.fireK = .65; TRAF.want = 10; AU.mood = 3; giveGun(30);
@@ -894,7 +891,7 @@ async function chDesert(cp) {
     await say('frank', 'I know.');
     await beat(1.4); await say('leo', "I'd have signed it too.");
     await say('frank', '…');
-    await say('frank', "The Syndicate's office is shut. Police tape on the door. People are saying Marigold's gone.");
+    await say('frank', 'The man I signed with called. He sold the loan on. All of it.');
     await say('leo', "Then who's holding the book?");
     await say('frank', '…The man you work for, I suppose.');
     await say('leo', 'Not for long.');
@@ -1097,8 +1094,8 @@ async function chPort(cp) {
     await say('frank', "I'm sorry, Leo.");
     await say('leo', "I know. Say it again next week. I'll be ready then.");
     await beat(1.2);
-    await say('frank', 'Your friend kept your harpoon. Said you would want it back.');
-    await say('leo', 'I do.');
+    await say('frank', 'I kept your room the way you left it.');
+    await say('leo', 'Good. I want to sleep in it for a week.');
   });
   debtTo(0);
 }
@@ -1132,11 +1129,11 @@ function pcOpen(p) {
 async function postCredits() {
   abortWaits(); const run = ++G.run; TAPE.k = 0;
   hideOverlays(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.flags = {}; G.free = false; G.part = 1; G.card = null; SKIP.on = false; G.post = true;
-  document.body.classList.remove('cine', 'carded', 'menu', 'paused', 'p2', 'memory');
+  document.body.classList.remove('cine', 'carded', 'menu', 'paused');
   const L = setLevel(buildCity()); TRAF.want = 3; AU.init(); AU.mood = 0; AU.amb({ city: .4 });
   P.mode = 'foot'; P.x = -1e5; P.y = -1e5; P.car = null;   // Leo isn't in Dubai
   const at = (tx, ty) => walkNear(L, tx, ty), fd = $('fade');
-  const pcEnd = () => { G.post = false; try { R3.nightK = 1; } catch (e) { /* no 3D */ } $('pdtease').classList.add('hide'); };
+  const pcEnd = () => { G.post = false; try { R3.nightK = 1; } catch (e) { /* no 3D */ } const t = $('pdtease'); if (t) t.classList.add('hide'); };
   try {
     fd.classList.add('on');
     await scene(async () => {
@@ -1199,7 +1196,8 @@ async function postCredits() {
 }
 // a tap or click on the title card ends it (X, Esc and Enter do too)
 const pcTap = { on: false };
-document.addEventListener('pointerdown', () => { if (!$('pdtease').classList.contains('hide')) pcTap.on = true; });
+// the title card is only on Part 1's page; Past Due loads this file too
+document.addEventListener('pointerdown', () => { const t = $('pdtease'); if (t && !t.classList.contains('hide')) pcTap.on = true; });
 
 // the end of Kesar: Imran goes back to the office with page twelve on his phone. Staged, never shown: slow motion
 // (a plain cut under reduced motion), the world dropping to one held note, a low angle on Kesar, his last two words,

@@ -19,10 +19,10 @@ Wukong as Leo takes Mandalink apart. Nothing is built yet. Status, the build ord
 - **Leo is the antagonist, and still Leo.** He's much darker and much stronger, with red magic, but he keeps his own
   personality and his own reasons. He's never a monster and never announces he's evil.
 - **Who isn't in it:**
-  - Prime never appears, and there's no Prime fight. His wider story stays with the site's seasons.
+  - Prime never appears, and there's no Prime fight. His wider story is left for a later game.
   - Rayan never appears.
   - Vox isn't in Paid in Blood (the room at the end is empty).
-- Dialogue follows SEASON_PLANS.md's rules: short lines, subtext, no monologues, no catchphrases, every villain has a
+- Dialogue follows the rules in `STORY.md`: short lines, subtext, no monologues, no catchphrases, every villain has a
   reason.
 - Reduced motion: cuts instead of camera moves, no shake, every line kept. Phones at 390 px work, with touch controls.
 - **Everything original.** Sun Wukong is the site's own Monkey King, Leo is the site's own Leo, and the enemies are new.
@@ -93,8 +93,8 @@ Leo comes back for the last island.
 - **The fall.** Wukong falls from the edge of the last island into the void. It's permanent: no fake-out, no rescue, no
   last-second catch.
 - **The Heir.** Wukong's son is in the background through the whole chapter: a young figure at the edge of the
-  survivors, never named and never pointed out. As his father falls, he's frozen where he stands. This sets up the
-  site's Season 4 (The Heir).
+  survivors, never named and never pointed out. As his father falls, he's frozen where he stands. He's left for a
+  later game.
 - **The end of Mandalink.** Leo now has Wukong's gold, corrupted into red-gold: the staff, the clones, the
   transformation, the mobility move and the shockwaves. He uses them to take the rest of Mandalink apart, completely,
   and leaves through a rift.
@@ -181,14 +181,10 @@ test before the next one starts.
 
 ### Still to decide
 - **How Leo comes back.** Past Due ends with Prime carrying his body through a rift. How Leo is alive again, and where
-  the red magic comes from, is left open here on purpose: SEASON_PLANS.md is where Prime's story is decided, and this
-  plan mustn't contradict it.
+  the red magic comes from, is left open here on purpose; it must fit Prime being Leo's evil variant.
 - **How Wukong got out of the Registry.** Past Due's scene after the credits has him take his giant form in a
   Registry cell; the Prologue finds him home years on. Whether the escape is shown (a memory, a mural) or only
   referred to is open.
 - **How long it's been since Past Due.** Long enough for Wukong to go grey and his son to grow up; whether time runs
   differently on the island is open.
-- **Prime's face in Past Due.** Past Due shows the burned side of Prime's face, from when it was set after Season 8. If
-  the site's new season order puts Past Due before that scar (see the mywebsite plan PR), Past Due's Prime needs his face
-  unscarred.
 - The enemies' looks, the abilities' exact numbers, the chapter challenges, and the music.

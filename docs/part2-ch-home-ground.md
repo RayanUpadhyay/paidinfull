@@ -1,10 +1,10 @@
 # Past Due (the new Part 2): plan
 
-Past Due replaces Borrowed Time as Part 2. It's built a chapter or two per session, beside the old Part 2 code, which stays
-untouched until Past Due can replace it. Status is at the end.
+Past Due is the sequel to Paid in Full (it replaced Borrowed Time, the old Part 2, which has been removed). It's built a
+chapter or two per session. Status is at the end.
 
 **Launch:** 13 January 2027, as a surprise drop on the same day as Paid in Full and Paid in Blood (only Paid in Full is
-announced). It no longer waits for Season 13. Part 3 is planned in [part3-paid-in-blood.md](part3-paid-in-blood.md).
+announced). Part 3 is planned in [part3-paid-in-blood.md](part3-paid-in-blood.md).
 
 ## Rules for every chapter
 - **Neutral ids and file names.** Rayan decided the school's restrictions don't apply to Past Due's story, so its two
@@ -12,27 +12,27 @@ announced). It no longer waits for Season 13. Part 3 is planned in [part3-paid-i
   (`fx_red`, `down`, `gone`), because the downloads are linked from rayanupadhyay.com and its web filter blocks the
   whole site over a single word. Scan before every commit.
 - Registry agents who lose fold back into the seam of white light they came out of.
-- **Vox** is Vox from the site. Past Due calls him Vox throughout (the speaker label, captions and his portrait). Past
-  Due launches on 13 January 2027, before the site's Season 4, where he tells the player his name; there he says Leo
-  used it too, so Past Due is where the name was first heard. Short lines in his own voice. Chapter 1 never mentions
+- **Vox** is Vox from the site. Past Due calls him Vox throughout (the speaker label, captions and his portrait). The
+  site leaves him unnamed ("Rayan's character"); Past Due is the only place the name is used. Short lines in his own voice. Chapter 1 never mentions
   Rayan and doesn't explain Mandalink; Chapter 5's ending doesn't mention Rayan either. Rayan himself never appears. In
   Chapter 5 Vox falls from the hub's rim into the cloud below; what happens to him isn't shown (no impact, no body), so
   his fate stays open.
 - **Sun Wukong** speaks as he does on the site: short, simple Mandarin, with pinyin and English under it.
-- Dialogue follows SEASON_PLANS.md's rules: short lines, subtext, no monologues, no catchphrases, every villain has a
+- Dialogue follows the rules in `STORY.md`: short lines, subtext, no monologues, no catchphrases, every villain has a
   reason.
 - Reduced motion: cuts instead of camera moves, no shake, no head bob, every line kept. Phones and touch controls work.
-- Everything original: the Registry and the Season 15 team. Prime is the site's own villain, as SEASON_PLANS.md
-  describes him (original too). Only the site's own places, its character, its Monkey King and Prime appear.
+- Everything original: the Registry and Prime (Leo's evil variant). Only the site's own places, its character, its
+  Monkey King and Prime appear. Past Due has its own multiverse and Registry, with no links to anything on the site
+  beyond the room and Mandalink world.
 
 ## The Registry
-Prime's collectors (SEASON_PLANS.md's "Prime's collectors" in Homecoming), an agency that closes files. Charcoal suits, grey gloves, blank brass badges, and (for
+Prime's collectors, an agency that closes files. Charcoal suits, grey gloves, blank brass badges, and (for
 the field agents) helmets with a lit slit and a lit band round the base. They step out of seams of white light that open in walls. They're polite, and they never raise their voices.
 - **Stamp:** a gloved hand pressed to a door or a person freezes it in place for a few seconds (a white seal on it).
 - **Seal:** locks a door or a doorway for good, until the agent who sealed it is gone.
 - **Assessor Vance** leads them. Grey at the temples, no helmet. "Reconciling file" is his only habit.
 - Their reason: Leo paid off a debt that was meant never to be paid. A zero balance is an error in Prime's books,
-  and errors get reconciled. Prime is the man who sold everything in his own world and now collects other worlds, so
+  and errors get reconciled. Prime, Leo's evil variant, is the Leo who sold everything in his own world and now collects other worlds, so
   everything is a debt to him.
 - They text as "Registry": "Please remain where you are. Your file is under review." (Leo has no phone in Mandalink world:
   it's left behind in the room.)
@@ -84,8 +84,7 @@ staying put works one time in three, and moving at the right moment always works
 
 ### Chapter 3: Behind the Bookshelf
 "Please remain where you are." Vox pulls the red book and the bookshelf swings open, and the passage's
-lights come up. Leo: "They'll find me anywhere." Vox: "Then don't be here when they do" (SEASON_PLANS.md's
-line for this moment). A chase through the passage behind it: the corridor, past the alcove, to the fork. A seam of
+lights come up. Leo: "They'll find me anywhere." Vox: "Then don't be here when they do". A chase through the passage behind it: the corridor, past the alcove, to the fork. A seam of
 white light opens in the courtyard wall ("Not left. Straight on"), so they go straight on into the server room, which
 has no other way out: Leo leads the two agents round the console and swings Rack 07's door open into the gap behind
 it: everyone following him ends up behind the door and held up for a few seconds (its swing never reaches where
@@ -288,12 +287,10 @@ are on screen on a phone (11 on a computer).
   0 and open is 1.4, as on the site. (Before this, "shut" swung it round into the wall.)
 - **Stamped or Sealed.** The plan said the door is Stamped, but a Stamp only freezes for a few seconds and a Seal
   locks for good, so the door is Sealed.
-- **Prime, settled.** SEASON_PLANS.md's Prime is not Leo's other self: he's the player's evil variant (the Traveller
-  who said yes to the Salvager), glimpsed in Season 7, arriving in Season 8, then building the Shear in Seasons 9 to 14.
-  Past Due follows that: he's the god-emperor of the other Bangalore, the Registry are his collectors, he uses rift
-  technology and dark red magic as well, and his face is scarred (first planned when Part 2 was set after Season 8; with
-  the January launch that scar needs another look: see the Part 3 plan's open questions). His speaker label is just "Prime" (the site's {N} Prime uses the player's hero name, which
-  Past Due doesn't have).
+- **Prime, settled.** Prime is Leo's evil variant: the Leo from another world who sold everything in it, and now
+  collects other worlds. He's the god-emperor of that other Bangalore, the Registry are his collectors, he uses rift
+  technology and dark red magic as well, and the burned side of his face is kept from the light. His speaker label is
+  just "Prime".
 - **Chapter 1 without the projects.** The dinner doesn't explain Rayan's work any more: no shots or lines about the two
   papers or the AgriBridge map. They just chill.
 - **Chapter 3's passage, as on the site.** The bookshelf swings on its own hinge to the site's angle in the site's 1.8

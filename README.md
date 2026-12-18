@@ -2,19 +2,20 @@
 
 ![Paid in Full](promo/paidinfull-part1-wide.png)
 
-A first-person stealth, shooting and driving thriller set in the same world as rayanupadhyay.com, and drawn in the same style as the site's 3D city.
+A first-person stealth, shooting and driving thriller, drawn in the same style as the 3D city on rayanupadhyay.com.
 
-- **Part 1:** Leo in Dubai during Season 3, working off his family's debt. A prologue, eight chapters and an epilogue.
-- **Part 2 · Borrowed Time:** forty years of Leo's life on the other side of the tear, set during Season 13. Five chapters, with Traveller.
+**What it's about:** Leo is in debt. His father signed for a loan the family can't pay, and a man in Dubai, Kesar, says Leo can work it off. Leo flies out, and the number keeps growing (damages, interest, costs) until the only way to pay it off is to take the ledger itself. A prologue, eight chapters and an epilogue.
+
+- **The story:** Leo paying off the debt, from Bangalore to Dubai and the port at Jebel Ali.
 - **Free roam:** Dubai after Part 1, with side jobs, fist fights, doors to go through, a day and night, and people on the streets.
 
 The story notes are in `STORY.md`.
 
 ## Past Due: the sequel
 
-*Past Due* is the sequel to Paid in Full, and the new Part 2 (it replaces Borrowed Time). It's in the `pastdue/` folder, with its own page, save and Android app, and it's drawn in the site's 3D style.
+*Past Due* is the sequel to Paid in Full. It's in the `pastdue/` folder, with its own page, save and Android app, and it's drawn in the site's 3D style.
 
-**What it's about:** Leo paid off a debt that was never meant to be paid. Prime, the man who sold everything in his own world and now collects other worlds, runs the Registry, a polite agency of helmeted agents who step out of seams of white light and close files. To him a zero balance is an error, and errors get reconciled. He erases Part 1's Dubai and sends Assessor Vance to find Leo. Leo has gone home to Bangalore, to a room on floor 7 kept by Vox, and the Registry follows him there, then through the moon gate into Mandalink world, where Sun Wukong decides the Registry is the most boring thing he's ever seen and joins the fight.
+**What it's about:** Leo paid off a debt that was never meant to be paid. Prime, Leo's evil variant (the Leo who sold everything in his own world and now collects other worlds), runs the Registry, a polite agency of helmeted agents who step out of seams of white light and close files. To him a zero balance is an error, and errors get reconciled. He erases Part 1's Dubai and sends Assessor Vance to find Leo. Leo has gone home to Bangalore, to a room on floor 7 kept by Vox, and the Registry follows him there, then through the moon gate into Mandalink world, where Sun Wukong decides the Registry is the most boring thing he's ever seen and joins the fight.
 
 | # | Chapter | How it plays |
 |---|---|---|
@@ -39,7 +40,7 @@ It's a static web game with no build step. Serve the folder and open it in a bro
 python3 -m http.server 8000
 ```
 
-Then go to http://localhost:8000. The game used to live in the `paidinfull/` folder of the site's repo. To put it online, host this folder anywhere static (GitHub Pages, Vercel, Netlify) and update the URLs in the install steps below. From 13 January 2027 (Season 3), rayanupadhyay.com offers Part 1 as a single-file download (see *The Part 1 download*).
+Then go to http://localhost:8000. The game used to live in the `paidinfull/` folder of the site's repo. To put it online, host this folder anywhere static (GitHub Pages, Vercel, Netlify) and update the URLs in the install steps below. From 13 January 2027, rayanupadhyay.com offers the game as a single-file download (see *The download*).
 
 ## The story
 
@@ -61,24 +62,6 @@ After the credits (or with **After the credits** on the credits screen) comes a 
 
 Leo's own thread runs through it all: voice notes to his dad that he records and never sends, Nani asking why he didn't pick up his father's call, the call he finally takes in the desert, and the homecoming. Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays (damages after the souk, interest after Karama, costs after the camp), which is the point of the story. Saves from before the two new chapters move along to the same chapter. The cutscenes follow the bible's dialogue rules: short lines, subtext and no monologues.
 
-## Part 2 · Borrowed Time
-
-On the title screen under Part 2. It has its own save (`pif-save2`), so it never touches Part 1's progress. In Season 8 Prime collects Leo and takes him through the tear into his red-sky Bangalore. For Traveller a year passes before Season 13; for Leo, forty. Captain Brine is there too: Prime's collectors salvaged him, and he collects debts in years.
-
-| # | Chapter | Leo | How it plays |
-|---|---|---|---|
-| 1 | Collected | 19 | Block 9 at night. Three knocks, then the morning after. |
-| 2 | The Fixer | 25 to 40 | Drive Tomas's van to the Registry and forge a family clean past the collectors, then get Asha out of the camp. |
-| 3 | The Cost | 45 to 50 | Three more forgeries, each one adding a year and a half to Leo's age. Then a memory: the Comet and chai with Rosa. |
-| 4 | Two Clocks | 58 | Traveller arrives and it becomes co-op. A memory of Dubai with Noor, then Pumphouse 3, which takes both of them. |
-| 5 | The Last Night | 58 | The flood. Get Asha, Tomas and Mr. Reddy to the tear while Brine walks the corridors. |
-
-- **Switching:** Tab, the Switch button (where Throw is) or the controller's Y swaps between Leo and Traveller. The other one follows you and shoots at anyone hunting you.
-- **Old Leo** walks slower and runs out of breath, his aim sways with a hand tremor, and his takedowns take a moment's hold. He sees tripwires, opens forged locks (hold E) and can talk some collectors round.
-- **Traveller** is quick. They have the harpoon (one shot, heavy), the scanner (V or Scan shows guards for six seconds) and the rope launcher.
-- **Brine** walks and never runs. A door with a clean name over it stops him. If he reaches you, it's "Taken".
-- **Memories** of young Leo play in daylight with a faded, sepia look.
-
 ## Files
 
 - `index.html`: the page, HUD, menus and styles.
@@ -88,7 +71,6 @@ On the title screen under Part 2. It has its own save (`pif-save2`), so it never
 - `js/story.js`: dialogue, scenes, phone texts, painted cutscene cards and the six chapters.
 - `js/roam.js`: free roam's fist fights, quests and postcards.
 - `js/life.js`: free roam's city life: the clock and weather, pedestrians and cats, doors and interiors, stalls, transit, encounters, ambient sound and the radio.
-- `js/part2.js`: Part 2: its places (Prime's Bangalore, Block 9, the Registry, Pumphouse 3), people, mechanics (age, switching, the scanner, tripwires, Brine and the flood), painted cards and five chapters.
 - `js/r3d.js`: the 3D renderer.
 - `js/main.js`: game state, chapters and checkpoints, the update loop, the 2.5D renderer, HUD and menus.
 - `sw.js` and `manifest.webmanifest`: offline support and installing. Bump `VERSION` in `sw.js` whenever a file changes.
@@ -107,7 +89,7 @@ Free roam has its own save (`pif-roam`): cash, quest steps, postcards and the ti
 - **Fist fights** (`brawl`): punch with fire (jab, jab, hook), hold to block (right mouse, Q, LB or LT, or the Block button), tap to dodge (Space, B, or the Dodge button). Opponents wind up before they swing. BLOCK means a normal punch is coming, and blocking just before it lands parries it and staggers them. DODGE (in red) means a heavy one you can't block. Hitting someone mid wind-up is a counter.
 - **Fights you're meant to lose:** the first bout with the Accountant at the ring, and the jump in Old Debts. The opponent can't be knocked out and ends it on his own terms.
 - **Quests** (❗ on the map): *The ring in the dunes* (three fights, then a rematch once you've done other work or sparred at the boxing club), *The abra ledger* (a yard full of Kesar's men in Deira), *Night fares* (three taxi fares against the clock) and *Old debts* (the jump, then Daoud in the collectors' garage).
-- **Postcards:** eight, each a small nod to rayanupadhyay.com: Mandalink, AgriBridge, the AftërLyfe review, the site itself, both papers, a pool timetable and the meteor. Six glint in the streets, one is at the record shop's listening post, and one is a laptop in the café.
+- **Postcards:** eight, each a small nod to rayanupadhyay.com: Mandalink, AgriBridge, the AftërLyfe review, the site itself, both papers, a pool timetable and the lake in the site's Bangalore. Six glint in the streets, one is at the record shop's listening post, and one is a laptop in the café.
 - **Doors:** Bin Ali Records (a turntable), Qahwa Corner (karak tea heals), Al Ras Boxing Club (the heavy bag and sparring with Karim), the flat (sleep eight hours, save your spawn point, see your progress) and the collectors' garage (only during Old Debts). The city is kept exactly as it was while you're inside, car and quest included. Doors are locked during a police chase.
 - **The clock:** an hour passes every real minute. Sunrise over the dunes, a hot white afternoon, the city lighting up at dusk. The sky, fog, sun, window lights, street lamps and the floor's baked lighting all follow it. Now and then a sandstorm comes in. The call to prayer sounds from the mosques at five set times.
 - **Streets:** pedestrians (commuters, delivery riders, workers, tourists, and families by the creek at night) walk, stop, talk and scatter from gunfire and fast cars. There's a hard cap of 7, 14 or 22 by graphics quality. There are stray cats in the alleys, street names in Arabic and English, and billboards that cycle their ads.
@@ -152,19 +134,20 @@ The game logic is all 2D (x, y on the ground). Two renderers read it:
   - **Frame-rate governor (`R3.govern`):** on Auto it drops a step (pixel ratio first, then shadows and lights) when frames fall below 45 fps, and climbs back after sustained 57+ fps. Phones start at Medium.
 - **2.5D (fallback):** a canvas renderer with pseudo-3D roofs. It's used automatically if WebGL or the Three.js module fails, and you can choose it in Settings (turn off "3D world").
 
-## The Part 1 download
+## The download
 
 ```bash
 python3 tools/build-download.py
 ```
 
-This builds `dist/paid-in-full.html`: Part 1 as one self-contained file (about 1.2 MB) that runs by double-clicking it, offline, in any modern browser. Every script is inlined, Three.js goes into an inline module, the manifest and service worker are left out, and Part 2 is swapped for `tools/part2-stub.js`. Its menu entry, credits and any line that names Part 2's characters are stripped too, and the build fails if any are left. rayanupadhyay.com serves a copy at `downloads/paid-in-full.html` from 13 January 2027 (Season 3). Rebuild and copy it there after any change to Part 1.
+This builds `dist/paid-in-full.html`: the game as one self-contained file (about 1.2 MB) that runs by double-clicking it, offline, in any modern browser. Every script is inlined, Three.js goes into an inline module, and the manifest and service worker are left out. The build fails if anything from Past Due is left in the page apart from the title card after the credits. rayanupadhyay.com serves a copy at `downloads/paid-in-full.html` from 13 January 2027. Rebuild and copy it there after any change.
 
-`python3 tools/build-download.py --part2` builds the Part 2 download, `dist/paid-in-full-part2.html`: the whole game in one file, with Part 2 kept in (about 1.3 MB). rayanupadhyay.com serves a copy at `downloads/paid-in-full-part2.html` from 20 October 2027, when Season 13 starts.
+`python3 tools/build-download.py --pastdue` builds Past Due's own download, `dist/past-due.html`.
+
 
 ## Promo art
 
-`promo/` has key art for both parts, each at 1920×1080 (16:9) and 1080×1350 (4:5 for social posts). It's drawn from the game's own painted scenes and logo.
+`promo/` has key art for Paid in Full, each at 1920×1080 (16:9) and 1080×1350 (4:5 for social posts). It's drawn from the game's own painted scenes and logo.
 
 ## Installing
 
@@ -184,10 +167,6 @@ There's no test suite, but there are headless playthroughs in `tests/`. Each one
 
 ```bash
 node tests/part1.js
-```
-
-```bash
-node tests/part2.js
 ```
 
 ```bash
@@ -211,7 +190,6 @@ node tests/placement.js
 ```
 
 - **`part1.js`:** the prologue to the credits.
-- **`part2.js`:** all five chapters. Pass a chapter number as a second argument to start later.
 - **`postcredits.js`:** Past Due's two scenes after the credits, played to the end and then skipped. It checks that Vox, the island and Prime are all in frame at the end of the pull-back, and takes a screenshot at each beat. Add `phone` or `reduce` after the screenshot folder for a phone or reduced motion.
 - **`pastdue.js`:** Past Due's chapters from the prologue to the credits. Pass `1`, `2`, `5` or `v` after the folder and the mode (`phone`, `reduce` or `-`) to start later.
 - **`scenes.js`:** the Scenes menu. It checks that unseen scenes are locked with no titles, then unlocks them all and plays every one (a few to the end, the rest skipped with X), checking each comes back to the list and leaves the save unchanged, then Watch all and quitting a replay. Set `SCENES=id,id` to try just a few. Add `phone` or `reduce` after the screenshot folder.
@@ -220,4 +198,4 @@ node tests/placement.js
 
 Set `BASE` to test somewhere other than localhost:8000. Screenshots go to the folder given as the first argument. Software rendering is slow, so each one takes 10 to 25 minutes.
 
-For a quick look, `index.html?ch=N&cp=M` jumps to a chapter and checkpoint, and `&part=2` switches to Part 2 (whose chapters are numbered from 0 there). `window.PIF` exposes the game state.
+For a quick look, `index.html?ch=N&cp=M` jumps to a chapter and checkpoint. `window.PIF` exposes the game state.
