@@ -279,6 +279,8 @@ function weaponStep(dt) {
   if (!G.scene && P.mode === 'foot' && gn.has && (IN.swap || IN.sel)) { const w = IN.sel === 1 ? 'gun' : IN.sel === 2 ? 'knife' : P.wpn === 'gun' ? 'knife' : 'gun'; if (w !== P.wpn) { P.wpn = w; gn.reload = 0; AU.sfx('swap'); } }
   if (gn.reload > 0) { gn.reload -= dt; if (gn.reload <= 0) { gn.reload = 0; const n = Math.min(gn.cap - gn.mag, gn.res); gn.mag += n; gn.res -= n; } }
   if (G.scene || G.failed || P.mode !== 'foot' || !gn.has) return;
+  // a moment where Leo won't use it (Kesar in the office): the trigger does nothing, and a level says why
+  if (G.holdFire && (IN.fire || IN.whip)) { if (G.holdFire.call) G.holdFire(); return; }
   if (P.wpn === 'knife') { if (IN.fire) knifeAttack(); return; }
   if (IN.reload) reload();
   if (IN.whip) { pistolWhip(); return; }

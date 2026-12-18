@@ -1022,17 +1022,17 @@ async function chPort(cp) {
     removeNPC(kes);
     checkpoint(3);
   }
-  // Kesar stands between Leo and the door: put the gun away and walk past, or don't
+  // Kesar stands between Leo and the door. Leo can't bring himself to shoot him: he puts the gun away and walks past,
+  // or goes round. Kesar's end is Imran's, later, and only Imran's (one death, not a man shot down and then shot again)
   if (cp <= 3) {
     if (cp === 3) placePlayer(L.marks.laptop.x, L.marks.laptop.y + 8, -Math.PI / 2);
-    const kg = makeGuard({ route: [[32, 7]], hp: 150, light: false }, 98, 'kesar'); kg.x = 32.1 * T; kg.y = 6.9 * T; kg.passive = true; faceTo(kg, P); G.guards.push(kg);
+    const kg = addNPC('kesar', 32.1 * T, 6.9 * T, 0); faceTo(kg, P);
     setObj('Kesar is between you and the door', { x: kg.x, y: kg.y, r: 26 });
-    toast(hint('Put the gun away (<kbd>2</kbd>) and walk past him. Or don\'t.', 'Tap <b>Swap</b> to put the gun away and walk past him. Or don\'t.'), 7);
-    await until(() => kg.state === 'down' || (dist(P.x, P.y, kg.x, kg.y) < 34 && P.wpn !== 'gun') || !inRect(27, 4, 35, 9));
-    if (kg.state === 'down') {
-      G.flags.kesar = 'down';
-      await scene(async () => { await camTo(kg.x, kg.y, 380, .5); await say(null, 'Kesar sat down against the desk. He was still breathing.'); await say('leo', 'Eleven years, you said. You could have let it stop with you.'); });
-    } else if (inRect(27, 4, 35, 9)) {
+    toast(hint('Put the gun away (<kbd>2</kbd>) and walk past him.', 'Tap <b>Swap</b> to put the gun away and walk past him.'), 7);
+    let told = 0;
+    G.holdFire = () => { if (G.time - told < 4) return; told = G.time; faceTo(kg, P); bark('kesar', told > 0 && G.flags.kesarTold ? 'Everyone does.' : 'Go on, then. Everyone does.', 4); G.flags.kesarTold = true; toast("Leo's hand won't do it. Put the gun away and walk past him.", 4); };
+    try { await until(() => (dist(P.x, P.y, kg.x, kg.y) < 34 && P.wpn !== 'gun') || !inRect(27, 4, 35, 9)); } finally { G.holdFire = null; }
+    if (inRect(27, 4, 35, 9)) {
       G.flags.kesar = 'spared';
       await scene(async () => {
         faceTo(kg, P); faceTo(P, kg);
@@ -1042,6 +1042,7 @@ async function chPort(cp) {
         await say('kesar', '…No. I suppose I\'m not.');
       });
     } else bark('kesar', 'Run, then. Everyone does.', 4);
+    removeNPC(kg);
     setObj(''); checkpoint(4);
   }
   if (cp >= 4) placePlayer(29.5 * T, 11 * T, Math.PI / 2);
@@ -1205,7 +1206,6 @@ document.addEventListener('pointerdown', () => { if (!$('pdtease').classList.con
 // a cut to black on the moment, a long silence, and then Leo at the gate, who hears it from across the port
 async function kesarEnd(L, im) {
   const fade = $('fade'), cut = on => { fade.style.transition = 'none'; fade.classList.toggle('on', on); void fade.offsetWidth; fade.style.transition = ''; };
-  const down = G.flags.kesar === 'down';
   G.guards = G.guards.filter(g => g.look !== LOOK.kesar);   // Kesar stays in the office from here on, as part of the scene
   try {
     await scene(async () => {
@@ -1218,14 +1218,14 @@ async function kesarEnd(L, im) {
       imr.goal = { x: imr.x + 4 * T, y: imr.y - 5 * T, spd: 60 }; await wait(1.6); removeNPC(imr);
       // the office
       cut(true); await wait(.3);
-      const kx = down ? 33.4 * T : 34.6 * T, ky = down ? 6.6 * T : 7.8 * T;   // the inner office, past the door at 31, 6
-      const kes = addNPC('kesar', kx, ky, -Math.PI / 2); kes.sit = down;
+      const kx = 34.6 * T, ky = 7.8 * T;   // the inner office, past the door at 31, 6
+      const kes = addNPC('kesar', kx, ky, -Math.PI / 2);
       const im2 = addNPC('imran', 29.5 * T, 10.6 * T, -Math.PI / 2); for (const d of L.doors) d.want = true;   // he leaves the doors open behind him
       SHOT.force = { kesar: ['low', 'imran'], imran: ['close', 'kesar'] };
       CAM.x = CAM.tx = kx; CAM.y = CAM.ty = ky; await camTo(kx, ky, 300, 0);
       AU.held(true); if (!RM) G.slow = .45;
       shot('high', kes, im2); cut(false);
-      await say(null, down ? 'Kesar was still sitting against the desk. He heard the door and did not look round.' : 'Kesar was at the window, watching the gate. He heard the door and did not look round.');
+      await say(null, 'Kesar was at the window, watching the gate. He heard the door and did not look round.');
       await walkPath(im2, [[29.5, 9.4], [28.5, 8.3], [28.5, 6.5], [30.6, 6.5], [32.4, 6.7]], 50); faceTo(im2, kes); faceTo(kes, im2);
       await beat(1.6);
       await say('imran', 'Page twelve.');

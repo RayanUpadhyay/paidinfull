@@ -110,7 +110,10 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await p.screenshot({ path: out + '/q_ch5office.png' });
   await until(() => /Kesar is between/.test(PIF.G.obj), 30000);
   await p.screenshot({ path: out + '/q_kesar.png' });
-  await ev(() => { PIF.P.wpn = 'knife'; const k = PIF.G.guards.find(g => g.key === 'kesar'); PIF.P.x = k.x + 20; PIF.P.y = k.y + 10; });
+  // Leo can't shoot him: the trigger does nothing and Kesar is never a target
+  { const r = await ev(async () => { PIF.P.wpn = 'gun'; const g = PIF.P.gun || {}, m0 = g.mag; const t0 = performance.now(); while (performance.now() - t0 < 600) { PIF.IN.fire = true; await new Promise(r => requestAnimationFrame(r)); } return { hold: !!PIF.G.holdFire, shot: (PIF.P.gun || {}).mag !== m0, guard: PIF.G.guards.some(g => g.look === LOOK.kesar) }; });
+    console.log('kesar hold fire', JSON.stringify(r)); if (!r.hold || r.shot || r.guard) errs.push('KESAR could be shot ' + JSON.stringify(r)); }
+  await ev(() => { PIF.P.wpn = 'knife'; const k = PIF.G.npcs.find(n => n.look === LOOK.kesar); PIF.P.x = k.x + 20; PIF.P.y = k.y + 10; });
   await until(() => /Imran is at the west gate/.test(PIF.G.obj), 30000);
   console.log('kesar', JSON.stringify(await ev(() => PIF.G.flags)));
   await ev(() => { PIF.P.wpn = 'gun'; const im = PIF.G.guards.find(g => g.key === 'imran'); PIF.P.x = im.x + 260; PIF.P.y = im.y; GD.R = 250; GD.near = 44; });
