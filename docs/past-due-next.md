@@ -1,5 +1,13 @@
 # Past Due: story changes for next week
 
+> **Changed 28 Dec 2026 (Rayan):** Prime is cut. The Registry is run by **Ranger** (real name Soham, revealed only in
+> Paid in Full 3), never shown: a voice and a silhouette in the Prologue, a masked man on the Far Range summit at the
+> end. The agents are mind-controlled people from his powered town (an agent who hesitates in Chapter 2, keepsakes
+> left in the siege, and they wake up as themselves at the end). The ending is now: Vance taken back, Vox falls,
+> Wukong breaks out of the cell (no longer after the credits), sees who the agents were, turns on Leo and sends him
+> back; Leo alone on the summit; Ranger walks up, a few lines, black. Section 5 below ("Keep Prime rare") and every
+> other mention of Prime are superseded; read them as Ranger's Registry. `STORY.md` has the current version.
+
 A one-page outline to agree on before building. Past Due stays non-grounded: it's set in the site's universe, and
 the Registry and Prime stay. This branch already holds the engagement work: cooking under a minute, barricades with
 limited crates, and the three-phase Vance fight. It still has to be tested, built and shipped.

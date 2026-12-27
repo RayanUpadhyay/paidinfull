@@ -1,5 +1,9 @@
 # Paid in Blood (Part 3): plan
 
+> **Out of date (28 Dec 2026):** this plan was written for Past Due's old ending (Prime, Leo's death). Past Due now
+> ends with Wukong sending Leo home and Ranger on the Far Range summit, and Prime is cut. Replan before building;
+> Paid in Full 3 is where Ranger's name (Soham) and face are revealed.
+
 Paid in Blood is Part 3, after Paid in Full (Part 1) and Past Due (Part 2). It picks up after Past Due's ending: Leo
 was shot down at the edge of the hub, and Prime carried his body through a rift. Here Leo comes back, and you play Sun
 Wukong as Leo takes Mandalink apart. Nothing is built yet. Status, the build order and the open questions are at the end.

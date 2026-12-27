@@ -20,6 +20,13 @@ function drawPortrait(cnv, key) {
   g.fillStyle = L.top; g.beginPath(); g.ellipse(cx, s + 8 * k, 40 * k, 34 * k, 0, 0, TAU); g.fill();
   if (L.vest) { g.fillStyle = L.vest; g.beginPath(); g.moveTo(cx - 30 * k, s); g.lineTo(cx - 10 * k, 74 * k); g.lineTo(cx - 4 * k, s); g.fill(); g.beginPath(); g.moveTo(cx + 30 * k, s); g.lineTo(cx + 10 * k, 74 * k); g.lineTo(cx + 4 * k, s); g.fill(); }
   if (L.hood) { g.fillStyle = L.top2; g.beginPath(); g.ellipse(cx, 76 * k, 30 * k, 12 * k, 0, Math.PI, TAU); g.fill(); }
+  // a shape and nothing more (Past Due's Prologue)
+  if (L.sil) { g.fillStyle = '#050507'; g.beginPath(); g.ellipse(cx, s + 8 * k, 40 * k, 34 * k, 0, 0, TAU); g.fill(); g.fillRect(cx - 7 * k, 60 * k, 14 * k, 16 * k); g.beginPath(); g.ellipse(cx, 47 * k, 20 * k, 24 * k, 0, 0, TAU); g.fill(); return; }
+  // a masked figure (Past Due's Ranger): the hood and the mask, never a face
+  if (L.mask) { g.fillStyle = L.top2; g.beginPath(); g.ellipse(cx, 48 * k, 27 * k, 32 * k, 0, 0, TAU); g.fill(); g.fillRect(cx - 27 * k, 48 * k, 54 * k, 30 * k);
+    g.fillStyle = L.mask; g.beginPath(); g.ellipse(cx, 49 * k, 17 * k, 22 * k, 0, 0, TAU); g.fill();
+    g.fillStyle = '#16181e'; g.fillRect(cx - 11 * k, 43 * k, 8 * k, 2.4 * k); g.fillRect(cx + 3 * k, 43 * k, 8 * k, 2.4 * k);
+    g.strokeStyle = '#b58a3c'; g.lineWidth = 1.6 * k; g.beginPath(); g.moveTo(cx - 15 * k, 58 * k); g.lineTo(cx + 15 * k, 38 * k); g.stroke(); return; }
   g.fillStyle = shade(L.skin, .9); g.fillRect(cx - 7 * k, 62 * k, 14 * k, 14 * k);
   if (L.scarf) { g.fillStyle = L.scarf; g.beginPath(); g.ellipse(cx, 46 * k, 27 * k, 31 * k, 0, 0, TAU); g.fill(); g.beginPath(); g.moveTo(cx - 24 * k, 60 * k); g.lineTo(cx + 24 * k, 60 * k); g.lineTo(cx + 30 * k, 84 * k); g.lineTo(cx - 30 * k, 84 * k); g.fill(); }
   g.fillStyle = L.skin; g.beginPath(); g.ellipse(cx, 46 * k, 19 * k, 23 * k, 0, 0, TAU); g.fill();

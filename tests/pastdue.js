@@ -48,8 +48,6 @@ const BASE = process.env.BASE || 'http://localhost:8000';
     // what to shoot at: the boss's next part (one the shot would really reach), or the nearest agent
     const target = () => {
       const S = PD.sg, V = S.boss;
-      // Prime: straight at him (it does nothing)
-      if (S.prShoot && S.pr) { const q = S.pr.e.o.position; return { p: new R3.T3.Vector3(q.x, q.y + 1.3, q.z), boss: 1, d: 0 }; }
       // Vance: only while he's up, and only early in his aim (then it's time to get down)
       if (V && !V.dead && !V.out && !V.sealed) {
         const tw = PD_VG.tw * pdDiff().tele / .55, up = V.cr < .6 && (V.st === 'move' || V.st === 'stun' || V.st === 'reseal' || (V.st === 'aim' && V.t < tw * .5));
@@ -127,13 +125,14 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   if (!from5) {
   if (!from2) {
   if (!from1) {
-  // the prologue: the Registry, Prime's office, Dubai
+  // the prologue: the Registry, Ranger's office (a shape and a voice), Dubai
   await until(() => PD.where === 'hq', 60000); await p.waitForTimeout(2500); await shot('0hq');
   await line('Erase it'); await p.waitForTimeout(900); await shot('0order');
   await until(() => PD.where === 'dxb', 90000); await p.waitForTimeout(3000); await shot('0dubai');
   // the software renderer draws the whole city at about a frame a second, so read on past the shot (the probes cover it)
   await ev(() => { SKIP.on = true; });
-  await line('Now find Leo'); await p.waitForTimeout(600); await shot('0prime');
+  await line('Now find Leo'); await p.waitForTimeout(600); await shot('0ranger');
+  if (await ev(() => !PD.hq || !PD.hq.ranger || PD.hq.ranger.o.children.length < 2)) errs.push('PROLOGUE no shape at the window');
   // Chapter 1: the taxi (a cutscene), then the room: an evening to walk about in, and cooking at the desk
   await until(() => PD.where === 'taxi', 180000); await p.waitForTimeout(2600); await shot('1taxi');
   await until(() => !!document.querySelector('.bub.them'), 60000, false); await p.waitForTimeout(1500); await shot('1phone');
@@ -450,34 +449,29 @@ const BASE = process.env.BASE || 'http://localhost:8000';
     console.log('seated feet', JSON.stringify(f)); if (f.some(q => !q.in || !q.see || q.y > 0)) errs.push('SEAT Leo\'s legs not hanging in view ' + JSON.stringify(f)); }
   { const k = await ev(() => ({ isl: pdOkMl(...pdPolar(30, 11.5)), stone: pdOkMl(...pdPolar(30, 6.1)), hub: pdOkMl(.5, .5) })); console.log('sunk (Vox\'s island)', JSON.stringify(k));
     if (k.isl || k.stone || !k.hub) errs.push('SUNK Vox\'s island can still be stood on ' + JSON.stringify(k)); }
-  // after the siege: Leo alone; Prime; a fight he can't win; the tree; the limp; the extraction
+  // after the siege: Leo alone among the agents; the holding cell; they wake; Wukong sends him back; the summit
   await until(() => PIF.G.obj === 'Look around' && PD.free, 90000); await p.waitForTimeout(2500); await shot('55aftermath');
   if (!(await ev(() => PD.ml.home.visible && !PD.ml.rim1.visible))) errs.push('AFTER the portal should stand there dead and dark');
-  await line('past due, Leo'); await p.waitForTimeout(500); await shot('56prime');
-  await until(() => PIF.G.obj === 'Shoot' && PD.free, 60000); await bot('play');
-  await until(() => PD.sg.prHits >= 4, 120000, false); await shot('57shoot');
-  await until(() => !PD.sg.prShoot, 120000, false); await bot('off'); console.log('prime: hits', await ev(() => PD.sg.prHits));
-  await until(() => PD.sg.thrown, 60000); await shot('58tree');
-  await until(() => !!PD.sg.drag && PD.free, 60000); await ev(() => { IN.my = -.8; }); await p.waitForTimeout(2500); await shot('59limp');
-  console.log('limp', JSON.stringify(await ev(() => ({ k: PD.sg.drag && PD.sg.drag.k, hp: PD.sg.hp, roll: +(PD.roll || 0).toFixed(3) }))));
-  await until(() => PD.sg.bones && PD.sg.bones.g.visible, 60000, false); await ev(() => { IN.my = 0; });
-  await p.waitForTimeout(RM_WAIT); await shot('60take1'); await p.waitForTimeout(2600); await shot('61take2'); await p.waitForTimeout(2600); await shot('62take3');
-  await line('Paid'); await shot('63paid');
-  await until(() => !PD.sg.pr.e.o.visible, 60000); await p.waitForTimeout(800); await shot('64portal'); await p.waitForTimeout(3500); await shot('65empty');
-  await until(() => PD.where === 'uni', 120000); await p.waitForTimeout(2500); await shot('66uni1');
-  await until(() => PD.sg.uni && PD.sg.uni.fx, 120000); await p.waitForTimeout(900); await shot('66uni2');
-  await until(() => PD.sg.uni && PD.sg.uni.gr, 120000); await p.waitForTimeout(900); await shot('66uni3');
-  await line('back for the monkey'); await p.waitForTimeout(500); await shot('66universe');
+  if (await ev(() => (PD.sg.civ || []).filter(c => c.e.o.visible).length) < 4) errs.push('AFTER the agents should be lying on the hub');
+  await until(() => PD.post && PD.post.stage === 'giant', 240000); await p.waitForTimeout(2500); await shot('56cell');
+  await line('Where is this'); await p.waitForTimeout(500); await shot('57wake');
+  await line('My daughter'); await p.waitForTimeout(500); await shot('58beads');
+  { const h = await ev(() => (PD.sg.civ || []).filter(c => c.e.hel && c.e.hel.g.parent === c.e.head).length); if (h) errs.push('WAKE ' + h + ' still in their helmets'); }
+  await line('They were people'); await p.waitForTimeout(500); await shot('59people');
+  await line('Go back'); await p.waitForTimeout(500); await shot('60goback');
+  await until(() => PD.where === 'peak', 60000); await p.waitForTimeout(2500); await shot('61summit');
+  await line('Good view'); await p.waitForTimeout(500); await shot('62ranger');
+  await line('I will'); await p.waitForTimeout(500); await shot('63mask');
+  if (await ev(() => !/^Ranger$/.test(document.getElementById('dlgN').textContent))) errs.push('SUMMIT the masked man\'s label should be Ranger');
   console.log('fails in Chapter 5', fails.length + 1, JSON.stringify(fails));
   // Leo on his mark: in each of Chapter 5's scenes that happen in one place, he's on it and still the whole time
   const ml = await ev(() => (PD.markLog || []).map(r => ({ id: r.id, bad: r.bad, n: r.n })));
   console.log('marks', JSON.stringify(ml), 'stills', [...marks].join(','));
-  for (const id of ['vance in', 'freeze', 'vox taken', 'his file', 'vance down', 'vox falls', 'seated', 'prime']) if (!ml.some(r => r.id === id && r.n > 0)) errs.push('MARK no scene on the mark ' + id);
+  for (const id of ['vance in', 'freeze', 'vox taken', 'his file', 'vance down', 'vox falls', 'seated', 'wake', 'sent']) if (!ml.some(r => r.id === id && r.n > 0)) errs.push('MARK no scene on the mark ' + id);
   for (const r of ml) if (r.bad) errs.push('MARK Leo left his mark in ' + r.id + ' (' + r.bad + ' of ' + r.n + ' frames)');
   markRun = false;
-  // the end card, then the two scenes after the credits (tests/postcredits.js covers them in detail)
+  // the end card, then the scene after the credits (tests/postcredits.js covers it in detail)
   await until(() => PD.post && PD.post.id === 1 && PD.where === 'post', 120000); await p.waitForTimeout(1500); await shot('67post1');
-  await until(() => PD.post && PD.post.id === 2 && PD.where === 'post', 240000); await p.waitForTimeout(1500); await shot('68post2');
   await until(() => PIF.G.mode === 'menu', 240000); await p.waitForTimeout(1200); await shot('40menu');
   console.log('save', await ev(() => localStorage.getItem('pif-pd')), 'menu', await ev(() => document.getElementById('mNewS').textContent));
   if (await ev(() => document.getElementById('mNewS').textContent) !== 'All chapters played') errs.push('MENU the menu doesn\'t say All chapters played');

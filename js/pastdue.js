@@ -107,10 +107,11 @@ const PD_SCN = [
   ['c5-dusk', 5, 'The ring road at dusk', 4, 0], ['c5-seams', 5, 'Too many seams', 4, 1], ['c5-far', 5, 'The far island', 4, 2], ['c5-hub', 5, 'The last stand', 4, 3],
   ['c5-vance', 5, 'Assessor Vance', 4, 4], ['c5-noted', 5, 'Noted', 4, 4], ['c5-voxtaken', 5, 'They take Vox', 4, 4], ['c5-file', 5, 'His file', 4, 5], ['c5-down', 5, 'Zero', 4, 5],
   ['c5-badge', 5, 'File escalated', 4, 7], ['c5-run', 5, 'Go, go', 4, 7], ['c5-grip', 5, 'The grip', 4, 7], ['c5-rim', 5, 'At the rim', 4, 7],
-  ['e-prime', 6, 'Prime', 4, 8], ['e-thrown', 6, 'Thrown', 4, 8], ['e-take', 6, 'Past due', 4, 8], ['e-planets', 6, 'Somewhere else', 4, 8],
-  ['p-vox', 7, 'Vox wakes', 4, 20], ['p-wukong', 7, 'A holding cell', 4, 20]
+  ['e-cell', 6, 'A holding cell', 4, 8], ['e-wake', 6, 'Who they were', 4, 8], ['e-sent', 6, 'Go back', 4, 8], ['e-summit', 6, 'The summit', 4, 8],
+  ['p-vox', 7, 'Vox wakes', 4, 20]
 ];
-const pdScSeen = () => { const s = store.get('pd-scenes', []); return Array.isArray(s) ? s : []; };
+// the holding cell used to play after the credits (p-wukong); it's part of the ending now (e-cell)
+const pdScSeen = () => { const s = store.get('pd-scenes', []); return Array.isArray(s) ? s.map(id => id === 'p-wukong' ? 'e-cell' : id) : []; };
 function pdScSeenAdd(id) { const s = pdScSeen(); if (!s.includes(id)) { s.push(id); store.set('pd-scenes', s); } }
 function pdScenesHTML() {
   const s = pdScSeen(), esc = pdEsc; let h = '<h3>Scenes</h3><div class="chl scl" id="pdScl">', g = -1, n = 0;
@@ -773,7 +774,7 @@ function pdRegStep(dt) {
       else { gx = a.x; gz = a.z; gyaw = pdYaw(ix, iz) + Math.sin(T * 2.4) * .6; }
       if (a.inv.t <= 0) a.inv = null;
     }
-    if (Rg.turn) { const n = Rg.near === a, d = Math.hypot(PD.x - a.x, PD.z - a.z); if (n && d > 1.2 && !RM) { a.x += (PD.x - a.x) / d * dt * .6; a.z += (PD.z - a.z) / d * dt * .6; } }
+    if (Rg.turn) { const n = Rg.near === a, d = Math.hypot(PD.x - a.x, PD.z - a.z); if (n && d > 1.2 && !RM && !(Rg.hes > 0)) { a.x += (PD.x - a.x) / d * dt * .6; a.z += (PD.z - a.z) / d * dt * .6; } }
     else if (RM || a.inv) { a.x += (gx - a.x) * (RM ? 1 : Math.min(1, dt * 6)); a.z += (gz - a.z) * (RM ? 1 : Math.min(1, dt * 6)); }
     else {
       // people walking a search: a steady pace towards where the plan has them, and the head looking about as they go
@@ -788,6 +789,8 @@ function pdRegStep(dt) {
     const e = a.e, mv = s.moving && !Rg.turn; e.o.position.set(a.x, 0, a.z); e.o.rotation.y = a.yaw;
     a.walk += mv ? dt * 7 : 0; const sw = mv && !RM ? Math.sin(a.walk) : 0;
     e.legs[0].rotation.z = sw * .45; e.legs[1].rotation.z = -sw * .45; e.arms[0].a.rotation.z = -sw * .35; e.arms[1].a.rotation.z = s.check >= 0 || Rg.turn ? 1.35 : 1.0;
+    // the one nearest him, his hand halfway up, stops; it shakes; then it goes on (they aren't all sure)
+    if (Rg.hes > 0 && Rg.near === a) { Rg.hes -= dt; e.arms[1].a.rotation.z = .95 + (RM ? 0 : Math.sin(G.time * 38) * .05); }
     a.cg.visible = s.on; a.cg.position.x = a.x; a.cg.position.z = a.z; a.cg.rotation.y = a.yaw;
     a.cone.material.opacity += ((s.check >= 0 || Rg.turn ? .42 : .26) - a.cone.material.opacity) * Math.min(1, dt * 6);
     // the seam they came through closes behind them
@@ -856,13 +859,12 @@ function pdStep(dt) {
   if (G.paused) return;
   if (PD.where === 'taxi') pdTaxiStep(dt);
   if (PD.where === 'ml' && PD.ml) pdMlStep(dt);
-  if (PD.where === 'uni') pdUniStep(dt);
+  if (PD.where === 'peak') pdPeakStep(dt);
   if (PD.where === 'tun') pdTunStep(dt);
   if (PD.where === 'hq') pdHqStep(dt);
   if (PD.where === 'dxb') pdDubaiStep(dt);
   if (PD.where === 'post') { pdPostDxbStep(dt); pdPostCellStep(dt); }
   pdTalkStep(dt); pdMarkStep();
-  if (PD.sg && PD.sg.pr) pdPrimeStep(dt);
   if (PD.sg && PD.sg.on) pdSgStep(dt); else pdMove(dt);
   if (PD.shot) PD.shot.t += dt;
   if (PD.shake > 0) PD.shake = Math.max(0, PD.shake - dt * 2.5);
@@ -882,7 +884,7 @@ function pdStep(dt) {
     pdRufStep(dt); pdRegStep(dt); pdPassStep(dt); pdGateStep(dt); pdKitStep(dt); if (PD.duel) pdDuelStep(dt);
     if (R.reg.turn && !RM) { const a = R.reg.near; if (a) { const want = Math.atan2(-(a.x - PD.x), -(a.z - PD.z)); PD.yaw += angDiff(PD.yaw, want) * Math.min(1, dt * 3); PD.pitch += (-.05 - PD.pitch) * Math.min(1, dt * 3); } }
   }
-  if (PD.free && !G.scene && $('panel').classList.contains('hide') && IN.act && !(PD.sg && PD.sg.on && PD.sg.prShoot)) { const pr = pdPrompt(); if (pr) pr.fn(); }
+  if (PD.free && !G.scene && $('panel').classList.contains('hide') && IN.act) { const pr = pdPrompt(); if (pr) pr.fn(); }
 }
 function pdPrompt() {
   if (PD.free && PD.where === 'ml') return pdMlPrompt();
@@ -905,7 +907,7 @@ function pdHud() {
   setText('bActL', pr ? pr.label.split(' ')[0] : 'Use'); setCls('bAct', 'lit', !!pr); setCls('bAct', 'hide', !live);
   setCls('bSneak', 'hide', !(live && PD.ch === 1)); setCls('bSneak', 'on2', IN.sneak);
   setCls('lookpad', 'hide', !live);
-  const sg = PD.sg && PD.sg.on && !(PD.sg.aft && !PD.sg.prShoot); if (PD.sg && PD.sg.aft && !sg) { setCls('bAct', 'hide', true); }
+  const sg = PD.sg && PD.sg.on && !PD.sg.aft; if (PD.sg && PD.sg.aft && !sg) { setCls('bAct', 'hide', true); }
   if (sg) { pdSgHud(); setCls('bAct', 'hide', true); setCls('lookpad', 'hide', !live || !IN.touch); }
   const hint = $('pdHint'); hint.textContent = sg ? (!locked() && !PD.noLock ? 'Click to aim · Esc to pause' : 'WASD · Shift run · LMB fire · RMB aim · R reload · walk into blocks for cover · Space roll · C slide · V shove · 1–5 powers') : !locked() && !PD.noLock ? 'Click to look around · Esc to pause' : PD.ch === 1 ? 'WASD walk · C crouch · E use · Esc pause' : 'WASD walk · E use · Esc pause'; hint.classList.toggle('hide', !PD.free);
 }
@@ -938,7 +940,8 @@ function pdFree(x, z, yaw) { Object.assign(PD, { x, z, yaw, pitch: 0, lock: fals
 /* ---------- Prologue: the Registry ----------
    Registry headquarters, as a working office that happens to be the size of a sky: desks to the horizon, clerks
    stamping files, screens showing other universes, retrieval agents filing out on assignments, the workers who aren't
-   built like people. Then Prime's office (his Sceptre on its stand beside him, never used here), Vance's report, a
+   built like people. Then the office at the end of the hall: Ranger, who runs the Registry, only a shape against his
+   window and a voice (his face is never seen), Vance's report, a
    projection of Dubai, the order, and Dubai simply stops existing: no blast, no fire, buildings and streets and people
    just aren't there any more. Then the order about Leo, and the title. All built here from boxes and canvases. */
 LOOK.clerk = { name: 'Registry clerk', skin: '#9c9a96', hair: '#2a2a2a', top: '#3a3d44', top2: '#33363c', legs: '#2b2d31', col: '#dfe6ee' };
@@ -958,16 +961,6 @@ function pdHqScreen(kind) {
     g.fillText({ a: 'UNIVERSE 4-417 · TWO SUNS · NOMINAL', b: 'UNIVERSE 88-B · TIDE CITY · NOMINAL', c: 'UNIVERSE 12-F · WINTER LINE · NOMINAL', d: 'UNIVERSE 301 · NIGHT MARKET · REVIEW', e: 'UNIVERSE 9-9 · EMBER · CLOSED', f: 'UNIVERSE 0 · DUBAI · DISCREPANCY' }[kind], 10, h - 7);
     g.strokeStyle = 'rgba(223,230,238,.5)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
   });
-}
-function pdSceptre() {
-  // Prime's Sceptre: a black shaft banded in dark red, a crown of four curved blades round a red core. Original.
-  const T = R3.T3, g = new T.Group(), dark = new T.MeshStandardMaterial({ color: 0x141416, metalness: .8, roughness: .3 }), red = new T.MeshStandardMaterial({ color: 0x5a0e0e, metalness: .6, roughness: .4 });
-  const shaft = new T.Mesh(new T.CylinderGeometry(.03, .04, 1.9, 10), dark); shaft.position.y = .95; g.add(shaft);
-  for (const y of [.4, 1.0, 1.6]) { const b = new T.Mesh(new T.CylinderGeometry(.045, .045, .06, 10), red); b.position.y = y; g.add(b); }
-  const core = new T.Mesh(new T.OctahedronGeometry(.09, 0), new T.MeshBasicMaterial({ color: 0xff2a2a })); core.position.y = 2.06; g.add(core); g.userData.core = core;
-  for (let i = 0; i < 4; i++) { const bl = new T.Mesh(new T.TorusGeometry(.13, .012, 6, 16, Math.PI * .8), dark); bl.position.y = 2.06; bl.rotation.set(0, i * Math.PI / 2, Math.PI / 2 + .3); g.add(bl); }
-  const stand = new T.Mesh(new T.CylinderGeometry(.22, .28, .12, 16), dark); stand.position.y = .06; g.add(stand);
-  return g;
 }
 function pdHqBuild() {
   if (PD.hq) return PD.hq; const T = R3.T3, sc = new T.Scene(); sc.background = new T.Color(0x0b0d12); sc.fog = new T.Fog(0x0b0d12, 30, 230); sc.userData.tm = T.NoToneMapping;
@@ -1007,7 +1000,8 @@ function pdHqBuild() {
   // files on a belt overhead, endless
   const fI = new T.InstancedMesh(new T.BoxGeometry(.5, .08, .36), new T.MeshStandardMaterial({ color: 0xc9b48a, roughness: .9 }), 120); H.files = fI; sc.add(fI);
   const belt = new T.Mesh(new T.BoxGeometry(1.2, .1, 400), wallM); belt.position.set(0, 9, -200); sc.add(belt);
-  // Prime's office: a raised floor at the end of the hall, a desk, the round window onto everything, the Sceptre
+  // Ranger's office: a raised floor at the end of the hall, a desk with a brass instrument on it, the round window onto
+  // everything, and him in front of it, a shape and nothing more
   const O = H.office = new T.Group(); O.position.set(0, 0, -260); sc.add(O);
   const plat = new T.Mesh(new T.BoxGeometry(22, 4, 16), wallM); plat.position.y = 2; O.add(plat);
   for (let i = 0; i < 8; i++) { const st = new T.Mesh(new T.BoxGeometry(6, .5, .8), wallM); st.position.set(0, .25 + i * .5, 8 + 3.2 - i * .4); O.add(st); }
@@ -1015,8 +1009,10 @@ function pdHqBuild() {
   const win = new T.Mesh(new T.CircleGeometry(9, 64), new T.MeshBasicMaterial({ map: winT })); win.position.set(0, 13, -7.5); O.add(win); H.win = win;
   const ring = new T.Mesh(new T.TorusGeometry(9.2, .35, 8, 64), new T.MeshStandardMaterial({ color: 0x141416, metalness: .8, roughness: .3 })); ring.position.copy(win.position); O.add(ring);
   const desk = new T.Mesh(new T.BoxGeometry(3.6, .9, 1.4), new T.MeshStandardMaterial({ color: 0x101012, metalness: .5, roughness: .3 })); desk.position.set(0, 4.45, -2.2); O.add(desk);
-  const P = H.prime = pdPerson(LOOK.prime, 1.92, O); P.o.position.set(0, 4, -3.4); P.o.rotation.y = pdYaw(0, 1);
-  const sce = H.sceptre = pdSceptre(); sce.position.set(1.3, 4, -3.5); O.add(sce);
+  const P = H.ranger = pdRanger(O, true).e; P.o.position.set(0, 4, -3.4); P.o.rotation.y = pdYaw(0, 1);
+  const ins = H.dial = new T.Group(), brass = new T.MeshStandardMaterial({ color: 0xb58a3c, metalness: .85, roughness: .3 }); ins.position.set(1.3, 4.9, -2.4); O.add(ins);
+  for (const [r, rx, ry] of [[.16, 0, 0], [.13, Math.PI / 2, 0], [.1, Math.PI / 2, Math.PI / 2]]) { const m = new T.Mesh(new T.TorusGeometry(r, .008, 6, 32), brass); m.rotation.set(rx, ry, 0); m.position.y = .2; ins.add(m); }
+  const foot = new T.Mesh(new T.CylinderGeometry(.04, .07, .04, 12), brass); foot.position.y = .02; ins.add(foot); const stem = new T.Mesh(new T.CylinderGeometry(.008, .008, .05, 6), brass); stem.position.y = .06; ins.add(stem);
   const V = H.vance = pdPerson(LOOK.vance, 1.86, O); pdRegDress(V, true); pdTalk(V, 'vance'); V.o.position.set(-.6, 4, 1.6); V.o.rotation.y = pdYaw(0, -1);
   H.offs = [[-2.6, 2.3], [2.4, 2.1]].map(([x, z]) => { const e = pdPerson(LOOK.official, 1.82, O); pdRegDress(e, true); e.o.position.set(x, 4, z); e.o.rotation.y = pdYaw(-x * .2, -1); return e; });
   // the projection: Dubai in cold light over a table, a tall spire in the middle
@@ -1032,7 +1028,7 @@ function pdHqStep(dt) {
   for (const m of H.marchers) { const z = RM ? m.z0 : m.z0 + ((t * 1.6) % 60); m.e.o.position.z = z; const sw = RM ? 0 : Math.sin(t * 7 + m.z0); m.e.legs[0].rotation.z = sw * .45; m.e.legs[1].rotation.z = -sw * .45; m.e.arms[0].a.rotation.z = -sw * .35; m.e.arms[1].a.rotation.z = 1; }
   const m4 = PD_M4 || (PD_M4 = new R3.T3.Matrix4()); for (let i = 0; i < 120; i++) { m4.makeTranslation(0, 9.1, -((i * 3.3 + (RM ? 0 : t * 4)) % 400)); H.files.setMatrixAt(i, m4); } H.files.instanceMatrix.needsUpdate = true;
   if (!RM) { H.win.rotation.z += dt * .03; if (H.proj.visible) H.proj.rotation.y += dt * .4; }
-  const core = H.sceptre.userData.core; core.scale.setScalar(1 + (RM ? 0 : Math.sin(t * 2) * .12)); if (!RM) core.rotation.y += dt;
+  if (!RM) H.dial.children[1].rotation.y += dt * .4;
 }
 let PD_M4 = null;
 // Dubai, as Part 1 built it: Part 1's own map (buildCity) through Part 1's own 3D builder (R3.build), scenery only,
@@ -1105,23 +1101,23 @@ async function pdPrologue(run) {
     await wait(RM ? 1 : 3.4);
     pdShot([3.5, 1.7, -22], [0, 1.5, -40], [3.5, 1.7, -24], [0, 1.4, -45], 4);
     await wait(RM ? .8 : 2.8);
-    // Prime's office
+    // Ranger's office: a shape against the window
     pdShot(o(0, 9, 22), o(0, 7, -4), o(0, 7.2, 9), o(0, 6.2, -3), 5);
     await wait(RM ? 1 : 3.6);
-    pdShot(o(2.6, 6.1, -1.2), o(1.3, 6.1, -3.5), o(2.2, 6.2, -1.6), o(1.3, 6.0, -3.5), 3);   // the Sceptre, on its stand beside him
+    pdShot(o(2.4, 5.6, -1.0), o(1.3, 5.1, -2.4), o(2.1, 5.5, -1.4), o(1.3, 5.1, -2.4), 3);   // the brass instrument on his desk
     AU.voice(90, 2, 'sine', .04, 92); await wait(RM ? .8 : 2.4);
     pdShot(o(-1.6, 6.0, 4.2), o(0, 5.9, -3.4));
-    await say('vance', 'Prime. The Dubai file.');
+    await say('vance', 'The Dubai file.');
     await say('vance', 'Leo came back from Dubai. He interfered with what was meant to happen there. It no longer reconciles.');
     pdShot(o(1.8, 6.4, 2.2), o(0, 5.4, 0)); H.proj.visible = true; AU.voice(300, .6, 'triangle', .03, 600);
-    await say('prime', 'Show me.');
+    await say('rangerv', 'Show me.');
     await wait(RM ? .4 : 1.4);
     pdShot(o(0, 5.9, 1.2), o(0, 5.9, -3.4));
-    await say('prime', 'Erase it.');
+    await say('rangerv', 'Erase it.');
     pdShot(o(-1.6, 6.0, 4.2), o(-.6, 5.8, 1.6));
     await say('vance', 'All of Dubai?');
     pdShot(o(0, 5.9, 1.2), o(0, 5.9, -3.4));
-    await say('prime', 'The buildings. The streets. Everyone in them.');
+    await say('rangerv', 'The buildings. The streets. Everyone in them.');
     fd.style.transition = 'opacity .6s'; fd.classList.add('on'); await wait(.7);
   });
   if (PD.run !== run) return;
@@ -1147,10 +1143,10 @@ async function pdPrologue(run) {
   await pdScene('pro-find', async () => {
     pdShot(o(-1.6, 6.0, 4.2), o(0, 5.9, -3.4)); fd.style.transition = 'opacity .8s'; fd.classList.remove('on'); H.proj.visible = false;
     await say('vance', 'It’s done. Dubai is closed.');
-    await say('prime', 'Now find Leo.');
+    await say('rangerv', 'Now find Leo.');
     await say('vance', 'His file will be corrected.');
     pdShot(o(0, 5.9, 1.2), o(0, 5.9, -3.4));
-    await say('prime', 'Not corrected. I don’t want him moved to another column. I want him gone. By your hand, Vance.');
+    await say('rangerv', 'Not corrected. I don’t want him moved to another column. I want him gone. By your hand, Vance.');
     pdShot(o(-1.6, 6.0, 4.2), o(-.6, 5.8, 1.6));
     await say('vance', 'Understood.');
     // the Registry mobilises: every screen shows the same file, and the agents turn as one
@@ -1395,7 +1391,7 @@ async function pdChapter2(cp) {
   PD.free = false; PD.task = ''; G.obj = '';
   Rg.near = Rg.ag.reduce((m, a) => Math.hypot(PD.x - a.x, PD.z - a.z) < Math.hypot(PD.x - m.x, PD.z - m.z) ? a : m); Rg.turn = true;
   await pdScene('c2-still', async () => {
-    await wait(RM ? .8 : 2.4);
+    Rg.hes = RM ? 1.6 : 2.6; await wait(RM ? .8 : 2.4);
     await say('vox', 'Don’t move.');
     fd.style.transition = 'opacity 1.2s'; fd.classList.add('on'); await wait(1.4);
   });
@@ -2479,7 +2475,6 @@ async function pdChapter4(cp) {
 /* The last chapter. Dusk to night on Mandalink world: Leo with the rifle Wukong copies from his pistol, Wukong's powers on cooldowns, Vox with blocks, ammo and patch kits, and the Registry's agents; then Assessor
    Vance in the Assessor frame, and the fist fight. Ids and file names stay neutral (the downloads are linked from
    rayanupadhyay.com): fx_red, down, gone. */
-LOOK.prime = { name: 'Prime', skin: '#b98d6b', hair: '#121214', top: '#141416', top2: '#7c1414', legs: '#141416', col: '#d23a3a' };
 const PD_DIFF = {
   story: { name: 'Story', n: .55, stamp: 1.9, kits: 9, dmg: .4, bolt: 1.7, vs: .75, tele: .8, hp: 160 },
   normal: { name: 'Normal', n: .75, stamp: 1.4, kits: 6, dmg: .7, bolt: 1.25, vs: .9, tele: .62, hp: 130 },
@@ -2753,7 +2748,6 @@ function pdSgRoute(ax, az, tx, tz) {
 function pdSgBlocked(x, z) {
   const S = PD.sg; if (!S || !S.on) return false;
   for (const s of S.sealed) if (Math.hypot(x - s.x, z - s.z) < .62) return true;
-  if (S.tree && S.tree.g.visible && Math.hypot(x - S.tree.x, z - S.tree.z) < .55) return true;
   for (const w of S.walls) if (w.on && pdSegD(x, z, w) < .35) return true;
   return false;
 }
@@ -2937,7 +2931,7 @@ function pdSgGunStep(dt, inp) {
   S.cd -= dt; S.bloom = Math.max(0, S.bloom - dt * 1.6); S.kick += (0 - S.kick) * Math.min(1, dt * 10);
   const stamped = PD.stampT > 0;
   // Vox keeps topping the reserve up a little at a time, so it never runs dry
-  if (!S.prShoot && (S.topT += dt) > .5) { S.topT = 0; if (A.res + A.mag < 120) A.res++; }
+  if ((S.topT += dt) > .5) { S.topT = 0; if (A.res + A.mag < 120) A.res++; }
   const aimOn = inp.aim && !S.sprint && !(S.mv && S.mv.k !== 'jump') && !stamped; S.ads += ((aimOn ? 1 : 0) - S.ads) * Math.min(1, dt * 12);
   if (S.rl > 0) { S.rl -= dt; if (S.rl <= 0) { const n = Math.min(W.cap - A.mag, A.res); A.mag += n; A.res -= n; AU.sfx('click', .6); } return; }
   if ((inp.reload || (A.mag === 0 && inp.fireE)) && A.mag < W.cap && A.res > 0 && !stamped) { S.rl = W.rl; AU.sfx('reload'); S.ads = 0; return; }
@@ -2976,13 +2970,10 @@ function pdSgFire(W) {
       }
     }
     if (S.boss) { const h = pdVgRay(r); if (h && (!best || h.t < best.t)) best = h; }
-    if (S.prShoot && S.pr) { const q = S.pr.e.o.position; for (const [hy, rr] of [[1.7, .16], [1.32, .3], [.95, .28], [.5, .22]]) { const t = pdRaySph(r, [q.x, q.y + hy, q.z], rr); if (t > 0 && (!best || t < best.t)) best = { t, prime: 1 }; } }
     const len = best ? Math.min(best.t, W.range) : W.range * .6;
     if (p < 3) pdSgTracer(r, len);
     if (!best || best.t > W.range) continue;
     hitAny = true;
-    // on Prime, a round just stops: a spark of red that fades, and nothing else
-    if (best.prime) { S.prHits = (S.prHits || 0) + 1; pdSgShard(r.o[0] + r.d[0] * (best.t - .05), r.o[1] + r.d[1] * (best.t - .05), r.o[2] + r.d[2] * (best.t - .05), 2, 0xd8262a); AU.sfx('ric', .2); hitAny = false; continue; }
     const cl = 1 + ((W.close || 1) - 1) * Math.max(0, 1 - best.t / 9);
     if (best.boss) { pdVgHit(best, W.dmg * cl, r); continue; }
     const a = best.a;
@@ -2999,6 +2990,7 @@ function pdAgDown(a, dir) {
   a.st = 'down'; a.t = 0; a.beam.visible = false; a.ring.visible = false; S.down++; AU.sfx('hit', .7);
   if (dir) { a.kv[0] += dir[0] * 2; a.kv[1] += dir[2] * 2; }
   if (a.seal) pdSgUnseal(a.seal);
+  pdKeepDrop(a);
 }
 function pdSgTracer(r, len) {
   const S = PD.sg, t = S.tr.find(t => !t.m.visible) || S.tr[0], T = R3.T3, m = t.m;
@@ -3566,10 +3558,9 @@ function pdSgHud() {
   $('sgStamp').classList.toggle('hide', !(PD.stampT > 0)); if (PD.stampT > 0) setText('sgStamp', 'Stamped · ' + PD.stampT.toFixed(1));
   const B = S.boss; $('sgBoss').classList.toggle('hide', !B);
   if (B) { const v = pdVgBar(); $('sgBossF').style.width = (v.k * 100).toFixed(1) + '%'; setText('sgBossN', v.name); setText('sgBossS', v.sub); }
-  // the phone's buttons (Shove, Slide and Use go while he faces Prime)
+  // the phone's buttons
   if (IN.touch) {
-    const f = !!S.prShoot;
-    document.querySelectorAll('#sgTb button').forEach(b => { const k = b.dataset.sg; b.classList.toggle('hide', f && (k === 'shove' || k === 'slide' || k === 'use')); if (k === 'aim') b.classList.toggle('lit', S.adsT); if (k === 'use') { const pr = pdPrompt(); b.classList.toggle('lit', !!pr); b.firstChild.textContent = pr ? pr.label.split(' ')[0] : 'Use'; } });
+    document.querySelectorAll('#sgTb button').forEach(b => { const k = b.dataset.sg; if (k === 'aim') b.classList.toggle('lit', S.adsT); if (k === 'use') { const pr = pdPrompt(); b.classList.toggle('lit', !!pr); b.firstChild.textContent = pr ? pr.label.split(' ')[0] : 'Use'; } });
   }
 }
 
@@ -3835,7 +3826,7 @@ async function pdChapter5(cp) {
   PD.mark = null; PD.markBack = null; for (const g of PD.markHid || []) g.visible = true; PD.markHid = [];
   PD.sc = M.root; PD.where = 'ml'; PD.area = 'ml'; PD.gy = 0; PD.hop = null; PD.stampT = 0; PD.task = '';
   M.root.add(F.e.o); F.gy = 0; F.hold = 0; F.tgt = null; F.crW = 0; F.cr = 0;
-  const S = pdSgInit(); pdSgSetClear(); pdSgReset(); pdSgShow(false); S.on = true; S.boss = null; S.prShoot = false; S.crHeal = false; S.mode = 'gun'; S.warm = false; S.keepStaff = false; S.aft = null; S.drag = null; PD.roll = 0; pdBlur(false); if (S.tree) S.tree.g.visible = false;
+  const S = pdSgInit(); pdSgSetClear(); pdSgReset(); pdSgShow(false); S.on = true; S.boss = null; S.crHeal = false; S.mode = 'gun'; S.warm = false; S.keepStaff = false; S.aft = null; S.drag = null; PD.roll = 0; pdBlur(false); if (S.tree) S.tree.g.visible = false;
   if (S.ve) { S.ve.o.visible = false; S.ve.tell.material.opacity = 0; S.ve.beam.visible = false; }
   W.o.rotation.set(0, 0, 0); W.ko = false; W.koZ = null; W.o.visible = true; pdWkCloud(true); $('sgHurt').classList.remove('bl');
   // what the end of the last run left: the crack, the two holding Vox, Vox hanging, his island sunk
@@ -4138,7 +4129,7 @@ async function pdChapter5(cp) {
     checkpoint(6); cp = 6; cont = true;
   }
   if (cp < 7) { checkpoint(7); cp = 7; }
-  // Vance's end, the goodbye, Prime, and another universe
+  // Vance's end, Vox's fall, Wukong's anger, and the summit
   await pdSiegeEnd(run, cp);
 }
 // the road at the start: the three barricades across it, the ammo crates and lanterns behind them
@@ -4291,46 +4282,11 @@ function pdSgSetClear() {
   for (const c of S.crates) c.g.visible = false; for (const l of S.lan) { l.g.visible = false; l.l.intensity = 0; }
   for (const m of S.splats || []) S.root.remove(m); S.splats = []; if (S.hole && S.hole.parent) S.hole.parent.remove(S.hole); if (S.wkBlood && S.wkBlood.parent) S.wkBlood.parent.remove(S.wkBlood);
   if (S.view) { S.view.parent && S.view.parent.remove(S.view); S.view = null; } const M = PD.ml; M.rim1.material.opacity = .75; M.rim1.visible = true; M.home.visible = true;
-  if (S.pr) { S.pr.e.o.visible = false; S.pr.on = false; } if (S.rift) S.rift.visible = false; if (S.redL) S.redL.intensity = 0;
+  for (const g of S.keeps || []) S.root.remove(g); S.keeps = []; for (const c of S.civ || []) c.e.o.visible = false;
   M.decoy.o.rotation.set(0, 0, 0); M.decoy.legs[0].rotation.z = M.decoy.legs[1].rotation.z = 0; M.decoy.arms[0].a.rotation.z = M.decoy.arms[1].a.rotation.z = 0; M.decoy.o.visible = false;
   if (PD.ruf) PD.ruf.e.o.visible = true; S.warm = false;
 }
 
-/* ---------- the end of Past Due ---------- */
-// Prime: Leo's evil variant, the Leo who sold everything in his own world. Black and red, a crown of black iron, the burned side of his
-// face kept from the light. His magic is dark red.
-function pdPrime(par) {
-  const S = PD.sg, T = R3.T3; if (S.pr) { par.add(S.pr.e.o); S.pr.e.o.scale.setScalar(1.9 / 1.8 / M8); S.pr.e.arms.forEach(a => a.a.rotation.set(0, 0, .1)); if (S.pr.w) S.pr.w.last = null; return S.pr; }
-  const e = pdPerson(LOOK.prime, 1.9, par); pdPrimeDress(e);
-  const glow = pdMat('MeshBasicMaterial', { color: 0xd8262a, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false });
-  const arcs = []; for (let k = 0; k < 6; k++) { const m = new T.Mesh(new T.CylinderGeometry(.008, .008, 1, 4, 1, true), glow); m.visible = false; par.add(m); arcs.push(m); }
-  const orb = new T.Mesh(new T.SphereGeometry(.09, 12, 10), glow); orb.visible = false; par.add(orb);
-  S.pr = { e, arcs, orb, glow, on: false }; return S.pr;
-}
-// his iron crown, and the burned side of his face (his left), which he keeps turned from the light
-function pdPrimeDress(e) {
-  const T = R3.T3, iron = pdMat('MeshStandardMaterial', { color: 0x141416, roughness: .35, metalness: .85 });
-  const crown = new T.Group(); const band = new T.Mesh(new T.CylinderGeometry(.125, .13, .05, 20, 1, true), iron); crown.add(band);
-  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, s = new T.Mesh(new T.ConeGeometry(.022, k % 2 ? .1 : .16, 6), iron); s.position.set(Math.cos(a) * .125, .07 + (k % 2 ? 0 : .03), Math.sin(a) * .125); crown.add(s); }
-  crown.position.set(0, 1.83, 0); e.body.add(crown);
-  // the burned side of his face (his left), which he keeps turned from the light
-  const burn = new T.Mesh(new T.BoxGeometry(.06, .13, .05), pdMat('MeshStandardMaterial', { color: 0x3a1512, roughness: .95 })); burn.position.set(.13, 1.67, -.085); e.body.add(burn);
-}
-// dark red magic crackling round his right hand
-function pdPrimeStep(dt) {
-  const S = PD.sg, P = S.pr; if (!P) return;
-  pdGait(P, dt);
-  for (const m of P.arcs) m.visible = P.on; P.orb.visible = P.on; if (!P.on) return;
-  const h = pdWp(P.e.arms[1].hd); P.orb.position.set(h[0], h[1], h[2]); P.orb.scale.setScalar(RM ? 1 : .8 + Math.random() * .5);
-  P.arcs.forEach(m => { const a = [h[0] + (Math.random() - .5) * .5, h[1] + (Math.random() - .5) * .5, h[2] + (Math.random() - .5) * .5]; if (!RM || !m.userData.set) { pdBeam(m, h, a); m.userData.set = 1; } });
-  if (S.redL) S.redL.position.set(h[0], h[1], h[2]);
-}
-// the rift he steps out of: a silent tear, red at the edges and black in the middle
-function pdRift(par) {
-  const S = PD.sg, T = R3.T3; if (S.rift) { par.add(S.rift); return S.rift; }
-  const t = pdTex(128, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); gr.addColorStop(0, '#000'); gr.addColorStop(.55, '#050002'); gr.addColorStop(.8, 'rgba(200,24,30,.95)'); gr.addColorStop(1, 'rgba(120,0,10,0)'); g.fillStyle = gr; g.save(); g.scale(1, h / w); g.beginPath(); g.arc(w / 2, w / 2, w / 2, 0, Math.PI * 2); g.fill(); g.restore(); });
-  const m = new T.Mesh(new T.PlaneGeometry(1.4, 2.8), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: T.DoubleSide })); m.scale.set(.001, 1, 1); m.visible = false; par.add(m); S.rift = m; return m;
-}
 /* ---------- the end of the siege: Vance taken back, and Vox falls ----------
    The seam takes Vance. The two holding Vox are called back; he runs for the hub as his island sinks, jumps from the
    last stone, falls short and catches the rim with one hand. A grip Leo can't win (about six seconds, whatever he
@@ -4340,7 +4296,7 @@ const PD_GRIP = { t: 6, beats: [1.6, 3.2, 4.8] };
 // Vox's island and its two stepping stones: everything of the world that sits on them (found once), to sink
 function pdVoxIsl() {
   const S = PD.sg, M = PD.ml, F = PD.ruf, T = R3.T3; if (S.vsk) return S.vsk;
-  const skip = new Set([F && F.e && F.e.o, M.decoy && M.decoy.o, M.wk.o, S.ve && S.ve.o, S.pr && S.pr.e.o, S.crack, ...(S.ag || []).map(a => a.e.o), ...(S.grab || []).map(g => g.e.o)].filter(Boolean));
+  const skip = new Set([F && F.e && F.e.o, M.decoy && M.decoy.o, M.wk.o, S.ve && S.ve.o, S.crack, ...(S.ag || []).map(a => a.e.o), ...(S.grab || []).map(g => g.e.o)].filter(Boolean));
   const ic = pdPolar(30, 11.5), st = [pdPolar(30, 6.1), pdPolar(30, 7.5)], bb = new T.Box3(), c = new T.Vector3(), sz = new T.Vector3(); S.vsk = [];
   M.root.updateMatrixWorld(true);
   for (const par of [M.root, S.root]) for (const o of par.children) {
@@ -4581,72 +4537,339 @@ function pdSeatShot(L, a) {
   }
   return [[p.x + ox * 1.4 + tx * 2.6, .25, p.z + oz * 1.4 + tz * 2.6], look, null, null, 0];
 }
-// the end of the island: what happens after Wukong goes, and after Prime (another universe, the end card)
-async function pdEnding(run) {
-  const S = PD.sg, fd = $('fade');
-  // 5. another universe: Prime, huge, in space
-  fd.classList.add('on'); await wait(.8);
-  const U = pdUniverse(), P = PD.sg.pr, B = PD_UNI.big;
-  U.sc.add(P.e.o); P.e.o.visible = true; P.on = false; P.e.o.scale.setScalar(1.9 / 1.8 / M8 * B); P.e.o.position.set(0, 0, 0); pdPrFace(P, pdYaw(0, 1), true);
-  if (P.w) { P.w.last = null; P.w.goal = null; }
-  P.e.arms.forEach(a => { a.a.rotation.set(0, 0, .2); a.hd.rotation.set(0, 0, 0); }); if (P.e.head) P.e.head.rotation.set(0, 0, 0);
-  PD.sc = U.sc; PD.where = 'uni'; PD.cam.far = 900; PD.cam.near = .5; fd.classList.remove('on');
-  const tall = V.H > V.W, wide = tall ? [70, 60, 190] : [95, 55, 150];
-  const wp = o => { P.e.o.updateMatrixWorld(true); return pdWp(o); };
-  await pdScene('e-planets', async () => {
-    caption('Somewhere else', '');
-    // wide: him, a planet in each hand, arms out
-    pdUniHold(P, 0);
-    pdShot(wide, [0, 48, 0], [wide[0] * .92, wide[1], wide[2] * .92], [0, 50, 0], 7);
-    await wait(RM ? 1.4 : 3);
-    // he brings them together, slowly (a low drone rising under it, and then nothing)
-    const hand0 = wp(P.e.arms[0].hd), hand1 = wp(P.e.arms[1].hd), mid = [(hand0[0] + hand1[0]) / 2, (hand0[1] + hand1[1]) / 2, (hand0[2] + hand1[2]) / 2 + PD_UNI.r * .7];
-    pdShot([mid[0] + 34, mid[1] + 10, mid[2] + 70], mid, [mid[0] + 26, mid[1] + 8, mid[2] + 58], mid, 8);
-    if (RM) { for (const k of [0, .5, 1]) { pdUniHold(P, k); await wait(1.5); } }
-    else { AU.noise(7.5, .05, 120, 1.2, 'lowpass'); await pdTween(7.5, k => pdUniHold(P, k * k * (3 - 2 * k))); }
-    pdUniHold(P, 1);
-    // they meet: dead silence; the shockwave and the debris coming at the camera; then one low rumble
-    const c = [(U.pls[0].g.position.x + U.pls[1].g.position.x) / 2, U.pls[0].g.position.y, U.pls[0].g.position.z];
-    const cam = [c[0] + 4, c[1] + 2, c[2] + 46];
-    pdShot(cam, c, [cam[0] * .98, cam[1], cam[2] - 4], c, 4);
-    pdUniHit(c, cam);
-    const brk = performance.now(), brkStep = () => { const k = RM ? 1 : Math.min(1, (performance.now() - brk) / 1000 / 5); pdUniBreak(k); U.pls.forEach(p => { p.g.position.x += (c[0] - p.g.position.x) * .2; }); };
-    brkStep(); await pdTween(RM ? .1 : 1.3, brkStep);
-    AU.voice(42, 4, 'sine', .11, 26, 0, null, .4);
-    await pdTween(RM ? .1 : 3, brkStep);
-    if (RM) await wait(1.6);
-    // wide as the pieces drift off
-    pdShot(wide, [0, 50, 0], [wide[0] * 1.05, wide[1] + 4, wide[2] * 1.05], [0, 50, 0], 4);
-    await pdTween(RM ? .1 : 2.4, brkStep);
-    if (RM) await wait(1.2);
-    U.pls.forEach(p => { p.g.visible = false; });
-    // close on his right hand: a moon in it, and his fist closing on it like gravel
-    P.e.arms[0].a.rotation.set(0, 0, .25); P.e.arms[1].a.rotation.set(0, 0, 1.25);
-    const h = wp(P.e.arms[1].hd), mo = [h[0], h[1] + .3, h[2] + 2.4]; U.moon.visible = true; U.moon.position.set(...mo); U.moon.scale.set(1, 1, 1);
-    pdShot([mo[0] + 9, mo[1] + 3, mo[2] + 13], mo, [mo[0] + 7.5, mo[1] + 2.6, mo[2] + 11], mo, 4);
-    await wait(RM ? 1 : 1.4);
-    AU.noise(1.4, .05, 900, .6, 'bandpass');
-    pdUniGravel(mo);
-    await pdTween(RM ? .1 : 1.4, k => { U.moon.scale.set(1 - k * .85, 1 - k * .7, 1 - k * .9); U.moon.rotation.z = k * .3; P.e.arms[1].a.rotation.x = k * .08; });
-    U.moon.visible = false;
-    await wait(RM ? 1.2 : 1.8);
-    // last: his face, looking into the camera, as the stars go out behind him, region by region
-    P.e.arms[1].a.rotation.set(0, 0, .25);
-    const hd = wp(P.e.head), fc = [hd[0], hd[1] + 1.2, hd[2]], fr = tall ? 40 : 26;
-    pdShot([fc[0], fc[1], fc[2] + fr], fc, [fc[0], fc[1], fc[2] + fr * .9], fc, 9);
-    AU.voice(90, 3, 'sine', .05, 40);
-    const t0 = performance.now(); await until(() => { U.out = U.N * Math.min(1, (performance.now() - t0) / 1000 / (RM ? 2 : 7)); return U.outN >= U.N || SKIP.on; }); U.out = U.N; pdUniStep(0);
-    await say('prime', 'I’ll be back for the monkey. And anyone else who thinks they can stop me.');
-    // his empty hand comes up into the frame and opens: the last of the gravel falls out of it
-    P.e.arms[1].a.rotation.set(0, 0, 1.5); const eh = wp(P.e.arms[1].hd);
-    pdShot([eh[0] - 3, eh[1] + 2, eh[2] + 12], eh, [eh[0] - 2.6, eh[1] + 1.8, eh[2] + 10.5], eh, 4);
-    pdUniGravel([eh[0], eh[1] - .4, eh[2] + .4]); for (let i = 0; i < U.GN; i++) if (i % 4) U.gp[i * 3 + 1] = -1e4;
-    await pdTween(RM ? .1 : 1.6, k => { P.e.arms[1].hd.rotation.x = -k * 1.6; });
-    await wait(RM ? 1.4 : 2.4);
+/* ---------- Ranger ----------
+   The man who runs the Registry. Only ever a voice and a shape in Past Due: a silhouette against his window in the
+   Prologue, and at the very end a masked man on the summit of the Far Range. His face is never seen and he never says
+   his name (Paid in Full 3 is where both come out). His own design: a smooth pale mask with one thin line of gold across
+   it, a long dark coat hung with small brass instruments. sil: everything flat black, for the Prologue. */
+LOOK.ranger = { name: 'Ranger', skin: '#a88466', hair: '#141416', top: '#17181c', top2: '#22242b', legs: '#141519', col: '#d8c08a', mask: '#d9d6cc' };
+// in the Prologue he's only a voice and a shape: the portrait is a silhouette
+LOOK.rangerv = Object.assign({}, LOOK.ranger, { sil: true });
+function pdRanger(par, sil) {
+  const T = R3.T3, e = pdPerson(LOOK.ranger, 1.88, par), H = e.head;
+  const coat = pdMat('MeshStandardMaterial', { color: 0x17181c, roughness: .8 }), brass = pdMat('MeshStandardMaterial', { color: 0xb58a3c, roughness: .3, metalness: .85 });
+  const mask = pdMat('MeshStandardMaterial', { color: 0xece6da, roughness: .22, metalness: .05 }), gold = pdMat('MeshStandardMaterial', { color: 0xd9a83a, roughness: .2, metalness: 1, emissive: 0x3a2808 });
+  const dark = new T.MeshBasicMaterial({ color: 0x050506, fog: false });
+  // his own head: a dark hood over it, and the mask in front (the face under it is never built)
+  for (const o of H.children) o.visible = false;
+  const hg = new T.Group(); H.add(hg);
+  const box = (w, h, d, m, x, y, z, p) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; (p || hg).add(o); return o; };
+  box(.25, .29, .26, coat, -.01, .02, 0);
+  box(.028, .24, .225, mask, .128, -.01, 0);
+  const line = box(.006, .012, .235, gold, .144, .0, 0); line.rotation.x = .42;
+  for (const s of [-1, 1]) box(.006, .018, .052, dark, .144, .035, s * .052);
+  // the coat: a high collar, the skirt down to his knees, and the brass on it (a compass, two vials, a small ring dial)
+  const col = new T.Mesh(new T.CylinderGeometry(.13, .15, .14, 10, 1, true), coat); col.position.set(0, 1.5, 0); e.body.add(col);
+  const sk = new T.Mesh(new T.CylinderGeometry(.21, .29, .6, 10, 1, true), coat); sk.position.set(0, .66, 0); e.body.add(sk);
+  const dial = new T.Mesh(new T.TorusGeometry(.04, .009, 6, 18), brass); dial.position.set(.17, 1.3, .07); dial.rotation.y = Math.PI / 2; e.body.add(dial);
+  box(.006, .05, .006, brass, .172, 1.3, .07, e.body);
+  for (const s of [-1, 1]) { const v = new T.Mesh(new T.CylinderGeometry(.016, .016, .09, 8), brass); v.position.set(.16, .98, s * .14); e.body.add(v); }
+  const ring = new T.Mesh(new T.TorusGeometry(.03, .006, 6, 16), brass); ring.position.set(.16, 1.12, -.12); e.body.add(ring);
+  if (sil) e.o.traverse(o => { if (o.isMesh) o.material = dark; });
+  return { e };
+}
+
+/* ---------- after the siege: Wukong comes back, sees who they were, and sends Leo home ----------
+   The hub, quiet. The agents Leo fought lie where they fell. Then Wukong breaks out of the Registry's cell; the people in
+   the helmets wake up as themselves, and he sees it. He turns on Leo and sends him away. Nothing graphic: they were
+   knocked down, and they get up. */
+const pdCivLook = (name, skin, hair) => ({ name, skin, hair, top: '#24262b', top2: '#24262b', legs: '#24262b', col: '#dfe6ee' });
+LOOK.civ0 = pdCivLook('A young man', '#b5835c', '#1c1a18'); LOOK.civ1 = pdCivLook('A woman', '#8f6446', '#2a1d16');
+LOOK.civ2 = pdCivLook('An old man', '#c49a78', '#b9b6b0'); LOOK.civ3 = pdCivLook('A girl', '#9c6d4c', '#141210');
+const PD_CIV = [{ k: 'civ0', at: [-2.3, 1.2], yaw: [1, -.2] }, { k: 'civ1', at: [2.6, -1.1], yaw: [-1, .3] }, { k: 'civ2', at: [-.9, -2.9], yaw: [.2, 1] }, { k: 'civ3', at: [2.4, 3.0], yaw: [-.3, -1], h: 1.5 }];
+// what they had on them, under the suits: kept small and plain (beads, a child's drawing, a ribbon, a tin)
+function pdKeepMesh(k) {
+  const T = R3.T3, g = new T.Group();
+  if (k === 0) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = new T.Mesh(new T.SphereGeometry(.012, 8, 6), pdMat('MeshStandardMaterial', { color: [0xd04a3a, 0xe9c46a, 0x2a9d8f][i % 3], roughness: .4 })); b.position.set(Math.cos(a) * .04, .012, Math.sin(a) * .04); g.add(b); } }
+  else if (k === 1) {
+    const t = pdTex(128, 96, (c, w, h) => { c.fillStyle = '#f4efe3'; c.fillRect(0, 0, w, h); c.lineWidth = 4; c.strokeStyle = '#2f6fb5'; c.strokeRect(30, 44, 44, 34); c.beginPath(); c.moveTo(26, 46); c.lineTo(52, 22); c.lineTo(78, 46); c.strokeStyle = '#c0392b'; c.stroke(); c.fillStyle = '#f2b632'; c.beginPath(); c.arc(102, 20, 11, 0, 7); c.fill(); c.strokeStyle = '#3f8a4a'; c.beginPath(); c.moveTo(0, 84); c.lineTo(w, 84); c.stroke(); });
+    const m = new T.Mesh(new T.PlaneGeometry(.16, .12), new T.MeshStandardMaterial({ map: t, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })); m.rotation.x = -Math.PI / 2; m.position.y = .004; g.add(m);
+  } else if (k === 2) { const m = new T.Mesh(new T.BoxGeometry(.22, .006, .025), pdMat('MeshStandardMaterial', { color: 0xc8324a, roughness: .6 })); m.position.y = .003; m.rotation.y = .5; g.add(m); }
+  else { const m = new T.Mesh(new T.CylinderGeometry(.04, .04, .025, 14), pdMat('MeshStandardMaterial', { color: 0x9aa3a8, roughness: .35, metalness: .7 })); m.position.y = .0125; g.add(m); }
+  return g;
+}
+// an agent down in the siege sometimes leaves something behind on the stone. It stays there
+function pdKeepDrop(a) {
+  const S = PD.sg; S.keeps = S.keeps || [];
+  if (S.keeps.length >= 6 || S.down % 4 !== 2) return;
+  const g = pdKeepMesh(S.keeps.length % 4), x = a.x + .3, z = a.z - .2; g.position.set(x, pdMlGround(x, z), z); g.rotation.y = Math.random() * 6; S.root.add(g); S.keeps.push(g);
+}
+// a person in the suit, on the stone: k 0 lying on his back, 1 sitting up (the hip stays where it is)
+function pdCivPose(c, k) {
+  const o = c.e.o, [fx, fz] = c.f, y = pdMlGround(c.x, c.z), hip = .86 * c.h / 1.8, s = k * k * (3 - 2 * k);
+  o.position.set(c.x + fx * hip * (1 - s), y + .12 - hip * s, c.z + fz * hip * (1 - s)); o.rotation.set(0, pdYaw(fx, fz), Math.PI / 2 * (1 - s));
+  c.e.legs.forEach((l, i) => { l.rotation.z = s * (1.45 + i * .06); }); c.e.arms.forEach(a => { a.a.rotation.z = s * .5; });
+}
+function pdCivs() {
+  const S = PD.sg; if (S.civ) { for (const c of S.civ) { c.e.o.visible = true; if (c.hel.parent !== c.e.head) { c.e.head.add(c.hel); c.hel.position.set(0, 0, 0); c.hel.rotation.set(0, 0, 0); } for (const o of c.e.head.children) o.visible = o === c.hel; pdCivPose(c, 0); } return S.civ; }
+  S.civ = PD_CIV.map(d => { const h = d.h || 1.8, e = pdPerson(LOOK[d.k], h, S.root); pdRegDress(e); const n = Math.hypot(...d.yaw); const c = { e, h, x: d.at[0], z: d.at[1], f: [d.yaw[0] / n, d.yaw[1] / n], hel: e.hel.g, look: d.k }; pdCivPose(c, 0); return c; });
+  return S.civ;
+}
+// the helmet comes off: from his head to the stone beside him
+async function pdCivUnhelm(c) {
+  const T = R3.T3, S = PD.sg, h = c.hel; h.updateWorldMatrix(true, false); S.root.attach(h);
+  for (const o of c.e.head.children) o.visible = true;
+  const p0 = h.position.clone(), p1 = new T.Vector3(c.x - c.f[1] * .45, pdMlGround(c.x, c.z) + .12, c.z + c.f[0] * .45), r0 = h.rotation.z;
+  await pdTween(.8, k => { h.position.lerpVectors(p0, p1, k); h.position.y += Math.sin(k * Math.PI) * .25; h.rotation.z = r0 + k * 1.5; });
+  AU.sfx('hit', .25);
+}
+// every frame after the siege: the wind, and now and then something falling away somewhere
+function pdAftStep(dt) {
+  const S = PD.sg, A = S.aft; if (!A) return;
+  if (A.wind != null) { A.wind -= dt; if (A.wind <= 0) { A.wind = 3 + Math.random() * 3; AU.noise(2.6, .025, 260, .5, 'lowpass'); } }
+  if (A.deb != null) { A.deb -= dt; if (A.deb <= 0) { A.deb = 6 + Math.random() * 6; setTimeout(() => { if (PD.on && S.aft) AU.sfx('crash', .12); }, 300); } }
+}
+function pdBlur(on) { const c = R3.rnd && R3.rnd.domElement; if (c) c.style.filter = on && !RM ? 'blur(1.1px)' : ''; }
+// the hub after the siege: rubble, the barricades as they were left, no Wukong, no Vox, Vance gone, the agents down
+function pdAftSet() {
+  const S = PD.sg, M = PD.ml, W = M.wk, F = PD.ruf;
+  if (!S.obs.length) pdSgHubSet();
+  for (const l of S.lan) { l.g.visible = false; l.l.intensity = 0; }   // the lanterns are out
+  for (const w of S.walls) { w.on = false; w.m.visible = false; } S.noVox = true; S.noWk = true; S.q = []; for (const a of S.ag) pdAgOff(a);
+  W.o.visible = false; W.tgt = null; W.ko = false; if (F.e) F.e.o.visible = false; F.tgt = null;
+  if (S.ve) { S.ve.o.visible = false; S.ve.tell.material.opacity = 0; S.ve.beam.visible = false; }
+  // the portal home is dead: its frame still stands, dark, with nothing in it
+  M.home.visible = true; M.rim1.visible = false; M.seal1.visible = M.seal2.visible = false; if (M.rim2) M.rim2.visible = false; M.seams.forEach(s => { s.to = s.k = 0; s.m.visible = false; }); if (S.shard && S.shard.parent) S.shard.parent.remove(S.shard);
+  M.decoy.o.visible = false; pdSgDecay(3, true); S.hzRate = 0; S.hzT = null; S.warm = true; pdSgNight(.62, true);
+  S.boss = null; pdCivs();
+}
+const pdWsay = (zh, py, en) => say('wukong', pdWk(zh, py, en));
+async function pdAfter(run) {
+  const S = PD.sg, M = PD.ml, W = M.wk, fd = $('fade'), L = M.decoy;
+  fd.classList.add('on'); await wait(.5);
+  pdAftSet(); pdSgShow(false); S.on = true; S.mode = 'none'; S.hp = S.hpMax = 100; S.drag = null; PD.roll = 0; PD.shake = 0; pdBlur(false);
+  for (const b of S.obs || []) { b.hp = 0; pdSgBarLook(b); b.g.visible = false; }
+  S.aft = { wind: .5, deb: 4 };
+  // 1. the aftermath: walk about. It's quiet, and the agents lie where they fell
+  pdFree(.6, 2.2, Math.atan2(-(.2), -(-2))); PD.eye = S.eye = 1.6;
+  fd.classList.remove('on');
+  caption('Mandalink world', 'After the siege');
+  G.obj = 'Look around';
+  const t0 = performance.now(); setTimeout(() => { if (PD.run === run && S.aft) bark('leo', 'Quiet.', 3); }, 2500);
+  setTimeout(() => { if (PD.run === run && S.aft) bark('leo', 'They’re still breathing. All of them.', 4); }, 11000);
+  await pdGate(() => PD.run !== run || performance.now() - t0 > 22000 || G.failed);
+  if (PD.run !== run) return;
+  PD.free = false; G.obj = ''; S.aft = null;
+  // 2. somewhere else in the Registry, the cell that was holding him can't
+  fd.classList.add('on'); await wait(.6);
+  const mlSc = PD.sc; PD.post = { id: 0 };
+  try { await pdPostWukong(run, 'e-cell'); } finally { if (PD.post) pdPostDrop(); PD.post = null; $('pdSage').classList.add('hide'); PD.shake = 0; }
+  if (PD.run !== run) return;
+  // 3. back on the hub: he comes down out of the sky, and they wake up
+  PD.sc = mlSc; PD.where = 'ml'; PD.lock = true; PD.cam.near = .05; PD.cam.far = 600;
+  const lx = .6, lz = 2.2, C = pdCivs();
+  W.ko = false; W.koZ = null; W.lift = 0; M.staff.visible = false; if (W.hand) W.hand.visible = true; pdWkCloud(true);
+  await pdScene('e-wake', async () => {
+    pdLeoMark('wake', lx, lz, 0, 0);
+    W.o.visible = true; W.x = -9; W.z = -7; W.lift = 4; W.face = null; pdWkGo(-.4, .1, 8);
+    pdShot([lx + .5, 1.7, lz + 1.4], [-6, 3.5, -5], [lx + .5, 1.7, lz + 1.4], [-.4, 1.2, .1], 2.2);
+    fd.style.transition = 'opacity .8s'; fd.classList.remove('on'); AU.sfx('whoosh');
+    for (let i = 0; i < 30 && W.lift > 0; i++) { W.lift = Math.max(0, W.lift - .15); await wait(.05); } W.lift = 0; fd.style.transition = '';
+    await pdWsay('人呢？', 'Rén ne?', 'Where are they?');
+    // the first one stirs, sits up, and pulls the helmet off
+    const a = C[0]; W.face = [a.x, a.z];
+    pdShot([a.x + a.f[0] * 2.4 - a.f[1] * 1.2, 1.2, a.z + a.f[1] * 2.4 + a.f[0] * 1.2], [a.x, .6, a.z]);
+    await pdTween(RM ? .1 : 1.6, k => pdCivPose(a, k)); if (RM) await wait(.6);
+    a.e.arms.forEach(r => { r.a.rotation.z = 2.4; }); await wait(RM ? .3 : .5);
+    await pdCivUnhelm(a); a.e.arms.forEach(r => { r.a.rotation.z = .4; });
+    await wait(RM ? .4 : .9);
+    await say(a.look, '…Where is this?');
+    // the others, one after another
+    for (const c of C.slice(1)) pdTween(RM ? .1 : 1.8, k => pdCivPose(c, k));
+    pdShot([2.4, 2.6, 4.6], [0, .4, 0], [2.6, 2.4, 4.2], [0, .5, 0], 4);
+    await wait(RM ? .8 : 2);
+    await Promise.all(C.slice(1).map(c => pdCivUnhelm(c)));
+    // the woman finds a string of beads on the stone, and holds it
+    const b = C[1], bd = pdKeepMesh(0); S.root.add(bd); bd.position.set(b.x + b.f[0] * .5, pdMlGround(b.x, b.z), b.z + b.f[1] * .5); S.civBeads = bd;
+    pdShot([b.x + b.f[0] * 1.6 + b.f[1] * .9, 1.0, b.z + b.f[1] * 1.6 - b.f[0] * .9], [b.x + b.f[0] * .3, .35, b.z + b.f[1] * .3]);
+    await wait(RM ? .5 : 1.2);
+    b.e.arms[1].a.rotation.z = 1.2; const hd = b.e.arms[1].hd; bd.position.set(0, 0, 0); hd.updateWorldMatrix(true, false); hd.add(bd); bd.scale.setScalar(1 / (b.e.o.scale.x || 1)); bd.rotation.set(Math.PI / 2, 0, 0);
+    await say(b.look, 'My daughter made this. I was at home.');
+    await say(C[2].look, 'Who are you people?');
+    // Wukong looks from them to Leo
+    W.face = [C[3].x, C[3].z];
+    pdShot(...pdOts(pdLA(), { x: W.x, z: W.z, h: 1.5, o: W.o }, 3));
+    await wait(RM ? .8 : 2.2);
+    W.face = [lx, lz];
+    pdLeoUnmark(false);
   });
   if (PD.run !== run) return;
-  fd.classList.add('on'); await wait(1);
-  PD.sc = null; pdSgShow(false); PD.sg.on = false; PD.cam.near = .05; PD.cam.far = 600;
+  // 4. he turns on Leo, and sends him away
+  await pdScene('e-sent', async () => {
+    pdLeoMark('sent', lx, lz, W.x, W.z);
+    pdShot(...pdOts(pdLA(), { x: W.x, z: W.z, h: 1.5, o: W.o }, 3));
+    await pdWsay('他们是人。', 'Tāmen shì rén.', 'They were people.');
+    pdShot(...pdOts({ x: W.x, z: W.z, h: 1.5, o: W.o }, pdLA(), 3));
+    await say('leo', 'I didn’t know.');
+    pdShot(...pdOts(pdLA(), { x: W.x, z: W.z, h: 1.5, o: W.o }, 3));
+    await pdWsay('你没问。', 'Nǐ méi wèn.', 'You didn’t ask.');
+    pdWkGo(lx - (lx - W.x) * .35, lz - (lz - W.z) * .35, 3);
+    await wait(RM ? .3 : 1);
+    await say('leo', 'Wukong—');
+    await pdWsay('回去。', 'Huíqù.', 'Go back.');
+    // the staff comes down on the stone: a wind off it that takes Leo up and away
+    pdShot([lx + 2.6, 1.4, lz + 2.2], [lx, 1.2, lz]); AU.sfx('crash'); AU.sfx('whoosh'); haptic(140); pdFlash(); if (!RM) PD.shake = .8;
+    pdSgCrack(W.x, W.z);
+    pdShot([lx, 1.6, lz], [lx, 30, lz - 40], [lx, 6, lz + 4], [lx, 60, lz - 80], 1.4);
+    fd.style.transition = 'opacity .9s'; fd.style.background = '#f4f6f8'; fd.classList.add('on'); AU.noise(2.2, .06, 900, .6, 'lowpass');
+    await wait(1.4); fd.style.transition = ''; PD.shake = 0;
+    pdLeoUnmark(false);
+  });
+  fd.classList.add('on');
+  if (PD.run !== run) return;
+  // the hub left as it was: no one on it
+  for (const c of S.civ || []) c.e.o.visible = false; if (S.civBeads && S.civBeads.parent) S.civBeads.parent.remove(S.civBeads);
+  W.o.visible = false; pdWkCloud(false);
+  await pdSummit(run);
+}
+
+/* ---------- the end: the summit of the Far Range ----------
+   Leo comes to on the summit, by the flag, alone. Behind him, Bangalore and the water; ahead, for the first time, the
+   patchwork of lands beyond the range. A man in a pale mask walks up the ridge and stands beside him. A few lines.
+   Black. */
+const PD_PEAK = { R: 1500, low: -430 };
+function pdPeakSky(w, h) {
+  return pdTex(w, h, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d1430'); gr.addColorStop(.45, '#2b3a66'); gr.addColorStop(.62, '#a2675a'); gr.addColorStop(.7, '#e2a06a'); gr.addColorStop(1, '#1a1c2a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+}
+// the band round the horizon: Bangalore's lights behind him (u .5, +z), the patchwork's far lands ahead (u 0, −z)
+function pdPeakBand() {
+  return pdTex(2048, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h); const hz = h * .62;
+    // Bangalore: a long low glow and the city's lights, across the water
+    const bx = w * .5, bw = w * .3, glow = g.createRadialGradient(bx, hz, 4, bx, hz, bw * .6); glow.addColorStop(0, 'rgba(255,190,120,.55)'); glow.addColorStop(1, 'rgba(255,190,120,0)'); g.fillStyle = glow; g.fillRect(bx - bw, 0, bw * 2, h);
+    g.fillStyle = 'rgba(28,30,44,.95)'; for (let x = bx - bw / 2; x < bx + bw / 2; x += 6) { const t = 6 + ((x * 37) % 23) + (Math.abs(x - bx) < 60 ? 26 : 0); g.fillRect(x, hz - t, 5, t + 2); }
+    for (let i = 0; i < 520; i++) { const x = bx - bw / 2 + ((i * 97) % bw), y = hz - ((i * 53) % 30); g.fillStyle = i % 5 ? 'rgba(255,214,150,.9)' : 'rgba(255,255,230,.95)'; g.fillRect(x, y, 2, 2); }
+    // the patchwork's far lands: terraces, glowing trees, a kite on a cliff, a factory, a hill town, a wheeled town
+    const sil = '#20263d', ahead = (u0, u1, f) => { for (let x = w * u0; x < w * u1; x += 4) f(x); };
+    g.fillStyle = sil;
+    ahead(.0, .08, x => { const t = 18 + ((x / 4) % 5) * 5; g.fillRect(x, hz - t, 4, t); });
+    ahead(.08, .15, x => { const t = 26 + Math.sin(x * .05) * 10; g.fillRect(x, hz - t, 4, t); });
+    for (let k = 0; k < 9; k++) { const x = w * (.09 + k * .007); g.fillStyle = 'rgba(150,255,210,.75)'; g.beginPath(); g.arc(x, hz - 34 - (k % 3) * 6, 5, 0, 7); g.fill(); }
+    g.fillStyle = sil; ahead(.15, .2, x => g.fillRect(x, hz - 40 - ((x * 13) % 9), 4, 44)); g.fillRect(w * .17, hz - 70, 8, 30); g.fillRect(w * .185, hz - 62, 6, 22);
+    ahead(.92, 1, x => { const t = 14 + Math.abs(Math.sin(x * .03)) * 26; g.fillRect(x, hz - t, 4, t); });
+    g.strokeStyle = 'rgba(232,180,90,.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * .955, hz - 40); g.lineTo(w * .965, hz - 64); g.stroke(); g.fillStyle = 'rgba(232,120,90,.9)'; g.fillRect(w * .962, hz - 72, 10, 10);
+    g.fillStyle = sil; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(w * (.84 + k * .012), hz - 6, 6, 0, 7); g.fill(); } g.fillRect(w * .835, hz - 30, w * .07, 22);
+  });
+}
+// far below, the land itself: the water round the range behind him, and the quilt of lands ahead, each its own colour,
+// with his kingdom's walls the nearest thing on the far side
+function pdPeakLand() {
+  return pdTex(1024, 1024, (g, w, h) => {
+    const c = w / 2; g.fillStyle = '#152238'; g.fillRect(0, 0, w, h);
+    // behind (+z, the bottom of the canvas): the shallows round Bangalore and the city's lights
+    const sea = g.createRadialGradient(c, h * .95, 20, c, h * .95, w * .45); sea.addColorStop(0, '#3a4a5a'); sea.addColorStop(.4, '#24506a'); sea.addColorStop(1, '#152238'); g.fillStyle = sea; g.fillRect(0, h * .55, w, h * .45);
+    for (let i = 0; i < 900; i++) { const a = i * 2.39996, r = Math.sqrt(i) * 5.2; const x = c + Math.cos(a) * r, y = h * .93 + Math.sin(a) * r * .5; g.fillStyle = i % 4 ? 'rgba(255,210,140,.85)' : 'rgba(255,250,220,.9)'; g.fillRect(x, y, 2, 2); }
+    // ahead (−z, the top): the patchwork, sector by sector out from a hub
+    const cols = ['#5d7a43', '#7a6a48', '#3f6a6a', '#6b5a7a', '#8a6a3a', '#4f6b3a', '#6a4a3a', '#3a5a7a', '#7a7a4a', '#4a6a5a'];
+    const hx = c, hy = h * .2;
+    for (let k = 0; k < 10; k++) { const a0 = k / 10 * Math.PI * 2, a1 = (k + 1) / 10 * Math.PI * 2; g.fillStyle = cols[k]; g.beginPath(); g.moveTo(hx, hy); g.arc(hx, hy, w * .42, a0, a1); g.closePath(); g.fill(); }
+    // rough fields inside each, so it reads as land, not a pie
+    for (let i = 0; i < 700; i++) { const a = (i * 2.39996) % (Math.PI * 2), r = 20 + ((i * 53) % 400); const x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r; g.fillStyle = `rgba(${i % 2 ? 255 : 0},${i % 3 ? 255 : 0},${i % 5 ? 255 : 0},.06)`; g.fillRect(x, y, 14 + (i % 4) * 6, 10 + (i % 3) * 5); }
+    g.strokeStyle = 'rgba(230,220,190,.35)'; g.lineWidth = 2; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(a) * w * .42, hy + Math.sin(a) * w * .42); g.stroke(); }
+    g.fillStyle = '#d8cfb8'; g.beginPath(); g.arc(hx, hy, 9, 0, 7); g.fill();
+    // his kingdom: the nearest walls on the far side, at the foot of the range
+    g.strokeStyle = '#d8cfb8'; g.lineWidth = 3; g.strokeRect(c - 22, h * .42, 44, 44); g.fillStyle = '#c9a85a'; g.fillRect(c - 6, h * .42 + 4, 12, 12);
+    // the range itself, a dark band across the middle
+    const rg = g.createLinearGradient(0, h * .47, 0, h * .6); rg.addColorStop(0, 'rgba(40,44,60,0)'); rg.addColorStop(.5, 'rgba(40,44,60,.95)'); rg.addColorStop(1, 'rgba(40,44,60,0)'); g.fillStyle = rg; g.fillRect(0, h * .47, w, h * .13);
+  });
+}
+function pdPeakBuild() {
+  if (PD.peak) return PD.peak;
+  const T = R3.T3, sc = new T.Scene(); sc.userData.tm = T.NoToneMapping; sc.fog = new T.Fog(0x4a4a66, 420, 2600);
+  sc.add(new T.HemisphereLight(0x8a9ac8, 0x2a2420, 1.0)); const sun = new T.DirectionalLight(0xffc896, 1.6); sun.position.set(-300, 120, -600); sc.add(sun);
+  const sky = new T.Mesh(new T.SphereGeometry(2800, 32, 16), new T.MeshBasicMaterial({ map: pdPeakSky(16, 512), side: T.BackSide, fog: false, depthWrite: false })); sc.add(sky);
+  const band = new T.Mesh(new T.CylinderGeometry(PD_PEAK.R, PD_PEAK.R, 260, 64, 1, true), new T.MeshBasicMaterial({ map: pdPeakBand(), side: T.BackSide, transparent: true, fog: false, depthWrite: false }));
+  band.position.y = -260; band.rotation.y = -Math.PI / 2; sc.add(band);
+  const land = new T.Mesh(new T.PlaneGeometry(3600, 3600), new T.MeshBasicMaterial({ map: pdPeakLand(), fog: true })); land.rotation.x = -Math.PI / 2; land.position.y = PD_PEAK.low; sc.add(land);
+  // the mountain: rock, snow on its upper half, a small flat top with the flag and a cairn, and the ridge he came up
+  const rock = pdMat('MeshStandardMaterial', { color: 0x5a5c66, roughness: .95, flatShading: true }), snow = pdMat('MeshStandardMaterial', { color: 0xe8edf4, roughness: .8, flatShading: true });
+  const jag = (geo, a) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < geo.parameters.height / 2 - 1) { const s = 1 + (Math.sin(i * 12.9898) * 43758.5453 % 1) * a; p.setX(i, p.getX(i) * s); p.setZ(i, p.getZ(i) * s); } } geo.computeVertexNormals(); return geo; };
+  const mot = (geo, lo) => { const p = geo.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const v = lo + (1 - lo) * ((Math.sin(i * 78.233 + p.getY(i)) * 43758.5453 % 1 + 1) % 1); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = v; } geo.setAttribute('color', new T.BufferAttribute(c, 3)); return geo; };
+  const rockV = rock.clone(), snowV = snow.clone(); rockV.vertexColors = snowV.vertexColors = true;
+  const m1 = new T.Mesh(mot(jag(new T.CylinderGeometry(3.4, 330, 430, 18, 6), .18), .7), rockV); m1.position.y = -215.2; sc.add(m1);
+  const m2 = new T.Mesh(mot(jag(new T.CylinderGeometry(3.6, 64, 90, 24, 8), .12), .72), snowV); m2.position.y = -45.15; sc.add(m2);
+  const top = new T.Mesh(new T.CylinderGeometry(3.7, 3.9, .3, 18), snow); top.position.y = -.15; sc.add(top);
+  // the rest of the range round it, lower: peaks either side and behind, falling away, so the drop shows. Ahead
+  // (-z) is left open onto the patchwork
+  for (const [a, d, h, r] of [[-.72, 120, 22, 52], [.68, 135, 26, 56], [-.5, 230, 70, 90], [.48, 260, 85, 95], [-.85, 340, 110, 120], [.82, 380, 120, 130], [-1.25, 120, 28, 46], [1.3, 135, 22, 50], [-1.75, 95, 14, 38], [1.9, 105, 18, 40], [2.4, 150, 30, 60], [-2.45, 170, 40, 66], [3.0, 210, 60, 80], [-3.1, 240, 70, 90]]) {
+    const x = Math.sin(a) * d, z = -Math.cos(a) * d, H = PD_PEAK.low * -1 - h, pk = new T.Mesh(mot(jag(new T.CylinderGeometry(2, r, H, 12, 4), .22), .65), rockV); pk.position.set(x, -h - H / 2, z); sc.add(pk);
+    const cap = new T.Mesh(mot(jag(new T.CylinderGeometry(2.6, r * .32 + 1.5, H * .3, 12, 2), .15), .78), snowV); cap.position.set(x, -h - H * .15, z); sc.add(cap);
+  }
+  // the ridge: a few blocks of rock stepping down behind him
+  for (let i = 0; i < 6; i++) { const b = new T.Mesh(new T.BoxGeometry(2.4 - i * .1, 1.2, 2.2), i % 2 ? snow : rock); b.position.set(-2.6 - i * 1.6, -.9 - i * 1.15, 3 + i * 1.9); b.rotation.y = .4; sc.add(b); }
+  const flagP = new T.Mesh(new T.CylinderGeometry(.025, .03, 2.4, 8), pdMat('MeshStandardMaterial', { color: 0x9aa0a8, metalness: .6, roughness: .4 })); flagP.position.set(1.2, 1.2, -.6); sc.add(flagP);
+  const fg = new T.PlaneGeometry(.8, .5, 8, 1); fg.translate(.4, 0, 0);
+  const flag = new T.Mesh(fg, pdMat('MeshStandardMaterial', { color: 0xc23b2f, roughness: .8, side: T.DoubleSide })); flag.position.set(1.22, 2.15, -.6); sc.add(flag);
+  for (let i = 0; i < 5; i++) { const s = new T.Mesh(new T.BoxGeometry(.5 - i * .07, .2, .45 - i * .06), rock); s.position.set(-1.8, .1 + i * .19, -1.4); s.rotation.y = i * .7; sc.add(s); }
+  const leo = pdPerson(LOOK.leo, 1.76, sc), rg = pdRanger(sc);
+  PD.peak = { sc, flag, fg, fp: fg.attributes.position.array.slice(), leo, rg, t: 0 };
+  return PD.peak;
+}
+function pdPeakStep(dt) {
+  const P = PD.peak; if (!P) return; P.t += dt;
+  if (!RM) { const a = P.fg.attributes.position, b = P.fp; for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.setZ(i, Math.sin(x * 6 - P.t * 7) * .07 * x); } a.needsUpdate = true; }
+  pdGait(P.rg, dt);
+}
+function pdPeakDrop() { const P = PD.peak; if (!P) return; P.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); PD.peak = null; }
+async function pdSummit(run) {
+  const fd = $('fade'), P = pdPeakBuild(), L = P.leo, R = P.rg, tall = V.H > V.W;
+  PD.sc = P.sc; PD.where = 'peak'; PD.lock = true; PD.shot = null; PD.cam.near = .05; PD.cam.far = 6000;
+  L.o.position.set(0, 0, -1); L.o.rotation.set(0, pdYaw(0, -1), 0); L.arms.forEach(a => a.a.rotation.set(0, 0, .05));
+  R.e.o.visible = false; R.w = null;
+  await pdScene('e-summit', async () => {
+    // from behind him, over his shoulder: the patchwork, far below and all the way out
+    pdShot([.35, 2.1, 2.4], [0, -150, -900], [.25, 2.0, 1.6], [0, -140, -900], 7);
+    fd.style.transition = 'opacity 2.4s'; fd.classList.remove('on'); AU.amb({}); AU.noise(9, .03, 240, .5, 'lowpass');
+    caption('The Far Range', 'The summit'); await wait(RM ? 1.6 : 4.4); fd.style.transition = ''; fd.style.background = '';
+    // from in front: him, the flag, and Bangalore's lights across the water behind
+    pdShot([.6, 1.5, -4.2], [0, 1.45, -1], [.5, 1.5, -3.8], [0, 1.5, -1], 5);
+    await wait(RM ? 1.2 : 3.4);
+    // wide and high: the whole of it ahead of him for the first time
+    pdShot([-6, 5, 8], [0, -80, -700], [-5, 4.5, 6.5], [0, -60, -700], 6);
+    await wait(RM ? 1.2 : 3.2);
+    // footsteps on the ridge. A man in a pale mask comes up it, unhurried, and stands beside him, looking out
+    R.e.o.visible = true; R.e.o.position.set(-2.5, 0, 2.6); pdPrFace(R, pdYaw(1, -1.4), true);
+    pdShot([2.8, 1.4, .8], [-2.6, 1.3, 2.2]);
+    AU.sfx('step', .6); setTimeout(() => AU.sfx('step', .5), 700); setTimeout(() => AU.sfx('step', .5), 1400);
+    await pdPrGo(R, -1.5, -.8, .9); pdPrFace(R, pdYaw(0, -1));
+    await wait(RM ? .4 : 1.2);
+    // both of them, side by side, from the front and below the lip: they look out past the camera
+    const lp = L.o.position, rp = R.e.o.position, mx = (lp.x + rp.x) / 2, mz = (lp.z + rp.z) / 2;
+    const two = () => pdShot([mx + .6, 1.35, mz - 3.6], [mx, 1.5, mz], [mx + .45, 1.38, mz - 3.3], [mx, 1.5, mz], 4);
+    const one = (q, sd) => pdShot([q.x + sd * .55, 1.62, q.z - 1.5], [q.x, 1.62, q.z], [q.x + sd * .5, 1.62, q.z - 1.35], [q.x, 1.62, q.z], 3);
+    two();
+    await say('ranger', 'Good view.');
+    L.head.rotation.y = .5;
+    one(lp, 1);
+    await say('leo', 'Who are you?');
+    one(rp, -1);
+    await wait(RM ? .6 : 1.4);
+    await say('ranger', 'They’re home. Asleep in their own beds.');
+    one(lp, 1);
+    await say('leo', 'The people on the island.');
+    two();
+    await say('ranger', 'They won’t remember you.');
+    // he turns the mask to him
+    pdPrFace(R, pdYaw(lp.x - rp.x, lp.z - rp.z)); await wait(RM ? .3 : .9);
+    const hd = pdWp(R.e.head), fz = tall ? 1.6 : 1.15, dx = lp.x - rp.x, dz = lp.z - rp.z, dl = Math.hypot(dx, dz);
+    pdShot([hd[0] + dx / dl * fz, hd[1] - .05, hd[2] + dz / dl * fz], hd, [hd[0] + dx / dl * fz * .85, hd[1] - .04, hd[2] + dz / dl * fz * .85], hd, 3);
+    await wait(RM ? .4 : 1.1);
+    await say('ranger', 'I will.');
+    hideDlg();
+  });
+  // cut to black
+  fd.style.transition = 'none'; fd.style.background = ''; fd.classList.add('on'); void fd.offsetWidth; fd.style.transition = '';
+  PD.sc = null; pdPeakDrop();
+  if (PD.run !== run) return;
+  await wait(1.6);
+  await pdEnding(run);
+}
+// the end card, then the scene after the credits
+async function pdEnding(run) {
+  const fd = $('fade');
+  fd.classList.add('on'); PD.sc = null; pdSgShow(false); PD.sg.on = false; PD.cam.near = .05; PD.cam.far = 600; PD.where = 'ml';
   pdSaveSet({ ch: 4, cp: 0, done: true, ch5: true });
   const el = $('chap'); el.innerHTML = '<div><div class="n">Past Due</div><h2>The end</h2><div class="p">Thanks for playing</div><div class="tap">' + (IN.touch ? 'Tap' : 'Press Enter') + '</div></div>';
   el.classList.remove('hide'); G.scene = true; const t0 = performance.now();
@@ -4655,18 +4878,20 @@ async function pdEnding(run) {
   await pdPost(run); if (PD.run !== run) return;
   fd.classList.remove('on'); stampTo(showMenu);
 }
+
 /* ---------- after the credits ----------
-   Two short scenes after the end card, each with its own Skip, each ending on a cut to black.
+   One short scene after the end card, with its own Skip, ending on a cut to black.
    1. Vox wakes on cracked stone in red light. One slow pull-back shows where he is: a Dubai pulled apart (the creek dry
       and floating in drops, the abras turning in the air, Deira's streets snapped into chunks, the Spire bent), the
-      whole city a torn island drifting in black space with rubble going round it, and past it Prime, huge, watching.
-   2. Wukong in a Registry holding cell. From the novel: the golden fillet cracks, his fiery golden eyes burn, the staff
+      whole city a torn island drifting in black space with rubble going round it.
+   The holding cell (Wukong breaking out of the Registry's cell) used to be the second; it's part of the ending now.
+   2. (in the ending) Wukong in a Registry holding cell. From the novel: the golden fillet cracks, his fiery golden eyes burn, the staff
       grows on its own and pushes at the walls, and the phoenix-feather cap, the golden chain mail and the
       cloud-stepping boots form on him as he grows from the chibi figure into his giant form. Shown by silhouette, light
       and sound: his shadow on the wall, white light through his fur, the restraints bending, the lights, the agents.
    Both are built here from boxes and canvases in scenes of their own (cheap: a few hundred instances at most) and
    dropped afterwards. Reduced motion: a few still beats each, with no pull-back, flicker or shaking. */
-const PD_POST = { dur: 11, d0: 3.2, pr: 1100, prZ: -2300, isl: [0, 0, -120], ts: 1 };
+const PD_POST = { dur: 11, d0: 3.2, isl: [0, 0, -120], ts: 1 };
 // the scenes' own clock: the tests stretch it (ts) so a slow software renderer can take its screenshots mid-move
 const pdPw = d => wait(d * PD_POST.ts), pdPt = (d, f) => pdTween(d * PD_POST.ts, f);
 // a seeded random, so the broken city is the same every time
@@ -4760,9 +4985,6 @@ function pdPostDxb() {
   const RN = RM ? 160 : 320, rub = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), pdMat('MeshStandardMaterial', { roughness: 1, flatShading: true }), RN); rub.frustumCulled = false; sc.add(rub); D.rub = rub;
   for (let i = 0; i < RN; i++) { rub.setColorAt(i, new T.Color([0x6a4636, 0x8c5c44, 0x9a8a72, 0x4a3a32][i % 4])); D.rd.push({ a: rn() * Math.PI * 2, r: 165 + rn() * 170, y: (rn() - .5) * 40, s: .6 + Math.pow(rn(), 2) * 9, sp: (.01 + rn() * .02) * (165 / 200), rx: rn() * 6, ry: rn() * 6 }); }
   rub.instanceColor.needsUpdate = true;
-  // Prime, out in the dark beyond it, huge, still, watching it
-  const P = pdPerson(LOOK.prime, 1.9, sc); pdPrimeDress(P); P.o.scale.setScalar(1.9 / 1.8 / M8 * PD_POST.pr); P.o.position.set(-40, 900 - 1.75 * PD_POST.pr, PD_POST.prZ); P.o.rotation.y = pdYaw(.05, 1);
-  P.arms.forEach((a, i) => a.a.rotation.set(0, 0, .08 + i * .04)); if (P.head) P.head.rotation.set(0, 0, -.12); D.pr = P;
   // Vox, the game's own model of him
   const was = R3.dynGroup, hold = new T.Group(); R3.dynGroup = hold; const e = R3.blocky({ look: LOOK.boss }); R3.dynGroup = was;
   e.o.scale.setScalar(1.5 / 1.8 / M8); sc.add(e.o); D.vox = e;
@@ -4780,7 +5002,7 @@ function pdPostDxbStep(dt) {
   for (const c of D.chunks) { c.o.rotation.x += c.w[0] * dt * still; c.o.rotation.y += c.w[1] * dt * still; c.o.rotation.z += c.w[2] * dt * still; c.o.position.y = c.y0 + Math.sin(D.t * .3 + c.ph) * 1.2;
     if (c.orb) { const a = c.orb.a + D.t * c.orb.sp; c.o.position.x = cx + Math.cos(a) * c.orb.r; c.o.position.z = cz + Math.sin(a) * c.orb.r; } }
 }
-// the pull-back: k 0 is just behind Vox, 1 is far enough back to see the island and Prime past it; the distance grows
+// the pull-back: k 0 is just behind Vox, 1 is far enough back to see the whole island; the distance grows
 // geometrically, so every stretch of the move takes in about as much more of the world
 function pdPostCam(k, tall) {
   const V = [0, 1.05, 0], E = tall ? [120, 150, 520] : [160, 120, 400], L1 = tall ? [-20, 230, -1200] : [-20, 260, -1200];
@@ -4790,13 +5012,13 @@ function pdPostCam(k, tall) {
   return { p: [0, 1, 2].map(i => V[i] + u[i] / ul * d), l: [0, 1, 2].map(i => V[i] + (L1[i] - V[i]) * w), d };
 }
 function pdPostCamSet(k, tall) { const c = PD.cam, r = pdPostCam(k, tall); c.position.set(...r.p); c.lookAt(...r.l); c.near = Math.max(.05, r.d * .004); c.far = 9500; }
-// where Vox, the island and Prime are on the screen now (the tests check they're all in frame at the end)
+// where Vox and the island are on the screen now (the tests check they're all in frame at the end)
 function pdPostFrame() {
   const D = PD.post && PD.post.dxb, T = R3.T3, c = PD.cam; if (!D) return null; c.aspect = V.W / V.H; c.updateProjectionMatrix(); c.updateMatrixWorld(true);
-  D.vox.o.updateMatrixWorld(true); D.pr.o.updateMatrixWorld(true);
+  D.vox.o.updateMatrixWorld(true);
   const at = o => { const v = o.getWorldPosition(new T.Vector3()).project(c); return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; };
   const pt = a => { const v = new T.Vector3(...a).project(c); return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; };
-  return { vox: at(D.vox.head), isl: pt(PD_POST.isl), spire: at(D.tip), prime: at(D.pr.head), primeWaist: pt([D.pr.o.position.x, D.pr.o.position.y + 1.0 * PD_POST.pr, D.pr.o.position.z]) };
+  return { vox: at(D.vox.head), isl: pt(PD_POST.isl), spire: at(D.tip) };
 }
 async function pdPostVox(run) {
   const fd = $('fade'), tall = V.H > V.W, D = pdPostDxb(); PD.post.dxb = D; PD.post.sc = D.sc; PD.post.id = 1; PD.post.beat = 'wake';
@@ -4828,14 +5050,14 @@ async function pdPostVox(run) {
     o.rotation.y = pdYaw(0, -1); e.head.rotation.set(0, 0, .12);
     PD.shot = null; pdPostCamSet(0, tall);
     if (RM) {
-      // still beats: him alone on the street; the city pulled apart round him; the island in space; Prime past it
-      for (const [b, k, t] of [['street', .2, 1.6], ['city', .45, 1.6], ['island', .72, 1.6], ['prime', 1, 2.2]]) { PD.post.beat = b; pdPostCamSet(k, tall); await pdPw(t); }
+      // still beats: him alone on the street; the city pulled apart round him; the island in space, and the dark past it
+      for (const [b, k, t] of [['street', .2, 1.6], ['city', .45, 1.6], ['island', .72, 1.6], ['end', 1, 2.2]]) { PD.post.beat = b; pdPostCamSet(k, tall); await pdPw(t); }
     } else {
       AU.voice(55, PD_POST.dur * PD_POST.ts + 3, 'sine', .07, 38, 0, null, 3);
       const t0 = performance.now();
-      await until(() => { const k = Math.min(1, (performance.now() - t0) / 1000 / (PD_POST.dur * PD_POST.ts)); PD.post.beat = k < .25 ? 'street' : k < .55 ? 'city' : k < .85 ? 'island' : 'prime'; pdPostCamSet(k, tall); return k >= 1 || SKIP.on; });
+      await until(() => { const k = Math.min(1, (performance.now() - t0) / 1000 / (PD_POST.dur * PD_POST.ts)); PD.post.beat = k < .25 ? 'street' : k < .55 ? 'city' : k < .85 ? 'island' : 'end'; pdPostCamSet(k, tall); return k >= 1 || SKIP.on; });
     }
-    pdPostCamSet(1, tall); PD.post.beat = 'prime'; PD.post.held = true;
+    pdPostCamSet(1, tall); PD.post.beat = 'end'; PD.post.held = true;
     // hold on him watching it
     await pdPw(RM ? 1.4 : 3.2);
   });
@@ -4993,7 +5215,7 @@ async function pdPostWukong(run) {
   const thud = (v) => { AU.voice(48, .7, 'sine', .14 * v, 30); AU.noise(.25, .05 * v, 300, .8, 'lowpass'); };
   const crack = () => AU.noise(.12, .07, 2600, 3, 'bandpass');
   const groan = (d) => AU.voice(70, d, 'triangle', .035, 52, 0, null, .4);
-  await pdScene('p-wukong', async () => {
+  await pdScene('e-cell', async () => {
     AU.voice(62, 40, 'sine', .025, 62, 0, null, 2);
     // through the glass, past the agents: him, small, chained, his head down
     pdShot(tall ? [-1.0, 2.7, 7.3] : [-1.3, 2.55, 7.2], [0, .6, -.6], tall ? [-.85, 2.6, 7.0] : [-1.1, 2.5, 6.9], [0, .6, -.6], 4);
@@ -5049,64 +5271,20 @@ async function pdPostWukong(run) {
   sage.classList.add('hide'); PD.post.done2 = true; PD.shake = 0;
   PD.sc = null; pdPostDrop(); PD.post.cell = null;
 }
-// both, after the end card (or on their own with ?pd=1&ch=4&cp=20)
+// the scene after the end card (or on its own with ?pd=1&ch=4&cp=20)
 async function pdPost(run) {
   PD.post = { id: 0 };
-  try { await pdPostVox(run); if (PD.run !== run) return; await pdPostWukong(run); }
+  try { await pdPostVox(run); }
   finally { if (PD.post) pdPostDrop(); PD.sc = null; PD.where = 'room'; PD.shot = null; PD.shake = 0; PD.cam.near = .05; PD.cam.far = 600; const sg = $('pdSage'); if (sg) sg.classList.add('hide'); }
   if (PD.run !== run) return;
   await wait(.8);
-}
-/* ---------- after the siege: Leo alone, and Prime ----------
-   The hub, quiet; Wukong has gone. Prime steps out of a rift and walks, never runs. A fist fight Leo can't win (his
-   punches land; Prime barely moves), a throw into the tree, a limp he can't get away on, and then Prime takes what
-   makes Leo, Leo: a skeleton of light drawn out of him (pdBones, pdTake). Nothing graphic: light and bone only. */
-const PD_AFT = { tree: 150, treeR: 3.9 };
-// a blocky tree on the hub, in the island's style: a square trunk and stacked leaf blocks
-function pdTree() {
-  const S = PD.sg, M = PD.ml, T = R3.T3; if (S.tree) { S.tree.g.visible = true; S.tree.g.rotation.set(0, 0, 0); return S.tree; }
-  const [x, z] = pdPolar(PD_AFT.tree, PD_AFT.treeR), g = new T.Group(), y = pdMlGround(x, z);
-  const bark = pdMat('MeshStandardMaterial', { color: 0x6b4a2e, roughness: .9 }), leaf = pdMat('MeshStandardMaterial', { color: 0x3f7d3a, roughness: .8 }), leaf2 = pdMat('MeshStandardMaterial', { color: 0x4f9446, roughness: .8 });
-  const tr = new T.Mesh(new T.BoxGeometry(.34, 2.4, .34), bark); tr.position.y = 1.2; g.add(tr);
-  [[0, 2.6, 0, 1.6, leaf], [.35, 3.2, .2, 1.1, leaf2], [-.3, 3.1, -.25, 1.0, leaf2], [0, 3.6, 0, .8, leaf]].forEach(([a, b, c, w, m]) => { const k = new T.Mesh(new T.BoxGeometry(w, w * .7, w), m); k.position.set(a, b, c); g.add(k); });
-  g.position.set(x, y, z); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); S.root.add(g);
-  S.tree = { g, x, z }; return S.tree;
-}
-// Leo's skeleton, blocky, built to the proportions of his model at this moment: skull, spine, ribs, pelvis, arm and leg bones
-function pdBones(L) {
-  const T = R3.T3, S = PD.sg; if (S.bones) { S.root.remove(S.bones.g); }
-  const mat = pdMat('MeshStandardMaterial', { color: 0xf1ecdc, emissive: 0xfff4d8, emissiveIntensity: .55, roughness: .5 });
-  const glow = pdMat('MeshBasicMaterial', { color: 0xfff8e6, transparent: true, opacity: .25, blending: T.AdditiveBlending, depthWrite: false });
-  L.o.updateWorldMatrix(true, true);
-  const wp = o => o.getWorldPosition(new T.Vector3()), root = wp(L.o), head = wp(L.head), sh = [wp(L.arms[0].a), wp(L.arms[1].a)], hd = [wp(L.arms[0].hd), wp(L.arms[1].hd)], hip = [wp(L.legs[0]), wp(L.legs[1])];
-  const g = new T.Group(); S.root.add(g); const P = [];
-  // a bone from a to b (world), its lag (how long it stays in the body as it's drawn out)
-  const bone = (a, b, w, lag) => { const d = new T.Vector3().subVectors(b, a), L2 = d.length(), m = new T.Mesh(new T.BoxGeometry(w, Math.max(.02, L2), w), mat); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()); g.add(m); P.push({ m, p0: m.position.clone(), lag }); return m; };
-  const box = (c, w, h, dd, lag, q) => { const m = new T.Mesh(new T.BoxGeometry(w, h, dd), mat); m.position.copy(c); if (q) m.quaternion.copy(q); g.add(m); P.push({ m, p0: m.position.clone(), lag }); return m; };
-  const q = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), L.o.rotation.y);
-  const neck = new T.Vector3().addVectors(sh[0], sh[1]).multiplyScalar(.5), pel = new T.Vector3().addVectors(hip[0], hip[1]).multiplyScalar(.5);
-  const skull = box(head.clone().add(new T.Vector3(0, .02, 0)), .19, .2, .19, 0, q);
-  const eye = pdMat('MeshBasicMaterial', { color: 0x2a2620 });
-  const fwd = new T.Vector3(1, 0, 0).applyQuaternion(q), side = new T.Vector3(0, 0, 1).applyQuaternion(q);
-  [-1, 1].forEach(k => { const e = new T.Mesh(new T.BoxGeometry(.012, .045, .045), eye); e.position.copy(skull.position).addScaledVector(fwd, .096).addScaledVector(side, k * .045).add(new T.Vector3(0, .02, 0)); e.quaternion.copy(q); g.add(e); P.push({ m: e, p0: e.position.clone(), lag: 0 }); });
-  bone(pel, neck, .05, .05);
-  for (let i = 0; i < 4; i++) { const c = neck.clone().lerp(pel, .12 + i * .13); box(c, .14, .025, .24 - i * .02, .03, q); }
-  box(pel.clone().add(new T.Vector3(0, .03, 0)), .12, .09, .26, .15, q);
-  for (let k = 0; k < 2; k++) {
-    const el = sh[k].clone().lerp(hd[k], .5); bone(sh[k], el, .04, .3); bone(el, hd[k], .035, .38);
-    const ft = new T.Vector3(hip[k].x, root.y + .04, hip[k].z), kn = hip[k].clone().lerp(ft, .5); bone(hip[k], kn, .05, .45); bone(kn, ft, .045, .55);
-  }
-  const L3 = new T.PointLight(0xfff2d6, 0, 3, 2); g.add(L3);
-  const halo = new T.Mesh(new T.SphereGeometry(.28, 16, 12), glow); halo.position.copy(neck.clone().lerp(pel, .3)); g.add(halo);
-  g.visible = false; S.bones = { g, P, L3, halo, skull, chest: neck.clone().lerp(pel, .3) }; return S.bones;
 }
 // Leo's body turning partly see-through (his own colours kept), and back
 function pdGhost(L, k) {
   L.o.traverse(o => { if (!o.isMesh || !o.material) return; if (!o.userData.m0) { o.userData.m0 = o.material; o.userData.m1 = o.material.clone(); o.userData.m1.transparent = true; o.userData.m1.depthWrite = false; }
     o.material = k > .01 ? o.userData.m1 : o.userData.m0; o.userData.m1.opacity = 1 - k; });
 }
-// Prime walking: a measured step
-/* Prime's walk. One stride clock, driven by the ground he actually covers, so his feet never slide or race; a weight
+/* A measured walk (Ranger's). One stride clock, driven by the ground he actually covers, so his feet never slide or race; a weight
    shift and a small dip each step, his arms swinging against his legs. Turns, stops and his hands (raised, reaching,
    catching) ease in instead of snapping; a scene can cut him somewhere (a jump of over 2 m) and he's simply there.
    pdPrGo walks him to a spot at a steady, unhurried pace that eases in and out, and is the only thing that moves him
@@ -5145,161 +5323,9 @@ function pdGait(P, dt) {
   e.body.position.y = w.by - Math.abs(Math.cos(w.ph)) * .025 * k / o.scale.y; e.body.rotation.x = sw * .035 * k;
 }
 // walk him to x, z (sp in m/s; he never runs); resolves when he's there
-function pdPrGo(P, x, z, sp) { pdGait(P, 0); (P.w || {}).goal = [x, z, sp || 1.05]; return until(() => !P.w || !P.w.goal || !P.e.o.visible); }
+function pdPrGo(P, x, z, sp) { pdGait(P, 1e-4); (P.w || {}).goal = [x, z, sp || 1.05]; return until(() => !P.w || !P.w.goal || !P.e.o.visible); }
 // turn him to face a yaw; snap = at once (a cut)
 function pdPrFace(P, yaw, snap) { P.e.o.rotation.y = yaw; if (P.w) P.w.snap = !!snap; }
-// every frame after the siege: Prime walking after Leo, the limp, the wind
-function pdAftStep(dt) {
-  const S = PD.sg, A = S.aft, P = S.pr; if (!A) return;
-  if (A.wind != null) { A.wind -= dt; if (A.wind <= 0) { A.wind = 3 + Math.random() * 3; AU.noise(2.6, .025, 260, .5, 'lowpass'); } }
-  if (A.deb != null) { A.deb -= dt; if (A.deb <= 0) { A.deb = 6 + Math.random() * 6; setTimeout(() => { if (PD.on && S.aft) AU.sfx('crash', .12); }, 300); } }
-  if (A.walk && P && P.e.o.visible) {
-    // he follows at a walk (pdGait does the walking); further behind, his steps get longer, never a run
-    const dx = PD.x - P.e.o.position.x, dz = PD.z - P.e.o.position.z, d = Math.hypot(dx, dz);
-    if (P.w) P.w.goal = d > 1.3 ? [PD.x - dx / d * 1.2, PD.z - dz / d * 1.2, d > 5 ? 1.3 : 1.0] : null;
-    if (d <= 1.3) pdPrFace(P, pdYaw(dx, dz)); A.pd = d;
-  }
-  const D = S.drag;
-  if (D) {
-    D.t += dt; D.next -= dt; D.st = Math.max(0, D.st - dt);
-    if (D.next <= 0 && Math.hypot(IN.mx, IN.my) > .2) { D.next = 2.4 + Math.random() * 2.2; D.st = .55; D.side = Math.random() < .5 ? -1 : 1; AU.sfx('step', 1); AU.voice(260, .35, 'sawtooth', .035, 150); }
-    D.k = D.st > 0 ? .12 : .6;
-    // the uneven step: a dip on one foot, a sway, and the stumble's lurch (none with reduced motion)
-    const sw = RM ? 0 : Math.sin(D.t * 1.7) * .035 + (D.st > 0 ? D.side * .12 * Math.sin(D.st / .55 * Math.PI) : 0);
-    PD.roll += (sw - (PD.roll || 0)) * Math.min(1, dt * 6);
-    if (D.st > 0 && !RM) PD.yaw += D.side * dt * .5;
-    if ((D.br -= dt) <= 0) { D.br = 1.5 + Math.random() * .6; AU.noise(.45, .045, 600, .7, 'bandpass'); if (Math.random() < .3) AU.voice(190, .3, 'triangle', .03, 140); }
-  }
-}
-function pdBlur(on) { const c = R3.rnd && R3.rnd.domElement; if (c) c.style.filter = on && !RM ? 'blur(1.1px)' : ''; }
-// the hub after the siege: rubble, the barricades as they were left, no Wukong, no Vox, Vance gone
-function pdAftSet() {
-  const S = PD.sg, M = PD.ml, W = M.wk, F = PD.ruf;
-  if (!S.obs.length) pdSgHubSet();
-  for (const l of S.lan) { l.g.visible = false; l.l.intensity = 0; }   // the lanterns are out
-  for (const w of S.walls) { w.on = false; w.m.visible = false; } S.noVox = true; S.noWk = true; S.q = []; for (const a of S.ag) pdAgOff(a);
-  W.o.visible = false; W.tgt = null; W.ko = false; if (F.e) F.e.o.visible = false; F.tgt = null;
-  if (S.ve) { S.ve.o.visible = false; S.ve.tell.material.opacity = 0; S.ve.beam.visible = false; }
-  // the portal home is dead: its frame still stands, dark, with nothing in it
-  M.home.visible = true; M.rim1.visible = false; M.seal1.visible = M.seal2.visible = false; if (M.rim2) M.rim2.visible = false; M.seams.forEach(s => { s.to = s.k = 0; s.m.visible = false; }); if (S.shard && S.shard.parent) S.shard.parent.remove(S.shard);
-  M.decoy.o.visible = false; pdSgDecay(3, true); S.hzRate = 0; S.hzT = null; S.warm = true; pdSgNight(.62, true);
-  pdTree(); S.boss = null;
-}
-async function pdAfter(run) {
-  const S = PD.sg, M = PD.ml, T = R3.T3, fd = $('fade'), L = M.decoy;
-  fd.classList.add('on'); await wait(.5);
-  pdAftSet(); pdSgShow(false); S.on = true; S.mode = 'none'; S.hp = S.hpMax = 100; S.drag = null; PD.roll = 0; PD.shake = 0; pdBlur(false);
-  // the gunfight's cover is down after the siege: nothing on the hub for Leo's body to stand in during the scenes that follow
-  for (const b of S.obs || []) { b.hp = 0; pdSgBarLook(b); b.g.visible = false; }
-  if (S.pr) { S.pr.e.o.visible = false; S.pr.on = false; }
-  S.aft = { wind: .5, deb: 4 };
-  // 1. the aftermath: walk about; it's quiet
-  pdFree(.6, 2.2, Math.atan2(-(.2), -(-2))); PD.eye = S.eye = 1.6;
-  fd.classList.remove('on');
-  caption('Mandalink world', 'After the siege');
-  G.obj = 'Look around';
-  const t0 = performance.now(); setTimeout(() => { if (PD.run === run && S.aft) bark('leo', 'Quiet.', 3); }, 2500);
-  setTimeout(() => { if (PD.run === run && S.aft) bark('leo', 'He’d have had something to say about this.', 4); }, 11000);
-  await pdGate(() => PD.run !== run || performance.now() - t0 > 24000 || G.failed);
-  if (PD.run !== run) return;
-  PD.free = false; G.obj = '';
-  // 2. Prime: a rift opens a few steps in front of Leo, and he walks out of it
-  // Leo's mark for Prime's arrival: the same spot every time, facing where the aftermath started him looking
-  PD.x = .6; PD.z = 2.2; PD.yaw = Math.atan2(-(.2), -(-2)); PD.pitch = 0;
-  const P = pdPrime(M.root), rift = pdRift(M.root); if (!S.redL) { S.redL = new T.PointLight(0xd8262a, 0, 6, 2); M.root.add(S.redL); }
-  let fx = PD.x - Math.sin(PD.yaw) * 4.2, fz = PD.z - Math.cos(PD.yaw) * 4.2; if (!pdOkMl(fx, fz) || Math.hypot(fx, fz) > 4.4) { const a = Math.atan2(PD.z, PD.x) + Math.PI; fx = Math.cos(a) * 2.6; fz = Math.sin(a) * 2.6; }
-  const lx = PD.x, lz = PD.z;
-  await pdScene('e-prime', async () => {
-    rift.position.set(fx, 1.4, fz); rift.rotation.y = Math.atan2(lx - fx, lz - fz); rift.visible = true; AU.noise(1.4, .05, 180, 2, 'bandpass');
-    pdShot([lx, 1.6, lz], [fx, 1.4, fz]);
-    for (let i = 0; i <= 12; i++) { rift.scale.x = Math.max(.001, i / 12); await wait(RM ? 0 : .07); }
-    P.e.o.visible = true; const yaw = pdYaw(lx - fx, lz - fz), ux = (lx - fx) / Math.hypot(lx - fx, lz - fz), uz = (lz - fz) / Math.hypot(lx - fx, lz - fz);
-    S.redL.intensity = 2.5; S.redL.position.set(fx, 1.5, fz);
-    const ox = fx - uz * 2.6 + ux * 1.6, oz = fz + ux * 2.6 + uz * 1.6;
-    pdShot([ox, 1.3, oz], [fx + ux * .8, 1.3, fz + uz * .8]);
-    // he steps out and walks a few paces towards Leo, unhurried
-    P.e.o.position.set(fx, pdMlGround(fx, fz), fz); pdPrFace(P, yaw, true); P.e.arms[0].a.rotation.z = P.e.arms[1].a.rotation.z = .1; pdGait(P, 0);
-    await pdPrGo(P, fx + ux * 1.6, fz + uz * 1.6, .95);
-    for (let i = 12; i >= 0; i--) { rift.scale.x = Math.max(.001, i / 12); await wait(RM ? 0 : .04); } rift.visible = false; S.redL.intensity = 0;
-    const px = P.e.o.position.x, pz = P.e.o.position.z;
-    // Leo, seen over his shoulder, and Prime over his
-    pdLeoMark('prime', lx, lz, px, pz);
-    pdShot(...pdOts({ x: lx, z: lz, h: 1.7, o: L.o }, { x: px, z: pz, h: 1.9, o: P.e.o }, 4));
-    await say('prime', 'You’ve been avoiding this for far too long. Your death is past due, Leo.');
-    pdShot(...pdOts({ x: px, z: pz, h: 1.9, o: P.e.o }, { x: lx, z: lz, h: 1.7, o: L.o }, 4));
-    await say('leo', 'I just stopped a siege. I’m not doing this as well.');
-    // he raises the rifle
-    L.arms[1].a.rotation.z = 1.5; L.arms[0].a.rotation.z = 1.3;
-    await say('leo', 'Stay there.');
-    pdLeoUnmark(false);
-  });
-  if (PD.run !== run) return;
-  // 3. Leo fires. Every round reaches him and stops there, a spark of red that fades; he keeps walking, never faster
-  const px = P.e.o.position.x, pz = P.e.o.position.z;
-  pdFree(lx, lz, Math.atan2(-(px - lx), -(pz - lz)));
-  for (const c of S.crates) c.g.visible = false;
-  S.mode = 'gun'; S.prShoot = true; S.prHits = 0; S.hp = S.hpMax = 100; S.noWk = S.noVox = true; S.pwN = 0; S.rl = 0; S.cd = 0; S.adsT = false;
-  S.g.rifle.mag = 30; S.g.rifle.res = 0;
-  pdSgShow(true); G.obj = 'Shoot';
-  pdSgToast('Fire', 'Fire');
-  const t2 = G.time; let told = 0;
-  await pdGate(() => {
-    if (PD.run !== run || G.failed) return true;
-    const pp = P.e.o.position, dx = PD.x - pp.x, dz = PD.z - pp.z, d = Math.hypot(dx, dz);
-    if (P.w) P.w.goal = d > 1.3 ? [PD.x - dx / d * 1.2, PD.z - dz / d * 1.2, d > 6 ? 1.3 : .9] : null;
-    if (!told && S.prHits >= 8) { told = 1; bark('leo', 'Why isn’t it doing anything?', 2.6); }
-    return d < 1.45 || (S.g.rifle.mag <= 0 && G.time - S.dryT > 2.5) || G.time - t2 > 45;
-  }, () => { S.g.rifle.mag = 0; });
-  if (PD.run !== run) return;
-  // the gun's empty; he closes the last step and catches Leo by the collar, and throws him into the tree
-  PD.free = false; pdSgShow(false); S.mode = 'none'; S.prShoot = false; if (P.w) P.w.goal = null;
-  const Tr = pdTree();
-  await pdScene('e-thrown', async () => {
-    const x0 = PD.x, z0 = PD.z, pp = P.e.o.position; let qx = pp.x, qz = pp.z;
-    { const d = Math.hypot(qx - x0, qz - z0) || 1; if (d > 1.6) { qx = x0 + (qx - x0) / d * 1.25; qz = z0 + (qz - z0) / d * 1.25; P.e.o.position.set(qx, pdMlGround(qx, qz), qz); } }
-    pdPrFace(P, pdYaw(x0 - qx, z0 - qz), true);
-    pdShot([x0, 1.55, z0], [qx, 1.5, qz]); AU.sfx('click'); await wait(RM ? .3 : .5); AU.sfx('click');
-    P.e.arms[1].a.rotation.z = 2.2; await wait(RM ? .3 : .6); AU.sfx('hit', .5); haptic(60);
-    await wait(RM ? .3 : .6);
-    const F1 = { vx: qx, vz: qz };
-    // third person: Leo flung across the hub, into the trunk
-    L.o.visible = true; pdGhost(L, 0); L.o.position.set(x0, pdMlGround(x0, z0), z0); L.o.rotation.set(0, pdYaw(F1.vx - x0, F1.vz - z0), 0); L.arms.forEach(a => { a.a.rotation.z = 1.6; }); L.legs.forEach(l => { l.rotation.z = 0; });
-    const tx = Tr.x - (Tr.x - x0) / Math.hypot(Tr.x - x0, Tr.z - z0) * .4, tz = Tr.z - (Tr.z - z0) / Math.hypot(Tr.x - x0, Tr.z - z0) * .4;
-    const mx = (x0 + tx) / 2, mz = (z0 + tz) / 2, nx = -(tz - z0), nz = tx - x0, nl = Math.hypot(nx, nz) || 1;
-    pdShot([mx + nx / nl * 4, 2.2, mz + nz / nl * 4], [mx, 1.2, mz]);
-    P.e.arms[1].a.rotation.z = 2.8; AU.sfx('whoosh', .8);
-    const N = RM ? 1 : 14;
-    for (let i = 1; i <= N; i++) { const k = i / N, x = x0 + (tx - x0) * k, z = z0 + (tz - z0) * k; L.o.position.set(x, pdMlGround(x, z) + .3 + Math.sin(k * Math.PI) * 1.2 + k * .5, z); L.o.rotation.z = -k * 1.2; await wait(.035); }
-    AU.sfx('crash'); AU.sfx('hit'); haptic(140); pdFlash(); PD.shake = 1; Tr.g.rotation.z = RM ? 0 : .06;
-    AU.voice(300, .4, 'sawtooth', .05, 160);
-    for (let i = 0; i < 10; i++) { Tr.g.rotation.z *= -.7; await wait(RM ? 0 : .04); } Tr.g.rotation.z = 0;
-    // he slides down the trunk and stays down
-    for (let i = 0; i <= 10; i++) { const k = i / 10; L.o.position.y = pdMlGround(tx, tz) + 1.0 * (1 - k * k) + .05; L.o.rotation.z = -1.2 - k * .35; await wait(RM ? 0 : .05); }
-    P.e.arms[1].a.rotation.z = .35;
-    pdShot([tx + nx / nl * 1.6, .7, tz + nz / nl * 1.6], [tx, .3, tz]);
-    AU.noise(.6, .05, 500, .7, 'bandpass');
-    await wait(RM ? .8 : 2);
-    S.thrown = [tx, tz];
-  });
-  if (PD.run !== run) return;
-  // 4. the limp: Leo gets up, slowly, and tries to get away; Prime walks after him
-  const [tx, tz] = S.thrown; L.o.visible = false;
-  let ex = tx, ez = tz; for (let k = 1; k < 8; k++) { const ax = tx * (1 - k * .06), az = tz * (1 - k * .06); if (pdOkMl(ax, az) && !pdSgBlocked(ax, az)) { ex = ax; ez = az; break; } }
-  const pp = P.e.o.position; pdFree(ex, ez, Math.atan2(-(ex - pp.x), -(ez - pp.z)) + Math.PI); PD.free = false;
-  PD.eye = .35; S.eye = .35;
-  for (let i = 0; i <= 30; i++) { const k = i / 30; PD.eye = S.eye = .35 + (1.45 - .35) * k * k * (3 - 2 * k); PD.roll = RM ? 0 : Math.sin(k * 7) * .05 * (1 - k); await wait(RM ? .02 : .09); }
-  if (PD.run !== run) return;
-  S.hp = 25; S.drag = { k: .6, t: 0, next: 2.2, st: 0, side: 1, br: .3 }; pdBlur(true);
-  S.aft.walk = true; PD.free = true; G.obj = 'Get away';
-  pdSgToast('Get away from him', 'Get away from him');
-  setTimeout(() => { if (PD.run === run && S.drag) bark('leo', 'Come on. Move. Move.', 3); }, 1500);
-  const t1 = performance.now();
-  await pdGate(() => PD.run !== run || (S.aft.pd != null && S.aft.pd < 1.35) || performance.now() - t1 > 20000);
-  if (PD.run !== run) return;
-  S.aft.walk = false; PD.free = false; S.drag = null; PD.roll = 0; pdBlur(false);
-  await pdTake(run);
-}
-// is the line from a to b clear (nothing solid and visible in the way, except the things in skip)?
 function pdSeeOk(a, b, skip) {
   const T = R3.T3, rc = PD.rc || (PD.rc = new T.Raycaster()); rc.camera = PD.cam;
   const A = new T.Vector3(...a), d = new T.Vector3(...b).sub(A), len = d.length(); if (len < .1) return true;
@@ -5365,223 +5391,4 @@ function pdFaceShot(x, y, z, a0, r, up, d, skip) {
     return pdShot(c, [x, y, z], q, [x, y, z], d || 4);
   }
   pdShot([x + Math.sin(a0) * r, y + (up || .1), z + Math.cos(a0) * r], [x, y, z]);
-}
-// where the extraction is staged: try spots on the hub, and camera angles side-on to the two of them, and keep the
-// first where a ray from the camera to Leo's chest, and to where the skeleton comes out, meets nothing (Prime included)
-function pdTakeStage(P, L) {
-  const T = R3.T3, S = PD.sg, M = PD.ml, rc = new T.Raycaster(); rc.camera = PD.cam;
-  const pp = P.e.o.position, centres = [[pp.x, pp.z]]; for (let d = 0; d < 360; d += 30) centres.push(pdPolar(d, 1.4)), centres.push(pdPolar(d + 15, 2.4));
-  const skip = o => { for (let q = o; q; q = q.parent) { if (!q.visible) return true; if (q === L.o || (S.bones && q === S.bones.g)) return true; } return o.isSprite || o.isPoints || o.isLine || (o.material && o.material.transparent && o.material.opacity < .5); };
-  const clear = (a, b) => { const d = new T.Vector3().subVectors(b, a), len = d.length(); rc.set(a, d.normalize()); rc.far = len - .1; rc.near = .05; return !rc.intersectObject(M.root, true).some(h => !skip(h.object)); };
-  let best = null;
-  for (const [px, pz] of centres) {
-    if (Math.hypot(px, pz) > 3.6) continue;
-    const a = Math.atan2(PD.z - pz, PD.x - px);
-    for (const da of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.2, -2.2, Math.PI]) {
-      const ux = Math.cos(a + da), uz = Math.sin(a + da), lx = px + ux * .62, lz = pz + uz * .62;
-      if (!pdOkMl(px, pz) || !pdOkMl(lx, lz) || pdSgBlocked(lx, lz) || pdSgBlocked(px, pz)) continue;
-      const gy = pdMlGround(px, pz);
-      for (const sgn of [1, -1]) for (const rr of [3.3, 2.8, 2.3]) for (const tw of [.35, 0, .7]) {
-        let sx = -uz * sgn, sz = ux * sgn; const cxs = sx * Math.cos(tw) + ux * Math.sin(tw) * -1, czs = sz * Math.cos(tw) + uz * Math.sin(tw) * -1; sx = cxs; sz = czs;
-        const mx = (px + lx) / 2, mz = (pz + lz) / 2, cx = mx + sx * rr, cz = mz + sz * rr, cam = new T.Vector3(cx, gy + 1.5, cz);
-        const chest = new T.Vector3(lx, gy + 1.65, lz), outP = new T.Vector3(lx + sx * .75 - ux * .2, gy + 1.8, lz + sz * .75 - uz * .2), head = new T.Vector3(lx, gy + 2.05, lz);
-        if (clear(cam, chest) && clear(cam, outP) && clear(cam, head)) { best = { px, pz, ux, uz, lx, lz, cx, cz, sx, sz }; break; }
-      }
-      if (best) break;
-    }
-    if (best) break;
-  }
-  if (!best) { const px = 0, pz = 1.4, ux = 1, uz = 0; best = { px, pz, ux, uz, lx: px + .62, lz: pz, cx: .31, cz: pz + 2.6, sx: 0, sz: 1 }; }
-  return best;
-}
-// 5. the extraction: Prime lifts Leo by the neck and draws his skeleton out of him, in one continuous take
-async function pdTake(run) {
-  const S = PD.sg, M = PD.ml, T = R3.T3, P = S.pr, L = M.decoy;
-  await pdScene('e-take', async () => {
-    // place them where nothing on the hub stands between the camera and Leo's chest (pdTakeStage)
-    const G0 = pdTakeStage(P, L), { px, pz, ux, uz, lx, lz, cx, cz } = G0, gy = pdMlGround(px, pz);
-    P.e.o.position.set(px, gy, pz); P.e.o.rotation.set(0, pdYaw(ux, uz), 0);
-    L.o.visible = true; pdGhost(L, 0); L.o.position.set(lx, gy + .38, lz); L.o.rotation.set(0, pdYaw(-ux, -uz), 0); L.body.rotation.set(0, 0, 0);
-    const sx = G0.sx, sz = G0.sz;
-    P.e.arms[1].a.rotation.z = 2.35; P.e.arms[1].a.rotation.x = 0; P.e.arms[0].a.rotation.z = .3;
-    pdShot([cx, gy + 1.6, cz], [lx, gy + 1.45, lz], [cx + ux * .3, gy + 1.65, cz + uz * .3], [lx + sx * .3, gy + 1.5, lz + sz * .3], RM ? 0 : 3);
-    AU.sfx('hit', .6); AU.voice(220, .5, 'sawtooth', .05, 140);
-    // he kicks and claws at the arm
-    const t0 = performance.now();
-    while (performance.now() - t0 < (RM ? 900 : 2400) && !SKIP.on) { const t = (performance.now() - t0) / 1000; L.arms[0].a.rotation.z = 2.5 + (RM ? 0 : Math.sin(t * 13) * .3); L.arms[1].a.rotation.z = 2.4 + (RM ? 0 : Math.sin(t * 11 + 1) * .3); L.legs[0].rotation.z = RM ? .3 : Math.sin(t * 9) * .6; L.legs[1].rotation.z = RM ? -.2 : -Math.sin(t * 9 + .8) * .6; L.head.rotation.set(0, 0, .25); await wait(.03); }
-    // the skeleton, inside him
-    L.arms[0].a.rotation.set(.5, 0, .6); L.arms[1].a.rotation.set(-.5, 0, .6); L.legs[0].rotation.z = .15; L.legs[1].rotation.z = -.15; L.head.rotation.set(0, 0, .6); L.o.position.set(lx, gy + .38, lz);
-    const B = pdBones(L); B.g.visible = true; B.P.forEach(p => { p.m.position.copy(p.p0); p.m.scale.setScalar(1); p.m.visible = true; }); B.halo.material.opacity = 0;
-    // his free hand goes to Leo's chest
-    P.e.arms[0].a.rotation.z = 1.45;
-    if (RM) pdShot([cx, gy + 1.6, cz], [lx, gy + 1.5, lz]);
-    await wait(RM ? .3 : .8);
-    // the pull: one continuous action. Light first, then the skull and ribs show, then it slides out of him
-    const dur = RM ? 6.5 : 7.2; AU.voice(330, dur * .92, 'sawtooth', .06, 880); AU.noise(dur * .92, .03, 1400, 1.4, 'bandpass');
-    const chest = B.chest.clone(), out = new T.Vector3(sx * .75 - ux * .2, .15, sz * .75 - uz * .2);   // out of the front of his chest, and towards Prime's free side
-    const tS = performance.now(); let cut = 0;
-    for (;;) {
-      const k = Math.min(1, (performance.now() - tS) / 1000 / dur); if (SKIP.on) break;
-      const t = (performance.now() - tS) / 1000, sh = RM ? 0 : (Math.random() - .5) * .025;
-      // terror: rigid, head back, shaking
-      L.o.position.set(lx + sh, gy + .38 + sh, lz - sh); L.head.rotation.set(0, 0, .6); L.arms[0].a.rotation.z = .6; L.arms[1].a.rotation.z = .6; L.arms[0].a.rotation.x = -.5; L.arms[1].a.rotation.x = .5; L.legs[0].rotation.z = .15; L.legs[1].rotation.z = -.15;
-      pdGhost(L, Math.min(.5, k * 2.2) * (k > .92 ? (1 - k) / .08 : 1));
-      B.L3.intensity = 2.5 + k * 3; B.L3.position.copy(chest); B.halo.material.opacity = .15 + k * .25; B.halo.position.copy(chest).addScaledVector(out, Math.min(1, k * 1.3) * .5);
-      // the bones: skull and ribs first, the arms and legs drawn out after them
-      for (const p of B.P) { const kp = clamp((k - .12 - p.lag * .5) / (.8 - p.lag * .5), 0, 1), e2 = kp * kp * (3 - 2 * kp); p.m.position.copy(p.p0).addScaledVector(out, e2); }
-      // his hand follows the skull out
-      P.e.arms[0].a.rotation.z = 1.45 - k * .35; P.e.arms[0].a.rotation.x = -k * .5;
-      if (RM) { const h = k < .33 ? 0 : k < .66 ? 1 : 2; if (h !== cut) { cut = h; pdShot([cx + sx * h * .25, gy + 1.6, cz + sz * h * .25], [lx + out.x * h * .4, gy + 1.5, lz + out.z * h * .4]); } }
-      if (k >= 1) break; await wait(.016);
-    }
-    for (const p of B.P) p.m.position.copy(p.p0).add(out);
-    pdGhost(L, 0); AU.sfx('hit', .3);
-    // 6. it's out; he drops
-    const fy0 = L.o.position.y, yaw = L.o.rotation.y;
-    for (let i = 0; i <= 16; i++) { const k = i / 16; L.o.position.y = Math.max(gy + .05, fy0 - k * k * .45); L.o.rotation.set(0, yaw, -Math.pow(k, 1.6) * 1.5); L.arms.forEach(a2 => { a2.a.rotation.z = .6 - k * .8; a2.a.rotation.x = 0; }); L.head.rotation.set(0, 0, .6 - k * .3); L.legs[0].rotation.z = .15 + k * .3; L.legs[1].rotation.z = -.15 + k * .1; await wait(RM ? 0 : .04); }
-    L.o.position.y = gy + .05; AU.sfx('step', 1); AU.sfx('crash', .15);
-    pdShot([cx + ux * .6, 1.2, cz + uz * .6], [lx, .2, lz]);
-    await wait(RM ? .6 : 1.2);
-    // he holds it up and looks at it; it comes apart into light and goes into his hand
-    const hp = new T.Vector3(); P.e.arms[0].hd.getWorldPosition(hp);
-    pdShot([cx - ux * .3, 1.7, cz - uz * .3], [chest.x + out.x, chest.y + out.y + .1, chest.z + out.z]);
-    P.e.head.rotation.set(0, .3, -.1);
-    await wait(RM ? .8 : 1.8);
-    if (!S.redL) { S.redL = new T.PointLight(0xd8262a, 0, 6, 2); M.root.add(S.redL); }
-    AU.noise(1.2, .05, 2400, 1.5, 'highpass'); AU.voice(880, .9, 'sine', .04, 1600);
-    for (const p of B.P) pdSgShard(p.m.position.x, p.m.position.y, p.m.position.z, 2, 0xfff6e0);
-    for (let i = 0; i <= 20; i++) { const k = i / 20; for (const p of B.P) { p.m.position.lerp(hp, .18); p.m.scale.setScalar(Math.max(.01, 1 - k)); } B.halo.position.lerp(hp, .25); B.halo.scale.setScalar(Math.max(.05, 1 - k * .9)); B.halo.material.opacity = .4 * (1 - k); B.L3.intensity = 6 * (1 - k); await wait(RM ? 0 : .05); }
-    B.g.visible = false; pdFlash();
-    P.e.head.rotation.set(0, 0, 0); P.e.arms[0].a.rotation.set(0, 0, .3);
-    // 7. he looks down at the body
-    pdShot([lx + sx * 1.8 - ux * 1.2, 1.4, lz + sz * 1.8 - uz * 1.2], [px, 1.5, pz]);
-    P.e.head.rotation.set(0, 0, -.35); await wait(RM ? .6 : 1.6);
-    await say('prime', 'Paid.');
-    // a rift; he lifts the body, carried across both arms, and walks through
-    const rift = pdRift(M.root), rx = px - ux * 1.6, rz = pz - uz * 1.6; rift.position.set(rx, 1.4, rz); rift.rotation.y = Math.atan2(ux, uz); rift.visible = true; S.redL.position.set(rx, 1.5, rz); S.redL.intensity = 2.5;
-    for (let i = 0; i <= 12; i++) { rift.scale.x = Math.max(.001, i / 12); await wait(RM ? 0 : .06); }
-    pdShot([px + sx * 3.2, 1.5, pz + sz * 3.2], [(px + rx) / 2, 1.1, (pz + rz) / 2]);
-    P.e.head.rotation.set(0, 0, 0); P.e.o.rotation.y = pdYaw(-ux, -uz);
-    P.e.arms.forEach(a2 => { a2.a.rotation.set(0, 0, 1.35); });
-    const pyaw = P.e.o.rotation.y, bx = Math.cos(pyaw), bz = -Math.sin(pyaw);   // his forward
-    const put = (x, z) => { P.e.o.position.set(x, pdMlGround(x, z), z); L.o.position.set(x + bx * .38, pdMlGround(x, z) + .95, z + bz * .38); L.o.rotation.set(0, pyaw + Math.PI / 2, -1.57); L.arms.forEach(a2 => { a2.a.rotation.set(0, 0, -.3); }); L.legs.forEach(l => { l.rotation.z = .4; }); L.head.rotation.set(0, 0, .35); };
-    put(px, pz); await wait(RM ? .4 : .8);
-    for (let i = 0; i <= 24; i++) { const k = i / 24, x = px + (rx - px) * k, z = pz + (rz - pz) * k; put(x, z); await wait(RM ? 0 : .08); }
-    P.e.o.visible = false; L.o.visible = false;
-    for (let i = 12; i >= 0; i--) { rift.scale.x = Math.max(.001, i / 12); await wait(RM ? 0 : .05); } rift.visible = false; S.redL.intensity = 0; AU.sfx('whoosh', .4);
-    // 8. the empty hub; the wind; a piece of the island falling away in the distance
-    pdShot([px + sx * 3.2, 1.5, pz + sz * 3.2], [px, 1.0, pz], [px + sx * 3.4, 1.7, pz + sz * 3.4], [px, 1.1, pz], RM ? 0 : 7);
-    AU.noise(6, .03, 240, .5, 'lowpass');
-    const db = new T.Mesh(new T.BoxGeometry(.9, .7, .8), pdMat('MeshStandardMaterial', { color: 0x6a6258, roughness: .9 })), dx0 = px - sx * 26 - ux * 10, dz0 = pz - sz * 26 - uz * 10; S.root.add(db);
-    for (let i = 0; i < 70 && !SKIP.on; i++) { db.position.set(dx0, 9 - i * i * .004, dz0); db.rotation.x += .03; if (i === 60) AU.sfx('crash', .08); await wait(.085); }
-    S.root.remove(db);
-  });
-  if (PD.run !== run) return;
-  S.aft = null; S.drag = null; PD.roll = 0; pdBlur(false); if (S.bones) S.bones.g.visible = false;
-  await pdEnding(run);
-}
-/* ---------- another universe ----------
-   Prime, huge in space, takes a planet in each hand and brings them together, slowly. Dead silence when they meet,
-   then one low rumble; a shockwave ring and the debris drifting past the camera. Close on his hand crushing a moon
-   like gravel. Last, he looks into the camera as the stars go out behind him, region by region, and his empty hand
-   opens. Cheap: two planets of 12 patches each, one instanced mesh of debris, one Points of gravel, one ring.
-   Reduced motion: still beats, nothing drifting. */
-const PD_UNI = { big: 40, r: 7.5 };
-function pdPlanetTex(a, b, c) {
-  return pdTex(256, 128, (g, w, h) => {
-    g.fillStyle = a; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i++) { g.fillStyle = i % 3 ? b : c; g.globalAlpha = .35 + Math.random() * .5; g.beginPath(); g.ellipse(Math.random() * w, h * .12 + Math.random() * h * .76, 6 + Math.random() * 26, 3 + Math.random() * 10, Math.random() * 3, 0, 7); g.fill(); }
-    g.globalAlpha = .5; g.fillStyle = '#f4f6ff'; g.fillRect(0, 0, w, 7); g.fillRect(0, h - 7, w, 7); g.globalAlpha = 1;
-  });
-}
-// a planet: 12 patches of a sphere (4 round, 3 down), each its own mesh so it can come away, and a core glow
-function pdUniPlanet(sc, tex) {
-  const T = R3.T3, R = PD_UNI.r, g = new T.Group(), pm = new T.MeshStandardMaterial({ map: tex, roughness: .9, side: T.DoubleSide }), patches = [];
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-    const m = new T.Mesh(new T.SphereGeometry(R, 12, 8, i * Math.PI / 2, Math.PI / 2, j * Math.PI / 3, Math.PI / 3), pm);
-    const ph = (i + .5) * Math.PI / 2, th = (j + .5) * Math.PI / 3, dir = new T.Vector3(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th));
-    g.add(m); patches.push({ m, dir, sp: .8 + Math.random() * .5, rx: Math.random() - .5, ry: Math.random() - .5 });
-  }
-  const core = new T.Mesh(new T.SphereGeometry(R * .55, 16, 12), new T.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })); g.add(core);
-  sc.add(g); return { g, patches, core };
-}
-function pdUniverse() {
-  const S = PD.sg, T = R3.T3; if (S.uni) { pdUniReset(); return S.uni; }
-  const sc = new T.Scene(); sc.background = new T.Color(0x02030a); sc.userData.tm = T.NoToneMapping;
-  sc.add(new T.HemisphereLight(0x6070a0, 0x101018, .9)); const sun = new T.DirectionalLight(0xfff0dc, 2.2); sun.position.set(-60, 40, 80); sc.add(sun);
-  // the stars: one Points cloud on a far sphere, each with its own colour so they can go out
-  const N = 1400, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), c0 = new Float32Array(N * 3), reg = new Int8Array(N);
-  for (let i = 0; i < N; i++) {
-    const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u), r = 380;
-    pos.set([Math.cos(a) * s * r, u * r + 40, Math.sin(a) * s * r], i * 3);
-    const b = .45 + Math.random() * .55, t = Math.random(); c0.set([b * (t < .2 ? 1 : .85), b * .9, b * (t > .8 ? 1 : .8)], i * 3);
-    // its region of the sky, seen from in front of him: twelve, by direction (left to right, top to bottom)
-    reg[i] = Math.min(11, Math.floor((Math.atan2(pos[i * 3], -pos[i * 3 + 2]) + Math.PI) / (Math.PI * 2) * 6) * 2 + (u > .15 ? 0 : 1));
-  }
-  col.set(c0);
-  const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(pos, 3)); sg.setAttribute('color', new T.BufferAttribute(col, 3));
-  const stars = new T.Points(sg, new T.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, depthWrite: false })); sc.add(stars);
-  // the order they go out in: region by region, from behind him outwards, each region in a scatter
-  const rOrd = [4, 5, 6, 7, 2, 3, 8, 9, 0, 1, 10, 11], ord = [...Array(N).keys()].sort((i, j) => (rOrd.indexOf(reg[i]) * 10 + Math.random()) - (rOrd.indexOf(reg[j]) * 10 + Math.random()));
-  const texs = [pdPlanetTex('#2c5aa0', '#3f8a4a', '#d9c99a'), pdPlanetTex('#9a4a2a', '#c77a3e', '#5a2a1e')];
-  const pls = texs.map(t => pdUniPlanet(sc, t));
-  // the moon in his right hand, and the gravel it becomes
-  const moon = new T.Mesh(new T.SphereGeometry(2.2, 16, 12), new T.MeshStandardMaterial({ map: pdPlanetTex('#8d8a86', '#6d6a66', '#a9a6a1'), roughness: 1 })); sc.add(moon);
-  const GN = 240, gp = new Float32Array(GN * 3), gv = new Float32Array(GN * 3), gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(gp, 3));
-  const gravel = new T.Points(gg, new T.PointsMaterial({ color: 0x9a968f, size: .45, sizeAttenuation: true, depthWrite: false })); gravel.frustumCulled = false; sc.add(gravel);
-  // the debris from the two planets, and the shockwave
-  const DN = 70, deb = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ roughness: .9 }), DN); deb.frustumCulled = false; sc.add(deb);
-  const dd = []; for (let i = 0; i < DN; i++) { deb.setColorAt(i, new T.Color(i % 5 ? 0x3a302a : 0xff8a3a)); dd.push({ p: new T.Vector3(), v: new T.Vector3(), r: new T.Euler(), w: new T.Vector3(Math.random(), Math.random(), Math.random()), s: .4 + Math.random() * 1.6 }); }
-  const ring = new T.Mesh(new T.RingGeometry(.86, 1, 96), new T.MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); sc.add(ring);
-  S.uni = { sc, stars, col, c0, ord, N, pls, texs, moon, gravel, gp, gv, GN, deb, dd, ring, out: 0, outN: 0, fx: null, gr: null };
-  pdUniReset(); return S.uni;
-}
-function pdUniReset() {
-  const U = PD.sg.uni; U.out = 0; U.outN = 0; U.col.set(U.c0); U.stars.geometry.attributes.color.needsUpdate = true; U.fx = null; U.gr = null;
-  for (const p of U.pls) { p.g.visible = true; p.core.material.opacity = 0; for (const q of p.patches) { q.m.position.set(0, 0, 0); q.m.rotation.set(0, 0, 0); q.m.visible = true; } }
-  U.moon.visible = false; U.moon.scale.set(1, 1, 1); U.gravel.visible = false; U.deb.visible = false; U.ring.visible = false;
-}
-// his hands, out to the sides (k 0) and together (k 1), a planet held in front of each palm
-function pdUniHold(P, k) {
-  const U = PD.sg.uni, sp = .95 - k * .83;
-  P.e.arms[0].a.rotation.set(sp, 0, 1.45); P.e.arms[1].a.rotation.set(-sp, 0, 1.45);
-  P.e.o.updateMatrixWorld(true);
-  U.pls.forEach((p, i) => { const h = pdWp(P.e.arms[i].hd); p.g.position.set(h[0] + (i ? -1 : 1) * PD_UNI.r * .55, h[1], h[2] + PD_UNI.r * .7); });
-}
-// the two of them coming apart where they met: k 0 whole, 1 the pieces far off
-function pdUniBreak(k) {
-  const U = PD.sg.uni, R = PD_UNI.r, sep = Math.pow(k, 1.3) * 3.4 * R;
-  for (const p of U.pls) { p.core.material.opacity = clamp(k / .1, 0, 1) * clamp((1 - k) / .5, 0, 1) * .9;
-    for (const q of p.patches) { q.m.position.copy(q.dir).multiplyScalar(sep * q.sp); q.m.rotation.set(q.rx * k * 1.4, q.ry * k * 1.4, 0); } }
-}
-// the impact at c: the shockwave and the debris (towards cam, mostly), on the frame clock
-function pdUniHit(c, cam) {
-  const U = PD.sg.uni, T = R3.T3, to = new T.Vector3(...cam).sub(new T.Vector3(...c)).normalize();
-  U.ring.visible = true; U.ring.position.set(...c); U.ring.lookAt(...cam); U.ring.scale.setScalar(1); U.ring.material.opacity = .9;
-  U.deb.visible = !RM; U.dd.forEach(d => { d.p.set(...c); const r = new T.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); d.v.copy(r.multiplyScalar(9 + Math.random() * 14)).addScaledVector(to, 10 + Math.random() * 18); d.r.set(0, 0, 0); });
-  U.fx = { t: 0 };
-}
-// the moon crushed in his fist: the gravel pours out of it
-function pdUniGravel(at) {
-  const U = PD.sg.uni; U.gravel.visible = true; U.gr = { t: 0 };
-  for (let i = 0; i < U.GN; i++) { U.gp.set([at[0] + (Math.random() - .5) * 2.4, at[1] + (Math.random() - .5) * 2.4, at[2] + (Math.random() - .5) * 2.4], i * 3); U.gv.set([(Math.random() - .5) * 2, -1 - Math.random() * 4, (Math.random() - .5) * 2 + 1], i * 3); }
-  U.gravel.geometry.attributes.position.needsUpdate = true;
-}
-function pdUniStep(dt) {
-  const U = PD.sg && PD.sg.uni; if (!U) return;
-  if (U.fx) {
-    const f = U.fx; f.t += dt; const k = Math.min(1, f.t / 3.5);
-    U.ring.scale.setScalar(1 + (RM ? 40 : k * 120)); U.ring.material.opacity = RM ? .5 : .9 * (1 - k);
-    if (!RM && U.deb.visible) { const m = new R3.T3.Matrix4(), q = new R3.T3.Quaternion(), s = new R3.T3.Vector3();
-      U.dd.forEach((d, i) => { d.p.addScaledVector(d.v, dt); d.r.x += d.w.x * dt; d.r.y += d.w.y * dt; q.setFromEuler(d.r); s.setScalar(d.s); m.compose(d.p, q, s); U.deb.setMatrixAt(i, m); });
-      U.deb.instanceMatrix.needsUpdate = true; }
-    if (k >= 1) { U.ring.visible = false; }
-  }
-  if (U.gr && !RM) { U.gr.t += dt; for (let i = 0; i < U.GN; i++) { U.gv[i * 3 + 1] -= 3 * dt; for (let a = 0; a < 3; a++) U.gp[i * 3 + a] += U.gv[i * 3 + a] * dt; } U.gravel.geometry.attributes.position.needsUpdate = true; }
-  // the stars going out
-  if (U.out > 0) {
-    const want = Math.min(U.N, Math.floor(U.out)); let changed = false;
-    for (; U.outN < want; U.outN++) { const i = U.ord[U.outN]; U.col[i * 3] = U.col[i * 3 + 1] = U.col[i * 3 + 2] = 0; changed = true; }
-    if (changed) U.stars.geometry.attributes.color.needsUpdate = true;
-  }
 }

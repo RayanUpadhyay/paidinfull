@@ -7,8 +7,8 @@ chapter or two per session. Status is at the end.
 announced). Part 3 is planned in [part3-paid-in-blood.md](part3-paid-in-blood.md).
 
 ## Rules for every chapter
-- **Neutral ids and file names.** Rayan decided the school's restrictions don't apply to Past Due's story, so its two
-  deaths (Vance's and Leo's, both in Chapter 5) are shown in full. Code ids, file names and comments stay neutral
+- **Neutral ids and file names.** Rayan decided the school's restrictions don't apply to Past Due's story. (Since the
+  28 Dec 2026 rewrite the ending kills nobody: Vance is taken back through a seam, and Leo is sent home.) Code ids, file names and comments stay neutral
   (`fx_red`, `down`, `gone`), because the downloads are linked from rayanupadhyay.com and its web filter blocks the
   whole site over a single word. Scan before every commit.
 - Registry agents who lose fold back into the seam of white light they came out of.
@@ -21,19 +21,27 @@ announced). Part 3 is planned in [part3-paid-in-blood.md](part3-paid-in-blood.md
 - Dialogue follows the rules in `STORY.md`: short lines, subtext, no monologues, no catchphrases, every villain has a
   reason.
 - Reduced motion: cuts instead of camera moves, no shake, no head bob, every line kept. Phones and touch controls work.
-- Everything original: the Registry and Prime (Leo's evil variant). Only the site's own places, its character, its
-  Monkey King and Prime appear. Past Due has its own multiverse and Registry, with no links to anything on the site
+- Everything original: the Registry and Ranger, who runs it. Only the site's own places, its character, its
+  Monkey King and Ranger appear. Past Due has its own multiverse and Registry, with no links to anything on the site
   beyond the room and Mandalink world.
 
 ## The Registry
-Prime's collectors, an agency that closes files. Charcoal suits, grey gloves, blank brass badges, and (for
+Ranger's agency, which closes files. Charcoal suits, grey gloves, blank brass badges, and (for
 the field agents) helmets with a lit slit and a lit band round the base. They step out of seams of white light that open in walls. They're polite, and they never raise their voices.
 - **Stamp:** a gloved hand pressed to a door or a person freezes it in place for a few seconds (a white seal on it).
 - **Seal:** locks a door or a doorway for good, until the agent who sealed it is gone.
 - **Assessor Vance** leads them. Grey at the temples, no helmet. "Reconciling file" is his only habit.
-- Their reason: Leo paid off a debt that was meant never to be paid. A zero balance is an error in Prime's books,
-  and errors get reconciled. Prime, Leo's evil variant, is the Leo who sold everything in his own world and now collects other worlds, so
-  everything is a debt to him.
+- Their reason: Leo paid off a debt that was meant never to be paid. A zero balance is an error in the Registry's
+  books, and errors get reconciled. Whose books they are, and why, is Ranger's; his reason is left for Paid in Full 3.
+- **Who they are.** The agents are ordinary people from Ranger's powered town, under his control. Nothing says so
+  outright; it lands through what we see: in Chapter 2 the agent nearest Leo stops with his hand halfway up and it
+  shakes before he goes on; some of the agents Leo knocks down in the siege leave something small on the stone (a
+  string of beads, a child's drawing, a ribbon, a tin, `pdKeepDrop`); and at the end, with Vance gone, they wake up
+  as themselves. Nothing graphic: they're knocked down, and they get up.
+- **Ranger** is never shown in Past Due: in the Prologue he's a voice and a black shape against his window
+  (`pdRanger(par, true)`), and at the end a masked man on the summit (a smooth pale mask with one thin line of gold
+  across it, a dark hood, a long dark coat with small brass instruments on it). His face is never seen and he never
+  says his name; Paid in Full 3 reveals both. His speaker label is "Ranger".
 - They text as "Registry": "Please remain where you are. Your file is under review." (Leo has no phone in Mandalink world:
   it's left behind in the room.)
 
@@ -41,8 +49,8 @@ the field agents) helmets with a lit slit and a lit band round the base. They st
 
 ### Prologue: The Registry
 Registry headquarters, as a working office the size of a sky: desks to the horizon, clerks stamping files, screens
-showing other universes, agents in their helmets carrying out assignments. In his office Prime sits with his Sceptre
-beside him (shown, never used). Vance reports that Leo came back from Dubai and interfered with what was meant to
+showing other universes, agents in their helmets carrying out assignments. In his office Ranger stands in front of his
+round window, a shape and nothing more, a brass instrument on the desk. Vance reports that Leo came back from Dubai and interfered with what was meant to
 happen there. "Show me." A projection of Dubai. "Erase it." "All of Dubai?" "The buildings. The streets. Everyone in
 them." Dubai (Part 1's own city: the creek and its abras, Deira's streets, the Spire downtown), at night as Part 1
 shows it, ordinary, and then it simply isn't there: no blast, no fire, the outlines go white
@@ -138,7 +146,7 @@ As built (three checkpoints: the landing, seams in the sky, getting ready):
 
 ### Chapter 5: The Siege (the last chapter)
 Dusk, straight after Chapter 4's "来吧！好玩了！", and night by the time Vance comes. Every agent who comes is folded back
-into the light, and Past Due ends with Prime.
+into the light, and Past Due ends on the summit of the Far Range, with Ranger.
 
 As built (eight checkpoints):
 - **Building the barricades.** Before the first wave there are seven crates in a pile and a countdown (two minutes on
@@ -189,7 +197,7 @@ As built (eight checkpoints):
   - **The finish (cutscene).** His slate reads zero. "Zero." / "Paid." / "Paid isn't—" and he goes down. Nothing
     graphic.
 - **Leo on his mark.** Each scene that happens in one place (Vance's entrance, the failed freeze, Vox taken, his file, Vance
-  down, Vox falls, Leo sitting at the rim, Prime's arrival) puts Leo on a set mark, holds him still for the whole scene, takes any crate or barricade
+  down, Vox falls, Leo sitting at the rim, the waking, Wukong's anger) puts Leo on a set mark, holds him still for the whole scene, takes any crate or barricade
   that would stand in front of his legs out of the shot, and puts him back where he was afterwards.
 - **Vance's end (cutscene).** Out cold behind his cover; a seam opens over him and takes him back, and his blank brass
   badge spins on the stone: "File escalated."
@@ -205,47 +213,36 @@ As built (eight checkpoints):
   until it closes over him. No impact, no sound, no body. The island goes under. Leo says nothing, and sits at the rim
   where he went over, his legs over the edge (side-on and low, so his legs are in the shot).
 - **The aftermath (playable).** Leo alone on the hub. The portal home stands there dead and dark. The wind, debris
-  settling, the islands sinking, the barricades broken, a tree on the hub. Half a minute to walk about ("Quiet.", and
-  later "He'd have had something to say about this.").
+  settling, the islands sinking, the barricades broken, and the agents Leo fought lying where they fell, still in
+  their helmets. Twenty seconds to walk about ("Quiet.", and later "They're still breathing. All of them.").
 - **The map gets smaller.** Whatever sinks can't be walked on: from the last stand the outer islands, the north island
   and the far lookout go, from Vance's fight the spokes and the south island too, and at the end Vox's island and its
   stones. The agents' graph is rebuilt each time and every agent re-routes; the hub and the six radical islands stay.
-- **Prime.** A rift opens a few steps in front of him and Prime walks out, never running. Flatly, like an
-  administrative decision: "You've been avoiding this for far too long. Your death is past due, Leo." Leo raises the
-  rifle ("Stay there.").
-- **Shoot (playable, unwinnable).** Leo fires and every shot lands: a red spark, a dull tick, and nothing. Prime
-  keeps walking at the same unhurried pace, never running ("Why isn't it doing anything?"). The magazine runs dry
-  (there's no reserve here) and the gun clicks twice; he catches Leo by the arm and throws him into the tree.
-- **The limp (playable).** Leo gets up slowly and limps at about 40% speed: an uneven step, a sway, stumbles that
-  pull him sideways for a moment, breathing and pain sounds, a slight blur (no sway or blur with reduced motion).
-  Prime walks after him (a steady, weighted stride) and always catches up; after 20 seconds, or when he reaches Leo, the controls lock.
-- **The extraction.** Prime lifts Leo by the neck. Leo kicks and claws at the arm, then freezes: arms rigid, head
-  back, shaking, and a rising scream cut short. Prime's free hand goes to his chest and, in one continuous take of
-  about seven seconds, draws out a blocky skeleton of light, the same proportions as Leo: the skull and ribs show
-  through his body first (it turns partly see-through, his colours kept), then it slides out of the front of him,
-  the arms and legs drawn out after it. The camera is chosen so nothing stands between it and Leo's chest (a ray test
-  over spots on the hub and side-on angles), and holds or drifts slowly; with reduced motion it cuts between three
-  holds. Leo's body drops. Prime looks at what he's holding, and it comes apart into light and goes into his hand. He
-  looks down at the body ("Paid."), opens a rift, carries the body through in both arms, and the rift closes. The empty
-  hub holds for a few seconds: the wind, a piece of the island falling away in the distance. Nothing graphic anywhere: light
-  and bone only. The Sceptre isn't used. Vox and Wukong see none of it, and where Prime took him isn't shown.
-- **Another universe.** Prime, huge, in space, a planet in each hand. He brings them together, slowly. Dead silence
-  when they meet; a shockwave ring and debris drifting past the camera; then one low rumble. Close on his hand
-  crushing a moon like gravel. Last, he looks into the camera as the stars go out behind him, region by region ("I'll
-  be back for the monkey. And anyone else who thinks they can stop me."), and the shot ends on his empty hand opening.
-  Wordless otherwise, no Sceptre. Cheap: two planets of 12 patches, one instanced mesh of debris, one Points of
-  gravel, one ring. Reduced motion: still beats. Cut to black. The end card.
-- **After the credits** (`pdPost`, after the end card; each scene has its own Skip and ends on a cut to black;
-  `?pd=1&ch=4&cp=20` plays just these two). Both set up Paid in Blood without saying anything about it.
+- **A holding cell** (`pdPostWukong`, scene `e-cell`; it used to play after the credits). Somewhere in the Registry
+  the cell that took Wukong can't hold him: the fillet cracks, the staff grows, he takes his giant form and looks
+  into the camera (details below).
+- **Who they were** (`e-wake`). He comes down out of the sky onto the hub ("人呢？ Where are they?"). The agents wake:
+  the first sits up and pulls his helmet off ("…Where is this?"), then the others; a woman finds a string of beads on
+  the stone ("My daughter made this. I was at home."), an old man looks at Leo ("Who are you people?"). Wukong looks
+  from them to Leo. (`pdCivs`, `pdCivPose`, `pdCivUnhelm`.)
+- **Go back** (`e-sent`). He turns on Leo: "他们是人。 They were people." / "I didn't know." / "你没问。 You didn't ask."
+  / "Wukong—" / "回去。 Go back." His staff comes down on the stone and the wind off it takes Leo up and away (a white
+  fade).
+- **The summit** (`e-summit`, `pdSummit`, `pdPeakBuild`). Leo alone on the summit of the Far Range by the flag, at dusk.
+  Behind him Bangalore's lights across the water; ahead, far below, for the first time, the patchwork: lands of their
+  own colours round a hub, his kingdom's walls the nearest on the far side, and the far lands' silhouettes on the
+  horizon. A man in a pale mask walks up the ridge, unhurried, and stands beside him, looking out. "Good view." / "Who
+  are you?" (no answer) / "They're home. Asleep in their own beds." / "The people on the island." / "They won't
+  remember you." He turns the mask to Leo: "I will." Cut to black, then the end card. No monologue, no name, no
+  face.
+- **After the credits** (`pdPost`, after the end card; its own Skip, ending on a cut to black; `?pd=1&ch=4&cp=20`
+  plays just this).
   - **Vox wakes** (`pdPostVox`, `pdPostDxb`). Close on him lying on cracked desert stone in red light. He wakes, sits up,
     gets slowly to his feet and looks round. One line: "…Leo?" He turns to the dark, and the camera pulls back in one
-    slow, continuous move of about 11 seconds (`pdPostCam`: the distance grows geometrically, so each stretch takes in
-    as much more): his blocky figure alone on a broken street; then a Dubai pulled apart round him (the creek dry, its
-    water floating in drops, abras turning in the air, Deira's streets snapped into slabs, the Spire bent over); then
-    the whole city as one torn island drifting in black space, with rubble going round it; last, Prime out in space
-    beyond it, huge (the same Prime as the other universe, `pdPrimeDress`), still, watching it. He says nothing. Hold,
-    then black. It's the Dubai he erased in the Prologue: this is where it went. Eerie, not graphic: no bodies.
-  - **Wukong grows** (`pdPostWukong`, `pdPostCell`, `pdWkFig`). A Registry holding cell: pale panels, white seam-light,
+    slow, continuous move of about 11 seconds (`pdPostCam`): his blocky figure alone on a broken street; then a Dubai
+    pulled apart round him; then the whole city as one torn island drifting in black space, with rubble going round
+    it. Hold, then black. It's the Dubai erased in the Prologue: this is where it went. Eerie, not graphic: no bodies.
+  - **The holding cell, in detail** (`pdPostWukong`, `pdPostCell`, `pdWkFig`, now part of the ending). A Registry holding cell: pale panels, white seam-light,
     chains from the back wall to his wrists, the staff held as evidence in two clamps, three agents watching through
     the glass. From *Journey to the West*: the golden fillet on his brow cracks (white light through it); his fiery
     golden eyes burn (their light on his face); the staff grows on its own until it pushes at the back wall and the
@@ -254,13 +251,12 @@ As built (eight checkpoints):
     phoenix-feather cap, the golden chain mail and the cloud-stepping boots form on him as he takes his giant form,
     and the agents step back from the glass. The staff leaves the wall for his hand. Last, he looks into the camera:
     齐天大圣, Great Sage, Equal of Heaven (the four characters are an inline subset of Noto Serif SC, OFL). His
-    figure is the site's chibi Wukong with limbs added, so its parts scale in stages (`PD_WKG`): the chibi; longer
-    limbs and a broader chest with the head smaller against him; heroic proportions, 4.8 m, 2.7 times Leo. No body
+    figure is the site's chibi Wukong with limbs added, so its parts scale in stages (`PD_WKG`). No body
     horror, nothing graphic: silhouette, light and sound.
   - Cheap: a few hundred instances at most (the drops, the rubble), plain boxes and canvases, no shadows. Reduced
     motion: four still beats for the pull-back and one still per stage of the change, no flicker or shaking.
-    `tests/postcredits.js` plays both to the end, checks that Vox, the island, the Spire and Prime are all in frame at
-    the end of the pull-back and that the giant is 2.5 to 3 times Leo's height, and skips each one.
+    `tests/postcredits.js` plays Vox's scene to the end, checks that Vox, the island and the Spire are all in frame at
+    the end of the pull-back, and skips it; `tests/ending.js` plays the ending from checkpoint 8.
 
 Controls: on a keyboard, WASD, the mouse to aim (left click fires, right click aims), R reloads, walking into the blocks takes cover,
 Shift sprints, C while sprinting slides, Space rolls (or jumps standing still), V shoves, 1 to 5 the powers. On a phone, a stick to move,
@@ -280,8 +276,7 @@ are on screen on a phone (11 on a computer).
   siege is across the hub and the ring of radical islands.
 - **What it looks like.** A pastel sky and fog (see below), a green hub island with a cream plaza, pink blossom
   trees, the Mandalink tablet, the shrine and its crystal, the blue portal home, the Mandalink door, six radical islands
-  in a ring, and the outer ring road with its tea garden and bamboo grove further out. There's no beach, so Prime
-  doesn't step onto a beach: he steps onto the sandy top of the far island where the cloud duel happens.
+  in a ring, and the outer ring road with its tea garden and bamboo grove further out. There's no beach.
 - **The doorways.** "The doorways can't open" became the hub's two real doorways (the portal home and the Mandalink
   door), Sealed by the Registry.
 - **Sun Wukong's role.** In 猴王闹海岛 he isn't a guardian waiting for help. He came out of his book because it was
@@ -305,10 +300,11 @@ are on screen on a phone (11 on a computer).
   0 and open is 1.4, as on the site. (Before this, "shut" swung it round into the wall.)
 - **Stamped or Sealed.** The plan said the door is Stamped, but a Stamp only freezes for a few seconds and a Seal
   locks for good, so the door is Sealed.
-- **Prime, settled.** Prime is Leo's evil variant: the Leo from another world who sold everything in it, and now
-  collects other worlds. He's the god-emperor of that other Bangalore, the Registry are his collectors, he uses rift
-  technology and dark red magic as well, and the burned side of his face is kept from the light. His speaker label is
-  just "Prime".
+- **Ranger, settled (28 Dec 2026).** Prime (Leo's evil variant) was cut. The Registry is run by Ranger, the masked
+  magician-scientist of the patchwork's powered town; his agents are that town's people under his control. His real
+  name is Soham, and his name and face are revealed only in Paid in Full 3, so neither appears anywhere a player can
+  see (the name is in `STORY.md` and here only). The ending no longer has Prime's fight, the extraction or the other
+  universe: Wukong breaks out, sees who the agents were, sends Leo home, and Leo meets Ranger on the summit.
 - **Chapter 1 without the projects.** The dinner doesn't explain Rayan's work any more: no shots or lines about the two
   papers or the AgriBridge map. They just chill.
 - **Chapter 3's passage, as on the site.** The bookshelf swings on its own hinge to the site's angle in the site's 1.8
@@ -370,7 +366,7 @@ are on screen on a phone (11 on a computer).
   (`PD_PW`); Vox and Wukong in the fight; the night falling (`pdSgNight`: the exported lights, fog and sky are dimmed
   step by step, and the barricade lanterns come up); Vance's gunfight (`pdVgSet`, `pdVgStart`, `pdVgStep`, `PD_VG`, his armour `pdVanceArmour`); the burning island
   (`pdSgBurnBuild`, `pdSgBurnStep`); what's sunk (`pdPlatSunk`, which `pdOkBase` checks, and `pdSgRenav`); Wukong's knockout and Vox taken (`pdWkDown`, `pdVoxTaken`, `pdSgHoldVox`); the grip and the fall (`pdGrip`, `PD_GRIP`, `pdRufHang`, `pdVoxIslSink`, `pdFallCloud`, `pdSeatRim`, `pdSeatShot`); Leo's marks (`pdLeoMark`, `pdLeoUnmark`, checked each frame by `pdMarkStep`); Prime's walk
-  (`pdGait`, `pdPrGo`: one stride clock on real time); and the ending (`pdSiegeEnd`, with Prime, `pdPrime`, and the other universe, `pdUniverse`).
+  (`pdGait`, `pdPrGo`: one stride clock on real time); and the ending (`pdSiegeEnd`, `pdAfter`, `pdSummit`, Ranger's figure `pdRanger`).
   Difficulty is `PD_DIFF`.
 
 ## Status
@@ -386,4 +382,4 @@ are on screen on a phone (11 on a computer).
 | Replace Borrowed Time, downloads, site cards | After the Prologue |
 
 Chapters 6 (A Life on the Island) and 7 (Collected) and the Epilogue (Undelivered) were cut: Chapter 5 now ends Past
-Due, with Prime.
+Due, on the summit with Ranger.
