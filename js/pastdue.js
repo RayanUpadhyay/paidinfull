@@ -4820,7 +4820,8 @@ async function pdSummit(run) {
   R.e.o.visible = false; R.w = null;
   await pdScene('e-summit', async () => {
     // from behind him, over his shoulder: the patchwork, far below and all the way out
-    pdShot([.35, 2.1, 2.4], [0, -150, -900], [.25, 2.0, 1.6], [0, -140, -900], 7);
+    // (on a tall phone screen, closer behind him and looking further out, so less of the summit fills the frame)
+    if (tall) pdShot([.45, 1.9, 1.2], [0, -90, -900], [.35, 1.85, .6], [0, -80, -900], 7); else pdShot([.35, 2.1, 2.4], [0, -150, -900], [.25, 2.0, 1.6], [0, -140, -900], 7);
     fd.style.transition = 'opacity 2.4s'; fd.classList.remove('on'); AU.amb({}); AU.noise(9, .03, 240, .5, 'lowpass');
     caption('The Far Range', 'The summit'); await wait(RM ? 1.6 : 4.4); fd.style.transition = ''; fd.style.background = '';
     // from in front: him, the flag, and Bangalore's lights across the water behind

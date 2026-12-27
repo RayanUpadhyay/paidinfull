@@ -358,6 +358,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
       if (await ev(cond, arg)) return;
+      if (process.env.PDLOG && (Date.now() - t0) % 30000 < 320) console.log('  play', JSON.stringify(await ev(() => { const S = PD.sg; if (!S) return 0; const V = S.boss; return { x: +PD.x.toFixed(2), z: +PD.z.toFixed(2), free: PD.free, obj: PIF.G.obj, ph: V && V.ph, sealed: V && V.sealed, out: V && V.out, wkAt: S.wkAt, staff: S.leoStaff, ok: S.wkAt && pdOkBase(S.wkAt[0], S.wkAt[1]), log: window.__bot.log.slice(-4) }; })));
       const s = await ev(() => ({ sc: !!PIF.G.scene, dlg: !document.getElementById('dlg').classList.contains('hide'), fail: !document.getElementById('fail').classList.contains('hide') }));
       if (s.fail) {
         const f = await ev(() => [document.getElementById('failT').textContent, PIF.G.cp, PD.sg && PD.sg.hp]); fails.push(f); console.log('  lost a checkpoint', JSON.stringify(f));
@@ -416,7 +417,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   // the turn: his own file
   await play(() => (PD.mark && PD.mark.id === 'his file') || (PD.sg.boss && PD.sg.boss.ph === 3) || PIF.G.cp >= 6, VT);
   { const t = await ev(() => PD.sg.boss && +(G.time - PD.sg.boss.t0).toFixed(0)); console.log('his file at', t, 's into the fight'); }
-  await line('Yours is the last one'); await p.waitForTimeout(400); await shot('50file');
+  // play() reads on through any line while it waits, so the scene can already be over by now
+  if (await ev(() => !(PD.sg.boss && PD.sg.boss.ph === 3 && PD.free))) { await line('Yours is the last one'); await p.waitForTimeout(400); await shot('50file'); }
   // phase 3: Sealed; Wukong's staff off the stone shuts the seam
   await play(() => PD.sg.boss && PD.sg.boss.ph === 3 && PD.free, VT); await p.waitForTimeout(1500); await shot('50sealed');
   await play(() => PD.sg.leoStaff || PIF.G.cp >= 6, VT); await shot('50staff');
@@ -453,6 +455,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await until(() => PIF.G.obj === 'Look around' && PD.free, 90000); await p.waitForTimeout(2500); await shot('55aftermath');
   if (!(await ev(() => PD.ml.home.visible && !PD.ml.rim1.visible))) errs.push('AFTER the portal should stand there dead and dark');
   if (await ev(() => (PD.sg.civ || []).filter(c => c.e.o.visible).length) < 4) errs.push('AFTER the agents should be lying on the hub');
+  { const k = await ev(() => ({ keeps: (PD.sg.keeps || []).length, down: PD.sg.down })); console.log('keepsakes left on the stone', JSON.stringify(k)); if (!from5 && k.down >= 6 && !k.keeps) errs.push('KEEP no keepsakes left by ' + k.down + ' agents'); }
   await until(() => PD.post && PD.post.stage === 'giant', 240000); await p.waitForTimeout(2500); await shot('56cell');
   await line('Where is this'); await p.waitForTimeout(500); await shot('57wake');
   await line('My daughter'); await p.waitForTimeout(500); await shot('58beads');
