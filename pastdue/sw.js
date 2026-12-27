@@ -1,5 +1,5 @@
 /* Past Due: offline cache, separate from Paid in Full's (its scope is this folder). Bump VERSION whenever a file changes. */
-const VERSION = 'pd-v10';
+const VERSION = 'pd-v11';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   '../js/core.js', '../js/world.js', '../js/actors.js', '../js/story.js', '../js/roam.js', '../js/life.js', '../js/r3d.js', '../js/cine.js',
   '../js/pdroom.js', '../js/pastdue.js', '../js/pdroomdata.js', '../js/pdmlwdata.js', '../js/main.js', '../vendor/three-0.187.0.min.js'];

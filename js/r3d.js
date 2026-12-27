@@ -19,7 +19,7 @@ const PAL3 = {
   marina: { top: '#020614', fog: '#0B1428', hs: '#5f78b0', hg: '#0e1420', moon: '#B8C8FF', far: 1500 },
   souk: { top: '#06040c', fog: '#1a1222', hs: '#8a6a8a', hg: '#1a1014', moon: '#ffd2b0', far: 1100 },
   port: { top: '#02040C', fog: '#0c1220', hs: '#7888b8', hg: '#1a1c22', moon: '#B8C8FF', far: 1500, hi: 1.35 },
-  // Part 2: Prime's red city, Leo's memories in daylight, and the interiors
+  // the old Part 2: a red city, Leo's memories in daylight, and the interiors
   red: { top: '#1a0206', fog: '#4a1418', hs: '#c86a5a', hg: '#2a0e10', moon: '#ff9a8a', far: 1800, glow: '#8a2a20', hi: 1.1 },
   memory: { top: '#7aa6d8', fog: '#d8c6a8', hs: '#f2e4c8', hg: '#6a5a40', moon: '#fff2d0', far: 1800, hi: .8 },
   block: { top: '#06060c', fog: '#141218', hs: '#b8a08a', hg: '#2a2220', moon: '#ffd2b0', far: 1800, hi: 1.6 },
@@ -654,7 +654,7 @@ R3.buildDecor = function (L) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); sp.scale.set(20, 15, 1); sp.position.set(d.x, 19, d.y); g.add(sp);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, 12, 8), std('#3a3d44', { roughness: .5, metalness: .6 })); post.position.set(d.x, 6, d.y); post.castShadow = true; g.add(post);
   }
-  // Part 2: Prime's statues on the crossings, and the tear
+  // the old Part 2: statues on the crossings, and the tear
   for (const d of by('statue')) {
     const k = d.small ? .55 : 1, stone = std('#3a1418', { roughness: .5, metalness: .2 });
     const ped = new THREE.Mesh(new THREE.BoxGeometry(26 * k, 18 * k, 26 * k), std('#5a4a48')); ped.position.set(d.x, 9 * k, d.y); ped.castShadow = ped.receiveShadow = true; g.add(ped);

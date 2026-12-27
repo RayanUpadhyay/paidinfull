@@ -23,20 +23,20 @@ rm -rf out && mkdir out && cp -r pastdue/. out/ && cp -r js vendor out/
 
 The page's `../js/` paths still work there, because at the top of a domain `../` stays at the top. paidinfull.rayanupadhyay.com/pastdue/ keeps working too.
 
-**What it's about:** Leo paid off a debt that was never meant to be paid. Prime, Leo's evil variant (the Leo who sold everything in his own world and now collects other worlds), runs the Registry, a polite agency of helmeted agents who step out of seams of white light and close files. To him a zero balance is an error, and errors get reconciled. He erases Part 1's Dubai and sends Assessor Vance to find Leo. Leo has gone home to Bangalore, to a room on floor 7 kept by Vox, and the Registry follows him there, then through the moon gate into Mandalink world, where Sun Wukong decides the Registry is the most boring thing he's ever seen and joins the fight.
+**What it's about:** Leo paid off a debt that was never meant to be paid. The Registry, a polite agency of helmeted agents who step out of seams of white light and close files, says a zero balance is an error, and errors get reconciled. It erases Part 1's Dubai and sends Assessor Vance to find Leo. The man who runs it is only ever a voice, a shape, and at the very end a mask.
 
 | # | Chapter | How it plays |
 |---|---|---|
-| 0 | The Registry | A cinematic: Prime's office, and Dubai erased |
+| 0 | The Registry | A cinematic: the Registry's headquarters, and Dubai erased |
 | 1 | A Room to Chill | A quiet evening in the room with Vox: talk, cook dinner at the desk (and burn the first pan), fall asleep to the lo-fi |
 | 2 | The Knock | The power goes and two agents search the room in the dark. Hide by noise and their lights, with Vox whispering where they'll look |
 | 3 | Behind the Bookshelf | A chase through the passage behind the bookshelf and the server room, cornered by Vance at the moon gate |
 | 4 | Mandalink Island | A fist fight at the gate, then the floating islands: meet Wukong and get the islands ready as the seams open |
-| 5 | The Siege | A gunfight across the burning islands with Wukong's copied rifle and clones, then Vance from cover, and an ending with Prime |
+| 5 | The Siege | A gunfight across the burning islands with Wukong's copied rifle and clones, then Vance from cover, and an ending on the summit of the Far Range |
 
-After the credits come two short scenes that point at what's next. Each has its own Skip.
+After the credits comes one short scene, with its own Skip.
 
-**Scenes:** the main menu has a Scenes list (`PD_SCN` in `js/pastdue.js`) with every cutscene in story order, grouped by chapter: the Prologue (Registry HQ, Prime, Dubai erased, the title), each chapter's scenes, the ending and the two after the credits. A scene stays "Locked", with no title, until you've seen it in your own save (kept as `pif-pd-scenes`); seeing it once unlocks it for good. Picking one plays just that scene with the game's own cameras, letterbox, music, Skip (X) and reduced-motion behaviour, then brings you back to the list. Watch all plays every unlocked scene in order. A replay runs the real chapter code from the nearest checkpoint, silently and behind a black cover, up to the scene, so it never changes your progress, checkpoints or achievements. It works with a keyboard, a controller and touch, and on phones.
+**Scenes:** the main menu has a Scenes list (`PD_SCN` in `js/pastdue.js`) with every cutscene in story order, grouped by chapter: the Prologue (Registry HQ, Dubai erased, the title), each chapter's scenes, the ending and the one after the credits. A scene stays "Locked", with no title, until you've seen it in your own save (kept as `pif-pd-scenes`); seeing it once unlocks it for good. Picking one plays just that scene with the game's own cameras, letterbox, music, Skip (X) and reduced-motion behaviour, then brings you back to the list. Watch all plays every unlocked scene in order. A replay runs the real chapter code from the nearest checkpoint, silently and behind a black cover, up to the scene, so it never changes your progress, checkpoints or achievements. It works with a keyboard, a controller and touch, and on phones.
 
 To play it locally, serve the folder (see *Play it*) and open http://localhost:8000/pastdue/. The plan and the rules it's written to are in `docs/part2-ch-home-ground.md`; Part 3 is planned in `docs/part3-paid-in-blood.md`.
 
@@ -198,7 +198,8 @@ node tests/placement.js
 ```
 
 - **`part1.js`:** the prologue to the credits.
-- **`postcredits.js`:** Past Due's two scenes after the credits, played to the end and then skipped. It checks that Vox, the island and Prime are all in frame at the end of the pull-back, and takes a screenshot at each beat. Add `phone` or `reduce` after the screenshot folder for a phone or reduced motion.
+- **`postcredits.js`:** Past Due's scene after the credits (Vox wakes), played to the end and then skipped. It checks that Vox, the island and the Spire are all in frame at the end of the pull-back, and takes a screenshot at each beat. Add `phone` or `reduce` after the screenshot folder for a phone or reduced-motion run.
+- **`ending.js`:** Past Due's ending from checkpoint 8: the aftermath, the holding cell, the agents waking, Wukong sending Leo back, the summit with the masked man, the end card and the scene after the credits. Add `phone` or `reduce` after the screenshot folder.
 - **`pastdue.js`:** Past Due's chapters from the prologue to the credits. Pass `1`, `2`, `5` or `v` after the folder and the mode (`phone`, `reduce` or `-`) to start later.
 - **`scenes.js`:** the Scenes menu. It checks that unseen scenes are locked with no titles, then unlocks them all and plays every one (a few to the end, the rest skipped with X), checking each comes back to the list and leaves the save unchanged, then Watch all and quitting a replay. Set `SCENES=id,id` to try just a few. Add `phone` or `reduce` after the screenshot folder.
 - **`placement.js`:** starts every Part 1 chapter at each checkpoint, plays its scenes for a while, and fails if anyone who's up (a guard or another character) or the objective marker is on a solid tile, or someone is inside a crate or chair. It runs game time four times faster (`FAST`) so the scenes reach their objectives; `CPS` and `SECS` set how many checkpoints and how long each, and `CH=5,8` checks just those chapters.
