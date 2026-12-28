@@ -1,15 +1,17 @@
 # Paid in Full 3: plan
 
-> **The premise (Rayan, 28 Dec 2026): Part 3 is the collision of the last two Earths.** Ranger has closed every
-> universe and every planet; only two Earths are left, and in Part 3 they're colliding.
+> **The premise (Rayan, 28 Dec 2026): Part 3 is an incursion** (always called that): Ranger has closed every
+> universe and every planet; only two Earths are left, and in Part 3 they're meeting.
 > - **Leo's Earth** is an ordinary Earth: Bangalore, Dubai, the rest of the world as it is.
 > - **The other Earth** is the world of rayanupadhyay.com, where only Bangalore is ordinary and the rest is the
 >   patchwork beyond the Far Range (Rayan's character's kingdom, the Mapmakers' Town, the Iron Reach, the domains
 >   still to come, and Ranger's powered town).
-> - **How Leo got there:** flying home from Dubai at the end of Paid in Full, the crossing between the two Earths
->   shifted while he was in the air, and his plane came down in the other Earth's Bangalore. All of Past Due happens
+> - **How Leo got there:** flying home from Dubai at the end of Paid in Full, the incursion pulled him across while he
+>   was in the air, and his plane came down in the other Earth's Bangalore. All of Past Due happens
 >   there. Past Due plants it (the Registry's screens: every universe CLOSED but one Earth; Vance: "Not his Bangalore";
 >   Leo on the summit, seeing the patchwork; after the credits, the two Earths almost touching).
+> - **Vox and Wukong are on Leo's Earth.** Vox fell through the cloud at the end of Past Due and woke in Leo's Dubai;
+>   the Registry (its headquarters and its cells, where Wukong was held) is on Leo's Earth too.
 > - Part 3 is also where Ranger's real name (Soham) and his face are revealed. His reason for closing every world is
 >   still Rayan's to decide.
 >

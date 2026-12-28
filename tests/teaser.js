@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
-// Paid in Full's teaser after the credits: everyone notices something, reacts, and goes mid-reaction.
+// Paid in Full's teaser after the credits: everyone notices something, reacts and looks up; nobody goes.
 // Run with the game served locally, then: node tests/teaser.js [screenshot-dir] [reduce|phone]
-// Checks that each person reacts before they go, that each leaves the thing they held, that it ends on Leo's
+// Checks that each person reacts, that nobody vanishes, that the keys and the cup are dropped, that it ends on Leo's
 // undelivered text to Noor, how long it takes, and that X skips it.
 const BASE = process.env.BASE || 'http://localhost:8000';
 (async () => {
@@ -50,8 +50,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   const drops = await ev(() => (PIF.G.drops || []).map(d => d.kind));
   console.log('teaser took', took.toFixed(0), 's'); console.log(JSON.stringify(log)); console.log('drops', JSON.stringify(drops));
   if (log.length < 7) errs.push('PEOPLE expected 7, saw ' + log.length);
-  for (const r of log) { if (!r.gone) errs.push('GONE ' + r.who + ' never went'); if (!r.rx) errs.push('REACT ' + r.who + ' went without reacting'); else if (r.order != null && r.order < 0) errs.push('ORDER ' + r.who + ' went before reacting'); }
-  for (const k of ['keys', 'phone', 'cup', 'glasses', 'book']) if (!drops.includes(k)) errs.push('DROP no ' + k + ' left behind');
+  for (const r of log) { if (r.gone) errs.push('GONE ' + r.who + ' vanished'); if (!r.rx) errs.push('REACT ' + r.who + ' never reacted'); }
+  for (const k of ['keys', 'cup']) if (!drops.includes(k)) errs.push('DROP no ' + k + ' dropped');
   if (!shots.has('alone')) errs.push('TEXT never reached Leo and the undelivered text');
   // 2. X skips it
   await start();

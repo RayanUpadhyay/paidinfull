@@ -55,8 +55,8 @@ every one CLOSED except the Earth with Dubai in it. Vance reports that Leo came 
 was meant to happen there. "Show me." A projection of Dubai (Part 1's own city: the creek and its abras, Deira's
 streets, the Spire downtown), at night as Part 1 shows it, ordinary. **Dubai isn't touched** (it used to be erased
 here). Back in the office: "The city reconciles. It's him that doesn't." "Where is he?" "He flew home last night. The
-plane came down in Bangalore." "Not his Bangalore. The crossing shifted while he was in the air." "Then he's on our
-side." "Find Leo." Not moved to another column: "I want him gone. By your hand, Vance." "Understood." The screens show
+plane came down in Bangalore." "Not his Bangalore. The incursion pulled him across while he was in the air." "Then go
+across." "Find Leo." Not moved to another column: "I want him gone. By your hand, Vance." "Understood." The screens show
 FILE: LEO, and the title: PAST DUE.
 
 **The two Earths.** Ranger has closed every other universe and planet; only two Earths are left. Leo's is an ordinary
@@ -225,8 +225,8 @@ As built (eight checkpoints):
 - **The map gets smaller.** Whatever sinks can't be walked on: from the last stand the outer islands, the north island
   and the far lookout go, from Vance's fight the spokes and the south island too, and at the end Vox's island and its
   stones. The agents' graph is rebuilt each time and every agent re-routes; the hub and the six radical islands stay.
-- **A holding cell** (`pdPostWukong`, scene `e-cell`; it used to play after the credits). Somewhere in the Registry
-  the cell that took Wukong can't hold him: the fillet cracks, the staff grows, he takes his giant form and looks
+- **A holding cell** (`pdPostWukong`, scene `e-cell`; it used to play after the credits). In the Registry, on Leo's Earth
+  (the caption says so), the cell that took Wukong can't hold him: the fillet cracks, the staff grows, he takes his giant form and looks
   into the camera (details below).
 - **Who they were** (`e-wake`). He comes down out of the sky onto the hub ("人呢？ Where are they?"). The agents wake:
   the first sits up and pulls his helmet off ("…Where is this?"), then the others; a woman finds a string of beads on
@@ -244,13 +244,12 @@ As built (eight checkpoints):
   face.
 - **After the credits** (`pdPost`, after the end card; its own Skip, ending on a cut to black; `?pd=1&ch=4&cp=20`
   plays just this).
-  - **Vox wakes** (`pdPostVox`, `pdPostDxb`). Close on him lying on cracked desert stone in red light. He wakes, sits up,
-    gets slowly to his feet and looks round. One line: "…Leo?" He turns to the dark, and the camera pulls back in one
-    slow, continuous move of about 11 seconds (`pdPostCam`): his blocky figure alone on a broken street; then a Dubai
-    pulled apart round him; then the whole city as one torn island drifting in black space, with rubble going round
-    it; and at the very end, far past it, the last two Earths almost touching (Leo's, ordinary; the patchwork one, with one
-    small ordinary patch), a thin light where they nearly meet. Hold, then black. It's another universe's Dubai, one of
-    the worlds Ranger closed; Leo's Dubai is untouched. Eerie, not graphic: no bodies.
+  - **Vox wakes** (`pdPostVox`, `pdPostDxb`). When he fell through the cloud under Mandalink world he came out on the
+    other Earth, Leo's. Close on him lying on a Deira street at night, under the street lamps. He wakes, sits up, gets
+    slowly to his feet and looks round. One line: "…Leo?" He turns, and the camera pulls back in one slow, continuous
+    move of about 11 seconds (`pdPostCam`): his blocky figure alone on the street; then Deira round him, lit windows,
+    the abras moored on the creek; then the whole city, and over it, far too big and far too close, the other Earth
+    (patchwork, with one small ordinary patch): the incursion. Hold, then black.
   - **The holding cell, in detail** (`pdPostWukong`, `pdPostCell`, `pdWkFig`, now part of the ending). A Registry holding cell: pale panels, white seam-light,
     chains from the back wall to his wrists, the staff held as evidence in two clamps, three agents watching through
     the glass. From *Journey to the West*: the golden fillet on his brow cracks (white light through it); his fiery

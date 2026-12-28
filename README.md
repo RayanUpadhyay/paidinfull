@@ -66,7 +66,7 @@ Then go to http://localhost:8000. The game used to live in the `paidinfull/` fol
 
 Then an epilogue at Bangalore arrivals, where Frank is waiting.
 
-After the credits (or with **After the credits** on the credits screen) comes a short teaser for Past Due: Dubai at night, where the people of the story vanish one by one, quietly, each leaving behind what they were holding, until the lights go out. It ends on Leo in Bangalore, whose text to Noor isn't delivered, then "Past Due · Coming soon". X skips it, and with reduced motion it cuts instead of flickering. Vox and Frank aren't in it: both are in Bangalore that night.
+After the credits (or with **After the credits** on the credits screen) comes a short teaser for Past Due: Dubai at night, where the people of the story stop one by one and look up at a sky we never see, until every light in the city goes out. It ends on Leo in Bangalore, whose text to Noor isn't delivered (and a pale disc low in the sky outside his window), then "Past Due · Coming soon". X skips it, and with reduced motion it cuts instead of flickering. Vox and Frank aren't in it: both are in Bangalore that night.
 
 Leo's own thread runs through it all: voice notes to his dad that he records and never sends, Nani asking why he didn't pick up his father's call, the call he finally takes in the desert, and the homecoming. Kesar's debt counter (Owed, top left) goes up through the game whatever Leo pays (damages after the souk, interest after Karama, costs after the camp), which is the point of the story. Saves from before the two new chapters move along to the same chapter. The cutscenes follow the bible's dialogue rules: short lines, subtext and no monologues.
 

@@ -20,9 +20,9 @@ function drawPortrait(cnv, key) {
   g.fillStyle = L.top; g.beginPath(); g.ellipse(cx, s + 8 * k, 40 * k, 34 * k, 0, 0, TAU); g.fill();
   if (L.vest) { g.fillStyle = L.vest; g.beginPath(); g.moveTo(cx - 30 * k, s); g.lineTo(cx - 10 * k, 74 * k); g.lineTo(cx - 4 * k, s); g.fill(); g.beginPath(); g.moveTo(cx + 30 * k, s); g.lineTo(cx + 10 * k, 74 * k); g.lineTo(cx + 4 * k, s); g.fill(); }
   if (L.hood) { g.fillStyle = L.top2; g.beginPath(); g.ellipse(cx, 76 * k, 30 * k, 12 * k, 0, Math.PI, TAU); g.fill(); }
-  // a shape and nothing more (Past Due's Prologue)
+  // a shape and nothing more (the sequel's Prologue)
   if (L.sil) { g.fillStyle = '#050507'; g.beginPath(); g.ellipse(cx, s + 8 * k, 40 * k, 34 * k, 0, 0, TAU); g.fill(); g.fillRect(cx - 7 * k, 60 * k, 14 * k, 16 * k); g.beginPath(); g.ellipse(cx, 47 * k, 20 * k, 24 * k, 0, 0, TAU); g.fill(); return; }
-  // a masked figure (Past Due's Ranger): the hood and the mask, never a face
+  // a masked figure (the sequel's Ranger): the hood and the mask, never a face
   if (L.mask) { g.fillStyle = L.top2; g.beginPath(); g.ellipse(cx, 48 * k, 27 * k, 32 * k, 0, 0, TAU); g.fill(); g.fillRect(cx - 27 * k, 48 * k, 54 * k, 30 * k);
     g.fillStyle = L.mask; g.beginPath(); g.ellipse(cx, 49 * k, 17 * k, 22 * k, 0, 0, TAU); g.fill();
     g.fillStyle = '#16181e'; g.fillRect(cx - 11 * k, 43 * k, 8 * k, 2.4 * k); g.fillRect(cx + 3 * k, 43 * k, 8 * k, 2.4 * k);
@@ -167,6 +167,19 @@ function walkNear(L, tx, ty) { for (let r = 0; r < 8; r++) for (let j = -r; j <=
 /* ---------- painted cards ---------- */
 const CCACHE = {};
 function sky(c, w, h, stops) { const g = c.createLinearGradient(0, 0, 0, h); stops.forEach(([o, col]) => g.addColorStop(o, col)); c.fillStyle = g; c.fillRect(0, 0, w, h); }
+// the other Earth, low in a night sky: a pale disc of patchwork tiles (one small ordinary patch), faint. It's the
+// sequel's incursion; nobody on screen looks at it and nobody explains it
+function otherEarth(c, x, y, r, a) {
+  if (a <= 0) return; const cols = ['#8a5a48', '#c89a3a', '#5a7a3a', '#6a5a8a', '#3a7a7a', '#a8783a', '#4a4a5a', '#d8c08a'];
+  c.save(); c.globalAlpha = a;
+  const gl = c.createRadialGradient(x, y, r * .9, x, y, r * 1.7); gl.addColorStop(0, 'rgba(180,200,255,.35)'); gl.addColorStop(1, 'rgba(180,200,255,0)'); c.fillStyle = gl; c.fillRect(x - r * 2, y - r * 2, r * 4, r * 4);
+  c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip();
+  const n = 7, s = r * 2 / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { c.fillStyle = cols[Math.floor(hash(i * 7 + j, 9) * cols.length)]; c.fillRect(x - r + i * s, y - r + j * s, s + 1, s + 1); }
+  c.fillStyle = '#1d4f8a'; c.fillRect(x - s * .5, y - s * .5, s, s); c.fillStyle = '#4f7a3a'; c.fillRect(x - s * .25, y - s * .25, s * .5, s * .5);
+  c.strokeStyle = 'rgba(10,8,8,.55)'; c.lineWidth = Math.max(1, r * .03); for (let i = 0; i <= n; i++) { c.beginPath(); c.moveTo(x - r + i * s, y - r); c.lineTo(x - r + i * s, y + r); c.stroke(); c.beginPath(); c.moveTo(x - r, y - r + i * s); c.lineTo(x + r, y - r + i * s); c.stroke(); }
+  const sh = c.createRadialGradient(x - r * .35, y - r * .35, r * .2, x, y, r); sh.addColorStop(0, 'rgba(255,255,255,.12)'); sh.addColorStop(1, 'rgba(6,8,20,.55)'); c.fillStyle = sh; c.fillRect(x - r, y - r, r * 2, r * 2);
+  c.restore();
+}
 function stars(c, w, h, n, t, maxY = 1) { for (let i = 0; i < n; i++) { const x = hash(i, 1) * w, y = hash(i, 2) * h * maxY, s = hash(i, 3) * 1.6 + .3, tw = .5 + .5 * Math.sin(t * (1 + hash(i, 4) * 3) + i); c.globalAlpha = .3 + .7 * tw; c.fillStyle = '#fff'; c.fillRect(x, y, s, s); } c.globalAlpha = 1; }
 function skyline(w, h, seed, base, minH, maxH, col, winCols, spire) {
   const key = [w, h, seed].join(':'); if (CCACHE[key]) return CCACHE[key];
@@ -347,12 +360,15 @@ const CARDS = {
     // the passport, held out between them once Frank asks
     if (G.cardK) { const px = w * .5, py = h * .7, s2 = h * .03; c.fillStyle = '#123a5c'; c.fillRect(px - s2 * .7, py - s2, s2 * 1.4, s2 * 2); c.fillStyle = '#d4b26a'; c.fillRect(px - s2 * .25, py - s2 * .35, s2 * .5, s2 * .5); }
   },
-  // the last image: Leo's desk at night, his passport open under the lamp, and the Dubai stamp thinning to nothing
+  // the last image: Leo's desk at night, his passport open under the lamp, and in the window, low over the city, something
+  // pale that wasn't there before
   stamp(c, w, h, t) {
     sky(c, w, h, [[0, '#07080d'], [1, '#121319']]);
     const wx = w * .62, wy = h * .06, ww = w * .3, wh = h * .34;
     c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); sky(c, w, h, [[0, '#0a1024'], [1, '#1c1a30']]); stars(c, w, h, 30, t, .25);
-    c.drawImage(skyline(Math.round(ww), Math.round(wh), 23, wh * .9, wh * .1, wh * .5, '#0b0c14', ['rgba(255,205,140,.6)', 'rgba(190,210,255,.4)']), wx, wy); c.restore();
+    // it comes up out of the haze over a few seconds; reduced motion fades it in plainly
+    c.drawImage(skyline(Math.round(ww), Math.round(wh), 23, wh * .9, wh * .1, wh * .5, '#0b0c14', ['rgba(255,205,140,.6)', 'rgba(190,210,255,.4)']), wx, wy);
+    otherEarth(c, wx + ww * .7, wy + wh * .22, wh * .15, (RM ? Math.min(1, Math.max(0, (t - 1.2) / 1.6)) : Math.min(1, Math.max(0, (t - 2.4) / 3))) * .8); c.restore();
     c.strokeStyle = '#1e2029'; c.lineWidth = Math.max(5, w * .008); c.strokeRect(wx, wy, ww, wh);
     c.fillStyle = '#2a1e16'; c.fillRect(0, h * .5, w, h * .5);
     const lg = c.createRadialGradient(w * .42, h * .66, 0, w * .42, h * .66, h * .55); lg.addColorStop(0, 'rgba(255,214,150,.5)'); lg.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = lg; c.fillRect(0, h * .3, w, h * .7);
@@ -365,9 +381,7 @@ const CARDS = {
     c.fillStyle = 'rgba(90,80,70,.55)'; for (let i = 0; i < 5; i++) c.fillRect(px + pw * .22, py + ph2 * (.18 + i * .12), pw * (.2 - (i % 2) * .06), 2);
     const stampAt = (x, y, r, col, a, txt, rot) => { c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha = a; c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, r * .78, 0, TAU); c.stroke(); c.font = `700 ${Math.round(r * .34)}px Barlow, sans-serif`; c.textAlign = 'center'; c.fillText(txt, 0, r * .12); c.restore(); };
     stampAt(px + pw * .66, py + ph2 * .36, ph2 * .2, '#2b4f8a', .8, 'BLR', -.2);
-    // Dubai's stamp holds for a few seconds, flickers once, and thins away; reduced motion fades it plainly
-    const k = RM ? Math.min(1, Math.max(0, (t - 1.2) / 1.6)) : Math.min(1, Math.max(0, (t - 2.4) / 2.6)), fl = !RM && t > 2 && t < 2.4 ? .35 : 1;
-    stampAt(px + pw * .84, py + ph2 * .62, ph2 * .22, '#7a2a6a', .85 * (1 - k) * fl, 'DXB', .25);
+    stampAt(px + pw * .84, py + ph2 * .62, ph2 * .22, '#7a2a6a', .85, 'DXB', .25);
     sil(c, w * .9, h * 1.04, h * .5, '#06060a');
   },
   // after the credits: Leo at his window in Bangalore, late, the city's lights below, his phone lit in his hand
@@ -378,6 +392,7 @@ const CARDS = {
     sky(c, w, h, [[0, '#0a1024'], [.5, '#1a1c38'], [.72, '#3a2a40'], [1, '#0c0c14']]);
     stars(c, w, h, 60, t, .3);
     c.drawImage(skyline(Math.round(ww), Math.round(wh), 19, wh * .86, wh * .1, wh * .42, '#0b0c14', ['rgba(255,205,140,.7)', 'rgba(190,210,255,.5)']), wx, wy);
+    otherEarth(c, wx + ww * .8, wy + wh * .16, wh * .09, .5);
     c.restore();
     c.strokeStyle = '#1e2029'; c.lineWidth = Math.max(6, w * .01); c.strokeRect(wx, wy, ww, wh); c.beginPath(); c.moveTo(wx + ww / 2, wy); c.lineTo(wx + ww / 2, wy + wh); c.stroke();
     c.fillStyle = '#08090d'; c.fillRect(0, wy + wh, w, h); c.fillStyle = '#14151b'; c.fillRect(wx - w * .02, wy + wh, ww + w * .04, h * .025);
@@ -1098,7 +1113,7 @@ async function chPort(cp) {
   await until(() => nearP(L.marks.car, 60));
   G.won = true; setObj('');
   await phone('Unknown number', [['them', 'Huh. You actually did it.']]);
-  // the end, under a minute: Noor stays, Frank has the jacket, the passport is the answer, and in the night the Dubai stamp goes
+  // the end, under a minute: Noor stays, Frank has the jacket, the passport is the answer, and in the night something pale comes up over the city
   await card('dawn', async () => {
     caption('Dubai International', '07:05');
     await wait(.8);
@@ -1123,26 +1138,13 @@ async function chPort(cp) {
 }
 
 /* ---------- after the credits: a teaser for the sequel ----------
-   Dubai at night. One by one the people of the story who are still in Dubai go: a flicker, a thin shimmer, then
-   an empty spot and whatever they were holding. The same tone and the same lights going out as the sequel's prologue,
-   where the whole city is erased. Leo is in Bangalore and doesn't know. Not Vox (he's in Bangalore in the sequel, and
-   only wakes in the erased Dubai after its credits), not Frank (he met Leo at arrivals), not Kesar (he's dead).
-   Reduced motion: plain cuts. X skips it. */
-async function pcGo(p, kind, o = {}) {
-  const a = Math.random() * TAU, d = { x: p.x + Math.cos(a) * 5, y: p.y + Math.sin(a) * 5, kind, t: 0, h: o.h ?? 8, a: Math.random() * TAU };
-  if (RM || SKIP.on) {
-    const f = $('fade'); f.style.transition = 'none'; f.classList.add('on'); await playWait(.35);
-    p.hidden = true; p.goal = null; d.t = 1; if (kind) G.drops.push(d); f.classList.remove('on'); void f.offsetWidth; f.style.transition = '';
-    if (!SKIP.on) AU.voice(400, .9, 'sine', .025, 60); await wait(o.after ?? 1.4); return;
-  }
-  AU.voice(400, 1.8, 'sine', .03, 60);
-  G.shims.push({ x: p.x, y: p.y, t: 0, L: 1.6 });
-  // they go mid-reaction: whatever they were doing (a step, a run, an arm out) carries on while they thin
-  const t0 = G.time;
-  while (G.time - t0 < 1.1 && !SKIP.on) { const k = (G.time - t0) / 1.1; p.hidden = Math.random() < k * .75; p.van = k * k; await playWait(.05); }
-  p.hidden = true; p.goal = null; if (kind) G.drops.push(d);
-  await wait(o.after ?? 1.6);
-}
+   Dubai at three in the morning, the first touch of the incursion. One by one the people of the story who are still in
+   Dubai notice something (a streetlight flickering, the lights going down and staying down, a low sound), stop, and
+   look up at a sky we never see. Nobody is hurt and nobody goes. Then every light in the city goes out. Leo is in
+   Bangalore and doesn't know; his text to Noor doesn't go through. Not Vox (he's in Bangalore in the sequel), not
+   Frank (he met Leo at arrivals), not Kesar (he's dead). Reduced motion: plain cuts. X skips it. */
+// whatever they were holding slips out of their hand and stays on the ground at their feet
+function pcDrop(p, kind) { G.drops.push({ x: p.x + Math.cos(p.a) * 6, y: p.y + Math.sin(p.a) * 6, kind, t: RM ? 1 : 0, h: 8, a: Math.random() * TAU }); AU.sfx('pick'); }
 // the moment before: something they notice. A streetlight flickering (one soft dip with reduced motion), a low sound,
 // or the lights going down and staying down
 async function pcCue(kind, k = .6) {
@@ -1181,53 +1183,44 @@ async function postCredits() {
       await camTo(c1.x + 10, c1.y, 150, 0); shot('ots', m2, m1);
       await playWait(.4); fd.style.transition = 'opacity 1.4s'; fd.classList.remove('on');
       caption('Dubai', 'Karama · 03:10'); await wait(RM ? 1.6 : 3);
-      // the streetlight over them flickers; one looks up at it and is gone mid-look
+      // the streetlight over them flickers; one looks up at it and his keys slip out of his hand
       await pcCue('flicker');
       await pcReact(m1, 'up', { hold: .7 });
-      await pcGo(m1, 'keys', { after: .5 });
-      // the other hears the keys hit the ground, steps back, and reaches for where his friend was
-      faceTo(m2, { x: m1.x, y: m1.y }); shot('close', m2); await pcReact(m2, 'back', { to: { x: m2.x + Math.cos(m2.a) * -14, y: m2.y + Math.sin(m2.a) * -14 }, spd: 20, hold: .5 });
-      await pcReact(m2, 'reach', { hold: .3 });
-      bark('man', 'Bilal?', 2);
-      await pcGo(m2, 'phone'); fd.style.transition = '';
-      // the tea stall, still open: the lights dim and stay dim; he looks up, and the cup goes before he does
+      pcDrop(m1, 'keys'); await wait(RM ? .5 : .9);
+      // the other hears them hit the ground and turns to him; he doesn't answer, so the other looks up too
+      shot('close', m2); bark('man', 'Bilal?', 2); await wait(RM ? .8 : 1.4);
+      await pcReact(m2, 'up', { hold: 1.2 });
+      // the tea stall, still open: the lights dim and stay dim; he looks up, and the cup goes on the ground
       const s0 = at(26, 54), sh = pcOpen(addNPC('shop', s0.x, s0.y + 10, -Math.PI / 2));
       await camTo(s0.x, s0.y, 140, 0); shot('close', sh); await wait(RM ? 1 : 1.8);
       await pcCue('dim', .7);
-      await pcReact(sh, 'up', { hold: .6 });
-      { const dc = { x: sh.x + 6, y: sh.y + 4, kind: 'cup', t: RM ? 1 : 0, h: 9, a: Math.random() * TAU }; G.drops.push(dc); AU.sfx('pick'); }
-      await pcReact(sh, 'stoop', { hold: .3 });
-      await pcGo(sh, null);
-      // Imran at the creek sees it coming: the lights across the water go out a row at a time. He backs off, then runs
+      await pcReact(sh, 'up', { hold: .4 });
+      pcDrop(sh, 'cup'); await wait(RM ? .8 : 1.4);
+      // Imran at the creek: the lights across the water go out a row at a time, and he backs off from it, looking up
       const i0 = at(62, 35), im = addNPC('imran', i0.x, i0.y, Math.PI / 2);
       await camTo(i0.x, i0.y, 160, 0); shot('close', im); await wait(RM ? 1 : 1.6);
       await pcCue('dim', .5); await pcCue('sound');
       await pcReact(im, 'back', { to: { x: im.x, y: im.y - 20 }, spd: 25, hold: .5 });
-      im.rx = null; im.goal = { x: im.x - 6 * T, y: im.y - 2 * T, spd: 150 }; await wait(RM ? .3 : .6);
-      await pcGo(im, 'phone');
-      // Hamid, at his fire in the desert, puts it out with sand so it can't be seen, and doesn't finish
+      await pcReact(im, 'up', { hold: 1.2 });
+      // Hamid, at his fire in the desert, puts it out with sand so it can't be seen from above, and stays down
       const fire = L.marks.fire, hm = addNPC('hamid', fire.x + 30, fire.y + 10, Math.PI); hm.sit = true; faceTo(hm, fire);
       await camTo(fire.x, fire.y, 150, 0); shot('low', hm); await wait(RM ? 1 : 1.6);
       await pcCue('sound');
-      hm.sit = false; await pcReact(hm, 'stoop', { to: { x: fire.x + 18, y: fire.y + 6 }, spd: 30, hold: .6 });
-      await pcGo(hm, 'cup', { h: 4 });
-      // Nani, on her chair outside the building, knows before anyone: she calls her granddaughter away from the street
+      hm.sit = false; await pcReact(hm, 'stoop', { to: { x: fire.x + 18, y: fire.y + 6 }, spd: 30, hold: 1.4 });
+      // Nani, on her chair outside the building, knows before anyone: she calls her granddaughter in off the street
       const h0 = at(31, 50), na = pcOpen(addNPC('nani', h0.x, h0.y + 8, -Math.PI / 2)); na.sit = true;
       await camTo(h0.x, h0.y, 130, 0); shot('close', na); await wait(RM ? 1 : 1.4);
       await pcCue('dim', .35);
       await pcReact(na, 'call', { hold: .4 });
-      bark('nani', 'Noor! Stay where you are!', 2.6);
-      await pcGo(na, 'glasses', { h: 5, after: .8 });
-      // Noor, coming home with the ledger pages: the shout, the empty chair, and she runs
+      bark('nani', 'Noor! Come inside.', 2.6); await wait(RM ? .8 : 1.2);
+      // Noor, coming home with the ledger pages: the shout, one look up, and she runs to her grandmother
       const n0 = at(29, 47), no = addNPC('noor', n0.x - 40, n0.y, 0); no.goal = { x: n0.x + 30, y: n0.y, spd: 30 };
       await camTo(n0.x, n0.y, 140, 0); shot('track', no); await wait(RM ? .8 : 1.4);
-      no.goal = null; faceTo(no, { x: h0.x, y: h0.y }); await wait(RM ? .4 : .8);
-      await pcReact(no, 'back', { hold: .3 });
-      no.rx = 'cover'; no.rxK = 1; no.goal = { x: no.x - 5 * T, y: no.y, spd: 150 }; await wait(RM ? .3 : .5);
-      await pcGo(no, 'book');
-      await wait(RM ? 1 : 2.2);
-      // then the city's lights go out, the way they do at the start of the sequel
-      await camTo(no.x, no.y, 260, 2.5); shot('wide');   // back off down Noor's street
+      no.goal = null; await pcReact(no, 'up', { hold: .8 });
+      no.rx = null; no.goal = { x: na.x, y: na.y - 10, spd: 150 }; await wait(RM ? .8 : 1.6);
+      await wait(RM ? 1 : 1.6);
+      // then every light in the city goes out
+      await camTo(no.x, no.y, 260, 2.5); shot('wide');   // back off down Noor's street, with the two of them on it
       AU.amb({}); AU.voice(400, 3, 'sine', .04, 60);
       if (RM) { R3.nightK = 0; await wait(1.4); }
       else { const t0 = G.time, n0 = R3.nightK ?? 1; while (G.time - t0 < 3 && !SKIP.on) { R3.nightK = Math.max(0, n0 * (1 - (G.time - t0) / 2.6)); await playWait(.05); } R3.nightK = 0; await wait(1.4); }
