@@ -2,6 +2,10 @@
 
 **Collateral** is the working title. This is a plan only: nothing is built yet. Status and the open questions are at the end.
 
+**Collateral is the end of the series for now.** It ends dark, and it's left open: Leo and Ranger are the only two
+people left alive, and nothing says what happens next. A possible Part 4 is sketched in `docs/part4-tentative.md`,
+which is tentative and not planned for building.
+
 Collateral picks up after Past Due. Ranger has closed every universe and every world but two Earths, and in this game
 they collide. It's a war story: two Earths shelling each other with giant cannons, the people caught on both sides,
 and the masked man who wants it to end because he thinks the ending is a kindness.
@@ -54,7 +58,9 @@ A fictional force, and its people have reasons.
 ### The theme
 The theme is the trilogy's. Paid in Full and Past Due use the instrumental. Collateral is the only place the full
 version with lyrics is used, once, in Act 5, from start to finish (`music/theme-full.*` in this repo; neither earlier
-game plays it). Anywhere else in the game that wants the theme uses the instrumental.
+game plays it). Anywhere else in the game that wants the theme uses the instrumental, the credits included: the
+instrumental over the credits comes after the full version in Act 5, so the last thing you hear is the theme without
+its words.
 
 ### Who doesn't appear
 - Rayan never appears.
@@ -82,7 +88,8 @@ game plays it). Anywhere else in the game that wants the theme uses the instrume
 ### Act 3: The mask (you play Leo, with Wukong and Vox)
 - **The incursion speeds up.** With the cannons gone, Ranger speeds up the incursion, with the Registry channelling his
   magic through its seams. The three try to stop him, and fail.
-- **Vox comes apart.** In this game only, this breaks the old rule that Vox is never hurt, on purpose.
+- **Vox comes apart.** This breaks the old rule that Vox is never hurt, on purpose, and his loss stands at the end of
+  Collateral. It's only undone if Part 4 is ever made.
   - His blocks lift off one by one, each keeping its own colour and shape, and hang in a slow ring where he stood.
   - Each block then turns the Registry's seam-white and closes like a seam shutting, until nothing's left.
   - There's no dust, no drifting ash, and no fading into particles: blocks and seams only, so it doesn't look like any
@@ -117,16 +124,33 @@ game plays it). Anywhere else in the game that wants the theme uses the instrume
   dialogue over it.
 
 ### Act 6: The end
-- Wukong opens a portal and sends Leo to Mandalink just before the worlds collide.
-- Everyone else on both Earths dies in the incursion, Wukong included. It's shown as the two Earths meeting in silence
+- **Wukong opens a portal and sends Leo to Mandalink** just before the worlds collide. One-armed, he pushes Leo through
+  with the hand he has left. Neither of them says anything.
+- **Everyone else dies, Wukong included.** Every Gifted, every soldier, everyone on both Earths. The Registry is
+  destroyed with them: its seams go dark and close for the last time. It's shown as the two Earths meeting in silence
   after the music, not as bodies.
+- **Ranger (Soham) survives.** Just before the collision he gets into a pod and it pulls away from the two Earths.
+  - We see the pod clear the light of the collision and drift off into the nothingness past it, getting smaller until
+    it's gone.
+  - Nobody sees where he goes, and he isn't seen again in Collateral.
+  - The shot holds long enough, with the pod whole and moving, that it reads plainly as an escape, not an offscreen
+    death. After the collision, he and Leo are the only two people left alive.
 
 ### Act 7: After
-- Leo wakes on Mandalink and decides to stop Ranger. It's shown with one quiet line or none, and never a catchphrase.
+- **Leo wakes on Mandalink, alone.** No oath: no line about killing Ranger, and no promise of anything. He doesn't
+  speak.
+- **The last image:** Leo walks the island and finds one thing that survived, and holds it, in silence. It's either
+  Nima's string of beads or the stone of Wukong's arm (to decide; see the end of this file).
+- **One faint sign**, and it promises nothing: one bead glows for a moment, or one character on the island, gone dark,
+  relights. Leo doesn't see it, or doesn't react. Cut to black.
 
-### Part 4 (planned, not this game)
-The multiverse is restored and everyone returns: Vox (at the end), Wukong, the Gifted, the Dubai side, everyone lost
-in the war and in the incursion. How it's restored is undecided.
+### Credits
+The theme's instrumental, after the full version in Act 5.
+
+### Part 4 (tentative, not planned for building)
+Collateral ends the series for now. A possible Part 4 is sketched in `docs/part4-tentative.md`, if it's ever picked
+up. Nothing in Collateral depends on it, and nothing in Collateral is written to set it up beyond the faint sign in
+Act 7.
 
 ## Rules
 - **Everything original.** Vox coming apart and Wukong's arm must not look like any famous film (see Act 3 for how).
@@ -156,7 +180,7 @@ in the war and in the incursion. How it's restored is undecided.
 | 3 The mask (`c3`) | The seams, Vox, the arm, the mask |
 | 4 The war (`c4`) | One checkpoint per playable stretch, named after where it happens, plus one at each named death |
 | 5 The theme (`c5`) | The staff |
-| 6 The end and 7 After (`c6`) | The portal, Mandalink |
+| 6 The end and 7 After (`c6`) | The portal, the pod, Mandalink |
 
 - A checkpoint saves on arrival. A death or a failure goes back to the last checkpoint with full health.
 - Every cutscene can be skipped.
@@ -207,4 +231,6 @@ starts. The release date isn't set.
 ## Undecided
 - **What is Nima's ability?**
 - **Does any Gifted go too far in the war?**
-- **How does Part 4 restore the multiverse?**
+- **What survives in the last image:** Nima's beads or the stone of Wukong's arm? And is the faint sign a bead glowing
+  or a character relighting?
+- A possible Part 4 is in `docs/part4-tentative.md`; its open questions are there.
