@@ -94,6 +94,8 @@ async function walkTo(p, x, y, spd = 92) { cineWalk(p, x, y); p.goal = { x, y, s
 async function walkPath(p, pts, spd = 92) { for (const [x, y] of pts) await walkTo(p, x * T, y * T, spd); }
 function faceTo(p, q) { p.a = Math.atan2(q.y - p.y, q.x - p.x); }
 
+// a card's second beat (Leo walking off at dawn, the passport held out at arrivals): recorded, so replays show it too
+function cardKey() { G.cardK = 1; G.cardKT = G.cardT; tapeEv('cardk'); }
 async function card(kind, fn) {
   $('fade').classList.add('on'); await playWait(.5);
   G.card = kind; G.cardT = 0; G.cardK = 0; document.body.classList.add('cine', 'carded');
@@ -309,14 +311,22 @@ const CARDS = {
     c.fillStyle = 'rgba(160,220,255,.95)'; c.fillRect(fx - w * .1 + h * .07, fy - h * .14, 4, 7);
   },
   dawn(c, w, h, t) {
+    const S = Math.min(w, h * 1.6), ox = (w - S) / 2, X = f => ox + S * f, sh = Math.min(h, S * .75);
     sky(c, w, h, [[0, '#2b3a66'], [.45, '#c97a6a'], [.62, '#f6b26b'], [.63, '#4a4c55'], [1, '#2a2c33']]);
-    const sg = c.createRadialGradient(w * .3, h * .6, 0, w * .3, h * .6, h * .3); sg.addColorStop(0, 'rgba(255,240,200,1)'); sg.addColorStop(.15, 'rgba(255,200,130,.7)'); sg.addColorStop(1, 'rgba(255,180,120,0)'); c.fillStyle = sg; c.fillRect(0, 0, w, h);
+    const sg = c.createRadialGradient(X(.3), h * .6, 0, X(.3), h * .6, h * .3); sg.addColorStop(0, 'rgba(255,240,200,1)'); sg.addColorStop(.15, 'rgba(255,200,130,.7)'); sg.addColorStop(1, 'rgba(255,180,120,0)'); c.fillStyle = sg; c.fillRect(0, 0, w, h);
     c.fillStyle = '#3a3c45'; c.fillRect(0, h * .63, w, h * .04);
-    const px = w * .62; c.fillStyle = '#20222a'; c.beginPath(); c.moveTo(px - w * .25, h * .6); c.lineTo(px + w * .2, h * .6); c.lineTo(px + w * .25, h * .56); c.lineTo(px - w * .2, h * .56); c.fill(); c.beginPath(); c.moveTo(px + w * .15, h * .56); c.lineTo(px + w * .2, h * .4); c.lineTo(px + w * .24, h * .4); c.lineTo(px + w * .23, h * .56); c.fill();
-    c.fillStyle = '#121318'; for (let i = 0; i <= 6; i++) c.fillRect(i * w / 6 - 6, 0, 12, h * .72); c.fillRect(0, h * .7, w, h * .3); c.fillRect(0, 0, w, h * .06);
+    // a plane on the runway, then rolling, then up into the light (still under reduced motion: it's already up)
+    const pk = RM ? 1 : Math.min(1, Math.max(0, (t - 1.5) / 16)), pe = pk * pk, px = X(.62 + pe * .7), py = h * (.6 - Math.max(0, pe - .35) * .5), ps = S * (1 - pk * .35);
+    c.save(); c.translate(px, py); c.rotate(-Math.max(0, pe - .35) * .5); c.fillStyle = '#20222a';
+    const ph = ps * .075;   // its heights go with its length, so a phone's tall screen doesn't stretch it
+    c.beginPath(); c.moveTo(-ps * .25, 0); c.lineTo(ps * .2, 0); c.lineTo(ps * .25, -ph * .3); c.lineTo(-ps * .2, -ph * .3); c.fill();
+    c.beginPath(); c.moveTo(ps * .15, -ph * .3); c.lineTo(ps * .2, -ph * 1.5); c.lineTo(ps * .24, -ph * 1.5); c.lineTo(ps * .23, -ph * .3); c.fill(); c.restore();
+    c.fillStyle = '#121318'; for (let i = 0; i <= 6; i++) c.fillRect(X(i / 6) - 6, 0, 12, h * .72); c.fillRect(0, h * .7, w, h * .3); c.fillRect(0, 0, w, h * .06);
     const rg = c.createLinearGradient(0, h * .72, 0, h); rg.addColorStop(0, 'rgba(246,178,107,.25)'); rg.addColorStop(1, 'rgba(246,178,107,0)'); c.fillStyle = rg; c.fillRect(0, h * .72, w, h * .28);
-    sil(c, w * .44, h * .92, h * .3, '#08080b', { bag: true });
-    sil(c, w * .55, h * .92, h * .28, '#08080b', { scarf: true });
+    // Leo, with his bag, and Noor. Once she's said it he walks off to the gate and she stays at the glass
+    const lk = G.cardK ? Math.min(1, (t - (G.cardKT || t)) / (RM ? .01 : 3.2)) : 0;
+    sil(c, X(.44 + lk * .4), h * .92, sh * .4 * (1 - lk * .25), '#08080b', { bag: true });
+    sil(c, X(.55), h * .92, sh * .37, '#08080b', { scarf: true });
   },
   flat(c, w, h, t) {
     sky(c, w, h, [[0, '#3a2418'], [.7, '#5a3420'], [1, '#2a1810']]);
@@ -335,29 +345,34 @@ const CARDS = {
     sil(c, w * .76, h * .98, h * .6, '#120a08');
   },
   home(c, w, h, t) {
+    const S = Math.min(w, h * 1.6), ox = (w - S) / 2, X = f => ox + S * f, sh = Math.min(h, S * .75);
     sky(c, w, h, [[0, '#101624'], [.6, '#1c2438'], [1, '#2a2a30']]);
-    for (let i = 0; i < 7; i++) { c.fillStyle = 'rgba(160,190,230,.08)'; c.fillRect(i * w / 6 - 6, 0, 12, h * .8); }
+    for (let i = 0; i < 7; i++) { c.fillStyle = 'rgba(160,190,230,.08)'; c.fillRect(X(i / 6) - 6, 0, 12, h * .8); }
     for (let i = 0; i < 160; i++) { const x = (hash(i, 3) * w + t * 30 * (hash(i, 4) + .5)) % w, y = (hash(i, 5) * h + t * 240 * (hash(i, 6) + .6)) % (h * .8); c.strokeStyle = 'rgba(190,210,240,.22)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 2, y + 12); c.stroke(); }
     c.fillStyle = '#0c0e14'; c.fillRect(0, h * .8, w, h * .2);
-    c.fillStyle = '#ffcf6a'; c.font = `700 ${Math.round(h * .035)}px Barlow, sans-serif`; c.textAlign = 'center'; c.fillText('ARRIVALS  الوصول', w * .5, h * .22);
+    c.fillStyle = '#ffcf6a'; c.font = `700 ${Math.round(Math.min(h * .035, S * .05))}px Barlow, sans-serif`; c.textAlign = 'center'; c.fillText('ARRIVALS', w * .5, h * .22);
     const lg = c.createRadialGradient(w * .5, h * .1, 0, w * .5, h * .1, h * .8); lg.addColorStop(0, 'rgba(255,220,170,.35)'); lg.addColorStop(1, 'rgba(255,220,170,0)'); c.fillStyle = lg; c.fillRect(0, 0, w, h);
-    sil(c, w * .47, h * .93, h * .5, '#06070a', { bag: true });
-    sil(c, w * .53, h * .93, h * .52, '#06070a');
-    c.fillStyle = '#06070a'; c.beginPath(); c.ellipse(w * .5, h * .62, w * .045, h * .05, 0, 0, TAU); c.fill();
+    // Frank waits by the rail; Leo comes through from the left with his bag and stops an arm's length off
+    const e = RM ? 1 : Math.min(1, t / 2.6), ek = 1 - Math.pow(1 - e, 3);
+    c.fillStyle = '#14161d'; c.fillRect(X(.12), h * .74, S * .76, h * .012);
+    sil(c, X(.62), h * .93, sh * .5, '#06070a');
+    sil(c, X(.18 + ek * .3), h * .93, sh * .48, '#06070a', { bag: true });
     // the passport, held out between them once Frank asks
-    if (G.cardK) { const px = w * .5, py = h * .7, s2 = h * .03; c.fillStyle = '#123a5c'; c.fillRect(px - s2 * .7, py - s2, s2 * 1.4, s2 * 2); c.fillStyle = '#d4b26a'; c.fillRect(px - s2 * .25, py - s2 * .35, s2 * .5, s2 * .5); }
+    if (G.cardK) { const px = X(.55), py = h * .93 - sh * .3, s2 = sh * .035; c.fillStyle = '#123a5c'; c.fillRect(px - s2 * .7, py - s2, s2 * 1.4, s2 * 2); c.fillStyle = '#d4b26a'; c.fillRect(px - s2 * .25, py - s2 * .35, s2 * .5, s2 * .5); }
   },
   // the last image: Leo's desk at night, his passport open under the lamp, and the Dubai stamp thinning to nothing
   stamp(c, w, h, t) {
     sky(c, w, h, [[0, '#07080d'], [1, '#121319']]);
-    const wx = w * .62, wy = h * .06, ww = w * .3, wh = h * .34;
+    const S = Math.min(w, h * 1.6), ox = (w - S) / 2, zk = RM ? 1 : 1 + Math.min(1, t / 9) * .06;
+    c.save(); c.translate(w * .42, h * .62); c.scale(zk, zk); c.translate(-w * .42, -h * .62);
+    const wx = ox + S * .62, wy = h * .06, ww = S * .3, wh = h * .34;
     c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip(); sky(c, w, h, [[0, '#0a1024'], [1, '#1c1a30']]); stars(c, w, h, 30, t, .25);
     c.drawImage(skyline(Math.round(ww), Math.round(wh), 23, wh * .9, wh * .1, wh * .5, '#0b0c14', ['rgba(255,205,140,.6)', 'rgba(190,210,255,.4)']), wx, wy); c.restore();
     c.strokeStyle = '#1e2029'; c.lineWidth = Math.max(5, w * .008); c.strokeRect(wx, wy, ww, wh);
     c.fillStyle = '#2a1e16'; c.fillRect(0, h * .5, w, h * .5);
     const lg = c.createRadialGradient(w * .42, h * .66, 0, w * .42, h * .66, h * .55); lg.addColorStop(0, 'rgba(255,214,150,.5)'); lg.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = lg; c.fillRect(0, h * .3, w, h * .7);
     // the open passport: photo page on the left, stamps on the right
-    const pw = Math.min(w * .56, h * .9), ph2 = pw * .36, px = w * .42 - pw / 2, py = h * .56;
+    const pw = Math.min(S * .72, h * .9), ph2 = pw * .36, px = w * .46 - pw / 2, py = h * .56;
     c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(px + 6, py + 8, pw, ph2);
     c.fillStyle = '#e9e0cc'; c.fillRect(px, py, pw / 2 - 1, ph2); c.fillStyle = '#efe7d4'; c.fillRect(px + pw / 2 + 1, py, pw / 2 - 1, ph2);
     c.fillStyle = 'rgba(120,100,70,.35)'; c.fillRect(px + pw / 2 - 1, py, 2, ph2);
@@ -368,7 +383,8 @@ const CARDS = {
     // Dubai's stamp holds for a few seconds, flickers once, and thins away; reduced motion fades it plainly
     const k = RM ? Math.min(1, Math.max(0, (t - 1.2) / 1.6)) : Math.min(1, Math.max(0, (t - 2.4) / 2.6)), fl = !RM && t > 2 && t < 2.4 ? .35 : 1;
     stampAt(px + pw * .84, py + ph2 * .62, ph2 * .22, '#7a2a6a', .85 * (1 - k) * fl, 'DXB', .25);
-    sil(c, w * .9, h * 1.04, h * .5, '#06060a');
+    sil(c, ox + S * .93, h * 1.04, Math.min(h, S * .75) * .5, '#06060a');
+    c.restore();
   },
   // after the credits: Leo at his window in Bangalore, late, the city's lights below, his phone lit in his hand
   alone(c, w, h, t) {
@@ -1106,27 +1122,28 @@ async function chPort(cp) {
   await phone('Unknown number', [['them', 'Huh. You actually did it.']]);
   // the end, under a minute: Noor stays, Frank has the jacket, the passport is the answer, and in the night the Dubai stamp goes
   await card('dawn', async () => {
-    AU.theme('end');   // the theme, from the dawn at the port through to the credits
+    AU.theme('end');   // the theme, from the dawn at Dubai International through to the credits
     caption('Dubai International', '07:05');
-    await wait(.8);
+    await wait(RM ? 1 : 2.6);
     await say('noor', "My phone hasn't stopped.");
     await say('leo', 'Come with me.');
     await say('noor', 'Somebody has to explain the columns.');
     await say('noor', 'Go home, Leo.');
+    hideDlg(); tapeEv('hide'); cardKey(); await wait(RM ? 1.2 : 3);
   });
   debtTo(0);
   await card('home', async () => {
     caption('Bangalore', 'Arrivals · 21:40');
-    await wait(.8);
+    await wait(RM ? 1 : 2.8);
     await say('frank', "You're thinner.");
     await say('frank', "It's cold on planes.");
     await say('leo', 'I noticed.');
     await say('frank', 'How much is left?');
-    G.cardK = 1; AU.sfx('pick'); await beat(1.4);
+    cardKey(); AU.sfx('pick'); await beat(1.4);
     await say('frank', '…They gave it back.');
     await say('leo', 'When the book said zero.');
   });
-  await card('stamp', async () => { caption('Bangalore', '04:30'); await wait(RM ? 3 : 6.5); });
+  await card('stamp', async () => { caption('Bangalore', '04:30'); await wait(RM ? 4 : 8.5); });
 }
 
 /* ---------- after the credits: a teaser for the sequel ----------
@@ -1287,10 +1304,11 @@ async function kesarEnd(L, im) {
       const im2 = addNPC('imran', 30.5 * T, 8.8 * T, -Math.PI / 2); for (const d of L.doors) d.want = true;   // he leaves the doors open behind him
       SHOT.force = { kesar: ['low', 'imran'], imran: ['close', 'kesar'] };
       CAM.x = CAM.tx = kx; CAM.y = CAM.ty = ky; await camTo(kx, ky, 300, 0);
-      AU.held(true); if (!RM) G.slow = .45;
+      AU.held(true);
       shot('high', kes, im2); cut(false);
       await say(null, 'Kesar was at the window, watching the gate. He heard the door and did not look round.');
-      await walkPath(im2, [[30.5, 6.5], [33.5, 6.5], [33.5, 5.5], [35.4, 5.5], [36.3, 6.9]], 75); faceTo(im2, kes); faceTo(kes, im2);
+      await walkPath(im2, [[30.5, 6.5], [33.5, 6.5], [33.5, 5.5], [35.4, 5.5], [36.3, 6.9]], 95); faceTo(im2, kes); faceTo(kes, im2);
+      if (!RM) G.slow = .45;   // time slows once he's in the room with him, not on the way there
       await beat(1.6);
       await say('imran', 'Page twelve.');
       await beat(2.2);

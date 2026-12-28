@@ -44,7 +44,14 @@ async function open(o = {}) {
           P.a = Math.atan2(gy - P.y, gx - P.x); P.pitch = 0;
           return { dd, reached: dd < (last ? 10 : 18) };
         }, [path[i][0], path[i][1], i === path.length - 1]);
-        if (r.busy) { await p.keyboard.up('KeyW'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); await p.keyboard.down('KeyW'); bestT = Date.now(); continue; }
+        // a scene took over: let it play out, and if it moved Leo somewhere else, the old path is finished with
+        if (r.busy) {
+          await p.keyboard.up('KeyW');
+          while (await ev(() => PIF.G.scene || PIF.G.mode !== 'play' || PIF.G.card)) { await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
+          const far = await ev(([x, y]) => Math.hypot(PIF.P.x - (x + .5) * 40, PIF.P.y - (y + .5) * 40) > 80, path[Math.max(0, i - 1)]);
+          if (far) return { ok: true, why: 'moved by a scene', opened, moved: true };
+          await p.keyboard.down('KeyW'); bestT = Date.now(); continue;
+        }
         if (r.door) {
           // walk on into it until the door's prompt shows (a player stops when they see it), then press E
           const t1 = Date.now(); let pr = null;
