@@ -104,6 +104,7 @@ function tapeStart(kind) {
   TAPE.rec = { id: `${G.part || 1}:${G.ch}:${G.cp}:${k}`, title: '', ch: G.ch, part: G.part || 1, name: chName(), t0: G.time, f: [], ev: [],
     lvl: L && L.src ? { src: L.src, name: L.name, kind: L.kind, ambient: L.ambient, amb: L.amb } : null };
   if (kind) tapeEv('card', kind);
+  if (AU.TH.want) tapeEv('theme', 1);   // a scene that starts with the theme already playing replays with it
 }
 function tapeEv(...e) { const r = TAPE.rec; if (r) r.ev.push([+(G.time - r.t0).toFixed(2), ...e]); if (r && e[0] === 'cap' && !r.title) r.title = e[1] + (e[2] ? ' · ' + e[2] : ''); if (r && e[0] === 'say' && !r.first) r.first = e[2]; }
 function tapeFrame(cam) {
@@ -141,7 +142,7 @@ async function tapePlay(id) {
   G.mode = 'play'; G.paused = false; G.failed = false; G.free = false; G.part = r.part; G.ch = r.ch;
   if (r.lvl && builders[r.lvl.src[0]]) { const L = setLevel(builders[r.lvl.src[0]](r.lvl.src[1])); Object.assign(L, { name: r.lvl.name, kind: r.lvl.kind, ambient: r.lvl.ambient, amb: r.lvl.amb }); }
   else G.level = null;
-  AU.init(); AU.mood = 1; TRAF.want = 0;
+  AU.init(); AU.theme(null); AU.mood = 1; TRAF.want = 0;
   TAPE.play = { r, t: 0, ei: 0, people: [], cars: [] };
   G.scene = true; SKIP.on = false; CAM.lock = true; document.body.classList.add('cine'); $('skip').classList.remove('hide');
   P.x = -1e5; P.y = -1e5; P.mode = 'foot';
@@ -156,6 +157,7 @@ function tapeStep(dt) {
     if (k === 'say') tapeSay(a, b); else if (k === 'hide') hideDlg(); else if (k === 'cap') caption(a, b);
     else if (k === 'card') { G.card = a; G.cardT = 0; document.body.classList.add('carded'); } else if (k === 'uncard') { G.card = null; document.body.classList.remove('carded'); }
     else if (k === 'ph') tapePhone(a, b); else if (k === 'phx') $('phone').classList.add('hide');
+    else if (k === 'theme') AU.theme(a ? 'end' : null);
   }
   const F = r.f; if (!F.length) return;
   let i = 0; while (i < F.length - 1 && F[i + 1][0] <= T0.t) i++;

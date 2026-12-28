@@ -20,9 +20,9 @@ function drawPortrait(cnv, key) {
   g.fillStyle = L.top; g.beginPath(); g.ellipse(cx, s + 8 * k, 40 * k, 34 * k, 0, 0, TAU); g.fill();
   if (L.vest) { g.fillStyle = L.vest; g.beginPath(); g.moveTo(cx - 30 * k, s); g.lineTo(cx - 10 * k, 74 * k); g.lineTo(cx - 4 * k, s); g.fill(); g.beginPath(); g.moveTo(cx + 30 * k, s); g.lineTo(cx + 10 * k, 74 * k); g.lineTo(cx + 4 * k, s); g.fill(); }
   if (L.hood) { g.fillStyle = L.top2; g.beginPath(); g.ellipse(cx, 76 * k, 30 * k, 12 * k, 0, Math.PI, TAU); g.fill(); }
-  // a shape and nothing more (Past Due's Prologue)
+  // a shape and nothing more (the sequel's prologue)
   if (L.sil) { g.fillStyle = '#050507'; g.beginPath(); g.ellipse(cx, s + 8 * k, 40 * k, 34 * k, 0, 0, TAU); g.fill(); g.fillRect(cx - 7 * k, 60 * k, 14 * k, 16 * k); g.beginPath(); g.ellipse(cx, 47 * k, 20 * k, 24 * k, 0, 0, TAU); g.fill(); return; }
-  // a masked figure (Past Due's Ranger): the hood and the mask, never a face
+  // a masked figure (the sequel's): the hood and the mask, never a face
   if (L.mask) { g.fillStyle = L.top2; g.beginPath(); g.ellipse(cx, 48 * k, 27 * k, 32 * k, 0, 0, TAU); g.fill(); g.fillRect(cx - 27 * k, 48 * k, 54 * k, 30 * k);
     g.fillStyle = L.mask; g.beginPath(); g.ellipse(cx, 49 * k, 17 * k, 22 * k, 0, 0, TAU); g.fill();
     g.fillStyle = '#16181e'; g.fillRect(cx - 11 * k, 43 * k, 8 * k, 2.4 * k); g.fillRect(cx + 3 * k, 43 * k, 8 * k, 2.4 * k);
@@ -1100,6 +1100,7 @@ async function chPort(cp) {
   await phone('Unknown number', [['them', 'Huh. You actually did it.']]);
   // the end, under a minute: Noor stays, Frank has the jacket, the passport is the answer, and in the night the Dubai stamp goes
   await card('dawn', async () => {
+    AU.theme('end');   // the theme, from the dawn at the port through to the credits
     caption('Dubai International', '07:05');
     await wait(.8);
     await say('noor', "My phone hasn't stopped.");
@@ -1168,7 +1169,7 @@ async function postCredits() {
   abortWaits(); const run = ++G.run; TAPE.k = 0;
   hideOverlays(); G.mode = 'play'; G.paused = false; G.failed = false; G.won = false; G.flags = {}; G.free = false; G.part = 1; G.card = null; SKIP.on = false; G.post = true;
   document.body.classList.remove('cine', 'carded', 'menu', 'paused');
-  const L = setLevel(buildCity()); TRAF.want = 3; AU.init(); AU.mood = 0; AU.amb({ city: .4 });
+  const L = setLevel(buildCity()); TRAF.want = 3; AU.init(); AU.theme(null); AU.mood = 0; AU.amb({ city: .4 });
   P.mode = 'foot'; P.x = -1e5; P.y = -1e5; P.car = null;   // Leo isn't in Dubai
   const at = (tx, ty) => walkNear(L, tx, ty), fd = $('fade');
   const pcEnd = () => { G.post = false; try { R3.nightK = 1; } catch (e) { /* no 3D */ } const t = $('pdtease'); if (t) t.classList.add('hide'); };

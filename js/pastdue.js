@@ -1138,14 +1138,14 @@ async function pdPrologue(run) {
   // the title
   await pdSeg('pro-title', async () => {
     const el = $('chap'); el.innerHTML = '<div><div class="n">A Paid in Full story</div><h2 style="font-size:clamp(44px,12vw,96px);letter-spacing:.12em">PAST DUE</h2></div>';
-    el.classList.remove('hide'); AU.sfx('stamp'); const was = G.scene; G.scene = true; await wait(RM ? 1.6 : 3.2); G.scene = was; el.classList.add('hide');
+    el.classList.remove('hide'); AU.sfx('stamp'); AU.theme('title'); const was = G.scene; G.scene = true; await wait(RM ? 1.6 : 3.2); G.scene = was; el.classList.add('hide');
   });
   pdPrologueEnd();
 }
 // leave nothing of the Registry or Dubai behind for Chapter 1: the scenes, the camera's state, the overlays
 function pdPrologueEnd() {
   pdDubaiDrop(); pdHqDrop(); PD.sc = null; PD.where = 'room'; PD.shot = null; PD.roll = 0; PD.shake = 0; pdBlur(false);
-  AU.amb({}); hideDlg(); const cp = $('cap'); if (cp) cp.classList.add('hide'); document.body.classList.remove('cine'); $('skip').classList.add('hide');
+  AU.amb({}); AU.theme(null); hideDlg(); const cp = $('cap'); if (cp) cp.classList.add('hide'); document.body.classList.remove('cine'); $('skip').classList.add('hide');
 }
 
 /* ---------- Chapter 1: A Room to Chill ---------- */
@@ -4802,6 +4802,7 @@ async function pdSummit(run) {
     // (on a tall phone screen, closer behind him and looking further out, so less of the summit fills the frame)
     if (tall) pdShot([.45, 1.9, 1.2], [0, -90, -900], [.35, 1.85, .6], [0, -80, -900], 7); else pdShot([.35, 2.1, 2.4], [0, -150, -900], [.25, 2.0, 1.6], [0, -140, -900], 7);
     fd.style.transition = 'opacity 2.4s'; fd.classList.remove('on'); AU.amb({}); AU.noise(9, .03, 240, .5, 'lowpass');
+    AU.theme('end');   // the theme, from the view on the summit through the end card
     caption('The Far Range', 'The summit'); await wait(RM ? 1.6 : 4.4); fd.style.transition = ''; fd.style.background = '';
     // from in front: him, the flag, and Bangalore's lights across the water behind
     pdShot([.6, 1.5, -4.2], [0, 1.45, -1], [.5, 1.5, -3.8], [0, 1.5, -1], 5);
@@ -5276,7 +5277,7 @@ async function pdPostWukong(run) {
 }
 // the scene after the end card (or on its own with ?pd=1&ch=4&cp=20)
 async function pdPost(run) {
-  PD.post = { id: 0 };
+  AU.theme(null); PD.post = { id: 0 };
   try { await pdPostVox(run); }
   finally { if (PD.post) pdPostDrop(); PD.sc = null; PD.where = 'room'; PD.shot = null; PD.shake = 0; PD.cam.near = .05; PD.cam.far = 600; const sg = $('pdSage'); if (sg) sg.classList.add('hide'); }
   if (PD.run !== run) return;
