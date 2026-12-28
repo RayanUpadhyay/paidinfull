@@ -989,7 +989,7 @@ async function chPort(cp) {
   const noor = addNPC('noor', L.marks.noor.x, L.marks.noor.y - 20, 0);
   const openGate = () => { for (const [x, y] of L.gate) L.set(x, y, TL.DIRT); L.blds = L.blds.filter(b => !b.gate); };
   addItem({ x: L.marks.passport.x, y: L.marks.passport.y, r: 40, label: 'Take your passport', hold: 1.2, mark: true, cond: () => !G.flags.pass, use: () => { G.flags.pass = true; AU.sfx('pick'); toast('Your passport'); setObj("Send the ledger from Kesar's laptop", L.marks.laptop); } });
-  addItem({ x: L.marks.laptop.x, y: L.marks.laptop.y, r: 40, label: 'Send the ledger', holdLabel: 'Sending to 209 numbers…', hold: 4, mark: true, cond: () => G.flags.pass && !G.flags.sent, use: () => { G.flags.sent = true; AU.sfx('ok'); } });
+  addItem({ x: L.marks.laptop.x, y: L.marks.laptop.y, r: 40, label: 'Send the ledger', holdLabel: 'Sending to 209 numbers…', hold: 4, mark: true, cond: () => G.flags.pass && !G.flags.sent, use: () => { G.flags.sent = true; AU.sfx('ok'); toast('Sent. 209 phones, all at once.', 3); } });
   if (cp <= 0) {
     await chapterCard(8, 'Paid in Full', 'Jebel Ali Port · 05:20');
     placePlayer(L.marks.start.x - 10, L.marks.start.y + 10, 0);
@@ -1009,7 +1009,7 @@ async function chPort(cp) {
   // the night guard with the torch walks the container rows; the shield man holds the road by the quay
   const SHIFT = [[[24, 2], [39, 2]], [[6, 20], [52, 20], [52, 25], [6, 25]], [[14, 12], [40, 12]], [[52, 20], [52, 30]], [[20, 29], [40, 29]]], SHIFT_K = ['spotter', 'torch', 'heavy', 'runner', 'shield'];
   const shift = () => { if (G.flags.shift) return; G.flags.shift = true; SHIFT.forEach((r, i) => spawnKind({ route: r, kind: SHIFT_K[i] }, 'guard', false)); };
-  if (cp >= 2) shift();
+  if (cp >= 3) shift();
   else side(async () => {
     const t0 = G.time;
     await until(() => G.time - t0 > 120 || G.flags.sent); if (G.flags.shift || G.flags.sent) return;
@@ -1022,12 +1022,16 @@ async function chPort(cp) {
     setObj('Get into the port office', L.marks.door);
     toast("The shift changes in three minutes. Get in before it does.", 4.5);
     await until(() => inRect(27, 4, 35, 9));
+    checkpoint(2);   // inside: a slip in the hall doesn't send Leo back through the yard
+  }
+  if (G.cp <= 2) {
+    if (cp === 2) placePlayer(30.5 * T, 8.6 * T, -Math.PI / 2);
     setObj('Take your passport from the desk', L.marks.passport);
     await until(() => G.flags.sent);
-    checkpoint(2);
+    checkpoint(3);
   }
-  if (cp >= 2) { G.flags.pass = G.flags.sent = true; placePlayer(L.marks.laptop.x, L.marks.laptop.y + 8, -Math.PI / 2); }
-  if (cp <= 2) {
+  if (cp >= 3) { G.flags.pass = G.flags.sent = true; placePlayer(L.marks.laptop.x, L.marks.laptop.y + 8, -Math.PI / 2); }
+  if (cp <= 3) {
     const kes = addNPC('kesar', L.marks.kesarIn.x, L.marks.kesarIn.y, -Math.PI / 2);
     for (const d of L.doors) d.want = 1;
     await scene(async () => {
@@ -1045,12 +1049,12 @@ async function chPort(cp) {
       await say('kesar', '…Imran.');
     });
     removeNPC(kes);
-    checkpoint(3);
+    checkpoint(4);
   }
   // Kesar stands between Leo and the door. Leo can't bring himself to shoot him: he puts the gun away and walks past,
   // or goes round. Kesar's end is Imran's, later, and only Imran's (one death, not a man shot down and then shot again)
-  if (cp <= 3) {
-    if (cp === 3) placePlayer(L.marks.laptop.x, L.marks.laptop.y + 8, -Math.PI / 2);
+  if (cp <= 4) {
+    if (cp === 4) placePlayer(L.marks.laptop.x, L.marks.laptop.y + 8, -Math.PI / 2);
     const kg = addNPC('kesar', 36.4 * T, 6.6 * T, 0); faceTo(kg, P);
     setObj('Kesar is between you and the door', { x: kg.x, y: kg.y, r: 26 });
     toast(hint('Put the gun away (<kbd>2</kbd>) and walk past him.', 'Tap <b>Swap</b> to put the gun away and walk past him.'), 7);
@@ -1068,15 +1072,17 @@ async function chPort(cp) {
       });
     } else bark('kesar', 'Run, then. Everyone does.', 4);
     removeNPC(kg);
-    setObj(''); checkpoint(4);
+    setObj(''); checkpoint(5);
   }
-  if (cp >= 4) placePlayer(30.5 * T, 11 * T, Math.PI / 2);
+  if (cp === 5) placePlayer(30.5 * T, 11 * T, Math.PI / 2);
+  const gateAt = walkNear(L, 13, 20);   // a retry of the fight at the gate starts here, out of their sight, not back at the office
+  if (cp >= 6) placePlayer((gateAt.tx + .5) * T, (gateAt.ty + .5) * T, Math.PI);
   L.alarm = true; openGate(); AU.mood = 3; AU.sfx('alert');
   for (const g of G.guards) { if (dist(g.x, g.y, P.x, P.y) < 700) { g.last = { x: 30.5 * T, y: 11 * T }; g.state = 'search'; g.searchT = 12; g.sus = .5; } }
   // Imran answers the call, at the west gate
   const im = spawnKind({ route: [[3, 19]], kind: 'runner', look: 'imran', hp: 380 }, 'imran', false); // in the open gate, between it and the container stack (6, 19 was inside the stack)
   const hv = spawnKind({ route: [[6, 22]], kind: 'heavy' }, 'guard', false), gd = spawnKind({ route: [[7, 16]] }, 'guard', false);
-  side(async () => { await until(() => dist(P.x, P.y, im.x, im.y) < 600 || im.state === 'alert'); for (const g of [im, hv, gd]) { g.last = { x: P.x, y: P.y }; guardAlert(g, 'relay'); } });
+  side(async () => { await until(() => dist(P.x, P.y, im.x, im.y) < 600 || im.state === 'alert'); if (G.cp < 6) checkpoint(6); for (const g of [im, hv, gd]) { g.last = { x: P.x, y: P.y }; guardAlert(g, 'relay'); } });
   setObj('Imran is at the west gate', im);
   toast('The gate is open, and Imran is in it.', 4);
   await until(() => im.state === 'down' || im.hp < 80);
@@ -1278,13 +1284,13 @@ async function kesarEnd(L, im) {
       cut(true); await wait(.3);
       const kx = 37.6 * T, ky = 8.2 * T;   // his office, past the door at 34, 5
       const kes = addNPC('kesar', kx, ky, -Math.PI / 2);
-      const im2 = addNPC('imran', 30.5 * T, 10.6 * T, -Math.PI / 2); for (const d of L.doors) d.want = true;   // he leaves the doors open behind him
+      const im2 = addNPC('imran', 30.5 * T, 8.8 * T, -Math.PI / 2); for (const d of L.doors) d.want = true;   // he leaves the doors open behind him
       SHOT.force = { kesar: ['low', 'imran'], imran: ['close', 'kesar'] };
       CAM.x = CAM.tx = kx; CAM.y = CAM.ty = ky; await camTo(kx, ky, 300, 0);
       AU.held(true); if (!RM) G.slow = .45;
       shot('high', kes, im2); cut(false);
       await say(null, 'Kesar was at the window, watching the gate. He heard the door and did not look round.');
-      await walkPath(im2, [[30.5, 9.4], [30.5, 6.5], [33.5, 6.5], [33.5, 5.5], [35.4, 5.5], [36.3, 6.9]], 50); faceTo(im2, kes); faceTo(kes, im2);
+      await walkPath(im2, [[30.5, 6.5], [33.5, 6.5], [33.5, 5.5], [35.4, 5.5], [36.3, 6.9]], 75); faceTo(im2, kes); faceTo(kes, im2);
       await beat(1.6);
       await say('imran', 'Page twelve.');
       await beat(2.2);
