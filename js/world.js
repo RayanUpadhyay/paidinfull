@@ -789,6 +789,7 @@ function buildPort() {
   L.light(24.2 * T, 5.4 * T, 90, '#cfd8ff', .45);                   // the records room, one dim tube
   L.light(30.5 * T, 9 * T, 90, '#f4efe2', .5);                      // the vestibule
   L.light(37.8 * T, 5.6 * T, 120, '#ffd59a', .7);                   // Kesar's desk lamp
+  L.light(37.6 * T, 8.4 * T, 120, '#dfe6ff', .55);                  // and the window side of his office, where he stands at the end
   L.light(30.5 * T, 7.4 * T, 46, '#ffb347', .5); L.light(33.6 * T, 5.5 * T, 46, '#ffb347', .5);   // amber: the archway, his door
   L.light(37.5 * T, 6.4 * T, 34, '#ffcf6a', .55);                   // gold on the passport
   // the landmark: the office's sign stands above the two-high container stacks (104), so it shows from the hole in
@@ -798,7 +799,7 @@ function buildPort() {
   L.deco({ t: 'sign', x: 26.4 * T, y: 5.5 * T, text: 'RECORDS', col: '#cfe0ff', size: 8, z: 50, high: true });
   L.deco({ t: 'sign', x: 34.5 * T, y: 5.5 * T, text: 'K. KESAR', col: '#ffb347', size: 8, z: 50, high: true });
   // the way there: low amber work lights along the bottom lane from the hole, then up the lane at x 31 to the door
-  for (const [x, y] of [[10, 32.5], [18, 32.5], [26, 32.5], [31.5, 26], [31.5, 21], [31.5, 16.5], [31.5, 12]]) L.light(x * T, y * T, 70, '#ffb347', .3);
+  for (const [x, y] of [[10, 32.5], [18, 32.5], [26, 32.5], [31.5, 26], [31.5, 21], [31.5, 16.5], [31.5, 12]]) L.light(x * T, y * T, 95, '#ffb347', .5);
   L.light(30.5 * T, 11.6 * T, 120, '#ffb347', .55);
   // containers
   const cc = ['#b23a2e', '#2e6fb2', '#d18a2b', '#3a8a5a', '#7a3fa0', '#c9c3b5', '#1f5f7a', '#a33f6b'];

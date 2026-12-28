@@ -47,7 +47,10 @@ async function open(o = {}) {
         // a scene took over: let it play out, and if it moved Leo somewhere else, the old path is finished with
         if (r.busy) {
           await p.keyboard.up('KeyW');
-          while (await ev(() => PIF.G.scene || PIF.G.mode !== 'play' || PIF.G.card)) { await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
+          // a card (the ending) or the credits: the walk is over, and the caller watches what comes next
+          if (await ev(() => PIF.G.card || PIF.G.mode !== 'play')) return { ok: true, why: 'a card', opened, moved: true };
+          while (await ev(() => PIF.G.scene && !PIF.G.card && PIF.G.mode === 'play')) { await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
+          if (await ev(() => PIF.G.card || PIF.G.mode !== 'play')) return { ok: true, why: 'a card', opened, moved: true };
           const far = await ev(([x, y]) => Math.hypot(PIF.P.x - (x + .5) * 40, PIF.P.y - (y + .5) * 40) > 80, path[Math.max(0, i - 1)]);
           if (far) return { ok: true, why: 'moved by a scene', opened, moved: true };
           await p.keyboard.down('KeyW'); bestT = Date.now(); continue;
