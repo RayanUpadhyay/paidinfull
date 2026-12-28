@@ -3,8 +3,8 @@
 Past Due is the sequel to Paid in Full (it replaced Borrowed Time, the old Part 2, which has been removed). It's built a
 chapter or two per session. Status is at the end.
 
-**Launch:** 13 January 2027, as a surprise drop on the same day as Paid in Full and Paid in Blood (only Paid in Full is
-announced). Part 3 is planned in [part3-paid-in-blood.md](part3-paid-in-blood.md).
+**Launch:** 13 January 2027, as a surprise drop on the same day as Paid in Full (only Paid in Full is announced). Part 3,
+Collateral, is planned in [part3-collateral.md](part3-collateral.md).
 
 ## Rules for every chapter
 - **Neutral ids and file names.** Rayan decided the school's restrictions don't apply to Past Due's story. (Since the
