@@ -4902,7 +4902,7 @@ function pdPostDxb() {
   const rim = new T.DirectionalLight(0x8fa6e8, .8); rim.position.set(300, 260, -2600); sc.add(rim);    // from the thing in the sky, so his outline reads against the dark
   // the street lamps round him
   for (const [x, z] of [[-4.6, 2], [4.6, -12], [-4.6, -28]]) { const l = new T.PointLight(0xffb36a, 1.6, 26, 1.6); l.position.set(x, 6.5, z); sc.add(l); }
-  pdPostStars(sc, 900, 7000);
+  D.stars = pdPostStars(sc, 900, 1000);
   const M = (c, o) => pdMat('MeshStandardMaterial', Object.assign({ color: c, roughness: .95, flatShading: true }, o || {}));
   // canvases: paving, the road, Deira's facades with their windows lit, the creek's water, the Spire's glass
   const stoneT = pdTex(256, 256, (g, w, h) => { g.fillStyle = '#8c6a52'; g.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${rn() < .5 ? '40,20,14' : '200,150,110'},${.06 + rn() * .1})`; g.fillRect(rn() * w, rn() * h, 3, 3); } g.strokeStyle = 'rgba(40,26,18,.35)'; g.lineWidth = 1; for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }, true);
@@ -4911,23 +4911,26 @@ function pdPostDxb() {
   const facT = pdTex(128, 128, (g, w, h) => { g.fillStyle = '#b79c7a'; g.fillRect(0, 0, w, h); for (let y = 6; y < h; y += 16) for (let x = 6; x < w; x += 14) { g.fillStyle = win(); g.fillRect(x, y, 8, 10); } });
   const facT2 = pdTex(128, 128, (g, w, h) => { g.fillStyle = '#d8cbb4'; g.fillRect(0, 0, w, h); for (let y = 4; y < h; y += 12) for (let x = 0; x < w; x += 16) { g.fillStyle = win(); g.fillRect(x, y, 16, 6); } });
   const glassT = pdTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#3c4f63'); gr.addColorStop(.5, '#8aa2b8'); gr.addColorStop(1, '#33475a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { g.fillStyle = rn() < .3 ? 'rgba(240,220,170,.8)' : 'rgba(10,14,20,.5)'; g.fillRect(0, y, w, 2); } });
-  const stone = M(0xffffff, { map: stoneT }), rock = M(0x5a4232), road = M(0xffffff, { map: roadT }), sand = pdMat('MeshBasicMaterial', { color: 0x040303 }), lit = { emissive: 0xffffff, emissiveIntensity: .42 },
+  const stone = M(0xffffff, { map: stoneT, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), rock = M(0x5a4232), road = M(0xffffff, { map: roadT }), lit = { emissive: 0xffffff, emissiveIntensity: .42 },
     fac = M(0xffffff, Object.assign({ map: facT, emissiveMap: facT }, lit)), fac2 = M(0xffffff, Object.assign({ map: facT2, emissiveMap: facT2 }, lit)), glass = M(0xffffff, Object.assign({ map: glassT, emissiveMap: glassT, roughness: .4, metalness: .3, flatShading: false }, lit));
   stoneT.repeat.set(30, 30);
   const [cx, , cz] = PD_POST.isl;
-  // the ground: the city's paving, and the desert past it, out to the horizon
-  { const d = new T.Mesh(new T.CircleGeometry(4000, 48), sand); d.rotation.x = -Math.PI / 2; d.position.set(cx, -.3, cz); sc.add(d);
-    const c = new T.Mesh(new T.CircleGeometry(150, 40), stone); c.rotation.x = -Math.PI / 2; c.position.set(cx, 0, cz); sc.add(c); }
+  // the ground under Deira: its paving, over the planet's ground (pdPostWorld) and pulled forward of it
+  { const c = new T.Mesh(new T.CircleGeometry(150, 40), stone); c.rotation.x = -Math.PI / 2; c.position.set(cx, 0, cz); sc.add(c); }
+  pdPostWorld(D, M, fac, fac2);
   // Deira's main street, from where Vox lies north to the creek; two side streets across it
   const slab = (x, z, w, d, ry) => { const s = new T.Mesh(new T.BoxGeometry(w, .6, d), [rock, rock, road, rock, rock, rock]); s.position.set(x, -.2, z); s.rotation.y = ry; sc.add(s); return s; };
   for (let k = 0; k < 7; k++) slab(0, 4 - k * 11.5, 9, 11.5, 0);
   for (const z of [-26, -52]) for (let k = -4; k <= 4; k++) if (k) slab(k * 11, z, 11, 8, Math.PI / 2);
   // Deira's blocks: low and sand-coloured, lit windows
   const bld = (x, z, w, d, h, m) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), [m, m, rock, rock, m, m]); b.position.set(x, h / 2, z); b.rotation.y = (rn() - .5) * .08; sc.add(b); return b; };
+  // no block where the pull-back's camera passes (wide or tall screens), so it never goes through a wall
+  const camPath = []; for (const tall of [false, true]) for (let k = 0; k <= .8; k += .005) camPath.push(pdPostCam(k, tall).p);
+  const onPath = (x, z, w, d, h) => camPath.some(([px, py, pz]) => py < h + 3 && Math.abs(px - x) < w / 2 + 4 && Math.abs(pz - z) < d / 2 + 4);
   let nb = 0;
   for (let t = 0; t < 400 && nb < 46; t++) {
     const x = cx + (rn() - .5) * 240, z = cz + (rn() - .5) * 240, w = 9 + rn() * 12, d = 9 + rn() * 12, h = 7 + rn() * 22;
-    if (Math.hypot(x - cx, z - cz) > 116 || Math.abs(x) < 6 + w / 2 + 1.5 || (Math.abs(x) - w / 2 < 17 && z > -50) || (z > -100 && z < -66) || Math.hypot(x - 22, z + 196) < 26 || (z > -30 - d / 2 && z < -22 + d / 2) || (z > -56 - d / 2 && z < -48 + d / 2) || z > 8) continue;
+    if (Math.hypot(x - cx, z - cz) > 116 || Math.abs(x) < 6 + w / 2 + 1.5 || (Math.abs(x) - w / 2 < 17 && z > -50) || (z > -100 && z < -66) || Math.hypot(x - 22, z + 196) < 26 || (z > -30 - d / 2 && z < -22 + d / 2) || (z > -56 - d / 2 && z < -48 + d / 2) || z > 8 || onPath(x, z, w, d, h)) continue;
     bld(x, z, w, d, h, rn() < .7 ? fac : fac2); nb++;
   }
   // the signs along the street by Vox (Deira's, as in Part 1: the souk, the creek, a jeweller, an exchange)
@@ -4939,7 +4942,7 @@ function pdPostDxb() {
   for (const [x, z, h, m] of [[-11, -8, 12, fac], [11, -14, 9, fac2], [-11, -36, 16, fac2], [11, -40, 11, fac], [-11, 10, 8, fac], [11, 6, 13, fac]]) bld(x, z, 9.5, 9, h, m);
   // the creek: water between its quay walls, and the abras moored on it
   const cb = new T.Mesh(new T.BoxGeometry(250, 1, 24), rock); cb.position.set(cx, -.6, -83); sc.add(cb);
-  const wat = new T.Mesh(new T.PlaneGeometry(250, 22.8), pdMat('MeshStandardMaterial', { color: 0x163a5c, emissive: 0x06182c, roughness: .2, metalness: .2 })); wat.rotation.x = -Math.PI / 2; wat.position.set(cx, .3, -83); sc.add(wat);
+  const wat = new T.Mesh(new T.PlaneGeometry(250, 22.8), pdMat('MeshStandardMaterial', { color: 0x163a5c, emissive: 0x06182c, roughness: .2, metalness: .2, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 })); wat.rotation.x = -Math.PI / 2; wat.position.set(cx, .3, -83); sc.add(wat);
   for (const z of [-71, -95]) { const q = new T.Mesh(new T.BoxGeometry(250, 1.4, 1.2), rock); q.position.set(cx, .6, z); sc.add(q); }
   const wood = M(0x8a5a33), canopy = M(0xc9b68e), blue = M(0x2e5d8a);
   for (let k = 0; k < 7; k++) {
@@ -4955,36 +4958,154 @@ function pdPostDxb() {
     for (let k = 0; k < 12; k++) { const r0 = 9 - k * .62, r1 = 9 - (k + 1) * .62, h = 22; const s = new T.Mesh(new T.CylinderGeometry(r1, r0, h, 6), glass); s.position.y = h / 2; const g = new T.Group(); g.add(s); par.add(g); const nx = new T.Group(); nx.position.y = h; g.add(nx); par = nx; }
     const tip = new T.Mesh(new T.CylinderGeometry(.2, 1.2, 30, 6), glass); tip.position.y = 15; par.add(tip); D.tip = tip; }
   for (const [x, z, h] of [[-30, -190, 70], [55, -170, 58], [-60, -215, 46], [70, -220, 64], [0, -235, 52]]) bld(x, z, 15, 15, h, fac2);
-  // and in the sky over it, far too big and far too close, the other Earth: all patchwork, with one small ordinary
-  // patch. A pale glow round its edge. Nobody in the street looks up but him
-  { const ER = 640, [ex, ey, ez] = PD_POST.earths;
-    const tx = pdTex(512, 256, (g, w, h) => { const cols = ['#8a5a48', '#c89a3a', '#5a7a3a', '#6a5a8a', '#3a7a7a', '#a8783a', '#4a4a5a', '#8a8a4a', '#7a3a4a', '#d8c08a'];
-      for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 40) { g.fillStyle = cols[Math.floor(rn() * cols.length)]; g.fillRect(x, y, 40, 32); }
-      g.strokeStyle = 'rgba(20,12,10,.7)'; g.lineWidth = 2; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (let x = 0; x <= w; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-      g.fillStyle = '#1d4f8a'; g.fillRect(200, 112, 40, 32); g.fillStyle = '#4f7a3a'; g.fillRect(210, 118, 20, 20); });
-    const E = new T.Mesh(new T.SphereGeometry(ER, 48, 32), pdMat('MeshBasicMaterial', { map: tx, color: 0xa8aab4, fog: false })); E.position.set(ex, ey, ez); E.rotation.set(.35, -Math.PI / 2 + .2, 0); sc.add(E); D.earth = E;
-    const gl = pdTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, w * .3, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(200,215,255,.55)'); gr.addColorStop(.45, 'rgba(150,170,230,.25)'); gr.addColorStop(1, 'rgba(120,140,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-    const halo = new T.Sprite(new T.SpriteMaterial({ map: gl, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })); halo.position.set(ex, ey, ez - ER); halo.scale.setScalar(ER * 3.3); sc.add(halo); D.halo = halo; }
   // Vox, the game's own model of him
   const was = R3.dynGroup, hold = new T.Group(); R3.dynGroup = hold; const e = R3.blocky({ look: LOOK.boss }); R3.dynGroup = was;
   e.o.scale.setScalar(1.5 / 1.8 / M8); sc.add(e.o); D.vox = e;
   pdPostDxbStep(0); return D;
 }
+// ---- Leo's Earth round Deira: the whole planet the pull-back ends on ----
+// The near streets are pdPostDxb's. Round them: the city going on to the desert (instanced blocks, sparser and
+// cheaper further out), its roads as lines of streetlights, highways with moving headlights, the creek running out
+// to the Gulf, the coast and the sea, the desert and a road out across it, other towns' lights out to the horizon,
+// a thin layer of cloud, and a sky, the stars and the other Earth that move with the camera so they're always at the
+// same place in the sky. The ground bends down with distance (PD_LE.R, a smaller planet than the real one so the
+// curve shows from a few kilometres up). Phones and Reduce effects get about half of everything.
+const PD_LE = { R: 1.5e6, city: 6500, n: [-.6, -.8], c0: [-700, -900], edir: [.696, .1045, -.706], ea: 11 };
+const pdPwDrop = (x, z) => -(x * x + z * z) / (2 * PD_LE.R);
+// how far into the sea a point is (positive is sea): the coast runs south-west to north-east, a kilometre north-west of Deira
+function pdPwSea(x, z) { const [nx, nz] = PD_LE.n, [ax, az] = PD_LE.c0, t = x * .8 - z * .6; return nx * (x - ax) + nz * (z - az) + 250 * Math.sin(t / 1900) + 110 * Math.sin(t / 530 + 1.3); }
+// the creek: from the Gulf through Deira and on inland to its lagoon
+const PD_CREEK = [[-1400, -900, 150], [-1200, -760, 120], [-1050, -620, 90], [-880, -470, 60], [-700, -260, 40], [-450, -110, 30], [-125, -83, 24], [125, -83, 24], [600, -40, 30], [1100, 120, 60], [1400, 300, 110]];
+function pdPwCreek(x, z) { let best = 1e9; for (let i = 0; i < PD_CREEK.length - 1; i++) { const [ax, az, aw] = PD_CREEK[i], [bx, bz, bw] = PD_CREEK[i + 1], dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l)), d = Math.hypot(x - ax - dx * k, z - az - dz * k) - (aw + (bw - aw) * k) / 2; if (d < best) best = d; } return best; }
+function pdPostWorld(D, M, facN, fac2N) {
+  const T = R3.T3, sc = D.sc, rn = pdPostRnd(23), lo = V.W < 700 || !!(R3.quality && (() => { try { return R3.quality().lvl === 0; } catch (e) { return false; } })()), q = lo ? .5 : 1;
+  const [cx, , cz] = PD_POST.isl, R = PD_LE.R, off = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
+  const land = (x, z, m) => pdPwSea(x, z) < -(m || 0);
+  // the ground and the sea: one radial grid out past the horizon, coloured per vertex, bending down with distance.
+  // Colours are linear (the renderer brightens them on the way out), so they're picked very dark
+  { const seg = lo ? 96 : 160, rings = [0]; for (let r = 60; r < 9e5; r *= lo ? 1.16 : 1.11) rings.push(r);
+    const pos = [], col = [], idx = [];
+    for (let i = 0; i < rings.length; i++) for (let j = 0; j < (i ? seg : 1); j++) {
+      const a = j / seg * Math.PI * 2, x = cx + Math.cos(a) * rings[i], z = cz + Math.sin(a) * rings[i], sea = pdPwSea(x, z), r = rings[i];
+      pos.push(x, -.4 + pdPwDrop(x - cx, z - cz), z);
+      if (sea > 0) { const k = Math.min(1, sea / 4000); col.push(.004 - k * .0015, .011 - k * .004, .032 - k * .012); }
+      else { const g = Math.max(0, 1 - r / PD_LE.city) ** 1.5, w = .5 + .5 * Math.sin(x / 9000) * Math.sin(z / 7000); col.push(.0035 + g * .03 + w * .0015, .0027 + g * .018 + w * .001, .002 + g * .006); }
+    }
+    const at = (i, j) => i ? 1 + (i - 1) * seg + (j % seg) : 0;
+    for (let j = 0; j < seg; j++) idx.push(0, at(1, j + 1), at(1, j));
+    for (let i = 1; i < rings.length - 1; i++) for (let j = 0; j < seg; j++) { const a = at(i, j), b = at(i, j + 1), c = at(i + 1, j), d = at(i + 1, j + 1); idx.push(a, b, d, a, d, c); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+    const m = new T.Mesh(g, pdMat('MeshBasicMaterial', { vertexColors: true })); m.frustumCulled = false; sc.add(m); }
+  // the creek as a ribbon of water, out to the Gulf and inland to the lagoon (Deira's own stretch is pdPostDxb's)
+  { const pos = [], idx = []; let n = 0; const wm = pdMat('MeshBasicMaterial', Object.assign({ color: 0x03101f }, off));
+    for (let i = 0; i < PD_CREEK.length - 1; i++) { if (i === 6) continue; const [ax, az, aw] = PD_CREEK[i], [bx, bz, bw] = PD_CREEK[i + 1], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), px = -dz / l, pz = dx / l;
+      for (const [x, z, w] of [[ax, az, aw], [bx, bz, bw]]) { const y = .25 + pdPwDrop(x - cx, z - cz); pos.push(x + px * w / 2, y, z + pz * w / 2, x - px * w / 2, y, z - pz * w / 2); }
+      idx.push(n, n + 1, n + 3, n, n + 3, n + 2); n += 4; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); sc.add(new T.Mesh(g, wm)); }
+  // the highways: along the coast either way, out across the desert to the south-east, and east inland; a ring road
+  const H = [];
+  { const [ax, az] = [cx - 380 * .6 * -1, cz - 380 * .8 * -1];   // 380 m inland of the coast line through Deira
+    H.push({ p: [[ax - 60000 * .8, az + 60000 * .6], [ax + 60000 * .8, az - 60000 * .6]], hw: 1 });
+    H.push({ p: [[cx + 200, cz + 300], [cx + 9000, cz + 11000], [cx + 30000, cz + 40000], [cx + 60000, cz + 86000]], hw: 1 });
+    H.push({ p: [[cx + 300, cz], [cx + 14000, cz + 2500], [cx + 70000, cz + 14000]], hw: 1 });
+    const ring = []; for (let k = 0; k <= 48; k++) { const a = k / 48 * Math.PI * 2; ring.push([cx + Math.cos(a) * 5200, cz + Math.sin(a) * 4700]); } H.push({ p: ring, hw: 0 }); }
+  // points of light: streetlights on a grid inside the city and along every highway, the towns', the headlights
+  const pts = (arr, cols, size, op) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3)); g.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
+    const m = new T.Points(g, new T.PointsMaterial({ size, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: op || 1, depthWrite: false, fog: false })); m.frustumCulled = false; sc.add(m); return m; };
+  const sl = [], slc = [], put = (x, z, y, c, k) => { if (!land(x, z, 15) || pdPwCreek(x, z) < 6) return; const dr = Math.hypot(x - cx, z - cz), f = k * Math.max(.6, 1 - dr / 200000); sl.push(x, y + pdPwDrop(x - cx, z - cz), z); slc.push(c[0] * f, c[1] * f, c[2] * f); };
+  const sodium = [1, .62, .28], white = [.95, .9, .78];
+  { const sp = lo ? 60 : 36, ca = Math.cos(.52), sa = Math.sin(.52);
+    for (let gx = -PD_LE.city; gx <= PD_LE.city; gx += (lo ? 380 : 260) + rn() * 260) { const on = [rn() < .8, rn() < .8];
+      for (let t = -PD_LE.city; t <= PD_LE.city; t += sp) { if (rn() < .015) { on[0] = !on[0]; } if (rn() < .015) { on[1] = !on[1]; }
+        [[gx, t], [t, gx]].forEach(([u, v], w) => { if (!on[w]) return; const bend = 60 * Math.sin(v / 900 + gx), x = cx + (u + bend) * ca - v * sa, z = cz + (u + bend) * sa + v * ca, r = Math.hypot(x - cx, z - cz), edge = PD_LE.city * (.85 + .15 * Math.sin(Math.atan2(z - cz, x - cx) * 5)); if (r > 140 && r < edge) put(x, z, 8, rn() < .8 ? sodium : white, .85); }); } } }
+  // both banks of the creek lit, out to its mouth, so it reads from high up
+  for (let i = 0; i < PD_CREEK.length - 1; i++) { if (i === 6) continue; const [ax, az, aw] = PD_CREEK[i], [bx, bz, bw] = PD_CREEK[i + 1], l = Math.hypot(bx - ax, bz - az), px = -(bz - az) / l, pz = (bx - ax) / l;
+    for (let t = 0; t < l; t += lo ? 40 : 24) { const k = t / l, x = ax + (bx - ax) * k, z = az + (bz - az) * k, w = (aw + (bw - aw) * k) / 2 + 10; for (const sd of [1, -1]) if (pdPwSea(x + px * w * sd, z + pz * w * sd) < -10) { sl.push(x + px * w * sd, 6 + pdPwDrop(x - cx, z - cz), z + pz * w * sd); slc.push(1, .7, .35); } } }
+  for (const h of H) { const sp = h.hw ? (lo ? 70 : 42) : (lo ? 60 : 38); for (let i = 0; i < h.p.length - 1; i++) { const [ax, az] = h.p[i], [bx, bz] = h.p[i + 1], l = Math.hypot(bx - ax, bz - az); for (let t = 0; t < l; t += sp) { const k = t / l, x = ax + (bx - ax) * k, z = az + (bz - az) * k; put(x, z, 10, sodium, 1); if (h.hw) put(x + 14, z + 14, 10, sodium, 1); } } }
+  // other towns, out to the horizon: more of them along the coast and the highways
+  const tw = [], town = (x, z, sg, n) => { tw.push([x, z, sg]); for (let i = 0; i < n * q; i++) { const a = rn() * Math.PI * 2, rr = sg * Math.sqrt(-2 * Math.log(1 - rn() * .999)) * .6; put(x + Math.cos(a) * rr, z + Math.sin(a) * rr, 8, rn() < .7 ? sodium : white, .95); } };
+  for (const d of [16000, 31000, 52000, 80000, 118000, 170000, -24000, -60000, -110000]) { const x = cx + d * .8 + 2500 * .6, z = cz - d * .6 + 2500 * .8; if (land(x, z, 600)) town(x, z, 900 + rn() * 1500, 260 + rn() * 420); }
+  for (const [d, a] of [[22000, 1.1], [45000, .7], [70000, 1.4], [38000, 2.2], [95000, .9]]) { const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (land(x, z, 600)) town(x, z, 700 + rn() * 1200, 160 + rn() * 300); }
+  for (let k = 0; k < (lo ? 10 : 20); k++) {
+    let x, z, ok = false; for (let t = 0; t < 30 && !ok; t++) { const along = rn() < .5, d = 12000 + Math.pow(rn(), .7) * 260000;
+      if (along) { const s2 = rn() < .5 ? 1 : -1; x = cx + s2 * d * .8 + 1500 * .6 * (rn() * 2); z = cz - s2 * d * .6 + 1500 * .8 * (rn() * 2); } else { const a = rn() * Math.PI * 2; x = cx + Math.cos(a) * d; z = cz + Math.sin(a) * d; }
+      ok = land(x, z, 800) && Math.hypot(x - cx, z - cz) > 11000; }
+    if (!ok) continue; const sg = 500 + rn() * 1600, n = Math.round((120 + rn() * 480) * q); tw.push([x, z, sg]);
+    for (let i = 0; i < n; i++) { const a = rn() * Math.PI * 2, rr = sg * Math.sqrt(-2 * Math.log(1 - rn() * .999)) * .6; put(x + Math.cos(a) * rr, z + Math.sin(a) * rr, 8, rn() < .7 ? sodium : white, .9); } }
+  // the city's own scatter of lights between the streets, so it reads as dense from high up
+  for (let i = 0; i < 9000 * q; i++) { const a = rn() * Math.PI * 2, r = 150 + Math.pow(rn(), .8) * PD_LE.city; put(cx + Math.cos(a) * r, cz + Math.sin(a) * r, 4 + rn() * 30, rn() < .6 ? sodium : white, .55 + rn() * .4); }
+  D.lights = pts(sl, slc, lo ? 1.8 : 2.2);
+  // each town's soft glow, a faint sprite lying on the ground
+  { const gt = pdTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,170,90,.7)'); gr.addColorStop(.4, 'rgba(255,150,80,.25)'); gr.addColorStop(1, 'rgba(255,150,80,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const gm = pdMat('MeshBasicMaterial', { map: gt, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: .8 }), pg = new T.PlaneGeometry(1, 1);
+    for (const [x, z, sg] of tw) { const m = new T.Mesh(pg, gm); m.rotation.x = -Math.PI / 2; m.scale.setScalar(sg * 4.5); m.position.set(x, 3 + pdPwDrop(x - cx, z - cz), z); sc.add(m); } }
+  // the headlights: white one way, red the other, moving along the highways (still under reduced motion)
+  { const n = Math.round(700 * q), arr = new Float32Array(n * 3), cols = []; D.cars = [];
+    for (let i = 0; i < n; i++) { const h = H[Math.floor(rn() * 3)], seg = Math.floor(rn() * (h.p.length - 1)), dir = rn() < .5 ? 1 : -1; D.cars.push({ h, seg, k: rn(), dir, v: 22 + rn() * 12 }); cols.push(...(dir > 0 ? [1, .98, .9] : [1, .15, .1])); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(arr, 3)); g.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
+    D.carP = new T.Points(g, new T.PointsMaterial({ size: lo ? 1.8 : 2.2, sizeAttenuation: false, vertexColors: true, depthWrite: false, fog: false })); D.carP.frustumCulled = false; sc.add(D.carP); }
+  // the city's blocks, from Deira's edge to the desert: denser and smaller near the middle, sparser and bigger out;
+  // taller towers along the coast road. Two instanced meshes (the two facades); a little colour wear per block
+  // the far blocks: dark walls, only their windows lit, so from a distance it's a city at night and not a model
+  const winT = (cw, ch, gx, gy) => pdTex(128, 128, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let y = 4; y < h; y += gy) for (let x = 4; x < w; x += gx) { if (rn() < .42) { g.fillStyle = rn() < .7 ? '#f2c27a' : '#cfe0f0'; g.fillRect(x, y, cw, ch); } } });
+  const dim = (m, t) => pdMat('MeshStandardMaterial', { color: 0x2a2622, map: m.map, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .9, roughness: 1, flatShading: true });
+  const fac = dim(facN, winT(8, 10, 14, 16)), fac2 = dim(fac2N, winT(14, 6, 16, 12));
+  { const box = new T.BoxGeometry(1, 1, 1); box.translate(0, .5, 0); const camPath = []; for (const tall of [false, true]) for (let k = 0; k <= .9; k += .004) camPath.push(pdPostCam(k, tall).p);
+    const list = [[], []]; const road = H[0].p, [rx0, rz0] = road[0], [rx1, rz1] = road[1], rl = Math.hypot(rx1 - rx0, rz1 - rz0);
+    for (let r = 128; r < PD_LE.city; r += 16 + r * .04 * (lo ? 1.45 : 1)) { const step = 16 + r * .04 * (lo ? 1.45 : 1), n = Math.floor(2 * Math.PI * r / step);
+      for (let k = 0; k < n; k++) { const a = (k + rn() * .6) / n * Math.PI * 2, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+        if (r > PD_LE.city * (.85 + .15 * Math.sin(a * 5)) || !land(x, z, 40) || pdPwCreek(x, z) < 20 || Math.hypot(x - 22, z + 196) < 30 || rn() < .18) continue;
+        const dRoad = Math.abs((rx1 - rx0) * (rz0 - z) - (rx0 - x) * (rz1 - rz0)) / rl, tower = dRoad < 900 && r > 1400 && r < 4500 && rn() < .45;
+        const w = step * (.45 + rn() * .35), d = step * (.45 + rn() * .35), h = tower ? 60 + rn() * 170 : 7 + rn() * (r < 1500 ? 30 : 18);
+        if (r < 900 && camPath.some(([px, py, pz]) => py < h + 4 && Math.hypot(px - x, pz - z) < Math.max(w, d) * .75 + 5)) continue;   // clear of the camera's way up
+        list[rn() < .65 ? 0 : 1].push([x, z, w, d, h, a + rn()]); } }
+    const mtx = new T.Matrix4(), qn = new T.Quaternion(), e = new T.Euler(), sv = new T.Vector3(), pv = new T.Vector3(), c = new T.Color();
+    list.forEach((L, i) => { const im = new T.InstancedMesh(box, i ? fac2 : fac, L.length); im.frustumCulled = false;
+      L.forEach(([x, z, w, d, h, ry], j) => { pv.set(x, pdPwDrop(x - cx, z - cz) - .5, z); e.set(0, ry, 0); qn.setFromEuler(e); sv.set(w, h + .5, d); mtx.compose(pv, qn, sv); im.setMatrixAt(j, mtx); const f = .82 + rn() * .3; im.setColorAt(j, c.setRGB(f, f * (.95 + rn() * .08), f * (.9 + rn() * .1))); });
+      if (im.instanceColor) im.instanceColor.needsUpdate = true; sc.add(im); D['blk' + i] = L.length; }); }
+  // a thin layer of cloud 2.5 km up, below the camera at the end; it only shows once the camera is above it
+  { const ct = pdTex(256, 256, (g, w, h) => { for (let k = 0; k < 90; k++) { const a = rn() * Math.PI * 2, rr = Math.sqrt(rn()) * w * .3, x = w / 2 + Math.cos(a) * rr, y = h / 2 + Math.sin(a) * rr * .7, r = 10 + rn() * (w * .5 - Math.max(rr, 10) - 4) * .5, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } });
+    D.cloudM = pdMat('MeshBasicMaterial', { map: ct, color: 0x3a4258, transparent: true, opacity: 0, depthWrite: false, fog: false }); const pg = new T.PlaneGeometry(1, 1);
+    for (let k = 0; k < (lo ? 6 : 10); k++) { const m = new T.Mesh(pg, D.cloudM), x = cx + 1500 + (rn() - .5) * 14000, z = cz + 4000 + (rn() - .5) * 16000; m.rotation.set(-Math.PI / 2, 0, rn() * 6); m.scale.set(3000 + rn() * 4000, 2000 + rn() * 3000, 1); m.position.set(x, 2300 + k * 45, z); sc.add(m); } }
+  // the sky (a dark dome, lighter at the horizon), the stars and the other Earth: they follow the camera, scaled to
+  // its far plane, so they stay put in the sky however far the camera goes
+  { const sg = new T.SphereGeometry(1, 32, 16), p = sg.attributes.position, cl = []; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = Math.max(0, 1 - Math.abs(y + .06) * 5); cl.push(.0015 + k * .012, .0025 + k * .016, .008 + k * .03); }
+    sg.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
+    const sky = new T.Mesh(sg, pdMat('MeshBasicMaterial', { vertexColors: true, side: T.BackSide, depthWrite: false, fog: false })); sky.renderOrder = -10; sky.frustumCulled = false; sc.add(sky);
+    const ER = 1, tx = pdTex(512, 256, (g, w, h) => { const cols = ['#8a5a48', '#c89a3a', '#5a7a3a', '#6a5a8a', '#3a7a7a', '#a8783a', '#4a4a5a', '#8a8a4a', '#7a3a4a', '#d8c08a'];
+      for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 40) { g.fillStyle = cols[Math.floor(rn() * cols.length)]; g.fillRect(x, y, 40, 32); }
+      g.strokeStyle = 'rgba(20,12,10,.7)'; g.lineWidth = 2; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (let x = 0; x <= w; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+      g.fillStyle = '#1d4f8a'; g.fillRect(200, 112, 40, 32); g.fillStyle = '#4f7a3a'; g.fillRect(210, 118, 20, 20); });
+    const E = new T.Mesh(new T.SphereGeometry(ER, 48, 32), pdMat('MeshBasicMaterial', { map: tx, color: 0xa8aab4, fog: false })); E.rotation.set(.35, -Math.PI / 2 + .2, 0); E.frustumCulled = false; sc.add(E); D.earth = E;
+    const gl = pdTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, w * .3, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(200,215,255,.55)'); gr.addColorStop(.45, 'rgba(150,170,230,.25)'); gr.addColorStop(1, 'rgba(120,140,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: gl, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })); halo.frustumCulled = false; sc.add(halo); D.halo = halo;
+    const [dx, dy, dz] = PD_LE.edir, tan = Math.tan(PD_LE.ea * Math.PI / 180);
+    const follow = (o, f, sz) => { o.onBeforeRender = (r, s2, cam) => { const D2 = cam.far * f; o.position.set(cam.position.x + dx * D2, cam.position.y + dy * D2, cam.position.z + dz * D2); o.scale.setScalar(D2 * sz); o.updateMatrixWorld(); }; };
+    sky.onBeforeRender = (r, s2, cam) => { sky.position.copy(cam.position); sky.scale.setScalar(cam.far * .9); sky.updateMatrixWorld(); };
+    D.stars.onBeforeRender = (r, s2, cam) => { D.stars.position.copy(cam.position); D.stars.scale.setScalar(cam.far * .85 / 1000); D.stars.updateMatrixWorld(); };
+    follow(E, .7, tan); follow(halo, .71, tan * 3.3); }
+}
 function pdPostDxbStep(dt) {
   const D = PD.post && PD.post.dxb; if (!D) return; const still = RM ? 0 : 1; D.t += dt * still;
   for (const a of D.abras) { a.o.position.y = .55 + Math.sin(D.t * .9 + a.ph) * .08; a.o.rotation.z = Math.sin(D.t * .7 + a.ph) * .02; }
   if (D.earth) { D.earth.rotation.y += .004 * dt * still; D.halo.material.opacity = .85 + Math.sin(D.t * .8) * .15 * still; }
+  // the headlights along the highways, and the cloud layer fading in once the camera is above it
+  if (D.carP) { const a = D.carP.geometry.attributes.position, [cx, , cz] = PD_POST.isl; D.cars.forEach((c, i) => { const P = c.h.p; let [ax, az] = P[c.seg], [bx, bz] = P[c.seg + 1]; const l = Math.hypot(bx - ax, bz - az);
+      c.k += c.dir * c.v * dt * still / l; if (c.k > 1) { c.k = 0; c.seg = (c.seg + 1) % (P.length - 1); } else if (c.k < 0) { c.k = 1; c.seg = (c.seg + P.length - 2) % (P.length - 1); }
+      [ax, az] = P[c.seg]; [bx, bz] = P[c.seg + 1]; const x = ax + (bx - ax) * c.k + (c.dir > 0 ? 0 : 14), z = az + (bz - az) * c.k + (c.dir > 0 ? 0 : 14); a.setXYZ(i, x, 1.2 + pdPwDrop(x - cx, z - cz), z); });
+    a.needsUpdate = true; }
+  if (D.cloudM) D.cloudM.opacity = Math.max(0, Math.min(.6, (PD.cam.position.y - 1800) / 2600));
 }
 // the pull-back: k 0 is just behind Vox, 1 is far enough back to see the whole city and the sky over it; the distance grows
 // geometrically, so every stretch of the move takes in about as much more of the world
 function pdPostCam(k, tall) {
-  const V = [0, 1.05, 0], E = tall ? [120, 150, 520] : [160, 120, 400], L1 = tall ? [-20, 230, -1200] : [-20, 260, -1200];
+  const V = [0, 1.05, 0], E = [-7200, 6500, 10280], L1 = tall ? [6500, 2900, -3610] : [6500, 2342, -3610];
   const d1 = Math.hypot(E[0] - V[0], E[1] - V[1], E[2] - V[2]), d0 = PD_POST.d0, e = k * k * (3 - 2 * k), d = d0 * Math.pow(d1 / d0, e);
   const u0 = [.5, .22, 1], u1 = [(E[0] - V[0]) / d1, (E[1] - V[1]) / d1, (E[2] - V[2]) / d1], s = Math.min(1, e * 1.6);
-  const u = [0, 1, 2].map(i => u0[i] + (u1[i] - u0[i]) * s), ul = Math.hypot(...u), w = (d - d0) / (d1 - d0);
+  const u = [0, 1, 2].map(i => u0[i] + (u1[i] - u0[i]) * s + (i === 1 ? Math.sin(Math.PI * s) * 1.1 : 0)), ul = Math.hypot(...u), w = (d - d0) / (d1 - d0);
   return { p: [0, 1, 2].map(i => V[i] + u[i] / ul * d), l: [0, 1, 2].map(i => V[i] + (L1[i] - V[i]) * w), d };
 }
-function pdPostCamSet(k, tall) { const c = PD.cam, r = pdPostCam(k, tall); c.position.set(...r.p); c.lookAt(...r.l); c.near = Math.max(.05, r.d * .004); c.far = 9500; }
+function pdPostCamSet(k, tall) { const c = PD.cam, r = pdPostCam(k, tall); c.position.set(...r.p); c.lookAt(...r.l); c.near = Math.max(.05, r.d * .012); c.far = Math.max(9500, r.d * 60); c.updateProjectionMatrix(); }
 // where Vox, the city and the other Earth are on the screen now (the tests check they're all in frame at the end)
 function pdPostFrame() {
   const D = PD.post && PD.post.dxb, T = R3.T3, c = PD.cam; if (!D) return null; c.aspect = V.W / V.H; c.updateProjectionMatrix(); c.updateMatrixWorld(true);
@@ -5024,11 +5145,11 @@ async function pdPostVox(run) {
     PD.shot = null; pdPostCamSet(0, tall);
     if (RM) {
       // still beats: him alone on the street; the city round him; the whole of it, and the other Earth over it
-      for (const [b, k, t] of [['street', .2, 1.6], ['city', .45, 1.6], ['island', .72, 1.6], ['end', 1, 2.2]]) { PD.post.beat = b; pdPostCamSet(k, tall); await pdPw(t); }
+      for (const [b, k, t] of [['street', .2, 1.6], ['city', .45, 1.6], ['coast', .72, 1.6], ['end', 1, 2.2]]) { PD.post.beat = b; pdPostCamSet(k, tall); await pdPw(t); }
     } else {
       AU.voice(55, PD_POST.dur * PD_POST.ts + 3, 'sine', .07, 38, 0, null, 3);
       const t0 = performance.now();
-      await until(() => { const k = Math.min(1, (performance.now() - t0) / 1000 / (PD_POST.dur * PD_POST.ts)); PD.post.beat = k < .25 ? 'street' : k < .55 ? 'city' : k < .85 ? 'island' : 'end'; pdPostCamSet(k, tall); return k >= 1 || SKIP.on; });
+      await until(() => { const k = Math.min(1, (performance.now() - t0) / 1000 / (PD_POST.dur * PD_POST.ts)); PD.post.beat = k < .25 ? 'street' : k < .55 ? 'city' : k < .85 ? 'coast' : 'end'; pdPostCamSet(k, tall); return k >= 1 || SKIP.on; });
     }
     pdPostCamSet(1, tall); PD.post.beat = 'end'; PD.post.held = true;
     // hold on him watching it

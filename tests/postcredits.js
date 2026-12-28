@@ -31,7 +31,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await until(() => !document.getElementById('dlg').classList.contains('hide') && /Leo/.test(document.getElementById('dlgT').textContent), 60000);
   await p.waitForTimeout(600); await shot('1leo');
   const seen = new Set();
-  for (const bt of ['street', 'city', 'island', 'end']) {
+  for (const bt of ['street', 'city', 'coast', 'end']) {
     await until(b => PD.post && (PD.post.beat === b || PD.post.held), 90000, true, bt);
     if (await ev(b => PD.post.beat === b, bt)) { await shot('1' + bt); seen.add(bt); }
   }
@@ -41,7 +41,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await shot('1end');
   const inF = v => v && Math.abs(v[0]) < 1 && Math.abs(v[1]) < 1 && v[2] < 1;
   for (const k of ['vox', 'isl', 'spire', 'earth']) if (!inF(fr[k])) errs.push('FRAME ' + k + ' is out of frame at the end of the pull-back ' + JSON.stringify(fr[k]));
-  for (const bt of ['street', 'city', 'island', 'end']) if (!seen.has(bt)) errs.push('BEAT no screenshot of ' + bt);
+  for (const bt of ['street', 'city', 'coast', 'end']) if (!seen.has(bt)) errs.push('BEAT no screenshot of ' + bt);
   await until(() => PD.post && PD.post.done1, 60000);
   // a cut to black
   if (!(await ev(() => document.getElementById('fade').classList.contains('on')))) errs.push('BLACK scene 1 doesn\'t end on black');
