@@ -38,7 +38,7 @@ After the credits comes one short scene, with its own Skip.
 
 **Scenes:** the main menu has a Scenes list (`PD_SCN` in `js/pastdue.js`) with every cutscene in story order, grouped by chapter: the Prologue (Registry HQ, Dubai, the order, the title), each chapter's scenes, the ending and the one after the credits. A scene stays "Locked", with no title, until you've seen it in your own save (kept as `pif-pd-scenes`); seeing it once unlocks it for good. Picking one plays just that scene with the game's own cameras, letterbox, music, Skip (X) and reduced-motion behaviour, then brings you back to the list. Watch all plays every unlocked scene in order. A replay runs the real chapter code from the nearest checkpoint, silently and behind a black cover, up to the scene, so it never changes your progress, checkpoints or achievements. It works with a keyboard, a controller and touch, and on phones.
 
-To play it locally, serve the folder (see *Play it*) and open http://localhost:8000/pastdue/. The plan and the rules it's written to are in `docs/part2-ch-home-ground.md`; Part 3 is planned in `docs/part3-paid-in-blood.md`.
+To play it locally, serve the folder (see *Play it*) and open http://localhost:8000/pastdue/. The plan and the rules it's written to are in `docs/part2-ch-home-ground.md`; Part 3, Collateral (a working title), is planned in `docs/part3-collateral.md`.
 
 ## Play it
 
