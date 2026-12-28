@@ -54,6 +54,7 @@ function checkWaits() {
   }
 }
 function startChapter(i, cp = 0, part) {
+  AU.theme(null);
   if (part) G.part = part; if (!G.part) G.part = 1;
   const pd = typeof PD !== 'undefined'; if (pd && G.part === 'pd') return pdStart(i, cp); if (pd) pdStop();
   abortWaits(); const run = ++G.run; TAPE.k = 0;
@@ -666,7 +667,7 @@ function showMenu() {
   abortWaits(); AU.amb({}); if (AU.rad) AU.radio(0); G.run++; G.mode = 'menu'; G.level = null; G.card = null; G.scene = false; hideOverlays(); hideDlg();
   for (const id of ['phone', 'chap', 'skip']) $(id).classList.add('hide');
   document.body.classList.remove('cine', 'carded', 'paused'); document.body.classList.add('menu');
-  $('menu').classList.remove('hide'); replayLogo($('menu'));
+  $('menu').classList.remove('hide'); replayLogo($('menu')); AU.theme('menu');
   if (PDAPP) { pdMenu(); G.part = 'pd'; AU.mood = 1; AU.engine(false, 0); AU.siren(false); return; }
   const cont = SAVE.started && !(SAVE.done && SAVE.ch === LAST_CH && SAVE.cp === 0);
   $('mCont').classList.toggle('hide', !cont);
@@ -756,7 +757,7 @@ function showCredits(after) {
   // Part 1's credits run for a few seconds, then the scene after them (a teaser for the sequel); "After the credits" replays it
   clearTimeout(showCredits.t); if (G.part === 1 && !after) { const r = G.run; showCredits.t = setTimeout(() => { if (G.mode === 'credits' && G.run === r) postCredits(); }, 7000); }
   G.mode = 'credits'; G.level = null; hideOverlays(); document.body.classList.remove('cine', 'carded'); document.body.classList.add('menu');
-  $('credits').classList.remove('hide'); replayLogo($('credits')); AU.mood = 1; AU.engine(false, 0); AU.sfx('stamp');
+  $('credits').classList.remove('hide'); replayLogo($('credits')); AU.theme('credits'); AU.mood = 1; AU.engine(false, 0); AU.sfx('stamp');
 }
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.sens != null) { SET.sens = +e.target.value; store.set('sens', SET.sens); } });
 document.addEventListener('click', e => {

@@ -54,6 +54,13 @@ module = ('<script type="module">\n' + lic + safe(three) +
 html, n = re.subn(r'<script type="module">.*?</script>', lambda _: module, html, count=1, flags=re.S)
 assert n == 1, 'module script not found'
 
+# the theme (the instrumental), inline so the file works offline: a text block the game decodes only when it first
+# plays it (core.js, AU.thLoad). The vocal version (music/theme-full.mp3) is for Paid in Full 3 and never goes in.
+theme = base64.b64encode(open(os.path.join(ROOT, 'music', 'theme-instrumental.webm'), 'rb').read()).decode()
+html, n = re.subn(r'</body>', lambda _: f'<script type="text/plain" id="pifTheme">{theme}</script>\n</body>', html, count=1)
+assert n == 1, 'no </body> for the theme'
+assert 'theme-full' not in html, 'the vocal version must not be in a download'
+
 os.makedirs(os.path.dirname(out), exist_ok=True)
 open(out, 'w', encoding='utf-8').write(html)
 print(out, round(len(html.encode()) / 1e6, 2), 'MB')

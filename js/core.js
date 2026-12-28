@@ -165,7 +165,7 @@ function pollInput(dt = .016) {
 }
 function advTap() { tapAdv = true; }
 
-/* ---------------- audio (all synthesised, no files) ---------------- */
+/* ---------------- audio (synthesised, except the theme: one file, loaded when it's first wanted) ---------------- */
 const AU = {
   ac: null, out: null, mus: null, fx: null, nb: null, eng: null, mood: 0, step: 0, nextT: 0, sirenT: 0,
   init() {
@@ -187,8 +187,70 @@ const AU = {
     this.eng = { o, f, g };
     this.nextT = a.currentTime + .1;
     setInterval(() => this.tick(), 40);
+    if (this.TH.want) this.thGo();
   },
   apply() { if (this.out) this.out.gain.value = SET.snd ? .9 : 0; if (this.mus) this.mus.gain.value = SET.mus ? .34 : 0; },
+  /* The theme: the trilogy's theme, the instrumental, on the title screen and menus and at a few big moments (the
+     callers say which). One file, loaded the first time it's wanted and never at page load: the download carries it
+     inline (#pifTheme, base64), the web versions fetch music/theme-instrumental.webm (Opus), or the .mp3 if the
+     browser can't decode Opus. It goes through the music gain (this.mus), so the music setting and mute both silence
+     it; it's ducked while a line of dialogue is on screen, and the synthesised mood music rests while it plays. Each
+     time round it crossfades into itself over three seconds. If it can't be loaded, the old music carries on. */
+  TH: { want: null, buf: null, load: null, fail: false, g: null, src: [], next: 0, duck: 1 },
+  theme(k) {
+    const T = this.TH; k = k || null;
+    // a Scenes replay getting to its scene runs silently: the cue plays when (and if) its scene does
+    if (k && typeof PD !== 'undefined' && PD.rp && !PD.rp.live) return;
+    if ((T.want === null) === (k === null)) { T.want = k; return; }
+    T.want = k; if (typeof tapeEv === 'function') tapeEv('theme', k ? 1 : 0);
+    if (!k) { this.thStop(); return; }
+    this.thGo();
+  },
+  thURL(ext) { return (document.querySelector('meta[name="pif-app"][content="pastdue"]') ? '../music/' : 'music/') + 'theme-instrumental.' + ext; },
+  thLoad() {
+    const T = this.TH, a = this.ac;
+    if (T.load || T.fail) return T.load;
+    const dec = ab => new Promise((res, rej) => { try { const p = a.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } });
+    const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(dec);
+    const inl = document.getElementById('pifTheme');
+    let p;
+    if (inl) { p = Promise.resolve().then(() => { const b = atob(inl.textContent.trim()), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return dec(u.buffer); }); }
+    else p = get(this.thURL('webm')).catch(() => get(this.thURL('mp3')));
+    T.load = p.then(buf => { T.buf = buf; return buf; }, () => { T.fail = true; T.load = null; return null; });
+    return T.load;
+  },
+  thGo() {
+    const T = this.TH, a = this.ac; if (!a || T.g) return;
+    T.g = a.createGain(); T.g.gain.value = 0; T.g.connect(this.mus); T.on = true; T.src = []; T.next = 0;
+    const g = T.g;
+    (this.thLoad() || Promise.resolve(null)).then(buf => {
+      if (!buf || T.g !== g) { if (T.g === g && !buf) this.thStop(true); return; }
+      const t = a.currentTime + .05; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 1.6);
+      this.thPlay(t);
+    });
+  },
+  // one time round, from t; the next is scheduled by thTick three seconds before this one ends
+  thPlay(t) {
+    const T = this.TH, a = this.ac, s = a.createBufferSource(), e = a.createGain(), d = T.buf.duration, X = 3;
+    s.buffer = T.buf; s.connect(e); e.connect(T.g);
+    e.gain.setValueAtTime(T.src.length ? 0 : 1, t); if (T.src.length) e.gain.linearRampToValueAtTime(1, t + X);
+    e.gain.setValueAtTime(1, t + d - X); e.gain.linearRampToValueAtTime(0, t + d);
+    s.start(t); s.stop(t + d + .05); T.src.push(s); if (T.src.length > 2) T.src.shift();
+    T.next = t + d - X;
+  },
+  thStop(now) {
+    const T = this.TH, a = this.ac, g = T.g; T.g = null; T.on = false; T.next = 0; T.duck = 1;
+    if (!g || !a) return; const t = a.currentTime, src = T.src; T.src = [];
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + (now ? .05 : 2.2));
+    setTimeout(() => { for (const s of src) try { s.stop(); } catch (e) { /* done */ } try { g.disconnect(); } catch (e) { /* gone */ } }, now ? 200 : 2600);
+  },
+  thTick() {
+    const T = this.TH, a = this.ac; if (!T.g || !T.buf) return;
+    if (T.next && a.currentTime > T.next - .5) this.thPlay(T.next);
+    // under a line of dialogue, the theme steps back
+    const d = document.getElementById('dlg'), k = d && !d.classList.contains('hide') ? .45 : 1;
+    if (k !== T.duck) { T.duck = k; T.g.gain.cancelScheduledValues(a.currentTime); T.g.gain.setTargetAtTime(k, a.currentTime, .3); }
+  },
   voice(f, d, type = 'sine', v = .2, f2 = 0, t0 = 0, dest = null, atk = .01) {
     const a = this.ac; if (!a) return;
     const t = (t0 > 10 ? t0 : a.currentTime + t0);
@@ -376,12 +438,13 @@ const AU = {
   },
   tick() {
     const a = this.ac; if (!a || a.state !== 'running') return;
+    this.thTick();
     const spb = 60 / 88 / 4;
     while (this.nextT < a.currentTime + .25) { this.play(this.step, this.nextT, spb); this.nextT += spb; this.step = (this.step + 1) % 64; }
   },
   play(s, t, spb) {
     if (this.rad && this.rad.st) { this.radioPlay(s, t, spb); return; }
-    const m = this.mood; if (!m) return;
+    const m = this.mood; if (!m || this.TH.g) return;   // the theme playing: the mood music rests
     const bar = s >> 4, i = s & 15;
     const prog = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];
     const ch = prog[bar], mf = n => 440 * Math.pow(2, (n - 69) / 12), M = this.mus;
