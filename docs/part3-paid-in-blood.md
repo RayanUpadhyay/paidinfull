@@ -1,8 +1,20 @@
-# Paid in Blood (Part 3): plan
+# Paid in Full 3: plan
 
-> **Out of date (28 Dec 2026):** this plan was written for Past Due's old ending (Prime, Leo's death). Past Due now
-> ends with Wukong sending Leo home and Ranger on the Far Range summit, and Prime is cut. Replan before building;
-> Paid in Full 3 is where Ranger's name (Soham) and face are revealed.
+> **The premise (Rayan, 28 Dec 2026): Part 3 is the collision of the last two Earths.** Ranger has closed every
+> universe and every planet; only two Earths are left, and in Part 3 they're colliding.
+> - **Leo's Earth** is an ordinary Earth: Bangalore, Dubai, the rest of the world as it is.
+> - **The other Earth** is the world of rayanupadhyay.com, where only Bangalore is ordinary and the rest is the
+>   patchwork beyond the Far Range (Rayan's character's kingdom, the Mapmakers' Town, the Iron Reach, the domains
+>   still to come, and Ranger's powered town).
+> - **How Leo got there:** flying home from Dubai at the end of Paid in Full, the crossing between the two Earths
+>   shifted while he was in the air, and his plane came down in the other Earth's Bangalore. All of Past Due happens
+>   there. Past Due plants it (the Registry's screens: every universe CLOSED but one Earth; Vance: "Not his Bangalore";
+>   Leo on the summit, seeing the patchwork; after the credits, the two Earths almost touching).
+> - Part 3 is also where Ranger's real name (Soham) and his face are revealed. His reason for closing every world is
+>   still Rayan's to decide.
+>
+> **Everything below this line is the old plan** (written for Past Due's old ending: Prime, Leo's death, Mandalink
+> taken apart). Prime is cut. Treat it as notes to mine, not the plan; replan round the collision before building.
 
 Paid in Blood is Part 3, after Paid in Full (Part 1) and Past Due (Part 2). It picks up after Past Due's ending: Leo
 was shot down at the edge of the hub, and Prime carried his body through a rift. Here Leo comes back, and you play Sun

@@ -127,11 +127,12 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   if (!from1) {
   // the prologue: the Registry, Ranger's office (a shape and a voice), Dubai
   await until(() => PD.where === 'hq', 60000); await p.waitForTimeout(2500); await shot('0hq');
-  await line('Erase it'); await p.waitForTimeout(900); await shot('0order');
+  await line('Show me'); await p.waitForTimeout(900); await shot('0order');
   await until(() => PD.where === 'dxb', 90000); await p.waitForTimeout(3000); await shot('0dubai');
   // the software renderer draws the whole city at about a frame a second, so read on past the shot (the probes cover it)
   await ev(() => { SKIP.on = true; });
-  await line('Now find Leo'); await p.waitForTimeout(600); await shot('0ranger');
+  await line('Not his Bangalore'); await p.waitForTimeout(600); await shot('0wrong');
+  await line('Find Leo'); await p.waitForTimeout(600); await shot('0ranger');
   if (await ev(() => !PD.hq || !PD.hq.ranger || PD.hq.ranger.o.children.length < 2)) errs.push('PROLOGUE no shape at the window');
   // Chapter 1: the taxi (a cutscene), then the room: an evening to walk about in, and cooking at the desk
   await until(() => PD.where === 'taxi', 180000); await p.waitForTimeout(2600); await shot('1taxi');

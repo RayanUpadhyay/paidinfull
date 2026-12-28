@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 // Past Due's scene after the credits: Vox in the broken Dubai. (The Registry cell is part of the ending now:
 // tests/ending.js.) Run with the game served locally, then: node tests/postcredits.js [screenshot-dir] [phone|reduce]
-// Plays it to the end (a screenshot at each beat of the pull-back), checks that Vox, the island and the Spire are all
+// Plays it to the end (a screenshot at each beat of the pull-back), checks that Vox, the island, the Spire and the two Earths are all
 // in frame at the end of the pull-back, then plays it again and skips it.
 const BASE = process.env.BASE || 'http://localhost:8000';
 (async () => {
@@ -40,7 +40,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   console.log('end of the pull-back', JSON.stringify(fr));
   await shot('1end');
   const inF = v => v && Math.abs(v[0]) < 1 && Math.abs(v[1]) < 1 && v[2] < 1;
-  for (const k of ['vox', 'isl', 'spire']) if (!inF(fr[k])) errs.push('FRAME ' + k + ' is out of frame at the end of the pull-back ' + JSON.stringify(fr[k]));
+  for (const k of ['vox', 'isl', 'spire', 'earthA', 'earthB']) if (!inF(fr[k])) errs.push('FRAME ' + k + ' is out of frame at the end of the pull-back ' + JSON.stringify(fr[k]));
   for (const bt of ['street', 'city', 'island', 'end']) if (!seen.has(bt)) errs.push('BEAT no screenshot of ' + bt);
   await until(() => PD.post && PD.post.done1, 60000);
   // a cut to black
