@@ -50,12 +50,19 @@ the field agents) helmets with a lit slit and a lit band round the base. They st
 ### Prologue: The Registry
 Registry headquarters, as a working office the size of a sky: desks to the horizon, clerks stamping files, screens
 showing other universes, agents in their helmets carrying out assignments. In his office Ranger stands in front of his
-round window, a shape and nothing more, a brass instrument on the desk. Vance reports that Leo came back from Dubai and interfered with what was meant to
-happen there. "Show me." A projection of Dubai. "Erase it." "All of Dubai?" "The buildings. The streets. Everyone in
-them." Dubai (Part 1's own city: the creek and its abras, Deira's streets, the Spire downtown), at night as Part 1
-shows it, ordinary, and then it simply isn't there: no blast, no fire, the outlines go white
-and are gone. "It's done. Dubai is closed." "Now find Leo." Not moved to another column: "By your hand, Vance."
-"Understood." The screens show FILE: LEO, and the title: PAST DUE.
+round window, a shape and nothing more, a brass instrument on the desk. The screens round the hall list universes,
+every one CLOSED except the Earth with Dubai in it. Vance reports that Leo came back from Dubai and interfered with what
+was meant to happen there. "Show me." A projection of Dubai (Part 1's own city: the creek and its abras, Deira's
+streets, the Spire downtown), at night as Part 1 shows it, ordinary. **Dubai isn't touched** (it used to be erased
+here). Back in the office: "The city reconciles. It's him that doesn't." "Where is he?" "He flew home last night. The
+plane came down in Bangalore." "Not his Bangalore. The crossing shifted while he was in the air." "Then he's on our
+side." "Find Leo." Not moved to another column: "I want him gone. By your hand, Vance." "Understood." The screens show
+FILE: LEO, and the title: PAST DUE.
+
+**The two Earths.** Ranger has closed every other universe and planet; only two Earths are left. Leo's is an ordinary
+Earth. The other is the site's, where only Bangalore is ordinary and the rest is the patchwork. Leo's plane came down
+in the site's Bangalore, so the whole of Past Due happens on the wrong Earth, and Leo doesn't know until the summit.
+Paid in Full 3 is the two Earths colliding.
 
 ### Chapter 1: A Room to Chill
 The taxi from the airport (a cutscene, skippable), then the room on floor 7. Vox welcomes Leo ("Welcome in. Floor 7, top of the tower."); Leo can't shake the feeling
@@ -231,7 +238,7 @@ As built (eight checkpoints):
 - **The summit** (`e-summit`, `pdSummit`, `pdPeakBuild`). Leo alone on the summit of the Far Range by the flag, at dusk.
   Behind him Bangalore's lights across the water; ahead, far below, for the first time, the patchwork: lands of their
   own colours round a hub, his kingdom's walls the nearest on the far side, and the far lands' silhouettes on the
-  horizon. A man in a pale mask walks up the ridge, unhurried, and stands beside him, looking out. "Good view." / "Who
+  horizon. A man in a pale mask walks up the ridge, unhurried, and stands beside him, looking out. "Good view." / "That isn't there. Past Bangalore there's just more country." / "Not past your Bangalore." (the first Leo knows he's on the other Earth) / "Who
   are you?" (no answer) / "They're home. Asleep in their own beds." / "The people on the island." / "They won't
   remember you." He turns the mask to Leo: "I will." Cut to black, then the end card. No monologue, no name, no
   face.
@@ -241,7 +248,9 @@ As built (eight checkpoints):
     gets slowly to his feet and looks round. One line: "…Leo?" He turns to the dark, and the camera pulls back in one
     slow, continuous move of about 11 seconds (`pdPostCam`): his blocky figure alone on a broken street; then a Dubai
     pulled apart round him; then the whole city as one torn island drifting in black space, with rubble going round
-    it. Hold, then black. It's the Dubai erased in the Prologue: this is where it went. Eerie, not graphic: no bodies.
+    it; and at the very end, far past it, the last two Earths almost touching (Leo's, ordinary; the patchwork one, with one
+    small ordinary patch), a thin light where they nearly meet. Hold, then black. It's another universe's Dubai, one of
+    the worlds Ranger closed; Leo's Dubai is untouched. Eerie, not graphic: no bodies.
   - **The holding cell, in detail** (`pdPostWukong`, `pdPostCell`, `pdWkFig`, now part of the ending). A Registry holding cell: pale panels, white seam-light,
     chains from the back wall to his wrists, the staff held as evidence in two clamps, three agents watching through
     the glass. From *Journey to the West*: the golden fillet on his brow cracks (white light through it); his fiery

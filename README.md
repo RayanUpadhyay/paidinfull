@@ -23,11 +23,11 @@ rm -rf out && mkdir out && cp -r pastdue/. out/ && cp -r js vendor out/
 
 The page's `../js/` paths still work there, because at the top of a domain `../` stays at the top. paidinfull.rayanupadhyay.com/pastdue/ keeps working too.
 
-**What it's about:** Leo paid off a debt that was never meant to be paid. The Registry, a polite agency of helmeted agents who step out of seams of white light and close files, says a zero balance is an error, and errors get reconciled. It erases Part 1's Dubai and sends Assessor Vance to find Leo. The man who runs it is only ever a voice, a shape, and at the very end a mask.
+**What it's about:** Leo paid off a debt that was never meant to be paid. The Registry, a polite agency of helmeted agents who step out of seams of white light and close files, says a zero balance is an error, and errors get reconciled. Its head wants Leo gone, and sends Assessor Vance to do it. Leo doesn't know his flight home came down in the wrong Bangalore: on the other of the last two Earths. The man who runs it is only ever a voice, a shape, and at the very end a mask.
 
 | # | Chapter | How it plays |
 |---|---|---|
-| 0 | The Registry | A cinematic: the Registry's headquarters, and Dubai erased |
+| 0 | The Registry | A cinematic: the Registry's headquarters, and the order to find Leo |
 | 1 | A Room to Chill | A quiet evening in the room with Vox: talk, cook dinner at the desk (and burn the first pan), fall asleep to the lo-fi |
 | 2 | The Knock | The power goes and two agents search the room in the dark. Hide by noise and their lights, with Vox whispering where they'll look |
 | 3 | Behind the Bookshelf | A chase through the passage behind the bookshelf and the server room, cornered by Vance at the moon gate |
@@ -36,7 +36,7 @@ The page's `../js/` paths still work there, because at the top of a domain `../`
 
 After the credits comes one short scene, with its own Skip.
 
-**Scenes:** the main menu has a Scenes list (`PD_SCN` in `js/pastdue.js`) with every cutscene in story order, grouped by chapter: the Prologue (Registry HQ, Dubai erased, the title), each chapter's scenes, the ending and the one after the credits. A scene stays "Locked", with no title, until you've seen it in your own save (kept as `pif-pd-scenes`); seeing it once unlocks it for good. Picking one plays just that scene with the game's own cameras, letterbox, music, Skip (X) and reduced-motion behaviour, then brings you back to the list. Watch all plays every unlocked scene in order. A replay runs the real chapter code from the nearest checkpoint, silently and behind a black cover, up to the scene, so it never changes your progress, checkpoints or achievements. It works with a keyboard, a controller and touch, and on phones.
+**Scenes:** the main menu has a Scenes list (`PD_SCN` in `js/pastdue.js`) with every cutscene in story order, grouped by chapter: the Prologue (Registry HQ, Dubai, the order, the title), each chapter's scenes, the ending and the one after the credits. A scene stays "Locked", with no title, until you've seen it in your own save (kept as `pif-pd-scenes`); seeing it once unlocks it for good. Picking one plays just that scene with the game's own cameras, letterbox, music, Skip (X) and reduced-motion behaviour, then brings you back to the list. Watch all plays every unlocked scene in order. A replay runs the real chapter code from the nearest checkpoint, silently and behind a black cover, up to the scene, so it never changes your progress, checkpoints or achievements. It works with a keyboard, a controller and touch, and on phones.
 
 To play it locally, serve the folder (see *Play it*) and open http://localhost:8000/pastdue/. The plan and the rules it's written to are in `docs/part2-ch-home-ground.md`; Part 3 is planned in `docs/part3-paid-in-blood.md`.
 
