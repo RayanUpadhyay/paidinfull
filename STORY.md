@@ -31,9 +31,13 @@ Planned in `docs/part3-collateral.md`; nothing is built yet.
 - **The Registry is on his side.** In the war it channels his magic to speed up the incursion.
 - **The two Earths left:** the Gifted's Earth (the site's world, with Hollowmere) and Leo's own Earth, with Dubai, which is Ranger's Earth too.
 - **The Gifted** (no team name): Oru, Senna, Hale, Tamsin, Asha, Ty, Corin, Pell, Nima and Wren. **The Dubai military** (fictional): General Al-Rashid, Major Farah Nouri, Captain Idris, Dr. Leila Mansour, and the crews.
-- **The acts:** the cannons (Leo stops both, and is left for dead); Wukong (he breaks out, finds Vox, heals Leo); the mask (Vox comes apart, deliberately breaking the rule that he's never hurt, in this game only; Wukong's arm turns back to stone and breaks off; Ranger's mask comes off); the war (Hale, Pell, Al-Rashid and Idris fall; Farah turns; Corin remembers every name); the theme (Wukong's staff breaks against the planets); the end (Wukong sends Leo to Mandalink, and everyone else dies in the incursion, Wukong included); after (Leo wakes and decides to stop Ranger, in one quiet line or none).
-- **Part 4** restores the multiverse, and everyone returns.
-- **The theme** is the trilogy's: the instrumental in Paid in Full and Past Due, and the full version with lyrics in Collateral only, once, in Act 5.
+- **Collateral is the end of the series for now:** a dark ending, left ambiguous.
+- **The acts:** the cannons (Leo stops both, and is left for dead); Wukong (he breaks out, finds Vox, heals Leo); the mask (Vox comes apart; Wukong's arm turns back to stone and breaks off; Ranger's mask comes off); the war (Hale, Pell, Al-Rashid and Idris fall; Farah turns; Corin remembers every name); the theme (Wukong's staff breaks against the planets); the end (Wukong opens a portal and sends Leo to Mandalink just before the worlds collide; everyone else dies, Wukong included, and the Registry is destroyed with them); after (Leo wakes on Mandalink, alone, and holds the one thing that survived, in silence).
+- **Ranger survives.** He escapes in a pod just before the collision and drifts off into the nothingness. Nobody sees where he goes, and he isn't seen again in Collateral. **He and Leo are the only two left alive.** The escape is shown plainly, so it can't read as an offscreen death.
+- **No oath.** Leo never says he'll kill Ranger, and makes no promise. The last image is Leo holding what survived (Nima's beads or the stone of Wukong's arm), with one faint sign that something might come back (a bead glowing, or a character relighting on the island). It promises nothing.
+- **Vox breaks the old rule.** The old rule was that Vox is never hurt (in Past Due he is taken, and wakes in the broken Dubai). Collateral breaks it on purpose: he comes apart in Act 3, and his loss stands at the end of the game. It's only undone if Part 4 is ever made.
+- **The theme** is the trilogy's: the instrumental in Paid in Full and Past Due, and the full version with lyrics in Collateral only, once, in Act 5. Collateral's credits play the instrumental, after the full version.
+- **Part 4:** a possible Part 4, if it's ever picked up, is in `docs/part4-tentative.md`. It's tentative and not planned for building.
 - The site's Hollowmere stays as it is, set before the war.
 
 ## Dialogue rules
