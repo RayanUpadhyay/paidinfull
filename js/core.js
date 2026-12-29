@@ -26,7 +26,7 @@ const K = {};
 const BTN = { brake: false, act: false, fire: false, block: false };
 let tapDodge = false, mouseBlock = false, tapWhip = false;
 const IN = { mx: 0, my: 0, mag: 0, thr: 0, steer: 0, point: false, sprint: false, sneak: false, brake: false, act: false, actHeld: false, throw: false, adv: false, pause: false, touch: false, last: 'key', lookX: 0, lookY: 0, fire: false, reload: false, view: false };
-let tapSel = 0, tapSw = false, tapSwap = false, tapAct = false, tapThrow = false, tapAdv = false, tapPause = false, tapReload = false, tapView = false, lookAX = 0, lookAY = 0, mouseFire = false;
+let tapHol = false, tapSel = 0, tapSw = false, tapSwap = false, tapAct = false, tapThrow = false, tapAdv = false, tapPause = false, tapReload = false, tapView = false, lookAX = 0, lookAY = 0, mouseFire = false;
 const NAV = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'];
 addEventListener('keydown', e => {
   if (NAV.includes(e.code)) e.preventDefault();
@@ -47,6 +47,7 @@ addEventListener('keydown', e => {
     case 'KeyF': tapWhip = true; break;
     case 'Digit1': tapSel = 1; break;
     case 'Digit2': tapSel = 2; break;
+    case 'KeyH': case 'Digit3': tapHol = true; break;
   }
 });
 addEventListener('keyup', e => { K[e.code] = false; });
@@ -107,6 +108,7 @@ function setupTouch() {
       else if (k === 'reload') tapReload = true;
       else if (k === 'view') tapView = true;
       else if (k === 'swap') tapSwap = true;
+      else if (k === 'hol') tapHol = true;
       else if (k === 'whip') tapWhip = true;
       b.classList.add('on');
     });
@@ -141,6 +143,7 @@ function pollInput(dt = .016) {
     if (edge(12) || edge(13)) tapSwap = true;
     if (edge(9)) tapPause = true;
     if (edge(11)) tapWhip = true;
+    if (edge(10)) tapHol = true;
     if (b(5) || b(10)) sprint = true;
     if (b(6) || b(4)) { brake = true; padBlock = true; }
     if (b(0)) held = true;
@@ -156,12 +159,12 @@ function pollInput(dt = .016) {
   }
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   IN.mx = mx; IN.my = my; IN.mag = Math.min(1, m); IN.point = point; IN.sprint = sprint; IN.brake = brake; IN.actHeld = held;
-  IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause; IN.reload = tapReload; IN.view = tapView; IN.swap = tapSwap; IN.sel = tapSel; IN.sw = tapSw;
+  IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause; IN.reload = tapReload; IN.view = tapView; IN.swap = tapSwap; IN.hol = tapHol; IN.sel = tapSel; IN.sw = tapSw;
   IN.fire = mouseFire || BTN.fire || padFire || (!!K.KeyF && !IN.fWhip); IN.whip = tapWhip && !!IN.fWhip; IN.padThr = padThr;
   // fist fights: hold to block (right mouse, Q, LB/LT, the Block button); tap to dodge (Space, B, the Dodge button)
   IN.block = mouseBlock || BTN.block || padBlock || !!K.KeyQ; IN.dodge = tapDodge;
   IN.lookX = lookAX; IN.lookY = lookAY; lookAX = lookAY = 0;
-  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = tapSwap = tapSw = tapDodge = tapWhip = false; tapSel = 0;
+  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = tapSwap = tapSw = tapDodge = tapWhip = tapHol = false; tapSel = 0;
 }
 function advTap() { tapAdv = true; }
 

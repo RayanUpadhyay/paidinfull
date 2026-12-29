@@ -1073,7 +1073,7 @@ async function chPort(cp) {
     if (cp === 4) placePlayer(L.marks.laptop.x, L.marks.laptop.y + 8, -Math.PI / 2);
     const kg = addNPC('kesar', 36.4 * T, 6.6 * T, 0); faceTo(kg, P);
     setObj('Kesar is between you and the door', { x: kg.x, y: kg.y, r: 26 });
-    toast(hint('Put the gun away (<kbd>2</kbd>) and walk past him.', 'Tap <b>Swap</b> to put the gun away and walk past him.'), 7);
+    toast(hint('Put the gun away (<kbd>H</kbd>) and walk past him.', 'Tap <b>Holster</b> to put the gun away and walk past him.'), 7);
     let told = 0;
     G.holdFire = () => { if (G.time - told < 4) return; told = G.time; faceTo(kg, P); bark('kesar', told > 0 && G.flags.kesarTold ? 'Everyone does.' : 'Go on, then. Everyone does.', 4); G.flags.kesarTold = true; toast("Leo's hand won't do it. Put the gun away and walk past him.", 4); };
     try { await until(() => (dist(P.x, P.y, kg.x, kg.y) < 34 && P.wpn !== 'gun') || !inRect(23, 4, 39, 9)); } finally { G.holdFire = null; }
