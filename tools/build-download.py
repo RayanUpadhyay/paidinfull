@@ -61,6 +61,14 @@ html, n = re.subn(r'</body>', lambda _: f'<script type="text/plain" id="pifTheme
 assert n == 1, 'no </body> for the theme'
 assert 'theme-full' not in html, 'the vocal version must not be in a download'
 
+# the score's cues (cut from the instrumental) and the recorded CC0 tracks the game plays, inline the same way
+# (#pifA-<name>, decoded by core.js's AU.af the first time each is wanted). Paid in Full has the car radio's three
+# stations; Past Due has Leo's speakers.
+files = ['cue-explore.webm', 'cue-stealth.webm', 'cue-chase.webm', 'cue-sting.webm'] + (['lofi-room.mp3'] if PD else ['radio-creek.mp3', 'radio-gulf.mp3', 'radio-dune.mp3'])
+blocks = ''.join(f'<script type="text/plain" id="pifA-{os.path.splitext(f)[0]}">' + base64.b64encode(open(os.path.join(ROOT, 'music', f), 'rb').read()).decode() + '</script>\n' for f in files)
+html, n = re.subn(r'</body>', lambda _: blocks + '</body>', html, count=1)
+assert n == 1, 'no </body> for the music'
+
 os.makedirs(os.path.dirname(out), exist_ok=True)
 open(out, 'w', encoding='utf-8').write(html)
 print(out, round(len(html.encode()) / 1e6, 2), 'MB')

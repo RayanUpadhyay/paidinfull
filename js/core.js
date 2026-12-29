@@ -168,7 +168,7 @@ function pollInput(dt = .016) {
 }
 function advTap() { tapAdv = true; }
 
-/* ---------------- audio (synthesised, except the theme: one file, loaded when it's first wanted) ---------------- */
+/* ---------------- audio (the theme, its cues and a few CC0 tracks from files, loaded when first wanted; sounds synthesised) ---------------- */
 const AU = {
   ac: null, out: null, mus: null, fx: null, nb: null, eng: null, mood: 0, step: 0, nextT: 0, sirenT: 0,
   init() {
@@ -215,10 +215,12 @@ const AU = {
     if (T.load || T.fail) return T.load;
     const dec = ab => new Promise((res, rej) => { try { const p = a.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } });
     const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(dec);
-    const inl = document.getElementById('pifTheme');
-    let p;
-    if (inl) { p = Promise.resolve().then(() => { const b = atob(inl.textContent.trim()), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return dec(u.buffer); }); }
-    else p = get(this.thURL('webm')).catch(() => get(this.thURL('mp3')));
+    const ready = document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve();
+    const p = ready.then(() => {
+      const inl = document.getElementById('pifTheme');   // the download's copy, at the end of the file
+      if (inl) { const b = atob(inl.textContent.trim()), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return dec(u.buffer); }
+      return get(this.thURL('webm')).catch(() => get(this.thURL('mp3')));
+    });
     T.load = p.then(buf => { T.buf = buf; return buf; }, () => { T.fail = true; T.load = null; return null; });
     return T.load;
   },
@@ -253,6 +255,79 @@ const AU = {
     // under a line of dialogue, the theme steps back
     const d = document.getElementById('dlg'), k = d && !d.classList.contains('hide') ? .45 : 1;
     if (k !== T.duck) { T.duck = k; T.g.gain.cancelScheduledValues(a.currentTime); T.g.gain.setTargetAtTime(k, a.currentTime, .3); }
+  },
+  /* The score. The theme's instrumental is cut into four cues (music/cue-*.webm, Opus, or the .mp3 where a browser can't
+     decode Opus; the downloads carry them inline as #pifA-<name>): explore, a quiet loop; stealth, a tense one; chase,
+     a driving one for chases and fights; and a short sting for chapter cards and checkpoints. AU.mood picks the bed:
+     1 explore, 2 stealth, 3 chase, 0 nothing. Where the theme doesn't fit, music you'd hear in the world is a real CC0
+     track (MUSIC.md): the car radio's three stations and Leo's speakers. Every loop is baked to join on itself and plays
+     on its exact length (AF_LEN, in samples at 44.1 kHz). Beds crossfade over two seconds, rest while the theme, the
+     radio or the speakers play, and step back under dialogue and a sting. Files load the first time they're wanted.
+     If one can't be loaded, the old synthesised music carries on for that mood (play() below). */
+  AF_LEN: { 'cue-explore': 1232384, 'cue-stealth': 616448, 'cue-chase': 1233408, 'radio-creek': 2673664, 'radio-gulf': 2515456, 'radio-dune': 2116604, 'lofi-room': 2204997 },
+  CU_LV: { 'cue-explore': .62, 'cue-stealth': .7, 'cue-chase': .72 },
+  AF: {},
+  CU: { k: null, g: null, src: null, lv: 1, duck: 1, stingT: 0, stings: 0, last: -9 },
+  spk: false,
+  af(n) {
+    const A = this.AF, a = this.ac; if (!a) return Promise.resolve(null);
+    if (A[n]) return A[n].p;
+    const dec = ab => new Promise((res, rej) => { try { const p = a.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } });
+    const dir = document.querySelector('meta[name="pif-app"][content="pastdue"]') ? '../music/' : 'music/';
+    const get = ext => fetch(dir + n + '.' + ext).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(dec);
+    const o = A[n] = { buf: null, fail: false };
+    // a download carries the music at the very end of the file: wait until the page has been read before looking for it
+    const ready = document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve();
+    const p = ready.then(() => {
+      const inl = document.getElementById('pifA-' + n);
+      if (inl) { const b = atob(inl.textContent.trim()), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return dec(u.buffer); }
+      return /^cue-/.test(n) ? get('webm').catch(() => get('mp3')) : get('mp3');
+    });
+    o.p = p.then(buf => { o.buf = buf; return buf; }, () => { o.fail = true; return null; });
+    return o.p;
+  },
+  afFail(n) { return !!(this.AF[n] && this.AF[n].fail); },
+  // a looping source over a file's exact length
+  afLoop(n, buf, dest) {
+    const s = this.ac.createBufferSource(); s.buffer = buf; s.loop = true;
+    const L = this.AF_LEN[n] ? this.AF_LEN[n] / 44100 : buf.duration; s.loopStart = 0; s.loopEnd = Math.min(buf.duration, L);
+    s.connect(dest); s.start(); return s;
+  },
+  cuWant() {
+    if (this.TH.g || (this.rad && this.rad.st) || this.spk) return null;
+    const m = this.mood; return m === 1 ? 'cue-explore' : m === 2 ? 'cue-stealth' : m >= 3 ? 'cue-chase' : null;
+  },
+  cuTick() {
+    const a = this.ac, C = this.CU, want = this.cuWant();
+    if (want !== C.k) { this.cuFade(); C.k = want; if (want) this.cuStart(want); }
+    if (!C.g || !C.src) return;
+    const d = document.getElementById('dlg'), k = (d && !d.classList.contains('hide') ? .55 : 1) * (a.currentTime < C.stingT ? .35 : 1);
+    if (k !== C.duck) { C.duck = k; C.g.gain.cancelScheduledValues(a.currentTime); C.g.gain.setTargetAtTime(C.lv * k, a.currentTime, .3); }
+  },
+  cuStart(n) {
+    const C = this.CU, a = this.ac, g = a.createGain(); g.gain.value = 0; g.connect(this.mus);
+    C.g = g; C.src = null; C.lv = this.CU_LV[n] || .7; C.duck = 1;
+    this.af(n).then(buf => {
+      if (C.g !== g) return; if (!buf) return;   // not loaded: play() keeps the synthesised music for this mood
+      C.src = this.afLoop(n, buf, g); const t = a.currentTime;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(C.lv, t + 2);
+    });
+  },
+  cuFade() {
+    const C = this.CU, a = this.ac, g = C.g, s = C.src; C.g = null; C.src = null; if (!g) return;
+    const t = a.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 2);
+    setTimeout(() => { try { if (s) s.stop(); } catch (e) { /* done */ } try { g.disconnect(); } catch (e) { /* gone */ } }, 2300);
+  },
+  // the sting, for a chapter card or a checkpoint; the bed steps back under it. Not over the theme, which is the moment.
+  sting() {
+    const a = this.ac, C = this.CU; if (!a || this.TH.g || a.currentTime - C.last < 2) return;
+    if (typeof PD !== 'undefined' && PD.rp && !PD.rp.live) return;
+    C.last = a.currentTime;
+    this.af('cue-sting').then(buf => {
+      if (!buf) { this.sfx('stamp'); return; }
+      const s = a.createBufferSource(), g = a.createGain(); g.gain.value = .9; s.buffer = buf; s.connect(g); g.connect(this.mus);
+      s.start(); C.stings++; C.stingT = a.currentTime + buf.duration - .8; s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } };
+    });
   },
   voice(f, d, type = 'sine', v = .2, f2 = 0, t0 = 0, dest = null, atk = .01) {
     const a = this.ac; if (!a) return;
@@ -389,9 +464,14 @@ const AU = {
   },
   // the car radio: made-up stations, played by the same sequencer as the score
   STATIONS: ['Off', 'Creek 94.1', 'Gulf Drive 101', 'Dune Lo-fi 88.6'],
+  // each station is a recorded CC0 track (MUSIC.md); its synthesised version below plays only if the file can't be loaded
+  RADIO: [null, 'radio-creek', 'radio-gulf', 'radio-dune'],
   radio(st) {
-    if (!this.ac) return; if (!this.rad) { this.rad = { st: 0, g: this.ac.createGain() }; this.rad.g.gain.value = .22; this.rad.g.connect(this.out); }
-    this.rad.st = st;
+    if (!this.ac) return; if (!this.rad) { this.rad = { st: 0, g: this.ac.createGain(), src: null }; this.rad.g.gain.value = .3; this.rad.g.connect(this.out); }
+    const R = this.rad; if (R.st === st && (R.src || !st)) return;
+    R.st = st; if (R.src) { const s = R.src; R.src = null; try { s.stop(); } catch (e) { /* done */ } }
+    const n = this.RADIO[st]; if (!n) return;
+    this.af(n).then(buf => { if (!buf || R.st !== st || R.src) return; R.src = this.afLoop(n, buf, R.g); });
   },
   radioPlay(s, t, spb) {
     const st = this.rad.st, mf = n => 440 * Math.pow(2, (n - 69) / 12), G2 = this.rad.g, i = s & 15, bar = s >> 4;
@@ -441,13 +521,14 @@ const AU = {
   },
   tick() {
     const a = this.ac; if (!a || a.state !== 'running') return;
-    this.thTick();
+    this.thTick(); this.cuTick();
     const spb = 60 / 88 / 4;
     while (this.nextT < a.currentTime + .25) { this.play(this.step, this.nextT, spb); this.nextT += spb; this.step = (this.step + 1) % 64; }
   },
   play(s, t, spb) {
-    if (this.rad && this.rad.st) { this.radioPlay(s, t, spb); return; }
-    const m = this.mood; if (!m || this.TH.g) return;   // the theme playing: the mood music rests
+    if (this.rad && this.rad.st) { if (this.afFail(this.RADIO[this.rad.st])) this.radioPlay(s, t, spb); return; }
+    const m = this.mood; if (!m || this.TH.g || this.spk) return;   // the theme or the speakers playing: the mood music rests
+    if (!this.afFail(this.cuWant() || '')) return;   // the cue plays; this is only the fallback
     const bar = s >> 4, i = s & 15;
     const prog = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];
     const ch = prog[bar], mf = n => 440 * Math.pow(2, (n - 69) / 12), M = this.mus;

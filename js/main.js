@@ -75,8 +75,8 @@ function chapterDone(i) {
 function checkpoint(n) {
   if (G.free) return;
   if (G.part === 'pd' && PD.rp) { G.cp = n; return; }   // a replayed scene saves nothing
-  if (G.part === 'pd') { G.cp = n; pdSaveSet({ cp: n }); const el = $('saved'); el.classList.remove('out'); clearTimeout(checkpoint.t); checkpoint.t = setTimeout(() => el.classList.add('out'), 1800); return; }
-  TAPE.k = 0; G.cp = n; SAVE.ch = G.ch; SAVE.cp = n; SAVE.debt = G.debt; persist();
+  if (G.part === 'pd') { G.cp = n; pdSaveSet({ cp: n }); AU.sting(); const el = $('saved'); el.classList.remove('out'); clearTimeout(checkpoint.t); checkpoint.t = setTimeout(() => el.classList.add('out'), 1800); return; }
+  TAPE.k = 0; G.cp = n; SAVE.ch = G.ch; SAVE.cp = n; SAVE.debt = G.debt; persist(); AU.sting();
   const el = $('saved'); el.classList.remove('out'); clearTimeout(checkpoint.t); checkpoint.t = setTimeout(() => el.classList.add('out'), 1800);
 }
 G.fail = function (reason) {
