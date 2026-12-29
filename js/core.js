@@ -191,6 +191,7 @@ const AU = {
     this.nextT = a.currentTime + .1;
     setInterval(() => this.tick(), 40);
     if (this.TH.want) this.thGo();
+    this.af('sfx-all');   // the recorded sounds, in the background
   },
   apply() { if (this.out) this.out.gain.value = SET.snd ? .9 : 0; if (this.mus) this.mus.gain.value = SET.mus ? .34 : 0; },
   /* The theme: the trilogy's theme, the instrumental, on the title screen and menus and at a few big moments (the
@@ -264,7 +265,8 @@ const AU = {
      on its exact length (AF_LEN, in samples at 44.1 kHz). Beds crossfade over two seconds, rest while the theme, the
      radio or the speakers play, and step back under dialogue and a sting. Files load the first time they're wanted.
      If one can't be loaded, the old synthesised music carries on for that mood (play() below). */
-  AF_LEN: { 'cue-explore': 1232384, 'cue-stealth': 616448, 'cue-chase': 1233408, 'radio-creek': 2673664, 'radio-gulf': 2515456, 'radio-dune': 2116604, 'lofi-room': 2204997 },
+  AF_LEN: { 'cue-explore': 1232384, 'cue-stealth': 616448, 'cue-chase': 1233408, 'radio-creek': 2673664, 'radio-gulf': 2515456, 'radio-dune': 2116604, 'lofi-room': 2204997,
+    'amb-city': 1058400, 'amb-creek': 1058400, 'amb-souk': 1058400, 'amb-desert': 1058400, 'amb-storm': 1058400, 'amb-ac': 469736 },
   CU_LV: { 'cue-explore': .62, 'cue-stealth': .7, 'cue-chase': .72 },
   AF: {},
   CU: { k: null, g: null, src: null, lv: 1, duck: 1, stingT: 0, stings: 0, last: -9 },
@@ -273,7 +275,7 @@ const AU = {
     const A = this.AF, a = this.ac; if (!a) return Promise.resolve(null);
     if (A[n]) return A[n].p;
     const dec = ab => new Promise((res, rej) => { try { const p = a.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } });
-    const dir = document.querySelector('meta[name="pif-app"][content="pastdue"]') ? '../music/' : 'music/';
+    const dir = (document.querySelector('meta[name="pif-app"][content="pastdue"]') ? '../' : '') + (/^(sfx|amb)-/.test(n) ? 'sound/' : 'music/');
     const get = ext => fetch(dir + n + '.' + ext).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(dec);
     const o = A[n] = { buf: null, fail: false };
     // a download carries the music at the very end of the file: wait until the page has been read before looking for it
@@ -281,7 +283,7 @@ const AU = {
     const p = ready.then(() => {
       const inl = document.getElementById('pifA-' + n);
       if (inl) { const b = atob(inl.textContent.trim()), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return dec(u.buffer); }
-      return /^cue-/.test(n) ? get('webm').catch(() => get('mp3')) : get('mp3');
+      return /^(cue|sfx|amb)-/.test(n) ? get('webm').catch(() => get('mp3')) : get('mp3');
     });
     o.p = p.then(buf => { o.buf = buf; return buf; }, () => { o.fail = true; return null; });
     return o.p;
@@ -352,12 +354,28 @@ const AU = {
     const g = a.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
     s.connect(f); f.connect(g); g.connect(dest || this.fx); s.start(t, Math.random() * .5); s.stop(t + d + .05);
   },
+  /* recorded sounds (sound/sfx-all: real CC0 recordings cut into one sprite; MUSIC.md credits each one): SPR has
+     each sound's takes as [start, length] in seconds. A sound plays a take it didn't play last time, a touch higher or
+     lower, through the effects bus; until the sprite has loaded, or if it can't be, the old synthesised sound plays. */
+  SPR: {"foot_stone":[[0.0,0.35],[0.47,0.3316],[0.9216,0.3309],[1.3725,0.35],[1.8425,0.3226],[2.2851,0.3421]],"foot_sand":[[2.7472,0.4],[3.2672,0.3196],[3.7068,0.2995],[4.1263,0.4],[4.6463,0.3402],[5.1065,0.3295]],"foot_metal":[[5.5559,0.1278],[5.8038,0.0992],[6.0229,0.0806],[6.2236,0.1361],[6.4797,0.1331],[6.7328,0.1393]],"foot_wood":[[6.9921,0.2446],[7.3567,0.2446],[7.7212,0.3179],[8.1591,0.3],[8.5791,0.3],[8.9991,0.3],[9.4191,0.3]],"door":[[9.8391,0.685],[10.6441,0.4992],[11.2634,0.8475],[12.2309,0.6502]],"knock":[[13.001,0.2322],[13.3532,0.3],[13.7732,0.267],[14.1603,0.2786]],"shot":[[14.5589,0.55],[15.2289,0.55],[15.8989,0.55]],"reload":[[16.5689,1.4668]],"cock":[[18.1558,0.4103]],"click":[[18.6861,0.12],[18.9261,0.12],[19.1661,0.12],[19.4061,0.12]],"type":[[19.6461,0.12],[19.8861,0.12],[20.1261,0.12],[20.3661,0.12],[20.6061,0.12],[20.8461,0.12],[21.0861,0.12],[21.3261,0.12]],"ui":[[21.5661,0.12],[21.8061,0.12],[22.0461,0.12],[22.2861,0.12]],"press":[[22.5261,0.12],[22.7661,0.12],[23.0061,0.12],[23.2461,0.12]],"hit":[[23.4861,0.35],[23.9561,0.35],[24.4261,0.35],[24.896,0.35],[25.366,0.35]],"whip":[[25.836,0.4],[26.356,0.4],[26.876,0.4],[27.396,0.4]],"hurt":[[27.916,0.4],[28.436,0.4]],"crash":[[28.956,0.8167],[29.8927,0.6269],[30.6396,0.2438]],"topple":[[31.0034,0.9],[32.0234,0.5921],[32.7355,0.9]],"clang":[[33.7555,0.4528],[34.3283,0.9],[35.3483,0.9]],"stamp":[[36.3683,0.3367]],"whoosh":[[36.825,0.1184],[37.0634,0.0958],[37.2793,0.1382],[37.5375,0.1317]],"slash":[[37.7892,0.1271],[38.0363,0.138],[38.2943,0.1509],[38.5652,0.1344]],"cash":[[38.8196,0.5],[39.4396,0.5],[40.0596,0.5]],"coin":[[40.6796,0.35],[41.1496,0.35],[41.6196,0.35]],"pick":[[42.0895,0.2902],[42.4998,0.4],[43.0198,0.4]],"swap":[[43.5398,0.209],[43.8688,0.1858]],"horn":[[44.1745,0.4568]],"ok":[[44.7513,1.0]],"msg":[[45.8713,0.4296]]},
+  SPR_G: { foot_stone: .32, foot_sand: .34, foot_metal: .3, foot_wood: .28, door: .55, knock: .8, shot: .75, reload: .5, cock: .5, click: .35, type: .18, ui: .3,
+    press: .32, hit: .62, whip: .7, hurt: .5, crash: .62, topple: .55, clang: .4, stamp: .55, whoosh: .32, slash: .45, cash: .45, coin: .42, pick: .42, swap: .4, horn: .45, ok: .32, msg: .38 },
+  spPlay(k, g = 1, rate = 1, dest) {
+    const a = this.ac, T = this.SPR[k]; if (!a || !T) return false;
+    const o = this.AF['sfx-all']; if (!o) { this.af('sfx-all'); return false; } if (!o.buf) return false;
+    this.spL = this.spL || {}; let i = Math.floor(Math.random() * T.length); if (T.length > 1 && i === this.spL[k]) i = (i + 1) % T.length; this.spL[k] = i;
+    const [st, d] = T[i], s = a.createBufferSource(), v = a.createGain(); s.buffer = o.buf; s.playbackRate.value = rate * (.95 + Math.random() * .1);
+    v.gain.value = (this.SPR_G[k] || .4) * g; s.connect(v); v.connect(dest || this.fx); s.start(a.currentTime, st, d); return true;
+  },
   sfx(n, k = 1) {
     if (!this.ac) return;
     // warning sounds never repeat or stack: several guards spotting you at once, or one flipping in and out of view,
     // make one sound, then nothing until the gap has passed (on the audio clock, so a slow frame can't double it)
     const gap = { alert: 4, sus: 1.5, horn: 4, buzz: .8 }[n];
     if (gap) { this.last = this.last || {}; const t = this.ac.currentTime; if (t - (this.last[n] ?? -99) < gap) return; this.last[n] = t; }
+    // the far side's shots are the same recording, quieter and lower; a step is a footstep on stone
+    const rec = n === 'shotE' ? this.spPlay('shot', .45 * k, .88) : n === 'step' ? this.spPlay('foot_stone', k) : this.SPR[n] && this.spPlay(n, n === 'crash' || n === 'cock' ? k : 1);
+    if (rec) return;
     switch (n) {
       // a soft, low two-note call (not a hi-lo square-wave siren): filtered triangle, short
       case 'alert': this.soft(587, .22, .05, 0); this.soft(494, .34, .045, .16); break;
@@ -429,6 +447,7 @@ const AU = {
   // footsteps that follow the ground: soft on sand, ringing on metal, a tap on stone
   foot(surf, k = 1) {
     if (!this.ac) return;
+    if (this.spPlay('foot_' + (['sand', 'metal', 'wood'].includes(surf) ? surf : 'stone'), k)) return;
     if (surf === 'sand') this.noise(.09, .06 * k, 520, .7, 'lowpass');
     else if (surf === 'metal') { this.voice(1250 + Math.random() * 400, .06, 'triangle', .025 * k); this.noise(.04, .035 * k, 3400, 2); }
     else if (surf === 'wood') { this.voice(180 + Math.random() * 40, .05, 'sine', .05 * k); this.noise(.03, .03 * k, 1200, 1.2); }
@@ -439,12 +458,21 @@ const AU = {
     const a = this.ac; if (!a || a.state !== 'running') return;
     if (!this.ambL) {
       this.ambL = {};
-      const layer = (type, f, q, lfo) => { const s = a.createBufferSource(); s.buffer = this.nb; s.loop = true; const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = a.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.fx); s.start(0, Math.random()); if (lfo) { const o = a.createOscillator(), og = a.createGain(); o.frequency.value = lfo; og.gain.value = f * .35; o.connect(og); og.connect(fl.frequency); o.start(); } return g; };
+      const layer = (type, f, q, lfo) => { const s = a.createBufferSource(); s.buffer = this.nb; s.loop = true; const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = a.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.fx); s.start(0, Math.random()); if (lfo) { const o = a.createOscillator(), og = a.createGain(); o.frequency.value = lfo; og.gain.value = f * .35; o.connect(og); og.connect(fl.frequency); o.start(); } g.src = s; return g; };
       this.ambL.city = layer('lowpass', 180, .7); this.ambL.ac = layer('bandpass', 1100, 8); this.ambL.creek = layer('lowpass', 420, .8, .13);
       this.ambL.souk = layer('bandpass', 650, 1.4, .9); this.ambL.desert = layer('bandpass', 380, .9, .07); this.ambL.storm = layer('bandpass', 700, .6, .21);
+      for (const k in this.ambL) this.af('amb-' + k);
     }
-    const t = a.currentTime, set = (k, v) => this.ambL[k].gain.setTargetAtTime(v, t, .8);
-    set('city', (w.city || 0) * .09); set('ac', (w.city || 0) * .012); set('creek', (w.creek || 0) * .07); set('souk', (w.souk || 0) * .05); set('desert', (w.desert || 0) * .06); set('storm', (w.storm || 0) * .16);
+    // the recorded beds sit at -24 dB RMS; REC is how loud each one plays at full weight
+    const REC = { city: .55, ac: .3, creek: .5, souk: .45, desert: .45, storm: .8 };
+    for (const k in this.ambL) {
+      const L = this.ambL[k], o = this.AF['amb-' + k];
+      if (!L.rec && o && o.buf) { L.rec = this.afLoop('amb-' + k, o.buf, L); try { L.src.stop(); } catch (e) { /* stopped */ } }
+    }
+    // N: the noise layers' levels at full weight; a recorded bed plays at REC instead
+    const N = { city: .09, ac: .012, creek: .07, souk: .05, desert: .06, storm: .16 }, t = a.currentTime;
+    const set = (k, v) => { const L = this.ambL[k]; L.gain.setTargetAtTime((L.rec ? REC[k] : N[k]) * v, t, .8); };
+    set('city', w.city || 0); set('ac', w.city || 0); set('creek', w.creek || 0); set('souk', w.souk || 0); set('desert', w.desert || 0); set('storm', w.storm || 0);
   },
   gull() { const t = .0; this.voice(1900, .16, 'sine', .025, 2500, t); this.voice(2300, .2, 'sine', .02, 1700, t + .18); },
   putt() { for (let i = 0; i < 6; i++) this.noise(.06, .05, 90, 2, 'lowpass', i * .11); },

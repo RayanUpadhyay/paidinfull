@@ -45,6 +45,45 @@ Music you'd hear in the world isn't the theme. These are real tracks, all **CC0 
 
 ## In the downloads
 
-The one-file downloads carry their music inline (base64 text blocks the game decodes the first time each is wanted): both have the theme and the four cues; Paid in Full also has the three radio tracks, Past Due Leo's speakers' track. The vocal version is in neither. The Android apps carry the downloads, so they have the same.
+The one-file downloads carry their music inline (base64 text blocks the game decodes the first time each is wanted): both have the theme and the four cues; Paid in Full also has the three radio tracks, Past Due Leo's speakers' track. Both carry the recorded sounds (the sprite; Paid in Full all six ambience beds, Past Due the city's, the only one it uses). The vocal version is in neither. The Android apps carry the downloads, so they have the same.
 
-Every other sound in both games (footsteps, doors, guns, hits, the interface, the ambience) is still synthesised in code (`js/core.js`, `AU`), with no files.
+## Recorded sounds
+
+The short sounds and the ambience are real recordings, all **CC0** from OpenGameArt, with a copy of each page in `sound/licences/` (and the CC0 deed, `sound/licences/cc0-1.0.txt`). They were cut once with librosa (each take trimmed of silence, faded out and peaked at −1 dB) into one sprite, `sound/sfx-all.webm` (Opus, with `sfx-all.mp3` for browsers without it), whose takes are listed in `AU.SPR` in `js/core.js`. A sound plays a different take from last time, a touch higher or lower.
+
+| Sound | What it is | By | Source |
+| --- | --- | --- | --- |
+| Footsteps on stone (`foot_stone`, and `step`) | 6 steps from Fantozzi's Footsteps (Grass/Sand & Stone): Stone L1–R3 | qubodup | [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) |
+| Footsteps on sand (`foot_sand`) | 6 steps from the same set: Sand L1–R3 | qubodup | [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) |
+| Footsteps on metal (`foot_metal`) | the first 6 of Metal footsteps on concrete | thimras | [metal-footsteps-on-concrete](https://opengameart.org/content/metal-footsteps-on-concrete) |
+| Footsteps on wood (`foot_wood`) | wood01–03 from Different steps on wood, stone, leaves, gravel and mud, and 4 steps cut from Steps in wood floor | tinyworlds; mikeask | [different-steps-on-wood-stone-leaves-gravel-and-mud](https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud) |
+| Doors (`door`) | DoorOpen01–04 from Door Open, Door Close Set | qubodup | [door-open-door-close-set](https://opengameart.org/content/door-open-door-close-set) |
+| A knock (`knock`) | wood_hit_01–04 from 100 CC0 metal and wood SFX | rubberduck | [100-cc0-metal-and-wood-sfx](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) |
+| Gunshots (`shot`, and `shotE` quieter and lower) | 3 shots cut from Gunshots: 22 Pistol | kurt | [gunshots](https://opengameart.org/content/gunshots) |
+| Reloading and cocking (`reload`, `cock`) | gunreload1 and shotguncock from Gun reload sounds | springyspringo | [gun-reload-sounds](https://opengameart.org/content/gun-reload-sounds) |
+| Clicks, typing, the interface and presses (`click`, `type`, `ui`, `press`) | 20 single keystrokes from Keyboard Soundpack #1 | unicaegames | [keyboard-soundpack-1-typing-and-single-keystrokes](https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes) |
+| Punches (`hit`) | Punch01–05 from Punch | qubodup | [punch](https://opengameart.org/content/punch) |
+| A heavy blow (`whip`) | hit01–04 from 37 hits/punches | qubodup | [37-hitspunches](https://opengameart.org/content/37-hitspunches) |
+| Getting hurt (`hurt`) | ImpactMeat01–02 from Impact | qubodup | [impact](https://opengameart.org/content/impact) |
+| A stamp (`stamp`) | ImpactWood from Impact | qubodup | [impact](https://opengameart.org/content/impact) |
+| Crashes and things falling over (`crash`, `topple`) | metal_falling_01–03 and falling_02–04 from 75 CC0 breaking / falling / hit sfx | rubberduck | [75-cc0-breaking-falling-hit-sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) |
+| Clangs (`clang`) | markers 2–4 from 33 metal clang sounds from cast iron pans | bart | [33-metal-clang-sounds-cast-iron-pans](https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans) |
+| Whooshes and slashes (`whoosh`, `slash`) | swish-1–4 and swish-5–8 from Swishes Sound Pack | artisticdude | [swishes-sound-pack](https://opengameart.org/content/swishes-sound-pack) |
+| Cash and coins (`cash`, `coin`) | 6 jingles cut from coin sounds | syncopika | [coin-sounds](https://opengameart.org/content/coin-sounds) |
+| Picking something up (`pick`) | keys_01–03 from 100 CC0 metal and wood SFX | rubberduck | [100-cc0-metal-and-wood-sfx](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) |
+| Switching (`swap`) | switch_01–02 from 100 CC0 SFX #2 | rubberduck | [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) |
+| A car horn (`horn`) | car_horn from Car Sound Effects Pack (Low Quality) | ggbotnet | [car-sound-effects-pack-low-quality](https://opengameart.org/content/car-sound-effects-pack-low-quality) |
+| Done, and a message (`ok`, `msg`) | bell_01 and bell_02 from 100 CC0 SFX | rubberduck | [100-cc0-sfx](https://opengameart.org/content/100-cc0-sfx) |
+
+The ambience beds are 24-second loops (the last two seconds crossfaded into the start, levelled to −24 dB RMS), `sound/amb-<name>.webm` and `.mp3`, mixed by where you are as before:
+
+| Sound | What it is | By | Source |
+| --- | --- | --- | --- |
+| The city (`amb-city`) | 24 s of High traffic road sounds (gatve Varniu 2), from 10 s | ignasd | [high-traffic-road-sounds](https://opengameart.org/content/high-traffic-road-sounds) |
+| Air conditioners (`amb-ac`, under the city) | loop_machine_02 from 100 CC0 SFX #2, whole | rubberduck | [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) |
+| The creek (`amb-creek`) | 24 s of Park ambiences: river, from 120 s | thimras | [park-ambiences](https://opengameart.org/content/park-ambiences) |
+| The souk (`amb-souk`) | 24 s of AMB Outside 1 (an outdoor bed: there's no CC0 market crowd on OpenGameArt), from 2 s | kresiek-the-furry | [amb-outside-1](https://opengameart.org/content/amb-outside-1) |
+| The desert (`amb-desert`) | 24 s of Park ambiences: wind, from 60 s | thimras | [park-ambiences](https://opengameart.org/content/park-ambiences) |
+| The storm (`amb-storm`) | 24 s of Storm Arwen 2022, from 40 s | tsorthan-grove | [storm-arwen-2022](https://opengameart.org/content/storm-arwen-2022) |
+
+Still synthesised, on purpose: the warning tones (`alert`, `sus`, `buzz`, `fail`), a ricochet (`ric`), a hit marker (`hitm`), the engine, sirens, gulls, the far shot through walls, the held note and the room hum. They're signals rather than things in the world. If the recordings can't be loaded, every sound falls back to its old synthesised version.

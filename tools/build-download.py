@@ -65,7 +65,11 @@ assert 'theme-full' not in html, 'the vocal version must not be in a download'
 # (#pifA-<name>, decoded by core.js's AU.af the first time each is wanted). Paid in Full has the car radio's three
 # stations; Past Due has Leo's speakers.
 files = ['cue-explore.webm', 'cue-stealth.webm', 'cue-chase.webm', 'cue-sting.webm'] + (['lofi-room.mp3'] if PD else ['radio-creek.mp3', 'radio-gulf.mp3', 'radio-dune.mp3'])
-blocks = ''.join(f'<script type="text/plain" id="pifA-{os.path.splitext(f)[0]}">' + base64.b64encode(open(os.path.join(ROOT, 'music', f), 'rb').read()).decode() + '</script>\n' for f in files)
+# The recorded sounds (sound/: the sprite of short sounds and the ambience beds) go in too: Past Due only uses the
+# city's bed, Paid in Full all six.
+snd = ['sfx-all.webm'] + (['amb-city.webm'] if PD else ['amb-' + k + '.webm' for k in ('city', 'ac', 'creek', 'souk', 'desert', 'storm')])
+src = [('music', f) for f in files] + [('sound', f) for f in snd]
+blocks = ''.join(f'<script type="text/plain" id="pifA-{os.path.splitext(f)[0]}">' + base64.b64encode(open(os.path.join(ROOT, d, f), 'rb').read()).decode() + '</script>\n' for d, f in src)
 html, n = re.subn(r'</body>', lambda _: blocks + '</body>', html, count=1)
 assert n == 1, 'no </body> for the music'
 
