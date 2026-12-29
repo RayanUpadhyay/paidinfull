@@ -64,7 +64,7 @@ assert 'theme-full' not in html, 'the vocal version must not be in a download'
 # the score's beds (CC0 tracks), the sting and the quiet hint (from the theme) and the CC0 tracks the game plays, inline the same way
 # (#pifA-<name>, decoded by core.js's AU.af the first time each is wanted). Paid in Full has the car radio's three
 # stations; Past Due has Leo's speakers.
-files = ['cue-explore.webm', 'cue-stealth.webm', 'cue-chase.webm', 'cue-sting.webm', 'cue-hint.webm'] + (['lofi-room.mp3'] if PD else ['radio-creek.mp3', 'radio-gulf.mp3', 'radio-dune.mp3'])
+files = ['cue-explore.webm', 'cue-stealth.webm'] + (['cue-chase.webm'] if PD else ['cue-dread.webm', 'cue-imran.webm', 'cue-hunt.webm']) + ['cue-sting.webm', 'cue-hint.webm'] + (['lofi-room.mp3'] if PD else ['radio-creek.mp3', 'radio-gulf.mp3', 'radio-dune.mp3'])
 # The recorded sounds (sound/: the sprite of short sounds and the ambience beds) go in too: Past Due only uses the
 # city's bed, Paid in Full all six.
 snd = ['sfx-all.webm'] + (['amb-city.webm'] if PD else ['amb-' + k + '.webm' for k in ('city', 'ac', 'creek', 'souk', 'desert', 'storm')])

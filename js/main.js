@@ -88,7 +88,7 @@ G.fail = function (reason) {
 
 /* ---------- level setup helpers (used by the chapters) ---------- */
 function setLevel(L) {
-  AU.siren(false);
+  AU.siren(false); AU.cue = null;
   G.level = L; G.guards = []; G.npcs = []; G.cars = []; G.items = []; G.pickups = []; G.props = []; G.drops = []; G.shims = []; G.throws = []; G.posts = null; G.pursuit = null; G.hold = null; G.prompt = null;
   PT.length = 0; SKID.length = 0; TRAF.want = 0; G.target = null; setObj('');
   P.mode = 'foot'; P.car = null; P.sneak = false; IN.sneak = false; P.carry = false; P.coins = 0; P.goal = null; P.vx = P.vy = 0;
@@ -675,14 +675,14 @@ function showMenu() {
   for (const id of ['phone', 'chap', 'skip']) $(id).classList.add('hide');
   document.body.classList.remove('cine', 'carded', 'paused'); document.body.classList.add('menu');
   $('menu').classList.remove('hide'); replayLogo($('menu')); AU.theme('menu');
-  if (PDAPP) { pdMenu(); G.part = 'pd'; AU.mood = 1; AU.engine(false, 0); AU.siren(false); return; }
+  if (PDAPP) { pdMenu(); G.part = 'pd'; AU.mood = 1; AU.cue = null; AU.engine(false, 0); AU.siren(false); return; }
   const cont = SAVE.started && !(SAVE.done && SAVE.ch === LAST_CH && SAVE.cp === 0);
   $('mCont').classList.toggle('hide', !cont);
   $('mContS').textContent = cont ? (SAVE.ch === 0 ? 'Prologue' : 'Chapter ' + SAVE.ch) + ' · ' + CHAPTERS[SAVE.ch].name + (SAVE.cp ? ' · checkpoint' : '') : '';
   // a copy with no manifest can't be installed as an app
   document.querySelectorAll('[data-act="install"]').forEach(b => b.classList.toggle('hide', !document.querySelector('link[rel="manifest"]')));
   G.part = 1;
-  AU.mood = 1; AU.engine(false, 0); AU.siren(false);
+  AU.mood = 1; AU.cue = null; AU.engine(false, 0); AU.siren(false);
 }
 function replayLogo(el) {
   el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
@@ -729,7 +729,7 @@ function togglePause(on) {
 }
 function showFail(reason) {
   const R = { pdstamped: G.ch === 4 ? ['Stamped', 'Two agents reached Leo while he was frozen. Stay behind the blocks, shoot the slates off the agents who are aiming, and roll when a Stamp is coming.'] : ['Stamped', 'The agent reached Leo. Keep more than a few steps ahead, so his slate never stays on you, and lead him close to Wukong.'], pddown: ['Down', 'Leo’s health ran out. Fight from behind the barricades, keep moving, and pick up the patch kits Vox throws you.'], pdko: ['Knocked out', 'Vance won the fist fight. When his arm goes back, block or dodge, then hit him while he’s open. Mashing light punches gets you caught.'], pdcaught: ['Stamped', 'A Registry agent reached Leo. Keep ahead of them, and in the server room swing Rack 07’s door when they’re close behind.'], caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'], pdgate: ['Stamped', 'The agents at the moon gate got three hits in. Wait for the raised slate, then hit while it’s open: those hits count double.'], pdheard: ['Heard', 'An agent heard Leo. In the dark, move slowly or crouch near them; running makes noise, and noise brings them over.'], pdseen: ['Seen', 'A Registry agent saw Leo. Stay low in a hiding place while their light passes, and move only when no light is on you. Go where they have already looked.'] }[reason] || ['Failed', ''];
-  $('failT').textContent = R[0]; $('failS').textContent = R[1]; $('fail').classList.remove('hide'); AU.mood = 1; if (!IN.touch) setTimeout(focusFirst, 30);
+  $('failT').textContent = R[0]; $('failS').textContent = R[1]; $('fail').classList.remove('hide'); AU.mood = 1; AU.cue = null; if (!IN.touch) setTimeout(focusFirst, 30);
 }
 function panel(html) { $('panelB').innerHTML = html; $('panel').classList.remove('hide'); if (!IN.touch) setTimeout(focusFirst, 30); }
 function settingsHTML() {
@@ -764,7 +764,7 @@ function showCredits(after) {
   // Part 1's credits run for a few seconds, then the scene after them (a teaser for the sequel); "After the credits" replays it
   clearTimeout(showCredits.t); if (G.part === 1 && !after) { const r = G.run; showCredits.t = setTimeout(() => { if (G.mode === 'credits' && G.run === r) postCredits(); }, 7000); }
   G.mode = 'credits'; G.level = null; hideOverlays(); document.body.classList.remove('cine', 'carded'); document.body.classList.add('menu');
-  $('credits').classList.remove('hide'); replayLogo($('credits')); AU.theme('credits'); AU.mood = 1; AU.engine(false, 0); AU.sfx('stamp');
+  $('credits').classList.remove('hide'); replayLogo($('credits')); AU.theme('credits'); AU.mood = 1; AU.cue = null; AU.engine(false, 0); AU.sfx('stamp');
 }
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.sens != null) { SET.sens = +e.target.value; store.set('sens', SET.sens); } });
 document.addEventListener('click', e => {

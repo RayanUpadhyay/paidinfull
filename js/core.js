@@ -170,7 +170,7 @@ function advTap() { tapAdv = true; }
 
 /* ---------------- audio (the theme, its cues and a few CC0 tracks from files, loaded when first wanted; sounds synthesised) ---------------- */
 const AU = {
-  ac: null, out: null, mus: null, fx: null, nb: null, eng: null, mood: 0, step: 0, nextT: 0, sirenT: 0,
+  ac: null, out: null, mus: null, fx: null, nb: null, eng: null, mood: 0, cue: null, step: 0, nextT: 0, sirenT: 0,
   init() {
     if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
@@ -275,9 +275,9 @@ const AU = {
      on its exact length (AF_LEN, in samples at 44.1 kHz). Beds crossfade over two seconds, rest while the theme, the
      radio or the speakers play, and step back under dialogue and a sting. Files load the first time they're wanted.
      If one can't be loaded, the old synthesised music carries on for that mood (play() below). */
-  AF_LEN: { 'cue-explore': 2113536, 'cue-stealth': 1783808, 'cue-chase': 1776128, 'radio-creek': 2673664, 'radio-gulf': 2515456, 'radio-dune': 2116604, 'lofi-room': 2204997,
+  AF_LEN: { 'cue-explore': 2113536, 'cue-stealth': 1783808, 'cue-chase': 1776128, 'cue-dread': 1724928, 'cue-imran': 1954304, 'cue-hunt': 1870848, 'radio-creek': 2673664, 'radio-gulf': 2515456, 'radio-dune': 2116604, 'lofi-room': 2204997,
     'amb-city': 1058400, 'amb-creek': 1058400, 'amb-souk': 1058400, 'amb-desert': 1058400, 'amb-storm': 1058400, 'amb-ac': 469736 },
-  CU_LV: { 'cue-explore': .62, 'cue-stealth': .7, 'cue-chase': .72 },
+  CU_LV: { 'cue-explore': .62, 'cue-stealth': .7, 'cue-chase': .72, 'cue-dread': .7, 'cue-imran': .7, 'cue-hunt': .72 },
   AF: {},
   CU: { k: null, g: null, src: null, lv: 1, duck: 1, stingT: 0, stings: 0, last: -9, hintT: 0, hints: 0 },
   spk: false,
@@ -307,7 +307,19 @@ const AU = {
   },
   cuWant() {
     if (this.TH.g || (this.rad && this.rad.st) || this.spk || (this.ac && this.ac.currentTime < this.CU.hintT)) return null;
-    const m = this.mood; return m === 1 ? 'cue-explore' : m === 2 ? 'cue-stealth' : m >= 3 ? 'cue-chase' : null;
+    if (this.cue != null) return this.cue || null;   // the chapter's own cue for this beat ('' is no music, just the place)
+    return this.bedFor(this.mood);
+  },
+  // the bed for a gameplay mood. Paid in Full's chases and fights are dark (The Hunt); the sequel keeps its own chase.
+  bedFor(m) {
+    const pd = typeof G !== 'undefined' && G.part === 'pd';
+    return m === 1 ? 'cue-explore' : m === 2 ? 'cue-stealth' : m >= 3 ? (pd ? 'cue-chase' : 'cue-hunt') : null;
+  },
+  /* A chapter sets the music for a story beat, over the gameplay mood: a cue's name, '' for no music (just the place),
+     or null to go back to the mood. A new level clears it. A scene's tape records it, so a replay sounds the same. */
+  score(k) {
+    this.cue = k === undefined ? null : k;
+    if (typeof tapeEv === 'function') tapeEv('bed', this.cue != null ? this.cue : this.bedFor(this.mood) || '');
   },
   cuTick() {
     const a = this.ac, C = this.CU, want = this.cuWant();

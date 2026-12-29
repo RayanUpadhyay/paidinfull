@@ -17,7 +17,10 @@ const SPY = () => {
   }, 20);
 };
 // each bed's loop length (s), so a test knows which file is playing: the CC0 tracks, not the theme's old cuts
-const LEN = { 'cue-explore': 47.9, 'cue-stealth': 40.4, 'cue-chase': 40.3, 'cue-hint': 27.9 };
+const LEN = { 'cue-explore': 47.9, 'cue-stealth': 40.4, 'cue-chase': 40.3, 'cue-hint': 27.9, 'cue-dread': 39.1, 'cue-imran': 44.3, 'cue-hunt': 42.4 };
+// what each bed sounds like, so a story beat can say what it needs: the darbuka chase is upbeat (its own page says so)
+const FEEL = { 'cue-explore': 'quiet', 'cue-stealth': 'tense', 'cue-dread': 'tense', 'cue-imran': 'urgent', 'cue-hunt': 'urgent', 'cue-chase': 'upbeat' };
+const feel = k => k ? FEEL[k] || '?' : 'silence';
 const has = (bufs, n) => bufs.some(d => Math.abs(d - LEN[n]) < .2);
 const S = () => ({ th: AU.TH.want, thLv: AU.TH.lv, hints: AU.CU && AU.CU.hints, k: AU.CU && AU.CU.k, src: !!(AU.CU && AU.CU.src && AU.CU.src.buffer), loop: !!(AU.CU && AU.CU.src && AU.CU.src.loop), syn: window.__syn, bufs: window.__bufs.slice(-6), stings: AU.CU && AU.CU.stings, mood: AU.mood, rad: AU.rad && AU.rad.src ? Math.round(AU.rad.src.buffer.duration) : 0, spk: !!AU.spk });
 const playing = () => PIF.G.mode === 'play' && !PIF.G.scene && !PIF.G.card;
@@ -31,7 +34,7 @@ const playing = () => PIF.G.mode === 'play' && !PIF.G.scene && !PIF.G.card;
       check('PiF chapter 1 plays the explore bed (Lights at Night)', a.k === 'cue-explore' && a.src && a.loop && a.syn === 0 && has(a.bufs, 'cue-explore'), a);
       const st0 = a.stings;
       await ev(() => { AU.mood = 3; }); await p.waitForTimeout(3000); const b = await ev(S);
-      check('PiF a chase plays the chase bed (Darbuka Chase)', b.k === 'cue-chase' && b.src && b.syn === 0 && has(b.bufs, 'cue-chase'), b);
+      check('PiF a chase plays the dark chase bed (The Hunt), not the darbuka', b.k === 'cue-hunt' && b.src && b.syn === 0 && has(b.bufs, 'cue-hunt'), b);
       await ev(() => { AU.mood = 2; }); await p.waitForTimeout(3000); const b2 = await ev(S);
       check('PiF stealth plays the stealth bed (Espionage)', b2.k === 'cue-stealth' && b2.src && b2.syn === 0 && has(b2.bufs, 'cue-stealth'), b2);
       await ev(() => { AU.mood = 1; AU.radio(1); }); await p.waitForTimeout(3000); await ev(() => { window.__syn = 0; }); await p.waitForTimeout(1500); const c = await ev(S);
@@ -65,8 +68,43 @@ const playing = () => PIF.G.mode === 'play' && !PIF.G.scene && !PIF.G.card;
       await p.waitForTimeout(3000); await ev(() => { window.__syn = 0; }); await p.waitForTimeout(1500);
       const a = await ev(S); check('PiF Deira opens with no music, just the souk', a.mood === 0 && a.k === null && a.syn === 0 && a.th === null, a);
       await T.until(() => AU.mood === 3, 90000); await p.waitForTimeout(3500); const b = await ev(S);
-      check('PiF then the chase brings in the chase bed', b.k === 'cue-chase' && b.src, b);
+      check('PiF then the chase brings in the chase bed (The Hunt)', b.k === 'cue-hunt' && b.src, b);
+      // after the chase, Noor and Leo on the creek: quiet
+      await ev(() => { const d = PIF.G.level.marks.dock; PIF.P.x = d.x; PIF.P.y = d.y; }); await T.until(() => PIF.G.card === 'creek', 30000); await p.waitForTimeout(3500);
+      const c = await ev(S); check('PiF Deira: the talk on the creek has no music (silence)', feel(c.k) === 'silence', { feel: feel(c.k), ...c });
     } catch (e) { check('PiF Deira', false, { err: e.message.slice(0, 200) }); }
+    await T.b.close(); }
+  // the score follows the story, not only the gameplay. Chapter 4, Dhow Wharf, beat by beat: the creek on the way in
+  // (silence), the cargo yard hunted on foot (tense), Imran at the gate (urgent), and after him (silence)
+  { const T = await open(), { p, ev } = T; await p.addInitScript(SPY);
+    try { await T.start('ch=4'); await T.until(() => PIF.G.mode === 'play' && PIF.G.scene, 90000); await p.waitForTimeout(3000);
+      const a = await ev(S); check('PiF ch4 the abra puts in: no music, just the creek', feel(a.k) === 'silence', { feel: feel(a.k), ...a });
+      await T.until(() => PIF.G.cp >= 1 && PIF.G.mode === 'play' && !PIF.G.scene && !PIF.G.card, 120000); await p.waitForTimeout(3500);
+      const b = await ev(S); check('PiF ch4 the cargo yard, hunted: tense (not the upbeat chase)', feel(b.k) === 'tense' && b.src && has(b.bufs, b.k), { feel: feel(b.k), ...b });
+      await ev(() => { PIF.P.y = 24 * T; }); await T.until(() => PIF.G.guards.some(g => g.key === 'imran' && g.state === 'alert') || PIF.G.scene, 30000); await p.waitForTimeout(3500);
+      const c = await ev(S); check('PiF ch4 Imran at the gate: urgent', feel(c.k) === 'urgent' && c.src, { feel: feel(c.k), ...c });
+      for (let i = 0; i < 60 && await ev(() => PIF.G.scene); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(250); }
+      await ev(() => { const im = PIF.G.guards.find(g => g.key === 'imran'); if (im) im.hp = 40; });
+      await T.until(() => PIF.G.won, 30000); await p.waitForTimeout(3500);
+      const d = await ev(S); check('PiF ch4 Imran on the ground, the SUV: silence', feel(d.k) === 'silence', { feel: feel(d.k), ...d });
+    } catch (e) { check('PiF ch4', false, { err: e.message.slice(0, 200), errs: T.errs.slice(0, 3) }); }
+    if (T.errs.length) check('PiF ch4 errors', false, T.errs.slice(0, 3));
+    await T.b.close(); }
+  // Chapter 5, Karama: Nani's flat is quiet; the streets with Kesar's men in them are tense
+  { const T = await open(), { p, ev } = T; await p.addInitScript(SPY);
+    try { await T.start('ch=5'); await T.until(() => PIF.G.card === 'flat', 90000); await p.waitForTimeout(3500);
+      const a = await ev(S); check("PiF ch5 Nani's flat: silence", feel(a.k) === 'silence', { feel: feel(a.k), ...a });
+      await T.until(() => PIF.G.cp >= 1 && PIF.G.mode === 'play' && !PIF.G.scene && !PIF.G.card, 150000); await p.waitForTimeout(3500);
+      const b = await ev(S); check("PiF ch5 the walk past Kesar's men: tense", feel(b.k) === 'tense' && b.src, { feel: feel(b.k), ...b });
+    } catch (e) { check('PiF ch5', false, { err: e.message.slice(0, 200) }); }
+    await T.b.close(); }
+  // Chapter 6, the desert road: the chase is urgent; once they're lost, the dawn and the call with his father are quiet
+  { const T = await open(), { p, ev } = T; await p.addInitScript(SPY);
+    try { await T.start('ch=6&cp=2'); await T.until(() => PIF.G.mode === 'play' && !PIF.G.scene && !PIF.G.card && PIF.G.pursuit, 120000); await p.waitForTimeout(3500);
+      const a = await ev(S); check('PiF ch6 the chase into the dunes: urgent', feel(a.k) === 'urgent' && a.src, { feel: feel(a.k), ...a });
+      await ev(() => endPursuit()); await p.waitForTimeout(3500);
+      const b = await ev(S); check('PiF ch6 lost them, the drive to the camp: silence (not the spy bed)', feel(b.k) === 'silence', { feel: feel(b.k), ...b });
+    } catch (e) { check('PiF ch6', false, { err: e.message.slice(0, 200) }); }
     await T.b.close(); }
   // the cues can't be loaded: the synthesised music carries on
   { const T = await open(), { p, ev } = T; await p.addInitScript(SPY);

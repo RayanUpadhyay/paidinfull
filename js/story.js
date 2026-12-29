@@ -518,12 +518,14 @@ async function ch1(cp) {
       const x = lerp(van.x, ax, f) - Math.sin(van.a) * sd * 46, y = lerp(van.y, ay, f) + Math.cos(van.a) * sd * 46;
       const g = spawnKind({ route: [tileNear(L, x, y)], kind }, 'man', true); g.temp = true; g.delay = .4 + Math.random() * .6; return g;
     });
+    AU.score('cue-hunt');   // a fight with strangers over the parcels: urgent
     setObj('They want the van. Take them down or drive away');
     toast("These aren't Kesar's men. Fight from cover, or put your foot down.", 5);
     await until(() => allDown(men) || (P.car === van && dist(van.x, van.y, d.x, d.y) > 700));
     void amb;
   }
   G.won = true; setObj('');
+  AU.score('');   // then quiet: Kesar's text, and the first message home
   await phone('kesar', [['them', 'The men at the café think my parcels are theirs.'], ['me', 'You could have told me.'], ['them', 'Now you know what you carry.'], ['them', 'Two parcels. AED 1,000 off your father\'s book.'], ['them', 'Interest this week: AED 2,100.'], ['me', "That's more than I made."], ['them', 'Then work faster. Marina tomorrow night.']]);
   debtTo(180600); await playWait(1.4);
   AU.hint();   // the first quiet hint of the theme: the first message home
@@ -589,7 +591,7 @@ async function ch2(cp) {
   } else toast('You have the phone. Get back to the promenade.');
   await until(() => nearP(L.marks.exit, 60));
   G.won = true; setObj('');
-  noor.x = L.marks.noorOut.x + 120; noor.y = L.marks.noorOut.y;
+  noor.x = L.marks.noorOut.x + 120; noor.y = L.marks.noorOut.y; AU.score('');   // the ledger: no music, just the marina
   await scene(async () => {
     await camTo(P.x + 40, P.y, 360, .6);
     await walkTo(noor, P.x + 46, P.y + 6, 90); faceTo(noor, P); faceTo(P, noor);
@@ -642,6 +644,7 @@ async function ch3(cp) {
   setObj('Get to the abra dock', L.marks.dock);
   await until(() => nearP(L.marks.dock, 50));
   G.won = true; setObj('');
+  AU.score('');   // after the chase, on the creek: quiet
   await card('creek', async () => {
     caption('Dubai Creek', '04:20');
     await wait(1);
@@ -658,7 +661,9 @@ async function ch3(cp) {
 
 // Chapter 4: the abra puts in at the dhow wharf, and Imran is already there
 async function chWharf(cp) {
-  const L = setLevel(buildWharf()); AU.mood = cp <= 0 ? 0 : 3; giveGun(30); P.coins = 3; refAt(L, walkNear(L, Math.round(L.marks.start.x / T) - 2, Math.round(L.marks.start.y / T) + 3), 'paper');
+  // the score, by beat: the creek on the way in (no music), the cargo yard hunted on foot (dread), Imran at the gate
+  // (his cue), and after him only the creek again
+  const L = setLevel(buildWharf()); AU.mood = 0; AU.score(cp <= 0 ? '' : 'cue-dread'); giveGun(30); P.coins = 3; refAt(L, walkNear(L, Math.round(L.marks.start.x / T) - 2, Math.round(L.marks.start.y / T) + 3), 'paper');
   spawnGuards(L, 'man');
   [[7, 9], [26, 14], [42, 18], [15, 27]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
   G.pickups.push({ x: 33.5 * T, y: 9 * T, type: 'gun', kind: 'shotgun', n: 12 });
@@ -679,7 +684,7 @@ async function chWharf(cp) {
       await camTo(25 * T, 18 * T, 900, 1.4); await wait(.6);
     });
     noor.x = -999;
-    checkpoint(1); AU.mood = 3;
+    checkpoint(1); AU.score('cue-dread');
   } else noor.x = -999;
   if (G.cp <= 1) {
     if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
@@ -695,6 +700,7 @@ async function chWharf(cp) {
   const hv = spawnKind({ route: [[23, 30]], kind: 'heavy' }, 'man', false);
   setObj('Get to the street', L.marks.exit);
   await until(() => P.y > 23.5 * T || im.state === 'alert');
+  AU.score('cue-imran');
   if (im.state !== 'down') {
     await scene(async () => {
       await camTo(lerp(P.x, im.x, .5), lerp(P.y, im.y, .5), 520, .6); faceTo(im, P);
@@ -707,7 +713,7 @@ async function chWharf(cp) {
   await until(() => im.state === 'down' || im.hp < 80);
   for (const g of G.guards) g.passive = true;
   if (im.state !== 'down') knockDown(im, 'shot');
-  G.won = true; setObj('');
+  G.won = true; setObj(''); AU.score('');   // Imran on the ground: no music, the creek
   const getaway = addCar('suv', 40 * T, 33.5 * T, Math.PI, { parked: true, col: '#f2f2f2' });
   await scene(async () => {
     await camTo(im.x, im.y, 420, .6);
@@ -722,7 +728,7 @@ async function chWharf(cp) {
 
 // Chapter 4: hiding at Noor's family flat, a walk for Nani's medicine, and what Leo hasn't said to his father
 async function chKarama(cp) {
-  const L = setLevel(buildCity()); TRAF.want = 8; AU.mood = 1; giveGun(30); P.coins = 2;
+  const L = setLevel(buildCity()); TRAF.want = 8; AU.mood = 1; AU.score(''); giveGun(30); P.coins = 2;   // Nani's flat: quiet
   const home = walkNear(L, 31, 50), pharm = walkNear(L, 23, 60);
   L.deco({ t: 'sign', x: pharm.x, y: pharm.y - 26, text: '+ PHARMACY  صيدلية', col: '#5aff8a', size: 15, z: 34 }); L.light(pharm.x, pharm.y, 180, '#5aff8a', .7);
   L.deco({ t: 'sign', x: home.x + 28, y: home.y, text: 'KARAMA  كرامة', col: '#ffcf7a', size: 12, z: 40 });
@@ -747,7 +753,7 @@ async function chKarama(cp) {
     await backRoom(stall);
     checkpoint(1);
   }
-  spawnMen();
+  spawnMen(); AU.score('cue-dread');   // Kesar's men in the streets, some with knives
   // the favour: the two of Kesar's men nearest the tea stall sit down for a long tea
   if (G.flags.tea) {
     const near = G.guards.filter(g => g.kind !== 'torch').sort((a, b) => dist(a.x, a.y, stall.x, stall.y) - dist(b.x, b.y, stall.x, stall.y)).slice(0, 2);
@@ -772,7 +778,7 @@ async function chKarama(cp) {
   }
   setObj("Get to the back stairs of Noor's building", back);
   await until(() => nearP(back, 40));
-  G.won = true; setObj('');
+  G.won = true; setObj(''); AU.score('');
   await card('flat', async () => {
     caption('Karama', '05:20');
     AU.theme('beat');   // one of two story beats that get the theme: it stops on the knock
@@ -926,6 +932,7 @@ async function chDesert(cp) {
   setObj('Lose them in the dunes');
   await until(() => !G.pursuit);
   bark('noor', "They won't follow us into the sand. They'll wait for us to come out.", 5);
+  AU.score('');   // lost them: the dawn, and the call with his father, with no music
   setObj("Find Noor's cousin's camp", L.marks.camp);
   await until(() => P.car && dist(P.car.x, P.car.y, L.marks.camp.x, L.marks.camp.y) < 120 && P.car.sp < 60);
   G.won = true; setObj('');
@@ -1090,7 +1097,7 @@ async function chPort(cp) {
   } else { kes = addNPC('kesar', 26.6 * T, 8.35 * T, Math.PI / 2); for (const d of L.doors) d.want = 1; }
   // beat 4: the gate. The alarm's up, and Imran and two men are in the open gate
   if (cp >= 4) placePlayer(mk.road.x, mk.road.y, Math.PI);
-  L.alarm = true; AU.mood = 3; AU.sfx('alert');
+  L.alarm = true; AU.mood = 3; AU.score('cue-imran'); AU.sfx('alert');   // Imran again, with his cue
   for (const g of G.guards) if (g !== nm && g.state !== 'down') { g.last = { x: mk.door.x, y: mk.door.y + 40 }; g.state = 'search'; g.searchT = 12; g.sus = .5; }
   const im = spawnKind({ route: [[3, 12]], kind: 'runner', look: 'imran', hp: 340 }, 'imran', false);
   const m1 = spawnKind({ route: [[3, 10]] }, 'guard', false), m2 = spawnKind({ route: [[4, 14]] }, 'guard', false);
@@ -1099,7 +1106,7 @@ async function chPort(cp) {
   toast('The alarm is up. Imran is in the gate.', 4);
   await until(() => im.state === 'down' || im.hp < 80);
   for (const g of G.guards) g.passive = true;
-  AU.mood = 0;
+  AU.mood = 0; AU.score('');
   await portClimax(L, im, [m1, m2], kes, car);
   // Noor flashes her headlights from the gate
   side(async () => { for (let i = 0; i < 2; i++) { car.parked = true; await wait(.25); car.parked = false; await wait(.25); } });

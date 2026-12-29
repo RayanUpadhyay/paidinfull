@@ -26,17 +26,53 @@ From the theme there's also:
 
 ## The score: CC0 beds, not the theme
 
-What plays under the games themselves (`js/core.js`, `AU.CU`, `AU.mood`) is three CC0 tracks from OpenGameArt, none of them built from the theme. Each is cut on bar lines (beats found with librosa), with its last 1.5 s crossfaded into its start so it joins on itself, and levelled to the loudness the old cues had; Opus at 64 kbps and MP3 at 96 kbps.
+What plays under the games themselves (`js/core.js`, `AU.CU`, `AU.mood`, `AU.score`) is six CC0 tracks from OpenGameArt, none of them built from the theme. Each is cut on bar lines (beats found with librosa), with its last 1.5 s crossfaded into its start so it joins on itself, and levelled to the loudness the old cues had; Opus at 64 kbps and MP3 at 96 kbps.
 
 | File | Title | Artist | Source | Licence | Section | What it's for |
 | --- | --- | --- | --- | --- | --- | --- |
 | `music/cue-explore.webm` | Lights at Night | Tsorthan Grove | https://opengameart.org/content/lights-at-night | CC0 1.0 | 24 bars from 1:02.9, 47.9 s loop | Exploring Dubai at night (mood 1): Paid in Full's chapters when nothing's after Leo; Past Due: the flat in Chapter 1, Mandalink island, the quiet after the siege |
 | `music/cue-stealth.webm` | Espionage | HaelDB | https://opengameart.org/content/espionage | CC0 1.0 (the page also offers OGA-BY 3.0) | 20 bars from 0:04.2, 40.4 s loop | Sneaking (mood 2): Paid in Full's stealth; Past Due: Registry HQ, the agents in the room, the tunnel |
-| `music/cue-chase.webm` | Blow the day with a darbuka + Chase (remix) | glitchart, remixing Adiutorium's "Chase" and "Darbuka Delight" (both CC0) | https://opengameart.org/content/blow-the-day-with-a-darbuka-chase-adiutorium-remixed | CC0 1.0 | 24 bars from 0:25.3, 40.3 s loop | Chases and fights (mood 3): police pursuits, the desert road, brawls; Past Due: the run through the passage, the portal fight, the siege, Vance |
+| `music/cue-chase.webm` | Blow the day with a darbuka + Chase (remix) | glitchart, remixing Adiutorium's "Chase" and "Darbuka Delight" (both CC0) | https://opengameart.org/content/blow-the-day-with-a-darbuka-chase-adiutorium-remixed | CC0 1.0 | 24 bars from 0:25.3, 40.3 s loop | Past Due only, chases and fights (mood 3): the run through the passage, the portal fight, the siege, Vance. Not in Paid in Full any more: its author tags it upbeat, and it played under the cargo yard and Imran in Chapter 4. |
+| `music/cue-hunt.webm` | The Hunt | Sudocolon | https://opengameart.org/content/the-hunt | CC0 1.0 | 16 bars from 0:30.2, 42.4 s loop | Paid in Full's chases and fights (mood 3): "Dark action track. Distorted bass and compressed drums." Police pursuits, the café ambush, the souk, the desert road, the camp |
+| `music/cue-dread.webm` | Unsolved Investigation | isaiah658 | https://opengameart.org/content/unsolved-investigation | CC0 1.0 | 20 bars from 0:00.4, 39.1 s loop | Paid in Full, hunted on foot: "a dark mysterious vibe… allows for dialogue and other sound effects to be heard over it". The cargo yard (Chapter 4), the streets of Karama (Chapter 5) |
+| `music/cue-imran.webm` | Vicegrip of Pursuit | Sudocolon | https://opengameart.org/content/pursuit | CC0 1.0 | 24 bars from 0:04.2, 44.3 s loop | Paid in Full, Imran's cue: "Piano solo, tense. Chase/battle music." Imran at the wharf gate (Chapter 4) and at the port's west gate (Chapter 8) |
 
-`music/licences/` keeps a copy of each page (and Adiutorium's two originals) as it stood when it was downloaded.
+`music/licences/` keeps a copy of each page (and Adiutorium's two originals) as it stood when it was downloaded. The three new ones were cut and levelled the same way, to the old beds' average loudness.
 
-**No music, just the place (mood 0).** Paid in Full: the airport road at the start of Arrivals (the city), the spice souk at the start of Deira until the chase (the souk), the dhow wharf by the creek until the cargo yard (the creek), the camp before the headlights slow down (the desert), and the port's climax. Past Due: the taxi through Bangalore at night, and Dubai once it's been emptied in the prologue. The ambience beds carry those.
+### The score follows the story (`AU.score`)
+
+A chapter sets the music for each story beat over the gameplay mood: `AU.score('cue-dread')` for a cue, `AU.score('')` for no music (just the place's ambience), `AU.score(null)` to go back to the mood. A new level clears it, the fail screen and the title clear it, and a scene's tape records it, so a Scenes replay sounds the same (older tapes replay with the explore bed, as before). `tests/score.js` checks the beats below by how each bed feels (quiet, tense, urgent, upbeat, silence).
+
+Paid in Full, beat by beat:
+
+| Chapter | Beat | Mood | Music |
+| --- | --- | --- | --- |
+| 1 Arrivals | The airport road | quiet | none, the city |
+| | The van and the parcels, Dubai at night | quiet | Lights at Night |
+| | The men from the café want the van | urgent | The Hunt (was Lights at Night) |
+| | Kesar's text, the first message home | quiet | none, then the hint (was Lights at Night) |
+| 2 The Serenade | Aboard, the key card, the tender coming back | tense | Espionage |
+| | Off the boat: "My dad's name is in it." | grim | none, the marina (was Espionage) |
+| 3 Deira | The souk | tense | none, the souk |
+| | Imran's men, the run to the abra | urgent | The Hunt (was the darbuka chase) |
+| | On the creek: "Where do you go…" | quiet | none (was the darbuka chase) |
+| 4 Dhow Wharf | The abra puts in; the boat with its lights off | tense | none, the creek |
+| | The cargo yard: runners, a rifle | tense | Unsolved Investigation (was the darbuka chase) |
+| | Imran at the gate | urgent | Vicegrip of Pursuit (was the darbuka chase) |
+| | "He apologised both times." The white SUV | sad | none, the creek (was the darbuka chase) |
+| 5 Karama | Nani's flat | quiet | none (was Lights at Night) |
+| | The pharmacy and back, Kesar's men in the streets | tense | Unsolved Investigation (was Lights at Night) |
+| | "You walk like a boy who misses his father." The knock | sad | the theme, softly, then none |
+| 6 Desert Road | Three white SUVs, the dunes | urgent | The Hunt (was the darbuka chase) |
+| | Lost them; the dawn; the call with his father | sad | none, the desert (was Espionage) |
+| 7 The Camp | The second night, the headlights | quiet | none, the desert |
+| | Holding the camp, driving out | urgent | The Hunt (was the darbuka chase) |
+| 8 Paid in Full | The port, the office, the passport, the laptop | tense | Espionage |
+| | The alarm, Imran at the west gate | urgent | Vicegrip of Pursuit (was the darbuka chase) |
+| | The climax | grim | none |
+| | The lanyard, the dawn, the credits | sad | the theme |
+
+**No music, just the place.** Paid in Full: every "none" in the table above. Past Due: the taxi through Bangalore at night, and Dubai once it's been emptied in the prologue. The ambience beds carry those.
 
 The beds crossfade over two seconds when the mood changes, rest while the theme, the hint, the car radio or Leo's speakers play, step back under a line of dialogue and under a sting, and go through the music setting. A sting doesn't play over the theme, nor twice within two seconds. A scene's tape keeps whether the theme was playing, and how (a soft beat or full), so a Scenes replay plays it the same way. If a bed can't be loaded, the old synthesised music carries on for that mood.
 
@@ -57,7 +93,7 @@ Music you'd hear in the world isn't the theme. These are real tracks, all **CC0 
 
 ## In the downloads
 
-The one-file downloads carry their music inline (base64 text blocks the game decodes the first time each is wanted): both have the theme, the three beds, the sting and the hint; Paid in Full also has the three radio tracks, Past Due Leo's speakers' track. Both carry the recorded sounds (the sprite; Paid in Full all six ambience beds, Past Due the city's, the only one it uses). The vocal version is in neither. The Android apps carry the downloads, so they have the same.
+The one-file downloads carry their music inline (base64 text blocks the game decodes the first time each is wanted): both have the theme, their beds (Paid in Full: explore, stealth, dread, Imran's and The Hunt; Past Due: explore, stealth and the darbuka chase), the sting and the hint; Paid in Full also has the three radio tracks, Past Due Leo's speakers' track. Both carry the recorded sounds (the sprite; Paid in Full all six ambience beds, Past Due the city's, the only one it uses). The vocal version is in neither. The Android apps carry the downloads, so they have the same.
 
 ## Recorded sounds
 
