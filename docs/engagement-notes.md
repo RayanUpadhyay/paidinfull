@@ -90,5 +90,5 @@ The network here blocks most of these sites, so the notes come from the publishe
 ## Rooms (Paid in Full, Chapter 8)
 
 These follow from the same ideas: a room should show what it's for, and light should point the way.
-- The port office is a sequence of rooms with different sizes and ceiling heights: a low entry, a taller hall with pillars, and Kesar's office up a step. Furniture is grouped so you can tell what each room is for.
-- Each room has one key light and darker corners. Warm accent lights mark the route to the passport.
+- The port office is three rooms you read at a glance: a low vestibule (the night man's desk and a counter), the dispatch hall with two pillars and a desk of screens, and Kesar's office through an amber door (his desk with the passport in a pool of gold light, the side table with the laptop, a sofa, and a low window looking south over the yard to the west gate). Furniture is grouped so you can tell what each room is for.
+- Each room has one key light and darker corners. Warm amber lights mark the route: along the quay, up the middle lane to the front door, through the archway and Kesar's door.
