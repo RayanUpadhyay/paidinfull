@@ -15,11 +15,7 @@ The story notes are in `STORY.md`.
 
 *Past Due* is the sequel to Paid in Full. It's in the `pastdue/` folder, with its own page, save and Android app, and it's drawn in the site's 3D style.
 
-It has its own site, **[pastdue.rayanupadhyay.com](https://pastdue.rayanupadhyay.com)**: the Vercel project `pastdue`, deployed from this repo's `main` branch. Its build (set in the project's settings, not in a `vercel.json`, so it doesn't touch Paid in Full's site) puts `pastdue/` at the top with `js/` and `vendor/` beside it:
-
-```bash
-rm -rf out && mkdir out && cp -r pastdue/. out/ && cp -r js vendor out/ && mkdir out/music && cp music/theme-instrumental.* out/music/
-```
+It has its own site, **[pastdue.rayanupadhyay.com](https://pastdue.rayanupadhyay.com)**: the Vercel project `pastdue`, deployed from this repo's `main` branch. Its build is `tools/build-pastdue-site.sh`, named in the project's settings (Build Command `sh tools/build-pastdue-site.sh`, Output Directory `out`), not in a `vercel.json`, so it doesn't touch Paid in Full's site. It puts `pastdue/` at the top with `js/`, `vendor/` and the theme (`music/`) beside it; without `music/` the theme 404s there and the old music plays instead. `node tests/theme.js` checks the theme starts on both title screens, and with `PD_SITE` set, on Past Due's site as that script builds it.
 
 The page's `../js/` paths still work there, because at the top of a domain `../` stays at the top. paidinfull.rayanupadhyay.com/pastdue/ keeps working too.
 

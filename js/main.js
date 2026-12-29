@@ -803,6 +803,10 @@ document.addEventListener('pointerdown', e => {
   document.body.classList.remove('kbnav');
   if ((G.scene || G.card) && !e.target.closest('button,#touch,.panel')) advTap();
 });
+// browsers only let sound start on a user activation, and the start of a tap isn't one (only its end is: pointerup or
+// touchend); pointerdown above makes the audio context, so on a phone it would stay suspended until the next tap. The
+// end of every tap, and every click, wakes it (capture, so a button that stops the event can't keep it asleep)
+for (const t of ['pointerup', 'touchend', 'click']) addEventListener(t, () => AU.init(), true);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.paused) togglePause(true); });
 
