@@ -155,7 +155,9 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   const press = async (want) => { const t0 = Date.now(); while (Date.now() - t0 < 240000) { const c = await ev(() => [PD.cook.st, PD.chat]); if (want.includes(c[0])) return; if (!c[1]) { const l = await prompt(); if (l) { await use(); console.log('  ', l); } } await p.waitForTimeout(450); } throw new Error('cook stuck ' + JSON.stringify(await ev(() => PD.cook))); };
   await press(['chop']); await p.waitForTimeout(500); await shot('4fridge');
   // the timed stir: wait for it to catch once (the burn, and starting the pan again), then stir it through
-  await press(['stir']); const ct0 = Date.now(); await until(() => PD.cook.st === 'off', 20000, false); console.log('caught after', Date.now() - ct0, 'ms'); await p.waitForTimeout(700); await shot('5burnt');
+  await press(['stir']); const ct0 = Date.now(), gt0 = await ev(() => PIF.G.time);
+  // the pan catches after about 5 s of game time; headless rendering runs game time far slower than the clock, so wait on the game, not the clock
+  await until(() => PD.cook.st === 'off', 180000, false); console.log('caught after', Date.now() - ct0, 'ms,', (await ev(() => PIF.G.time) - gt0).toFixed(1), 's game time'); await p.waitForTimeout(700); await shot('5burnt');
   await press(['plate']); await p.waitForTimeout(300); await shot('5stir');
   console.log('beats', JSON.stringify(await ev(() => [PD.cook.beat, !!PD.idleT])));
   await press(['eat']); await p.waitForTimeout(400); await shot('5plate');
