@@ -868,9 +868,10 @@ function pdTalkStep(dt) {
 // and the summit, wins. The taxi through Bangalore at night and the emptied Dubai have no music: the city is the sound.
 function pdMood() {
   const w = PD.where, R = PD.room, S = PD.sg;
-  if (S && S.on) return S.aft ? 1 : 3;                                    // the siege and the fight with Vance; then the quiet after
+  if (S && S.on) return S.aft ? 1 : S.boss && !S.boss.dead ? 4 : 3;      // the siege (The Hunt), Vance one-on-one (Vicegrip); then the quiet after
   if (w === 'room' && R) {
-    if (PD.duel || (PD.chase && PD.chase.on)) return 3;                   // the portal fight, the run through the passage
+    if (PD.duel) return 4;                                                // the duel at the gate: one-on-one
+    if (PD.chase && PD.chase.on) return 3;                                // the run through the passage
     if (R.reg && R.reg.on) return 2;                                      // the agents in the room
     return PD.ch === 0 ? 1 : 2;                                           // home is quiet in Chapter 1; after the Knock it isn't
   }

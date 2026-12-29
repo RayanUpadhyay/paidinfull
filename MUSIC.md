@@ -32,12 +32,11 @@ What plays under the games themselves (`js/core.js`, `AU.CU`, `AU.mood`, `AU.sco
 | --- | --- | --- | --- | --- | --- | --- |
 | `music/cue-explore.webm` | Lights at Night | Tsorthan Grove | https://opengameart.org/content/lights-at-night | CC0 1.0 | 24 bars from 1:02.9, 47.9 s loop | Exploring Dubai at night (mood 1): Paid in Full's chapters when nothing's after Leo; Past Due: the flat in Chapter 1, Mandalink island, the quiet after the siege |
 | `music/cue-stealth.webm` | Espionage | HaelDB | https://opengameart.org/content/espionage | CC0 1.0 (the page also offers OGA-BY 3.0) | 20 bars from 0:04.2, 40.4 s loop | Sneaking (mood 2): Paid in Full's stealth; Past Due: Registry HQ, the agents in the room, the tunnel |
-| `music/cue-chase.webm` | Blow the day with a darbuka + Chase (remix) | glitchart, remixing Adiutorium's "Chase" and "Darbuka Delight" (both CC0) | https://opengameart.org/content/blow-the-day-with-a-darbuka-chase-adiutorium-remixed | CC0 1.0 | 24 bars from 0:25.3, 40.3 s loop | Past Due only, chases and fights (mood 3): the run through the passage, the portal fight, the siege, Vance. Not in Paid in Full any more: its author tags it upbeat, and it played under the cargo yard and Imran in Chapter 4. |
-| `music/cue-hunt.webm` | The Hunt | Sudocolon | https://opengameart.org/content/the-hunt | CC0 1.0 | 16 bars from 0:30.2, 42.4 s loop | Paid in Full's chases and fights (mood 3): "Dark action track. Distorted bass and compressed drums." Police pursuits, the café ambush, the souk, the desert road, the camp |
+| `music/cue-hunt.webm` | The Hunt | Sudocolon | https://opengameart.org/content/the-hunt | CC0 1.0 | 16 bars from 0:30.2, 42.4 s loop | Chases and fights in both games (mood 3): "Dark action track. Distorted bass and compressed drums." Paid in Full: police pursuits, the café ambush, the souk, the desert road, the camp. Past Due: the run through the passage, the siege |
 | `music/cue-dread.webm` | Unsolved Investigation | isaiah658 | https://opengameart.org/content/unsolved-investigation | CC0 1.0 | 20 bars from 0:00.4, 39.1 s loop | Paid in Full, hunted on foot: "a dark mysterious vibe… allows for dialogue and other sound effects to be heard over it". The cargo yard (Chapter 4), the streets of Karama (Chapter 5) |
-| `music/cue-imran.webm` | Vicegrip of Pursuit | Sudocolon | https://opengameart.org/content/pursuit | CC0 1.0 | 24 bars from 0:04.2, 44.3 s loop | Paid in Full, Imran's cue: "Piano solo, tense. Chase/battle music." Imran at the wharf gate (Chapter 4) and at the port's west gate (Chapter 8) |
+| `music/cue-imran.webm` | Vicegrip of Pursuit | Sudocolon | https://opengameart.org/content/pursuit | CC0 1.0 | 24 bars from 0:04.2, 44.3 s loop | One-on-one fights (mood 4): "Piano solo, tense. Chase/battle music." Paid in Full: Imran at the wharf gate (Chapter 4) and at the port's west gate (Chapter 8). Past Due: the duel at the gate, the fight with Vance |
 
-`music/licences/` keeps a copy of each page (and Adiutorium's two originals) as it stood when it was downloaded. The three new ones were cut and levelled the same way, to the old beds' average loudness.
+`music/licences/` keeps a copy of each page (and Adiutorium's two originals) as it stood when it was downloaded. The three new ones were cut and levelled the same way, to the old beds' average loudness. The darbuka chase remix (glitchart's "Blow the day with a darbuka + Chase", tagged upbeat by its author) was taken out of both games: it was too light for a chase with lives at stake. Its licence pages stay in `music/licences/`.
 
 ### The score follows the story (`AU.score`)
 
@@ -72,6 +71,16 @@ Paid in Full, beat by beat:
 | | The climax | grim | none |
 | | The lanyard, the dawn, the credits | sad | the theme |
 
+Past Due's fights and chases (`pdMood` in `js/pastdue.js`):
+
+| Beat | Mood | Music |
+| --- | --- | --- |
+| The run through the passage | urgent | The Hunt (was the darbuka chase) |
+| The duel at the gate | urgent | Vicegrip of Pursuit (was the darbuka chase) |
+| The siege on the island | urgent | The Hunt (was the darbuka chase) |
+| The fight with Vance | urgent | Vicegrip of Pursuit (was the darbuka chase) |
+| After the siege | quiet | Lights at Night (unchanged) |
+
 **No music, just the place.** Paid in Full: every "none" in the table above. Past Due: the taxi through Bangalore at night, and Dubai once it's been emptied in the prologue. The ambience beds carry those.
 
 The beds crossfade over two seconds when the mood changes, rest while the theme, the hint, the car radio or Leo's speakers play, step back under a line of dialogue and under a sting, and go through the music setting. A sting doesn't play over the theme, nor twice within two seconds. A scene's tape keeps whether the theme was playing, and how (a soft beat or full), so a Scenes replay plays it the same way. If a bed can't be loaded, the old synthesised music carries on for that mood.
@@ -93,7 +102,7 @@ Music you'd hear in the world isn't the theme. These are real tracks, all **CC0 
 
 ## In the downloads
 
-The one-file downloads carry their music inline (base64 text blocks the game decodes the first time each is wanted): both have the theme, their beds (Paid in Full: explore, stealth, dread, Imran's and The Hunt; Past Due: explore, stealth and the darbuka chase), the sting and the hint; Paid in Full also has the three radio tracks, Past Due Leo's speakers' track. Both carry the recorded sounds (the sprite; Paid in Full all six ambience beds, Past Due the city's, the only one it uses). The vocal version is in neither. The Android apps carry the downloads, so they have the same.
+The one-file downloads carry their music inline (base64 text blocks the game decodes the first time each is wanted): both have the theme, their beds (Paid in Full: explore, stealth, dread, Imran's and The Hunt; Past Due: explore, stealth, The Hunt and Imran's), the sting and the hint; Paid in Full also has the three radio tracks, Past Due Leo's speakers' track. Both carry the recorded sounds (the sprite; Paid in Full all six ambience beds, Past Due the city's, the only one it uses). The vocal version is in neither. The Android apps carry the downloads, so they have the same.
 
 ## Recorded sounds
 
