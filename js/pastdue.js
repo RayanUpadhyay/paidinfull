@@ -705,7 +705,7 @@ function pdBal(on) {
 }
 function pdBalStep(dt) {
   if (PD.bal == null || G.paused) return;
-  const el0 = $('pdBal'); if (el0) el0.classList.toggle('cine', !!G.scene);   // out of the way of Skip scene
+  const el0 = $('pdBal'), sk = $('skip'); if (el0) el0.classList.toggle('cine', !!G.scene || !!(sk && !sk.classList.contains('hide')));   // out of the way of Skip scene
   if ((PD.balT -= dt) > 0) return; PD.balT = 4 + Math.random() * 3;
   PD.bal = Math.round((PD.bal * 1.18 + 12 + Math.random() * 30) * 100) / 100; pdBal(true); AU.voice(1400, .03, 'sine', .02);
   const el = $('pdBal'); if (el && !RM) { el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }
