@@ -69,7 +69,7 @@ Leo's own thread runs through it all: voice notes to his dad that he records and
 ## Files
 
 - `index.html`: the page, HUD, menus and styles.
-- `js/core.js`: utilities, saving (`pif-*` keys in localStorage), input (keyboard, touch stick, gamepad), synthesised audio, the 2.5D canvas, lights and particles.
+- `js/core.js`: utilities, saving (`pif-*` keys in localStorage), input (keyboard, touch stick, gamepad), audio (the theme, the score and the recorded tracks, and the synthesised sounds), the 2.5D canvas, lights and particles.
 - `js/world.js`: tiles, collision, line of sight, the ground painter and the 2.5D buildings. It also builds the four maps: the city, the marina, the souk and the port.
 - `js/actors.js`: people, guard AI (sight cones, light, hearing, suspicion, search, A* paths), cars, traffic on the road graph, and pursuit.
 - `js/story.js`: dialogue, scenes, phone texts, painted cutscene cards and the six chapters.
@@ -98,7 +98,7 @@ Free roam has its own save (`pif-roam`): cash, quest steps, postcards and the ti
 - **The clock:** an hour passes every real minute. Sunrise over the dunes, a hot white afternoon, the city lighting up at dusk. The sky, fog, sun, window lights, street lamps and the floor's baked lighting all follow it. Now and then a sandstorm comes in. The call to prayer sounds from the mosques at five set times.
 - **Streets:** pedestrians (commuters, delivery riders, workers, tourists, and families by the creek at night) walk, stop, talk and scatter from gunfire and fast cars. There's a hard cap of 7, 14 or 22 by graphics quality. There are stray cats in the alleys, street names in Arabic and English, and billboards that cycle their ads.
 - **Places:** six street stalls (shawarma, karak and juice heal you; phone repair fixes your screen), abras across the creek for AED 1, the elevated metro one stop for AED 4, and a tower going up with a crane turning over it.
-- **Sound:** ambient beds by district (traffic hum and horns downtown, water, gulls and engines by the creek, the souk's murmur, desert wind). Footsteps change on sand, stone, metal and wood. In a car, R or the Radio button cycles three made-up stations, all synthesised. The theme (`music/`, see [MUSIC.md](MUSIC.md)) plays on the title screen, at the ending and over the credits, in both games; the downloads carry it inside them, and the web versions fetch it the first time it plays.
+- **Sound:** ambient beds by district (traffic hum and horns downtown, water, gulls and engines by the creek, the souk's murmur, desert wind). Footsteps change on sand, stone, metal and wood. In a car, R or the Radio button cycles three made-up stations, each playing a recorded CC0 track. The theme (`music/`, see [MUSIC.md](MUSIC.md)) plays on the title screen, at the ending and over the credits, in both games, and the score is cut from it: a quiet cue for exploring, a tense one for stealth, a driving one for chases and fights, and a sting for chapter cards and checkpoints. Past Due's Leo plays a recorded CC0 track on his speakers. The downloads carry all of it inside them, and the web versions fetch each file the first time it plays.
 - **Encounters:** every couple of minutes something may happen: a breakdown on the road ahead, a pickpocket to chase, a street race from a standstill, or a tourist who needs walking somewhere. Each pays a little.
 
 ## First person and shooting
@@ -145,7 +145,7 @@ The game logic is all 2D (x, y on the ground). Two renderers read it:
 python3 tools/build-download.py
 ```
 
-This builds `dist/paid-in-full.html`: the game as one self-contained file (about 2.7 MB) that runs by double-clicking it, offline, in any modern browser. Every script is inlined, Three.js goes into an inline module, the theme goes in as a base64 text block that is decoded only when it first plays, and the manifest and service worker are left out. The build fails if anything from Past Due is left in the page apart from the title card after the credits. rayanupadhyay.com serves a copy at `downloads/paid-in-full.html` from 13 January 2027. Rebuild and copy it there after any change.
+This builds `dist/paid-in-full.html`: the game as one self-contained file (about 5.1 MB) that runs by double-clicking it, offline, in any modern browser. Every script is inlined, Three.js goes into an inline module, the theme, the score's cues and the radio's tracks go in as base64 text blocks that are decoded only when each first plays, and the manifest and service worker are left out. The build fails if anything from Past Due is left in the page apart from the title card after the credits. rayanupadhyay.com serves a copy at `downloads/paid-in-full.html` from 13 January 2027. Rebuild and copy it there after any change.
 
 `python3 tools/build-download.py --pastdue` builds Past Due's own download, `dist/past-due.html`.
 

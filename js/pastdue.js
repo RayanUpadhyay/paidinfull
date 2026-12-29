@@ -446,12 +446,22 @@ function pdClock(force) {
 function pdTime() { const mins = Math.floor(PD.hr * 60) % 1440, h = Math.floor(mins / 60), m = mins % 60; return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); }
 
 /* ---------- lo-fi from the speakers (the site's startLofi, on the game's audio) ---------- */
+// Leo's speakers: "Chills" by Holizna (CC0, MUSIC.md), looped on its exact length; the score rests while they play.
+// If the file can't be loaded, the old synthesised loop (pdLofiSynth) plays instead.
 function pdLofi(on) {
-  const a = AU.ac;
-  if (!on) { const l = PD.lofi; PD.lofi = null; if (l && a) { l.bus.gain.cancelScheduledValues(a.currentTime); l.bus.gain.setValueAtTime(l.bus.gain.value, a.currentTime); l.bus.gain.linearRampToValueAtTime(0, a.currentTime + .8); clearInterval(l.timer); setTimeout(() => { try { l.crackle.stop(); l.bus.disconnect(); } catch (e) { /* gone */ } }, 1000); } return; }
+  const a = AU.ac; AU.spk = !!on && !!a;
+  if (!on) { const l = PD.lofi; PD.lofi = null; if (l && a) { l.bus.gain.cancelScheduledValues(a.currentTime); l.bus.gain.setValueAtTime(l.bus.gain.value, a.currentTime); l.bus.gain.linearRampToValueAtTime(0, a.currentTime + .8); clearInterval(l.timer); setTimeout(() => { try { if (l.src) l.src.stop(); if (l.crackle) l.crackle.stop(); l.bus.disconnect(); } catch (e) { /* gone */ } }, 1000); } return; }
   if (PD.lofi || !a) return;
-  const bus = a.createGain(); bus.gain.setValueAtTime(0, a.currentTime); bus.gain.linearRampToValueAtTime(.55, a.currentTime + 1.5); bus.connect(AU.fx);
+  const bus = a.createGain(); bus.gain.setValueAtTime(0, a.currentTime); bus.gain.linearRampToValueAtTime(.5, a.currentTime + 1.5); bus.connect(AU.fx);
   const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600; lp.connect(bus);
+  const L = PD.lofi = { bus, timer: null, crackle: null, src: null };
+  AU.af('lofi-room').then(buf => {
+    if (PD.lofi !== L) return;
+    if (buf) { lp.frequency.value = 5200; L.src = AU.afLoop('lofi-room', buf, lp); return; }
+    Object.assign(L, pdLofiSynth(a, lp));
+  });
+}
+function pdLofiSynth(a, lp) {
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12), chords = [[57, 60, 64, 67], [53, 57, 60, 64], [50, 53, 57, 60], [52, 55, 59, 62]];
   const beat = 60 / 74; let next = a.currentTime + .1, step = 0;
   const env = (node, t, peak, att, dec) => { node.gain.setValueAtTime(.0001, t); node.gain.exponentialRampToValueAtTime(peak, t + att); node.gain.exponentialRampToValueAtTime(.0001, t + att + dec); };
@@ -470,7 +480,7 @@ function pdLofi(on) {
       next += beat / 2; step++;
     }
   }, 100);
-  PD.lofi = { bus, timer, crackle };
+  return { timer, crackle };
 }
 
 /* ---------- the taxi from the airport ---------- */
@@ -854,8 +864,21 @@ function pdTalkStep(dt) {
 }
 
 /* ---------- the frame ---------- */
+// the score's bed for where Leo is (AU.mood: 1 explore, 2 stealth, 3 chase); the theme, at the title and the summit, wins
+function pdMood() {
+  const w = PD.where, R = PD.room, S = PD.sg;
+  if (S && S.on) return S.aft ? 1 : 3;                                    // the siege and the fight with Vance; then the quiet after
+  if (w === 'room' && R) {
+    if (PD.duel || (PD.chase && PD.chase.on)) return 3;                   // the portal fight, the run through the passage
+    if (R.reg && R.reg.on) return 2;                                      // the agents in the room
+    return PD.ch === 0 ? 1 : 2;                                           // home is quiet in Chapter 1; after the Knock it isn't
+  }
+  if (w === 'hq' || w === 'dxb' || w === 'tun') return 2;
+  if (w === 'taxi' || w === 'ml') return 1;
+  return 0;                                                               // the summit and after the credits: the theme's own
+}
 function pdStep(dt) {
-  if (!PD.on) return; pdRpStep(); if (G.scene || !$('panel').classList.contains('hide')) unlockPointer();
+  if (!PD.on) return; pdRpStep(); AU.mood = pdMood(); if (G.scene || !$('panel').classList.contains('hide')) unlockPointer();
   if (G.paused) return;
   if (PD.where === 'taxi') pdTaxiStep(dt);
   if (PD.where === 'ml' && PD.ml) pdMlStep(dt);
@@ -931,7 +954,7 @@ function pdRender() {
 // the card at the end of a chapter
 async function pdNext(title, line) {
   const el = $('chap'); el.innerHTML = '<div><div class="n">Past Due · Next</div><h2>' + title + '</h2><div class="p">' + line + '</div><div class="tap">' + (IN.touch ? 'Tap' : 'Press Enter') + '</div></div>';
-  el.classList.remove('hide'); AU.sfx('stamp'); G.scene = true; const t0 = performance.now();
+  el.classList.remove('hide'); AU.sting(); G.scene = true; const t0 = performance.now();
   await until(() => (IN.adv && performance.now() - t0 > 600) || performance.now() - t0 > 8000);
   el.classList.add('hide'); G.scene = false;
 }

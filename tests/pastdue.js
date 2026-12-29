@@ -328,7 +328,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await drag([polar(30, 32.6)]);
   await drag([polar(5, 32.9), polar(0, 32.9)]);
   await drag([polar(5, 32.9), polar(-10, 33), polar(-20, 33), polar(-30, 32.9)]);
-  console.log('rows', await ev(() => PD.ml.marks.map(k => k.rows)), 'left', await ev(() => PD.ml.stock), PIF.G ? await ev(() => PIF.G.obj) : '');
+  console.log('rows', await ev(() => PD.ml.marks.map(k => k.rows)), 'left', await ev(() => PD.ml.stock), await ev(() => PIF.G.obj));
   await ev(() => { PD.ml.buildT = .5; }); await until(() => PD.task !== 'build', 20000, false);
   console.log('saved bars', await ev(() => JSON.stringify(JSON.parse(localStorage.getItem('pif-pd') || '{}').bars)));
   console.log('barricades', await ev(() => PD.ml.bar.length), 'task', await ev(() => PD.task));
