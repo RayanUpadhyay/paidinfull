@@ -195,20 +195,29 @@ const AU = {
   },
   apply() { if (this.out) this.out.gain.value = SET.snd ? .9 : 0; if (this.mus) this.mus.gain.value = SET.mus ? .34 : 0; },
   /* The theme: the trilogy's theme, the instrumental, on the title screen and menus and at a few big moments (the
-     callers say which). One file, loaded the first time it's wanted and never at page load: the download carries it
+     callers say which). It's kept for those, so it doesn't wear out: 'beat' is a story beat that has earned it, played
+     softer (TH_LV) than the title, the menus and the ending. One file, loaded the first time it's wanted and never at page load: the download carries it
      inline (#pifTheme, base64), the web versions fetch music/theme-instrumental.webm (Opus), or the .mp3 if the
      browser can't decode Opus. It goes through the music gain (this.mus), so the music setting and mute both silence
      it; it's ducked while a line of dialogue is on screen, and the synthesised mood music rests while it plays. Each
      time round it crossfades into itself over three seconds. If it can't be loaded, the old music carries on. */
-  TH: { want: null, buf: null, load: null, fail: false, g: null, src: [], next: 0, duck: 1 },
+  TH: { want: null, buf: null, load: null, fail: false, g: null, src: [], next: 0, duck: 1, lv: 1 },
+  TH_LV: { beat: .55 },
   theme(k) {
     const T = this.TH; k = k || null;
     // a Scenes replay getting to its scene runs silently: the cue plays when (and if) its scene does
     if (k && typeof PD !== 'undefined' && PD.rp && !PD.rp.live) return;
-    if ((T.want === null) === (k === null)) { T.want = k; return; }
-    T.want = k; if (typeof tapeEv === 'function') tapeEv('theme', k ? 1 : 0);
+    // (a scene's tape keeps which: 2 a soft beat, 1 the full theme, 0 none)
+    const tv = k => k ? (k === 'beat' ? 2 : 1) : 0, was = T.want;
+    if ((T.want === null) === (k === null)) { T.want = k; if (k) { this.thLevel(); if (tv(k) !== tv(was) && typeof tapeEv === 'function') tapeEv('theme', tv(k)); } return; }
+    T.want = k; if (typeof tapeEv === 'function') tapeEv('theme', tv(k));
     if (!k) { this.thStop(); return; }
     this.thGo();
+  },
+  // a soft beat can rise into the ending without a break: the level follows what's wanted
+  thLevel() {
+    const T = this.TH, a = this.ac, lv = this.TH_LV[T.want] || 1; if (lv === T.lv) return; T.lv = lv;
+    if (T.g && a && T.buf) { T.g.gain.cancelScheduledValues(a.currentTime); T.g.gain.setTargetAtTime(lv * T.duck, a.currentTime, .8); }
   },
   thURL(ext) { return (document.querySelector('meta[name="pif-app"][content="pastdue"]') ? '../music/' : 'music/') + 'theme-instrumental.' + ext; },
   thLoad() {
@@ -227,11 +236,11 @@ const AU = {
   },
   thGo() {
     const T = this.TH, a = this.ac; if (!a || T.g) return;
-    T.g = a.createGain(); T.g.gain.value = 0; T.g.connect(this.mus); T.on = true; T.src = []; T.next = 0;
+    T.g = a.createGain(); T.g.gain.value = 0; T.g.connect(this.mus); T.on = true; T.src = []; T.next = 0; T.lv = this.TH_LV[T.want] || 1;
     const g = T.g;
     (this.thLoad() || Promise.resolve(null)).then(buf => {
       if (!buf || T.g !== g) { if (T.g === g && !buf) this.thStop(true); return; }
-      const t = a.currentTime + .05; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 1.6);
+      const t = a.currentTime + .05; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(T.lv, t + 1.6);
       this.thPlay(t);
     });
   },
@@ -255,21 +264,22 @@ const AU = {
     if (T.next && a.currentTime > T.next - .5) this.thPlay(T.next);
     // under a line of dialogue, the theme steps back
     const d = document.getElementById('dlg'), k = d && !d.classList.contains('hide') ? .45 : 1;
-    if (k !== T.duck) { T.duck = k; T.g.gain.cancelScheduledValues(a.currentTime); T.g.gain.setTargetAtTime(k, a.currentTime, .3); }
+    if (k !== T.duck) { T.duck = k; T.g.gain.cancelScheduledValues(a.currentTime); T.g.gain.setTargetAtTime(k * T.lv, a.currentTime, .3); }
   },
-  /* The score. The theme's instrumental is cut into four cues (music/cue-*.webm, Opus, or the .mp3 where a browser can't
-     decode Opus; the downloads carry them inline as #pifA-<name>): explore, a quiet loop; stealth, a tense one; chase,
-     a driving one for chases and fights; and a short sting for chapter cards and checkpoints. AU.mood picks the bed:
-     1 explore, 2 stealth, 3 chase, 0 nothing. Where the theme doesn't fit, music you'd hear in the world is a real CC0
-     track (MUSIC.md): the car radio's three stations and Leo's speakers. Every loop is baked to join on itself and plays
+  /* The score (music/cue-*.webm, Opus, or the .mp3 where a browser can't decode Opus; the downloads carry them inline
+     as #pifA-<name>). The beds aren't the theme: they're CC0 tracks (MUSIC.md), explore for Dubai at night, stealth
+     for sneaking, chase for chases and fights. AU.mood picks the bed: 1 explore, 2 stealth, 3 chase, 0 nothing but the
+     place itself (the city, the creek, the souk). From the theme there's only a short sting, for chapter cards, and a
+     quiet hint (hint() below), once or twice a chapter at a moment that earns it. Music you'd hear in the world is a
+     real CC0 track too: the car radio's three stations and Leo's speakers. Every loop is baked to join on itself and plays
      on its exact length (AF_LEN, in samples at 44.1 kHz). Beds crossfade over two seconds, rest while the theme, the
      radio or the speakers play, and step back under dialogue and a sting. Files load the first time they're wanted.
      If one can't be loaded, the old synthesised music carries on for that mood (play() below). */
-  AF_LEN: { 'cue-explore': 1232384, 'cue-stealth': 616448, 'cue-chase': 1233408, 'radio-creek': 2673664, 'radio-gulf': 2515456, 'radio-dune': 2116604, 'lofi-room': 2204997,
+  AF_LEN: { 'cue-explore': 2113536, 'cue-stealth': 1783808, 'cue-chase': 1776128, 'radio-creek': 2673664, 'radio-gulf': 2515456, 'radio-dune': 2116604, 'lofi-room': 2204997,
     'amb-city': 1058400, 'amb-creek': 1058400, 'amb-souk': 1058400, 'amb-desert': 1058400, 'amb-storm': 1058400, 'amb-ac': 469736 },
   CU_LV: { 'cue-explore': .62, 'cue-stealth': .7, 'cue-chase': .72 },
   AF: {},
-  CU: { k: null, g: null, src: null, lv: 1, duck: 1, stingT: 0, stings: 0, last: -9 },
+  CU: { k: null, g: null, src: null, lv: 1, duck: 1, stingT: 0, stings: 0, last: -9, hintT: 0, hints: 0 },
   spk: false,
   af(n) {
     const A = this.AF, a = this.ac; if (!a) return Promise.resolve(null);
@@ -296,7 +306,7 @@ const AU = {
     s.connect(dest); s.start(); return s;
   },
   cuWant() {
-    if (this.TH.g || (this.rad && this.rad.st) || this.spk) return null;
+    if (this.TH.g || (this.rad && this.rad.st) || this.spk || (this.ac && this.ac.currentTime < this.CU.hintT)) return null;
     const m = this.mood; return m === 1 ? 'cue-explore' : m === 2 ? 'cue-stealth' : m >= 3 ? 'cue-chase' : null;
   },
   cuTick() {
@@ -320,7 +330,7 @@ const AU = {
     const t = a.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 2);
     setTimeout(() => { try { if (s) s.stop(); } catch (e) { /* done */ } try { g.disconnect(); } catch (e) { /* gone */ } }, 2300);
   },
-  // the sting, for a chapter card or a checkpoint; the bed steps back under it. Not over the theme, which is the moment.
+  // the sting, for a chapter card; the bed steps back under it. Not over the theme, which is the moment.
   sting() {
     const a = this.ac, C = this.CU; if (!a || this.TH.g || a.currentTime - C.last < 2) return;
     if (typeof PD !== 'undefined' && PD.rp && !PD.rp.live) return;
@@ -329,6 +339,18 @@ const AU = {
       if (!buf) { this.sfx('stamp'); return; }
       const s = a.createBufferSource(), g = a.createGain(); g.gain.value = .9; s.buffer = buf; s.connect(g); g.connect(this.mus);
       s.start(); C.stings++; C.stingT = a.currentTime + buf.duration - .8; s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } };
+    });
+  },
+  // the quiet hint: the theme's opening, soft and muffled, once, for a moment that earns it; the bed rests under it.
+  // Not over the theme, not twice in a chapter (the callers keep to once or twice), and not in a replay getting there.
+  hint() {
+    const a = this.ac, C = this.CU; if (!a || this.TH.g || a.currentTime < C.hintT) return;
+    if (typeof PD !== 'undefined' && PD.rp && !PD.rp.live) return;
+    C.hintT = a.currentTime + 30;
+    this.af('cue-hint').then(buf => {
+      if (!buf) { C.hintT = 0; return; }
+      const s = a.createBufferSource(), g = a.createGain(); g.gain.value = .8; s.buffer = buf; s.connect(g); g.connect(this.mus);
+      s.start(); C.hints++; C.hintT = a.currentTime + buf.duration; s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } };
     });
   },
   voice(f, d, type = 'sine', v = .2, f2 = 0, t0 = 0, dest = null, atk = .01) {

@@ -108,7 +108,7 @@ function tapeStart(kind) {
   TAPE.rec = { id: `${G.part || 1}:${G.ch}:${G.cp}:${k}`, title: '', ch: G.ch, part: G.part || 1, name: chName(), t0: G.time, f: [], ev: [],
     lvl: L && L.src ? { src: L.src, name: L.name, kind: L.kind, ambient: L.ambient, amb: L.amb } : null };
   if (kind) tapeEv('card', kind);
-  if (AU.TH.want) tapeEv('theme', 1);   // a scene that starts with the theme already playing replays with it
+  if (AU.TH.want) tapeEv('theme', AU.TH.want === 'beat' ? 2 : 1);   // a scene that starts with the theme already playing replays with it
 }
 function tapeEv(...e) { const r = TAPE.rec; if (r) r.ev.push([+(G.time - r.t0).toFixed(2), ...e]); if (r && e[0] === 'cap' && !r.title) r.title = e[1] + (e[2] ? ' · ' + e[2] : ''); if (r && e[0] === 'say' && !r.first) r.first = e[2]; }
 function tapeFrame(cam) {
@@ -161,7 +161,7 @@ function tapeStep(dt) {
     if (k === 'say') tapeSay(a, b); else if (k === 'hide') hideDlg(); else if (k === 'cap') caption(a, b);
     else if (k === 'card') { G.card = a; G.cardT = 0; G.cardK = 0; document.body.classList.add('carded'); } else if (k === 'cardk') { G.cardK = 1; G.cardKT = G.cardT; } else if (k === 'uncard') { G.card = null; document.body.classList.remove('carded'); }
     else if (k === 'ph') tapePhone(a, b); else if (k === 'phx') $('phone').classList.add('hide');
-    else if (k === 'theme') AU.theme(a ? 'end' : null);
+    else if (k === 'theme') AU.theme(a === 2 ? 'beat' : a ? 'end' : null);
   }
   const F = r.f; if (!F.length) return;
   let i = 0; while (i < F.length - 1 && F[i + 1][0] <= T0.t) i++;

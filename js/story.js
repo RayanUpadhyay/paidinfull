@@ -446,6 +446,7 @@ async function ch1(cp) {
   setupPosts(L);
   G.allowExit = true;
   if (cp <= 0) {
+    AU.mood = 0;   // the airport road: just the city, until the van
     await chapterCard(1, 'Arrivals', 'Dubai International · 23:40');
     placePlayer(86 * T, 47 * T, Math.PI);
     const kes = addNPC('kesar', 80.6 * T, 47.1 * T, 0), imr = addNPC('imran', 78.9 * T, 47.7 * T, 0);
@@ -467,7 +468,7 @@ async function ch1(cp) {
     });
     removeNPC(kes); removeNPC(imr);
     suv.parked = false; suv.ai = { type: 'leave', x: 56 * T, y: 44.5 * T };
-    checkpoint(1);
+    checkpoint(1); AU.mood = 1;
   } else { suv.x = -9999; }
   if (cp <= 1) {
     if (cp === 1) placePlayer(82 * T, 47.1 * T, Math.PI);
@@ -525,6 +526,7 @@ async function ch1(cp) {
   G.won = true; setObj('');
   await phone('kesar', [['them', 'The men at the café think my parcels are theirs.'], ['me', 'You could have told me.'], ['them', 'Now you know what you carry.'], ['them', 'Two parcels. AED 1,000 off your father\'s book.'], ['them', 'Interest this week: AED 2,100.'], ['me', "That's more than I made."], ['them', 'Then work faster. Marina tomorrow night.']]);
   debtTo(180600); await playWait(1.4);
+  AU.hint();   // the first quiet hint of the theme: the first message home
   await voiceNote(["Dad. I landed. It's hot even at night.", "He took my passport. I didn't say that part on the phone.", "Don't worry. Worry a bit."]);
 }
 
@@ -600,11 +602,12 @@ async function ch2(cp) {
   toast('You copied the ledger to your phone.');
   await phone('kesar', [['them', "Spice souk. Four o'clock. Imran will take the phone."], ['sys', 'Job −AED 5,000 · Interest +AED 5,400']]);
   debtTo(181000); await playWait(1.4);
+  AU.hint();   // and the second: his father's name in the ledger
   await voiceNote(["Your name's in a book here, Dad. Page forty.", 'In pencil. They could rub it out whenever they liked.', "They don't like."]);
 }
 
 async function ch3(cp) {
-  const L = setLevel(buildSouk()); L.fireK = .75; AU.mood = 2; giveGun(30); scatterProps(L, 3, 'crate'); refAt(L, walkNear(L, Math.round(L.marks.start.x / T) + 3, Math.round(L.marks.start.y / T) - 2), 'mandalink');
+  const L = setLevel(buildSouk()); L.fireK = .75; AU.mood = 0; giveGun(30); scatterProps(L, 3, 'crate'); refAt(L, walkNear(L, Math.round(L.marks.start.x / T) + 3, Math.round(L.marks.start.y / T) - 2), 'mandalink');
   let imran = null;
   if (cp <= 0) {
     await chapterCard(3, 'Deira', 'Spice Souk · 03:55');
@@ -655,7 +658,7 @@ async function ch3(cp) {
 
 // Chapter 4: the abra puts in at the dhow wharf, and Imran is already there
 async function chWharf(cp) {
-  const L = setLevel(buildWharf()); AU.mood = 3; giveGun(30); P.coins = 3; refAt(L, walkNear(L, Math.round(L.marks.start.x / T) - 2, Math.round(L.marks.start.y / T) + 3), 'paper');
+  const L = setLevel(buildWharf()); AU.mood = cp <= 0 ? 0 : 3; giveGun(30); P.coins = 3; refAt(L, walkNear(L, Math.round(L.marks.start.x / T) - 2, Math.round(L.marks.start.y / T) + 3), 'paper');
   spawnGuards(L, 'man');
   [[7, 9], [26, 14], [42, 18], [15, 27]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
   G.pickups.push({ x: 33.5 * T, y: 9 * T, type: 'gun', kind: 'shotgun', n: 12 });
@@ -676,7 +679,7 @@ async function chWharf(cp) {
       await camTo(25 * T, 18 * T, 900, 1.4); await wait(.6);
     });
     noor.x = -999;
-    checkpoint(1);
+    checkpoint(1); AU.mood = 3;
   } else noor.x = -999;
   if (G.cp <= 1) {
     if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
@@ -772,6 +775,7 @@ async function chKarama(cp) {
   G.won = true; setObj('');
   await card('flat', async () => {
     caption('Karama', '05:20');
+    AU.theme('beat');   // one of two story beats that get the theme: it stops on the knock
     await wait(1);
     await say('nani', 'You walk like a boy who misses his father.');
     await say('leo', "He called me yesterday. I didn't pick up.");
@@ -780,7 +784,7 @@ async function chKarama(cp) {
     await say('nani', 'Is it fine?');
     await say('leo', 'No.');
     await say('nani', 'Then call him and say that. A son is allowed.');
-    await beat(1.2); AU.sfx('knock'); await wait(.5); AU.sfx('knock');
+    await beat(1.2); AU.theme(null); AU.sfx('knock'); await wait(.5); AU.sfx('knock');
     await say('noor', 'They found us.');
     await say('nani', 'Go. Both of you. Old women are boring to men like that.');
     await say('noor', "Back stairs. My cousin's truck is down by the creek.");
@@ -946,7 +950,7 @@ async function chDesert(cp) {
 
 // Chapter 7: two nights hiding at Hamid's camp, until the headlights slow down
 async function chCamp(cp) {
-  const L = setLevel(buildCity()); L.fireK = .65; TRAF.want = 0; AU.mood = 3; giveGun(30); P.coins = 2;
+  const L = setLevel(buildCity()); L.fireK = .65; TRAF.want = 0; AU.mood = cp <= 0 ? 0 : 3; giveGun(30); P.coins = 2;
   const camp = L.marks.camp, fire = L.marks.fire;
   const pick = addCar('pickup', camp.x + 110, camp.y + 30, 0, { col: '#8a3b2a', sandK: .86, armor: .75, parked: true, enter: true });
   const noor = addNPC('noor', fire.x - 30, fire.y + 10, 0), hamid = addNPC('hamid', fire.x + 30, fire.y + 10, Math.PI);
@@ -965,7 +969,7 @@ async function chCamp(cp) {
       await beat(1.6);
       await say('hamid', '…Those are slowing down.');
     });
-    checkpoint(1);
+    checkpoint(1); AU.mood = 3;
   }
   placePlayer(fire.x, fire.y + 40, -Math.PI / 2); faceTo(noor, P); faceTo(hamid, P);
   const at = (dx, dy) => tileNear(L, camp.x + dx * T, camp.y + dy * T);
@@ -1194,7 +1198,7 @@ async function portClimax(L, img, men, kes, car) {
       if (P.mode === 'foot') { P.x = 3.1 * T; P.y = 12.5 * T; P.a = -.3; }
       await wait(2);
       // 15. wide from the quay side of the gate: one of Kesar's men takes off his lanyard, drops it, and walks out
-      shotAt(lan, 3.6 * T, 19.6 * T, 56, 46); cut(false); AU.gull();
+      shotAt(lan, 3.6 * T, 19.6 * T, 56, 46); cut(false); AU.gull(); AU.theme('beat');   // the debt's end: the theme, softly, on into the ending
       side(async () => {
         await walkPath(lan, [[3.7, 13.6]], 55); AU.sfx('stamp', .25);
         G.drops.push({ x: lan.x + 4, y: lan.y + 3, kind: 'keys', t: 0, h: 9, a: 1.1 });
