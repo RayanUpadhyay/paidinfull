@@ -972,7 +972,7 @@ R3.buildViewModel = function () {
   this.vmScene.add(g);
 };
 R3.viewModel = function () {
-  const fists = P.wpn === 'fists', show = P.mode === 'foot' && (P.gun.has || fists) && !this.cinema && !G.failed;
+  const fists = P.wpn === 'fists', show = P.mode === 'foot' && (P.gun.has || fists) && P.wpn !== 'none' && !this.cinema && !G.failed;
   this.vm.visible = show; if (!show) return false;
   const knife = P.wpn === 'knife'; this.vmGun.visible = !knife && !fists; this.vmKnife.visible = knife; this.vmFists.visible = fists;
   if (fists) {

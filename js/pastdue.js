@@ -2491,7 +2491,7 @@ function pdSgUI() {
   if ($('sgHud')) return;
   const st = document.createElement('style');
   st.textContent = `
-#sgHud{position:fixed;inset:0;pointer-events:none;z-index:3;font-family:Barlow,sans-serif;color:#fff}
+#sgHud{position:fixed;inset:0;pointer-events:none;z-index:7;font-family:Barlow,sans-serif;color:#fff}
 #sgHud.hide,#sgTb.hide{display:none}
 body.cine #sgHud,body.paused #sgHud,body.cine #sgTb,body.paused #sgTb,body.cine #sgLow{display:none}
 #sgHp{position:absolute;left:calc(16px + var(--sl,0px));bottom:calc(18px + var(--sb,0px));width:min(260px,44vw)}
@@ -2521,7 +2521,7 @@ body.cine #sgHud,body.paused #sgHud,body.cine #sgTb,body.paused #sgTb,body.cine 
 #sgLow{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(70,70,74,.55) 80%,rgba(40,40,44,.85) 100%);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1);-webkit-mask-image:radial-gradient(ellipse at center,transparent 42%,#000 85%);mask-image:radial-gradient(ellipse at center,transparent 42%,#000 85%);transition:opacity .3s}
 #sgHurt{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(170,20,20,.55) 100%);transition:opacity .25s}
 #sgHurt.on{opacity:1;transition:none}#sgHurt.bl{opacity:.38}
-#sgTb{position:fixed;inset:0;pointer-events:none;z-index:4}
+#sgTb{position:fixed;inset:0;pointer-events:none;z-index:7}
 #sgTb button{position:absolute;border-radius:50%;background:rgba(15,17,32,.62);border:2px solid rgba(255,255,255,.26);color:#fff;font:800 10px Barlow,sans-serif;letter-spacing:.05em;text-transform:uppercase;pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:2px;line-height:1.05;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #sgTb button.on{background:rgba(255,255,255,.3)}#sgTb button.lit{background:rgba(255,179,71,.3);border-color:#ffc93c}
 #sgTb button.hide{display:none}
@@ -2544,7 +2544,7 @@ body.sg.touch #pdHint{display:none}
   for (const id of ['sgLow', 'sgHurt']) { const d = document.createElement('div'); d.id = id; document.body.appendChild(d); }
   // the phone's buttons: Fire, Aim, Reload, Shove, Roll, Slide and Use (cover is just walking into the blocks)
   const tb = document.createElement('div'); tb.id = 'sgTb'; tb.className = 'hide';
-  const B = [['fire', 'Fire', 78, 14, 18], ['aim', 'Aim', 58, 100, 20], ['shove', 'Shove', 54, 164, 22], ['reload', 'Reload', 56, 20, 104], ['roll', 'Roll', 54, 84, 92], ['slide', 'Slide', 48, 22, 168], ['use', 'Use', 48, 78, 156]];
+  const B = [['fire', 'Fire', 78, 14, 18], ['aim', 'Aim', 58, 100, 20], ['shove', 'Shove', 54, 164, 22], ['reload', 'Reload', 56, 20, 104], ['roll', 'Roll', 54, 84, 92], ['slide', 'Slide', 48, 22, 168], ['use', 'Use', 48, 78, 156], ['hol', 'Holster', 48, 134, 214]];
   tb.innerHTML = B.map(([k, l, s, r, b]) => `<button data-sg="${k}" class="${k === 'fire' ? 'fire' : ''}" style="width:${s}px;height:${s}px;right:calc(${r}px + var(--sr,0px));bottom:calc(${b}px + var(--sb,0px))"><span>${l}</span></button>`).join('');
   document.body.appendChild(tb);
   const S = PD.sg, LK = new Map();
@@ -2559,6 +2559,7 @@ body.sg.touch #pdHint{display:none}
       else if (k === 'roll') S.tin.roll = true;
       else if (k === 'slide') S.tin.slide = true;
       else if (k === 'use') S.tin.use = true;
+      else if (k === 'hol') S.tin.hol = true;
     });
     // dragging on Fire also turns, as on the game's own Fire button
     b.addEventListener('pointermove', e => { const p = LK.get(e.pointerId); if (!p) return; const kk = .0058 * SET.sens; lookAX += (e.clientX - p[0]) * kk; lookAY += (e.clientY - p[1]) * kk * (SET.invert ? -1 : 1); LK.set(e.pointerId, [e.clientX, e.clientY]); });
@@ -2577,8 +2578,8 @@ function pdSgIn() {
   d.reload = IN.reload || t.reload; d.shove = IN.view || t.shove; d.roll = IN.dodge || t.roll;
   const sn = IN.sneak; d.slide = (sn && !S.snPrev) || t.slide; if (sn) IN.sneak = false; S.snPrev = false;
   d.pw = [0, 1, 2, 3, 4].map(i => edge('Digit' + (i + 1)) || t.pw[i]);
-  d.use = t.use;
-  Object.assign(t, { aimT: false, reload: false, shove: false, roll: false, slide: false, use: false, pw: [0, 0, 0, 0, 0] });
+  d.use = t.use; d.hol = IN.hol || t.hol;
+  Object.assign(t, { aimT: false, reload: false, shove: false, roll: false, slide: false, use: false, hol: false, pw: [0, 0, 0, 0, 0] });
   return d;
 }
 
@@ -2818,10 +2819,14 @@ function pdSgStep(dt) {
   const S = PD.sg; if (!S || !S.on) return;
   const busy = !PD.free || G.scene || G.failed || !$('panel').classList.contains('hide');
   const inp = pdSgIn();
+  if (S.mode === 'gun' && inp.hol) { S.hol = !S.hol; S.rl = 0; S.ads = 0; AU.sfx('swap'); }
+  if (S.hol && !busy && inp.fireE) { S.hol = false; S.drawHold = true; AU.sfx('swap'); }
+  // the press that drew it doesn't fire, even held (the rifle is automatic): it fires from the next press
+  if (S.drawHold) { if (!inp.fire) S.drawHold = false; else inp.fire = inp.fireE = false; }
   pdSgNightStep(dt); pdSgWallStep(dt);
   if (!busy && inp.use) { const pr = pdPrompt(); if (pr) pr.fn(); }
   if (!busy) {
-    if (S.mode === 'gun') pdSgGunStep(dt, inp);
+    if (S.mode === 'gun' && !S.hol) pdSgGunStep(dt, inp);
     pdSgMove(dt, inp);
     if (S.mode === 'gun') pdSgPowers(dt, inp);
     pdSgQueue(dt);
@@ -3502,7 +3507,7 @@ function pdSgBarHit(b, d) { b.hp = Math.max(0, b.hp - d); pdSgBarLook(b); const 
 function pdSgVMStep(dt) {
   const S = PD.sg, V = S.vm, G2 = V.G, show = S.on && PD.free && !PD.lock && !G.scene && !G.failed;
   S.vmOn = show;
-  const cur = 'rifle'; G2.rifle.visible = show;
+  const cur = 'rifle'; G2.rifle.visible = show && !S.hol;
   if (!show) return;
   const g = G2[cur], ads = S.ads, mov = Math.hypot(IN.mx, IN.my) > .1;
   V.kick += (0 - V.kick) * Math.min(1, dt * 14);
@@ -3528,7 +3533,8 @@ function pdSgHud() {
   const hp = Math.max(0, S.hp / S.hpMax); $('sgHpF').style.width = (hp * 100).toFixed(1) + '%'; $('sgHp').classList.toggle('low', hp < .3);
   setText('sgKits', (S.voxHeld ? 'They’ve got Vox' : S.noVox ? 'Vox is cut off' : 'Vox’s kits: ' + S.kits) + (S.cover ? ' · In cover' : ''));
   $('sgLow').style.opacity = hp < .3 ? (.55 + (.3 - hp) * 1.5).toFixed(2) : 0;
-  if (S.mode === 'gun') { const id = S.have[S.gun], A = S.g[id]; $('sgAmV').innerHTML = (S.rl > 0 ? '··' : A.mag) + ' <small>/ ' + A.res + '</small>'; setText('sgAmW', PD_GUN[id].name + (S.rl > 0 ? ' · reloading' : '')); }
+  if (S.mode === 'gun' && S.hol) { $('sgAmV').innerHTML = 'Holstered'; setText('sgAmW', IN.touch ? 'Fire to draw' : 'H or fire to draw'); }
+  else if (S.mode === 'gun') { const id = S.have[S.gun], A = S.g[id]; $('sgAmV').innerHTML = (S.rl > 0 ? '··' : A.mag) + ' <small>/ ' + A.res + '</small>'; setText('sgAmW', PD_GUN[id].name + (S.rl > 0 ? ' · reloading' : '')); }
   else { $('sgAmV').innerHTML = ''; setText('sgAmW', ''); }
   $('sgAm').classList.toggle('hide', S.mode !== 'gun');
   $('sgPw').classList.toggle('hide', S.mode !== 'gun' || (S.noWk && S.pwOnly == null));

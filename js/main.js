@@ -259,11 +259,15 @@ function weaponStep(dt) {
   IN.fWhip = (G.part === 1 || G.free) && !G.brawl && P.mode === 'foot' && P.gun.has && P.wpn === 'gun';
   if (G.brawl) return; // fists are handled by the fight itself (roam.js)
   const gn = P.gun; gn.cd = Math.max(0, gn.cd - dt); P.recoil = Math.max(0, P.recoil - dt * .45); P.knifeCD = Math.max(0, P.knifeCD - dt); P.swing = Math.max(0, P.swing - dt);
+  // holster (H, 3, L3, the Holster button): at any point on foot, cutscenes and standoffs included; again draws what he had
+  if (IN.hol && P.mode === 'foot' && gn.has && !G.card) { if (P.wpn === 'none') P.wpn = P.wpnLast || 'gun'; else { P.wpnLast = P.wpn; P.wpn = 'none'; } gn.reload = 0; AU.sfx('swap'); }
   if (!G.scene && P.mode === 'foot' && gn.has && (IN.swap || IN.sel)) { const w = IN.sel === 1 ? 'gun' : IN.sel === 2 ? 'knife' : P.wpn === 'gun' ? 'knife' : 'gun'; if (w !== P.wpn) { P.wpn = w; gn.reload = 0; AU.sfx('swap'); } }
   if (gn.reload > 0) { gn.reload -= dt; if (gn.reload <= 0) { gn.reload = 0; const n = Math.min(gn.cap - gn.mag, gn.res); gn.mag += n; gn.res -= n; } }
   if (G.scene || G.failed || P.mode !== 'foot' || !gn.has) return;
   // a moment where Leo won't use it (Kesar in the office): the trigger does nothing, and a level says why
   if (G.holdFire && (IN.fire || IN.whip)) { if (G.holdFire.call) G.holdFire(); return; }
+  // holstered: the trigger draws the gun (this press doesn't fire it)
+  if (P.wpn === 'none') { if (IN.fire || IN.whip) { P.wpn = P.wpnLast || 'gun'; AU.sfx('swap'); } return; }
   if (P.wpn === 'knife') { if (IN.fire) knifeAttack(); return; }
   if (IN.reload) reload();
   if (IN.whip) { pistolWhip(); return; }
@@ -632,11 +636,12 @@ function hudStep(dt) {
   setCls('xh', 'hide', !aiming); setCls('hpP', 'hide', !inPlay || P.mode !== 'foot');
   $('hpPF').style.width = P.hp.toFixed(0) + '%'; setCls('hpP', 'low', P.hp < 35);
   setCls('ammo', 'hide', !inPlay || !P.gun.has || P.mode !== 'foot');
-  setText('ammoV', G.brawl ? 'Fists' : P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', G.brawl ? 'Hold block · tap dodge' : P.wpn === 'knife' ? '1 · 2 to switch' : gunSpec().name);
+  setText('ammoV', G.brawl ? 'Fists' : P.wpn === 'none' ? '<small>Holstered</small>' : P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', G.brawl ? 'Hold block · tap dodge' : P.wpn === 'none' ? (IN.touch ? 'Fire or Draw to arm' : 'H or fire to draw') : P.wpn === 'knife' ? '1 · 2 to switch' : gunSpec().name);
   G.hitT = Math.max(0, (G.hitT || 0) - dt); setCls('xh', 'hit', G.hitT > 0); setCls('xh', 'head', G.hitT > 0 && !!G.hitHead);
   const dm = $('dmg'); const op = +dm.style.opacity || 0; if (op > 0) dm.style.opacity = Math.max(P.hp < 30 ? .35 : 0, op - dt * .8).toFixed(3);
   setCls('lockHint', 'hide', !(aiming && !IN.touch && !locked() && !G.paused && !G.failed));
   setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && ((P.mode === 'foot' && P.gun.has) || (P.mode === 'car' && G.free)))); setText('bReloadL', P.mode === 'car' ? 'Radio' : 'Reload'); setCls('bView', 'hide', !(inPlay && P.mode === 'car')); setText('bViewL', 'View'); setCls('bSwap', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has) || !!G.brawl); setText('bFireL', G.brawl ? 'Punch' : P.wpn === 'knife' ? 'Stab' : 'Fire');
+  if ($('bHol')) { setCls('bHol', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has) || !!G.brawl); setText('bHolL', P.wpn === 'none' ? 'Draw' : 'Holster'); }
   setCls('bWhip', 'hide', !(inPlay && IN.fWhip)); setCls('bBlock', 'hide', !(inPlay && G.brawl)); setCls('bDodge', 'hide', !(inPlay && G.brawl)); if (G.brawl) { setCls('bReload', 'hide', true); setCls('bThrow', 'hide', true); setCls('bSneak', 'hide', true); }
   setCls('lookpad', 'hide', !(fpv && P.mode === 'foot'));
   if (G.scene || G.card || !inPlay) unlockPointer();
@@ -737,7 +742,7 @@ function settingsHTML() {
   return `<h3>Settings</h3><label class="tog"><span>Look speed</span><input class="rng" type="range" min=".4" max="2.2" step=".1" value="${SET.sens}" data-sens></label>${row('invert', 'Invert look')}${row('snd', 'Sound')}${row('mus', 'Music')}${row('shake', 'Screen shake')}${gfx}${row('hq', 'Sharper 2.5D view')}<button class="pbtn ghost" data-act="reset">Reset progress</button><button class="pbtn" data-act="close">Done</button>`;
 }
 function controlsHTML() {
-  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br>Click fire · <kbd>F</kbd> pistol whip (quiet) · <kbd>R</kbd> reload<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. With a gun, <b>Fire</b>, and <b>Whip</b> to hit whoever's in front of you. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RT</b> fire · <b>R3</b> whip · <b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
+  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br>Click fire · <kbd>F</kbd> pistol whip (quiet) · <kbd>R</kbd> reload<br><kbd>1</kbd> <kbd>2</kbd> gun or knife · <kbd>H</kbd> holster<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. With a gun, <b>Fire</b>, <b>Whip</b> to hit whoever's in front of you, and <b>Holster</b> to put it away. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RT</b> fire · <b>R3</b> whip · <b>L3</b> holster · <b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
 }
 function chaptersHTML() {
   let h = '<h3>Chapters</h3><div class="chl">';
