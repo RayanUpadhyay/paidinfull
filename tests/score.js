@@ -7,7 +7,8 @@ const res = []; const check = (name, ok, info) => { res.push(ok); console.log((o
 const SPY = () => {
   window.__syn = 0; window.__bufs = [];
   const st = AudioBufferSourceNode.prototype.start;
-  AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer) window.__bufs.push(Math.round(this.buffer.duration * 10) / 10); return st.apply(this, a); };
+  // (the recorded sounds' sprite starts a take for every footstep; it isn't music, so it isn't counted)
+  AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer && !(typeof AU !== 'undefined' && AU.AF && AU.AF['sfx-all'] && this.buffer === AU.AF['sfx-all'].buf)) window.__bufs.push(Math.round(this.buffer.duration * 10) / 10); return st.apply(this, a); };
   const t = setInterval(() => {
     if (typeof AU === 'undefined' || !AU.voice || AU.voice.__spy) return;
     for (const k of ['voice', 'noise']) { const f = AU[k]; AU[k] = function (...a) { if (a.includes(AU.mus) && AU.mus) window.__syn++; return f.apply(this, a); }; AU[k].__spy = 1; }
