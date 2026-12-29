@@ -740,89 +740,70 @@ function buildWharf() {
 }
 
 /* ---------- Chapter 5: Jebel Ali port ---------- */
+// Jebel Ali at 05:20: one readable way through. The hole in the west fence, the quay lane under the cranes, the amber
+// lane up the middle to the office's front door. Kesar Freight's office has three rooms: a low vestibule, the dispatch
+// hall with its pillars, and Kesar's office through the amber door, with a window (a low sill) looking south over the
+// yard to the west gate, where Noor waits with the car
 function buildPort() {
-  const L = new Level(60, 40, { fill: TL.LOT, outT: TL.DIRT, ambient: '#465184', amb: .24, kind: 'port', name: 'Jebel Ali', under: TL.LOT, seed: 3, floorCol: '#c4bdb0' });
-  const R = rand(303), pick = a => a[Math.floor(R() * a.length)];
-  L.rect(0, 0, 1, 35, TL.DIRT); L.rect(0, 0, 59, 0, TL.DIRT);
-  L.rect(2, 1, 2, 35, TL.FENCE); L.rect(2, 1, 59, 1, TL.FENCE);
-  L.set(2, 31, TL.DIRT);
-  L.rect(0, 36, 59, 39, TL.WATER); L.rect(0, 35, 59, 35, TL.RAIL); L.rect(0, 35, 1, 35, TL.RAIL);
-  L.set(2, 18, TL.DIRT); L.set(2, 19, TL.DIRT);
+  const L = new Level(44, 30, { fill: TL.LOT, outT: TL.DIRT, ambient: '#465184', amb: .24, kind: 'port', name: 'Jebel Ali', under: TL.LOT, seed: 3, floorCol: '#c4bdb0' });
+  const R = rand(808), pick = a => a[Math.floor(R() * a.length)];
+  // the fence and its two ways in: the hole at 2, 22 and the gate at 2, 12-13; the road outside it, and the water
+  L.rect(0, 0, 1, 25, TL.DIRT); L.rect(0, 0, 43, 0, TL.DIRT);
+  L.rect(2, 1, 2, 24, TL.FENCE); L.rect(2, 1, 43, 1, TL.FENCE);
+  L.rect(0, 26, 43, 29, TL.WATER); L.rect(0, 25, 43, 25, TL.RAIL);
+  L.set(2, 22, TL.DIRT);
+  L.set(2, 12, TL.DIRT); L.set(2, 13, TL.DIRT);
   L.runs(TL.FENCE, 34, { col: '#9aa3ad', roof: 'fence' });
-  L.set(2, 18, TL.FENCE); L.set(2, 19, TL.FENCE);
-  L.bld(2, 18, 2, 19, 30, { col: '#c9a227', roof: 'rail', tile: TL.FENCE, noTile: true, gate: true, vert: true });
   L.runs(TL.RAIL, 14, { col: '#8a8f98', roof: 'rail' });
-  L.gate = [[2, 18], [2, 19]];
-  // the port office (Kesar Freight): four rooms of different sizes, with a route the light picks out.
-  // The front door (30, 10) opens into a low vestibule; an archway (29-31, 7) leads into the dispatch hall with its
-  // two pillars; the records room is off it to the west; Kesar's office is east, through the door at 34, 5, with
-  // the safe in an alcove and the passport on his desk. A back door (38, 3) lets out onto the north road
-  L.rect(23, 4, 33, 9, TL.FLOOR); L.rect(35, 4, 39, 9, TL.CARPET);
-  const W = (a, b, c, d, h) => L.wall(a, b, c, d, h || 54, '#d9d3c4', { roof: h ? 'wall' : 'owall', col: '#cfc8b8' });   // plain walls, nothing on top
-  W(22, 3, 37, 3); W(39, 3, 40, 3); W(22, 10, 29, 10); W(31, 10, 40, 10); W(22, 4, 22, 9); W(40, 4, 40, 9);
-  W(26, 4, 26, 4); W(26, 6, 26, 9);                                  // records room | hall, door at 26, 5
-  W(34, 4, 34, 4); W(34, 6, 34, 9);                                  // hall | Kesar's office, door at 34, 5
-  W(27, 7, 28, 7, 17); W(32, 7, 33, 7, 17);                          // the vestibule's low partition, archway at 29-31
-  W(35, 7, 36, 7, 22);                                               // the alcove for the safe
-  L.door(30, 10, { col: '#5a5f68' }); L.door(38, 3, { col: '#5a5f68' }); L.door(26, 5, { vert: true }); L.door(34, 5, { vert: true, floor: TL.CARPET });
-  // vestibule: a counter, a water cooler and two chairs for whoever's waiting
-  L.bld(27, 8, 28, 8, 14, { col: '#6b5a4a', roof: 'counter', tile: TL.CRATE });
-  L.bld(27, 9, 27, 9, 14, { col: '#cfd6dd', roof: 'cooler', tile: TL.CRATE });
-  L.bld(32, 9, 33, 9, 14, { col: '#5f6a78', roof: 'sofa', tile: TL.CRATE });
-  // dispatch hall: two pillars, a long desk of screens against the north wall, a board of shipping times
-  L.bld(28, 5, 28, 5, 54, { col: '#bdb6a6', roof: 'pillar', tile: TL.BLD });
-  L.bld(32, 5, 32, 5, 54, { col: '#bdb6a6', roof: 'pillar', tile: TL.BLD });
-  L.bld(29, 4, 31, 4, 16, { col: '#3a3f48', roof: 'desk', tile: TL.CRATE });
-  L.deco({ t: 'rug', x: 28.6 * T, y: 4.9 * T, w: 3.8 * T, h: 1.6 * T, col: '#3d4450' });
-  // records room: shelves in rows, and a nook behind the last row
-  L.bld(23, 4, 25, 4, 22, { col: '#7a7f88', roof: 'shelf', tile: TL.CRATE });
-  L.bld(24, 6, 25, 6, 22, { col: '#7a7f88', roof: 'shelf', tile: TL.CRATE });
-  L.bld(24, 8, 25, 8, 22, { col: '#7a7f88', roof: 'shelf', tile: TL.CRATE });
-  // Kesar's office: the desk facing the door, a side table with the laptop, the sofa, the safe in its alcove
-  L.bld(37, 5, 38, 5, 16, { col: '#5a3b26', roof: 'desk', tile: TL.CRATE });
-  L.bld(39, 6, 39, 7, 16, { col: '#4a3020', roof: 'desk', tile: TL.CRATE });
-  L.bld(38, 9, 39, 9, 14, { col: '#7d8a99', roof: 'sofa', tile: TL.CRATE });
-  L.deco({ t: 'rug', x: 35.6 * T, y: 4.4 * T, w: 3.2 * T, h: 3.2 * T, col: '#5a1f2a' });
-  L.deco({ t: 'safe', x: 35.6 * T, y: 9.3 * T }); L.obst.push({ x: 35.6 * T, y: 9.3 * T, r: 12 });
-  // light: one key light a room and dark corners; warm accents along the way to the passport
-  L.light(30.5 * T, 5.2 * T, 200, '#e8eeff', .8);                   // the hall, overhead
-  L.light(24.2 * T, 5.4 * T, 90, '#cfd8ff', .45);                   // the records room, one dim tube
-  L.light(30.5 * T, 9 * T, 90, '#f4efe2', .5);                      // the vestibule
-  L.light(37.8 * T, 5.6 * T, 120, '#ffd59a', .7);                   // Kesar's desk lamp
-  L.light(37.6 * T, 8.4 * T, 120, '#dfe6ff', .55);                  // and the window side of his office, where he stands at the end
-  L.light(30.5 * T, 7.4 * T, 46, '#ffb347', .5); L.light(33.6 * T, 5.5 * T, 46, '#ffb347', .5);   // amber: the archway, his door
-  L.light(37.5 * T, 6.4 * T, 34, '#ffcf6a', .55);                   // gold on the passport
-  // the landmark: the office's sign stands above the two-high container stacks (104), so it shows from the hole in
-  // the fence; and a sign over each room's way in, so the office reads at a glance
-  L.deco({ t: 'sign', x: 30.5 * T, y: 10.9 * T, text: 'KESAR FREIGHT', col: '#ffb347', size: 20, z: 132, high: true });
-  L.deco({ t: 'sign', x: 30.5 * T, y: 7.4 * T, text: 'DISPATCH', col: '#cfe0ff', size: 8, z: 46, high: true });
-  L.deco({ t: 'sign', x: 26.4 * T, y: 5.5 * T, text: 'RECORDS', col: '#cfe0ff', size: 8, z: 50, high: true });
-  L.deco({ t: 'sign', x: 34.5 * T, y: 5.5 * T, text: 'K. KESAR', col: '#ffb347', size: 8, z: 50, high: true });
-  // the way there: low amber work lights along the bottom lane from the hole, then up the lane at x 31 to the door
-  for (const [x, y] of [[10, 32.5], [18, 32.5], [26, 32.5], [31.5, 26], [31.5, 21], [31.5, 16.5], [31.5, 12]]) L.light(x * T, y * T, 95, '#ffb347', .5);
-  L.light(30.5 * T, 11.6 * T, 120, '#ffb347', .55);
-  // containers
+  // the office
+  L.rect(15, 3, 27, 8, TL.FLOOR); L.rect(25, 3, 27, 8, TL.CARPET);
+  const W = (a, b, c, d, h) => L.wall(a, b, c, d, h || 54, '#d9d3c4', { roof: h ? 'wall' : 'owall', col: '#cfc8b8' });
+  W(14, 2, 28, 2); W(14, 3, 14, 9); W(28, 3, 28, 9); W(14, 9, 16, 9); W(18, 9, 24, 9);
+  W(25, 9, 27, 9, 8);                                                // Kesar's window: a low sill you see over
+  W(19, 3, 19, 4, 17); W(19, 7, 19, 8, 17);                          // the vestibule's low partition, the archway at 19, 5-6
+  W(24, 3, 24, 4); W(24, 6, 24, 8);                                  // the hall | Kesar's office, his door at 24, 5
+  L.door(17, 9, { col: '#5a5f68' }); L.door(24, 5, { vert: true, floor: TL.CARPET });
+  // the vestibule: a counter, and the night man's desk against the north wall
+  L.bld(17, 3, 18, 3, 14, { col: '#6b5a4a', roof: 'counter', tile: TL.CRATE });
+  L.bld(15, 3, 16, 3, 15, { col: '#4a4038', roof: 'desk', tile: TL.CRATE });     // the night man's desk: he's dozed off at it
+  // the hall: two pillars and a desk of screens against the north wall
+  L.bld(21, 4, 21, 4, 54, { col: '#bdb6a6', roof: 'pillar', tile: TL.BLD });
+  L.bld(21, 7, 21, 7, 54, { col: '#bdb6a6', roof: 'pillar', tile: TL.BLD });
+  L.bld(22, 3, 23, 3, 16, { col: '#3a3f48', roof: 'desk', tile: TL.CRATE });
+  // Kesar's office: his desk (the passport), the side table (the laptop), the sofa
+  L.bld(26, 3, 27, 3, 16, { col: '#5a3b26', roof: 'desk', tile: TL.CRATE });
+  L.bld(27, 5, 27, 6, 16, { col: '#4a3020', roof: 'desk', tile: TL.CRATE });
+  L.bld(25, 8, 25, 8, 14, { col: '#7d8a99', roof: 'sofa', tile: TL.CRATE });
+  L.deco({ t: 'rug', x: 25.2 * T, y: 4.2 * T, w: 2.6 * T, h: 3 * T, col: '#5a1f2a' });
+  L.light(17 * T, 6 * T, 90, '#f4efe2', .5);                         // the vestibule
+  L.light(22 * T, 5.5 * T, 170, '#e8eeff', .75);                    // the hall
+  L.light(26.5 * T, 4.4 * T, 120, '#ffd59a', .7);                   // Kesar's desk lamp
+  L.light(26.5 * T, 8.4 * T, 110, '#dfe6ff', .5);                   // the window side
+  L.light(26.5 * T, 3.9 * T, 34, '#ffcf6a', .6);                    // gold on the passport
+  L.light(19.5 * T, 6 * T, 46, '#ffb347', .5); L.light(24 * T, 5.5 * T, 46, '#ffb347', .55);   // amber: the archway, his door
+  L.deco({ t: 'sign', x: 21 * T, y: 9.9 * T, text: 'KESAR FREIGHT', col: '#ffb347', size: 20, z: 132, high: true });
+  L.deco({ t: 'sign', x: 24.4 * T, y: 4.6 * T, text: 'K. KESAR', col: '#ffb347', size: 8, z: 50, high: true });
+  // the yard: two rows of containers with the amber lane (16-18) clear up the middle, the west road (10-11) clear
+  // from the gate to the office, the lane along the fence (3-4) and the quay lane (21-24)
   const cc = ['#b23a2e', '#2e6fb2', '#d18a2b', '#3a8a5a', '#7a3fa0', '#c9c3b5', '#1f5f7a', '#a33f6b'];
-  const crow = [[14, 15], [18, 19], [22, 23], [27, 28]], ccol = [[5, 9], [12, 16], [19, 23], [26, 30], [33, 37], [40, 44], [47, 51], [53, 57]];
-  for (const [y0, y1] of crow) for (const [x0, x1] of ccol) {
-    if (R() < .18) continue;
-    const st = R() < .45 ? 2 : 1;
-    L.bld(x0, y0, x1, y1, st * 52, { col: pick(cc), roof: 'container', split: true, tile: TL.BLD });
-  }
-  for (const [x0, y0, x1, y1] of [[5, 4, 9, 5], [5, 8, 9, 9], [41, 4, 45, 5], [41, 8, 45, 9], [49, 4, 53, 5], [14, 6, 15, 10], [20, 4, 21, 8]]) L.bld(x0, y0, x1, y1, 52 * (R() < .5 ? 2 : 1), { col: pick(cc), roof: 'container', tile: TL.BLD });
-  for (const [x, y] of [[11, 12], [17, 11], [38, 12], [46, 12], [24, 31], [52, 25], [8, 25]]) L.bld(x, y, x, y, 22, { col: '#9a6a43', roof: 'crate', tile: TL.CRATE });
-  // floodlights, cranes, ship
-  for (const [x, y] of [[11, 12.5], [42, 12.5], [21, 31], [50, 31]]) { L.deco({ t: 'flood', x: x * T, y: y * T }); L.light(x * T, y * T, 300, '#e6eeff', .85); L.obst.push({ x: x * T, y: y * T, r: 8 }); }
-  for (const [x, w] of [[12, 240], [38, 240]]) { L.deco({ t: 'crane', x: x * T, y: 34.5 * T, w, big: true }); L.obst.push({ x: x * T, y: 34.5 * T - 14, r: 7 }, { x: x * T + w, y: 34.5 * T - 14, r: 7 }); }
-  L.deco({ t: 'boat', x: 30 * T, y: 38.3 * T, a: 0, L: 1300, W: 110, col: '#283244', deck: '#3a2f2a', lit: true, big: true });
-  for (let x = 4; x < 58; x += 5) L.light(x * T, 34.3 * T, 120, '#ffcf8a', .5);
-  for (let y = 3; y < 35; y += 6) L.light(3.5 * T, y * T, 110, '#ffcf8a', .45);
-  L.mark('start', 1, 31); L.mark('hole', 2, 31); L.mark('noor', 0, 30); L.mark('car', 0, 18); L.mark('kesarIn', 30, 12);
-  L.mark('passport', 37, 6); L.mark('laptop', 38, 7); L.mark('door', 30, 10); L.mark('records', 23, 9); L.mark('kesarDesk', 36, 6);
-  L.guards = [
-    { route: [[4, 4], [4, 33]] }, { route: [[4, 16], [57, 16]] }, { route: [[57, 24], [4, 24]] }, { route: [[27, 12], [34, 12]], look: true },
-    { route: [[29, 6], [33, 6]], light: false }, { route: [[24, 2], [39, 2]] }, { route: [[5, 33], [55, 33]] }, { route: [[47, 6], [47, 11], [57, 11]] }
-  ];
+  for (const [y0, y1] of [[13, 14], [17, 18]]) for (const [x0, x1] of [[5, 9], [10, 14], [20, 24], [26, 30], [32, 36], [38, 41]])
+    L.bld(x0, y0, x1, y1, (R() < .45 ? 2 : 1) * 52, { col: pick(cc), roof: 'container', split: true, tile: TL.BLD });
+  for (const [x0, y0, x1, y1] of [[30, 3, 34, 4], [30, 6, 34, 7], [36, 3, 40, 4], [5, 3, 9, 4], [5, 6, 9, 7]]) L.bld(x0, y0, x1, y1, 52 * (R() < .5 ? 2 : 1), { col: pick(cc), roof: 'container', tile: TL.BLD });
+  // crates: cover along the quay lane and the middle row
+  for (const [x, y] of [[9, 21], [14, 21], [23, 21], [29, 21], [35, 21], [18, 16], [26, 16]]) L.bld(x, y, x, y, 22, { col: '#9a6a43', roof: 'crate', tile: TL.CRATE });
+  // the landmarks: two floodlights, two cranes on the quay and the ship
+  for (const [x, y] of [[8, 11.6], [37, 19.6]]) { L.deco({ t: 'flood', x: x * T, y: y * T }); L.light(x * T, y * T, 280, '#e6eeff', .85); L.obst.push({ x: x * T, y: y * T, r: 8 }); }
+  for (const [x, w] of [[8, 200], [27, 200]]) { L.deco({ t: 'crane', x: x * T, y: 24.6 * T, w, big: true }); L.obst.push({ x: x * T, y: 24.6 * T - 14, r: 7 }, { x: x * T + w, y: 24.6 * T - 14, r: 7 }); }
+  L.deco({ t: 'boat', x: 22 * T, y: 28.2 * T, a: 0, L: 1100, W: 110, col: '#283244', deck: '#3a2f2a', lit: true, big: true });
+  // the way: amber work lights from the hole along the quay, up the middle lane to the front door
+  for (const [x, y] of [[5, 23], [10, 23], [15, 23], [17, 19.5], [17, 15.8], [17, 12], [17, 10]]) L.light(x * T, y * T, 95, '#ffb347', .55);
+  for (let x = 4; x < 43; x += 6) L.light(x * T, 24.4 * T, 110, '#ffcf8a', .45);
+  L.light(3.5 * T, 12.5 * T, 120, '#ffcf8a', .5);                   // the gate
+  L.mark('noor', 0, 21); L.mark('hole', 2, 22); L.mark('start', 3, 22); L.mark('car', 0, 12); L.mark('gate', 3, 12);
+  L.mark('door', 17, 9); L.mark('inside', 17, 8); L.mark('passport', 26, 4); L.mark('laptop', 26, 5); L.mark('window', 26, 8);
+  L.mark('road', 12, 10); L.mark('night', 15, 4);
+  // the night shift: one on the quay, one with a torch across the middle lane; the night man in the vestibule is the chapter's
+  L.guards = [{ route: [[5, 23], [40, 23]] }, { route: [[5, 15], [37, 15]] }];
   return L;
 }
 

@@ -1,5 +1,5 @@
 // Holstering: Leo can put the gun away at any point and draw it again, in every chapter that gives him one, on a
-// keyboard (H) and on touch (the Holster button), in a cutscene too, and he walks past Kesar with it holstered.
+// keyboard (H) and on touch (the Holster button), in a cutscene too, and it stays as he left it through the face-off with Kesar.
 // node tests/holster.js   (with the game served at BASE, default http://localhost:8000)
 const { open, BASE } = require('./lib');
 const res = []; const check = (name, ok, info) => { res.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + name + ' ' + JSON.stringify(info)); };
@@ -34,12 +34,12 @@ const playing = () => { if (PIF.G.mode === 'play' && !PIF.G.scene && !PIF.G.card
     let a = null; if (box) { await p.touchscreen.tap(box[0], box[1]); await p.waitForTimeout(400); a = await ev(() => Object.assign({ label: document.getElementById('bHolL').textContent }, { wpn: PIF.P.wpn })); }
     check('touch Holster button', !!box && box[2] && a && a.wpn === 'none' && a.label === 'Draw', { box, a });
     await p.screenshot({ path: (process.env.OUT || '.') + '/holster_touch.png' }); await T.b.close(); }
-  // the standoff: holstered, Leo walks past Kesar and Kesar is spared
+  // the face-off with Kesar: holstered before it, Leo is still holstered after it (no scene draws the gun for him)
   { const T = await open(), { p, ev } = T;
-    await T.start('ch=8&cp=4'); await T.until(playing, 120000);
+    await T.start('ch=8&cp=3'); await T.until(() => PIF.G.scene && PIF.P.gun.has, 90000, false);
     await ev(() => { PIF.P.wpn = 'gun'; }); await p.keyboard.press('KeyH'); await p.waitForTimeout(300);
-    await ev(() => { const k = PIF.G.npcs.find(n => n.look === LOOK.kesar); PIF.P.x = k.x + 20; PIF.P.y = k.y + 10; }); const r = { ok: true }; await T.until(() => PIF.G.flags.kesar === 'spared' || PIF.G.cp >= 5, 60000);
-    check('walk past Kesar holstered', (await ev(() => PIF.G.flags.kesar)) === 'spared', { walk: r.ok, wpn: await ev(() => PIF.P.wpn), st: await T.st() }); await T.b.close(); }
+    await T.until(() => !PIF.G.scene && /west gate/.test(PIF.G.obj), 120000);
+    check('holstered through the face-off', (await ev(() => PIF.P.wpn)) === 'none', { wpn: await ev(() => PIF.P.wpn), st: await T.st() }); await T.b.close(); }
   // Past Due's siege (chapter 5): H puts Wukong's rifle away (no shots, no rifle in view), the trigger draws it again
   // without firing, and on touch the Holster button does the same
   for (const touch of [false, true]) {

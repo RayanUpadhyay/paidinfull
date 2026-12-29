@@ -12,7 +12,9 @@ const RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').
 const SHOT = { k: 'wide', a: null, b: null, t: 0, n: 0, spk: null, prev: null, lines: 0, side: 1, sm: null };
 
 function shot(k, a, b) { if (SHOT.k === k && SHOT.a === a && SHOT.b === b) return; SHOT.k = k; SHOT.a = a; SHOT.b = b; SHOT.t = 0; SHOT.n++; SHOT.sm = null; SHOT.flip = SHOT.narrow = false; SHOT.side = -SHOT.side; }
-function cineReset() { SHOT.force = null; SHOT.hold = false; SHOT.k = 'wide'; SHOT.a = SHOT.b = SHOT.spk = SHOT.prev = null; SHOT.lines = 0; SHOT.t = 0; }
+// a shot from a fixed point (x, z on the map, y up), looking at someone: for the cameras set above a room's walls
+function shotAt(a, x, z, y, fov = 40, at = null) { CAM.lock = true; SHOT.fix = [x, y, z, fov, at]; SHOT.k = ''; shot('fix', a); }
+function cineReset() { SHOT.force = null; SHOT.hold = false; SHOT.lock = false; SHOT.fix = null; SHOT.k = 'wide'; SHOT.a = SHOT.b = SHOT.spk = SHOT.prev = null; SHOT.lines = 0; SHOT.t = 0; }
 // who's who: a LOOK key ('leo', 'kesar') to the person standing in the scene
 function cineActor(key) {
   if (!key || !G.level) return null;
@@ -27,6 +29,7 @@ function cineLine(who) {
   const a = cineActor(who);
   if (!a) { if (!who && !SHOT.hold) shot('wide'); return; }   // SHOT.hold: narration keeps the scene's own shot
   // a scene can pin a speaker to one angle: looking up at one man, down on the other
+  if (SHOT.lock) return;   // a storyboarded scene sets every shot itself
   const fk = SHOT.force && SHOT.force[who];
   if (fk) { const o = cineActor(fk[1]); shot(fk[0], a, o && o !== a ? o : null); if (a !== SHOT.spk) SHOT.prev = SHOT.spk; SHOT.spk = a; SHOT.lines++; return; }
   let b = SHOT.prev && SHOT.prev !== a && dist(a.x, a.y, SHOT.prev.x, SHOT.prev.y) < 260 ? SHOT.prev : null;
@@ -39,7 +42,7 @@ function cineLine(who) {
   else shot('close', a, b);
   if (a !== SHOT.spk) SHOT.prev = SHOT.spk; SHOT.spk = a;
 }
-function cineWalk(p, x, y) { if (!G.scene || G.card || !CAM.lock || dist(p.x, p.y, x, y) < 60) return; if (RM) { shot('wide'); CAM.x = CAM.tx = x; CAM.y = CAM.ty = y; } else shot('track', p); }
+function cineWalk(p, x, y) { if (SHOT.lock || !G.scene || G.card || !CAM.lock || dist(p.x, p.y, x, y) < 60) return; if (RM) { shot('wide'); CAM.x = CAM.tx = x; CAM.y = CAM.ty = y; } else shot('track', p); }
 
 // the camera for the current shot; returns false to let the renderer use its wide orbit
 function cineCam(cam, dt) {
@@ -57,6 +60,7 @@ function cineCam(cam, dt) {
   } else if (k === 'two' && b) {
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y, dl = Math.hypot(dx, dy) || 1, nx = -dy / dl * s, ny = dx / dl * s, d = Math.max(64, dl * 1.5) + drift * 8;
     px = mx + nx * d; pz = my + ny * d; py = H + 3; lx = mx; ly = H - 5; lz = my; fov = 42;
+  } else if (k === 'fix' && SHOT.fix) { const at = SHOT.fix[4]; [px, py, pz, fov] = SHOT.fix; lx = at ? at[0] : a.x; ly = at ? at[1] : H - 3; lz = at ? at[2] : a.y;
   } else if (k === 'track') {
     const sp = a.speed || 0, mv = Math.hypot(a.vx || 0, a.vy || 0) > 4 || (a.goal != null), ox = a.x + rx * s * 72 - fx * 18, oz = a.y + ry * s * 72 - fy * 18;
     if (!SHOT.sm) SHOT.sm = [ox, oz]; const kk = 1 - Math.exp(-dt * 3); SHOT.sm[0] = lerp(SHOT.sm[0], ox, kk); SHOT.sm[1] = lerp(SHOT.sm[1], oz, kk);
@@ -64,12 +68,12 @@ function cineCam(cam, dt) {
   } else { SHOT.k = 'wide'; return false; }
   // never inside a building: pull the camera towards the subject until it's in the open
   const L = G.level, inB = (x, z) => L && L.tileAt && (L.tileAt(x, z) === TL.BLD || (L.solidAt && L.solidAt(x, z)));
-  if (SHOT.t < .25 && !SHOT.flip && inB(px, pz)) { SHOT.flip = true; SHOT.side = -SHOT.side; return cineCam(cam, 0); }
-  if (SHOT.t < .25 && SHOT.flip && !SHOT.narrow && inB(px, pz)) { if (k === 'two') { SHOT.k = 'ots'; SHOT.flip = false; return cineCam(cam, 0); } SHOT.narrow = true; return cineCam(cam, 0); }
+  if (k !== 'fix' && SHOT.t < .25 && !SHOT.flip && inB(px, pz)) { SHOT.flip = true; SHOT.side = -SHOT.side; return cineCam(cam, 0); }
+  if (k !== 'fix' && SHOT.t < .25 && SHOT.flip && !SHOT.narrow && inB(px, pz)) { if (k === 'two') { SHOT.k = 'ots'; SHOT.flip = false; return cineCam(cam, 0); } SHOT.narrow = true; return cineCam(cam, 0); }
   // keep a clear line to the subject: walk out from what we're looking at towards the planned spot, and stop before the first wall
-  if (L && L.tileAt) { const dx = px - lx, dz = pz - lz, n = Math.max(2, Math.ceil(Math.hypot(dx, dz) / 2)); let k = 1, open = !inB(lx, lz); for (let i = 1; i <= n; i++) { if (inB(lx + dx * i / n, lz + dz * i / n)) { if (!open) continue; k = Math.max(.12, (i - 1.5) / n); break; } open = true; } /* someone sitting at a desk starts inside it: only a wall after open floor counts */ if (k < .6 && SHOT.t < .25 && !SHOT.flip) { SHOT.flip = true; SHOT.side = -SHOT.side; return cineCam(cam, 0); } px = lx + dx * k; pz = lz + dz * k; }
+  if (k !== 'fix' && L && L.tileAt) { const dx = px - lx, dz = pz - lz, n = Math.max(2, Math.ceil(Math.hypot(dx, dz) / 2)); let k = 1, open = !inB(lx, lz); for (let i = 1; i <= n; i++) { if (inB(lx + dx * i / n, lz + dz * i / n)) { if (!open) continue; k = Math.max(.12, (i - 1.5) / n); break; } open = true; } /* someone sitting at a desk starts inside it: only a wall after open floor counts */ if (k < .6 && SHOT.t < .25 && !SHOT.flip) { SHOT.flip = true; SHOT.side = -SHOT.side; return cineCam(cam, 0); } px = lx + dx * k; pz = lz + dz * k; }
   // a palm or a post between the camera and the face: take the shot from the other side (once, as it starts)
-  if (SHOT.t < .25 && !SHOT.flip && L && cineBlocked(L, px, pz, lx, lz)) { SHOT.flip = true; SHOT.side = -SHOT.side; return cineCam(cam, 0); }
+  if (k !== 'fix' && SHOT.t < .25 && !SHOT.flip && L && cineBlocked(L, px, pz, lx, lz)) { SHOT.flip = true; SHOT.side = -SHOT.side; return cineCam(cam, 0); }
   cam.fov = fov; cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz);
   return true;
 }
@@ -88,7 +92,7 @@ function cineBlocked(L, x0, z0, x1, z1) {
 async function beat(s = 1.2) { hideDlg(); tapeEv('hide'); await wait(s); }
 
 /* ---------- recording and replay ---------- */
-const TAPE = { rec: null, play: null, k: 0, db: null, ft: 0, seen: (() => { try { return JSON.parse(localStorage.getItem('pif-scenes') || '[]').filter(x => x.part !== 2); } catch (e) { return []; } })() };   // Part 2's old scenes went with it
+const TAPE = { rec: null, play: null, k: 0, db: null, ft: 0, seen: (() => { try { return JSON.parse(localStorage.getItem('pif-scenes') || '[]').filter(x => x.part !== 2 && !(x.part === 1 && x.ch === 8 && x.c8 !== 2)); } catch (e) { return []; } })() };   // Part 2's old scenes went with it, and so did the old Chapter 8's (the new one's are marked c8: 2)
 function tapeDB() {
   if (TAPE.db) return TAPE.db;
   return TAPE.db = new Promise((res, rej) => { try { const r = indexedDB.open('pif-scenes', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
@@ -122,7 +126,7 @@ function tapeEnd() {
   r.dur = +(G.time - r.t0).toFixed(2); if (r.dur < 1.5 || (!r.f.length && !r.ev.some(e => e[1] === 'card'))) return;
   if (!r.title) r.title = r.first ? '“' + (r.first.length > 46 ? r.first.slice(0, 44) + '…' : r.first) + '”' : 'Scene';
   r.cut = !!SKIP.on;
-  (r.cut ? tapeGet(r.id) : Promise.resolve(null)).then(o => o && !o.cut ? false : tapePut(r.id, r)).then(ok => { if (!ok) return; const s = TAPE.seen.filter(x => x.id !== r.id); s.push({ id: r.id, title: r.title, name: r.name, part: r.part, ch: r.ch, dur: r.dur }); s.sort((a, b) => a.part - b.part || a.ch - b.ch || (a.id > b.id ? 1 : -1)); TAPE.seen = s; try { localStorage.setItem('pif-scenes', JSON.stringify(s)); } catch (e) { /* the list stays in memory */ } });
+  (r.cut ? tapeGet(r.id) : Promise.resolve(null)).then(o => o && !o.cut ? false : tapePut(r.id, r)).then(ok => { if (!ok) return; const s = TAPE.seen.filter(x => x.id !== r.id); s.push({ id: r.id, title: r.title, name: r.name, part: r.part, ch: r.ch, dur: r.dur, c8: r.ch === 8 ? 2 : undefined }); s.sort((a, b) => a.part - b.part || a.ch - b.ch || (a.id > b.id ? 1 : -1)); TAPE.seen = s; try { localStorage.setItem('pif-scenes', JSON.stringify(s)); } catch (e) { /* the list stays in memory */ } });
 }
 
 // the Scenes list on the title screen
