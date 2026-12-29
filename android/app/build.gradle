@@ -9,8 +9,8 @@ android {
     // two separate apps from one project: Paid in Full, and Past Due (its own package, name, icon and game file)
     flavorDimensions "game"
     productFlavors {
-        paidinfull { dimension "game"; applicationId "com.rayanupadhyay.paidinfull"; versionCode 13; versionName "2.2" }
-        pastdue { dimension "game"; applicationId "com.rayanupadhyay.pastdue"; versionCode 10; versionName "1.9" }
+        paidinfull { dimension "game"; applicationId "com.rayanupadhyay.paidinfull"; versionCode 14; versionName "2.3" }
+        pastdue { dimension "game"; applicationId "com.rayanupadhyay.pastdue"; versionCode 11; versionName "2.0" }
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }

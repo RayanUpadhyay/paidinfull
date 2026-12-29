@@ -22,7 +22,7 @@ From the theme there's also:
 | File | Cut from the instrumental | Length | Where |
 | --- | --- | --- | --- |
 | `music/cue-sting.webm` | 2:29.4, the hit after the breakdown, with a fade from 2.6 s | 4.2 s | Chapter cards only (both games, and Past Due's "Next" cards). Not checkpoints. |
-| `music/cue-hint.webm` | 0:07.1 to 0:35.0, the quiet opening, muffled above 3.2 kHz, 6 dB down, with a slow fade in and out | 27.9 s, once | The quiet hint (`AU.hint()`), at most once or twice a chapter. Paid in Full: the first voice note to Dad (Arrivals), and "Page forty" (The Serenade). The bed rests while it plays. |
+| `music/cue-hint.webm` | 0:07.1 to 0:35.0, the quiet opening, muffled above 3.2 kHz, 6 dB down, with a slow fade in and out | 27.9 s, once | The quiet hint (`AU.hint()`), at most once or twice a chapter. Paid in Full: the first voice note to Dad (Arrivals), and "Page forty" (The Serenade). Past Due: once, when Leo gets home in Chapter 1 ("Somewhere quiet is all I wanted."). The bed rests while it plays. |
 
 ## The score: CC0 beds, not the theme
 
@@ -30,13 +30,13 @@ What plays under the games themselves (`js/core.js`, `AU.CU`, `AU.mood`) is thre
 
 | File | Title | Artist | Source | Licence | Section | What it's for |
 | --- | --- | --- | --- | --- | --- | --- |
-| `music/cue-explore.webm` | Lights at Night | Tsorthan Grove | https://opengameart.org/content/lights-at-night | CC0 1.0 | 24 bars from 1:02.9, 47.9 s loop | Exploring Dubai at night (mood 1): Paid in Full's chapters when nothing's after Leo; Past Due's walks |
-| `music/cue-stealth.webm` | Espionage | HaelDB | https://opengameart.org/content/espionage | CC0 1.0 (the page also offers OGA-BY 3.0) | 20 bars from 0:04.2, 40.4 s loop | Sneaking (mood 2): Paid in Full's stealth; Past Due's hiding |
-| `music/cue-chase.webm` | Blow the day with a darbuka + Chase (remix) | glitchart, remixing Adiutorium's "Chase" and "Darbuka Delight" (both CC0) | https://opengameart.org/content/blow-the-day-with-a-darbuka-chase-adiutorium-remixed | CC0 1.0 | 24 bars from 0:25.3, 40.3 s loop | Chases and fights (mood 3): police pursuits, the desert road, brawls; Past Due's chases and fights |
+| `music/cue-explore.webm` | Lights at Night | Tsorthan Grove | https://opengameart.org/content/lights-at-night | CC0 1.0 | 24 bars from 1:02.9, 47.9 s loop | Exploring Dubai at night (mood 1): Paid in Full's chapters when nothing's after Leo; Past Due: the flat in Chapter 1, Mandalink island, the quiet after the siege |
+| `music/cue-stealth.webm` | Espionage | HaelDB | https://opengameart.org/content/espionage | CC0 1.0 (the page also offers OGA-BY 3.0) | 20 bars from 0:04.2, 40.4 s loop | Sneaking (mood 2): Paid in Full's stealth; Past Due: Registry HQ, the agents in the room, the tunnel |
+| `music/cue-chase.webm` | Blow the day with a darbuka + Chase (remix) | glitchart, remixing Adiutorium's "Chase" and "Darbuka Delight" (both CC0) | https://opengameart.org/content/blow-the-day-with-a-darbuka-chase-adiutorium-remixed | CC0 1.0 | 24 bars from 0:25.3, 40.3 s loop | Chases and fights (mood 3): police pursuits, the desert road, brawls; Past Due: the run through the passage, the portal fight, the siege, Vance |
 
 `music/licences/` keeps a copy of each page (and Adiutorium's two originals) as it stood when it was downloaded.
 
-**No music, just the place (mood 0).** Paid in Full: the airport road at the start of Arrivals (the city), the spice souk at the start of Deira until the chase (the souk), the dhow wharf by the creek until the cargo yard (the creek), the camp before the headlights slow down (the desert), and the port's climax. The ambience beds carry those.
+**No music, just the place (mood 0).** Paid in Full: the airport road at the start of Arrivals (the city), the spice souk at the start of Deira until the chase (the souk), the dhow wharf by the creek until the cargo yard (the creek), the camp before the headlights slow down (the desert), and the port's climax. Past Due: the taxi through Bangalore at night, and Dubai once it's been emptied in the prologue. The ambience beds carry those.
 
 The beds crossfade over two seconds when the mood changes, rest while the theme, the hint, the car radio or Leo's speakers play, step back under a line of dialogue and under a sting, and go through the music setting. A sting doesn't play over the theme, nor twice within two seconds. A scene's tape keeps whether the theme was playing, and how (a soft beat or full), so a Scenes replay plays it the same way. If a bed can't be loaded, the old synthesised music carries on for that mood.
 

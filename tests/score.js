@@ -86,11 +86,26 @@ const playing = () => PIF.G.mode === 'play' && !PIF.G.scene && !PIF.G.card;
       // the Knock opens with Leo's record on: the speakers play the recorded track, and the score rests
       const a = await ev(S); check('Past Due Leo’s speakers play a recorded track, and the score rests', a.spk && a.k === null && a.bufs.includes(50) && a.syn === 0, a);
       await ev(() => pdLofi(false)); await p.waitForTimeout(3000); await ev(() => { window.__syn = 0; }); await p.waitForTimeout(1500); const b = await ev(S);
-      check('Past Due with the speakers off, chapter 2 plays the stealth cue', b.k === 'cue-stealth' && b.src && !b.spk && b.syn === 0, b);
+      check('Past Due with the speakers off, chapter 2 plays the stealth bed', b.k === 'cue-stealth' && b.src && !b.spk && b.syn === 0 && has(b.bufs, 'cue-stealth'), b);
       await ev(() => pdLofi(true)); await p.waitForTimeout(2500); const c = await ev(S);
       check('Past Due the speakers back on: the score rests again', c.spk && c.k === null, c);
     } catch (e) { check('Past Due', false, { err: e.message.slice(0, 200), errs: T.errs.slice(0, 3) }); }
     if (T.errs.length) check('Past Due errors', false, T.errs.slice(0, 3));
+    await T.b.close(); }
+  // Past Due: the taxi home has no music, just the city; a checkpoint plays no sting
+  { const T = await open(), { p, ev } = T; await p.addInitScript(SPY);
+    try {
+      await p.goto(BASE + '/pastdue/index.html'); await ev(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); });
+      await p.goto(BASE + '/pastdue/index.html?pd=1&ch=0');
+      await T.until(() => PD.on && PD.where === 'taxi', 120000);   // (Enter skips the prologue's scenes)
+      await p.waitForTimeout(4000); await ev(() => { window.__syn = 0; }); await p.waitForTimeout(1500);
+      const a = await ev(S); check('Past Due the taxi home has no music, just the city', a.mood === 0 && a.k === null && a.syn === 0 && a.th === null, a);
+      const n0 = await ev(() => window.__bufs.filter(d => d === 4.2).length), s0 = a.stings;
+      await ev(() => checkpoint(2)); await p.waitForTimeout(1500);
+      const b = await ev(S); b.started = (await ev(() => window.__bufs.filter(d => d === 4.2).length)) - n0;
+      check('Past Due a checkpoint plays no sting', b.stings === s0 && b.started === 0, b);
+    } catch (e) { check('Past Due taxi', false, { err: e.message.slice(0, 200), errs: T.errs.slice(0, 3) }); }
+    if (T.errs.length) check('Past Due taxi errors', false, T.errs.slice(0, 3));
     await T.b.close(); }
   { const T = await open(), { p, ev } = T; await p.addInitScript(SPY);
     try {
@@ -98,7 +113,7 @@ const playing = () => PIF.G.mode === 'play' && !PIF.G.scene && !PIF.G.card;
       await p.goto(BASE + '/pastdue/index.html?pd=1&ch=4');
       await T.until(() => PD.on && PD.sg && PD.sg.on && !PIF.G.scene, 150000);
       await p.waitForTimeout(3500); const a = await ev(S);
-      check('Past Due the siege plays the chase cue', a.k === 'cue-chase' && a.src && a.syn === 0, a);
+      check('Past Due the siege plays the chase bed', a.k === 'cue-chase' && a.src && a.syn === 0 && has(a.bufs, 'cue-chase'), a);
     } catch (e) { check('Past Due siege', false, { err: e.message.slice(0, 200) }); }
     if (T.errs.length) check('Past Due siege errors', false, T.errs.slice(0, 3));
     await T.b.close(); }
