@@ -309,6 +309,17 @@ are on screen on a phone (11 on a computer).
   0 and open is 1.4, as on the site. (Before this, "shut" swung it round into the wall.)
 - **Stamped or Sealed.** The plan said the door is Stamped, but a Stamp only freezes for a few seconds and a Seal
   locks for good, so the door is Sealed.
+- **Chapter 1, hunted (29 Dec 2026).** Leo is being looked for from the moment he lands. The prologue is the Registry
+  only: its HQ, Vance with the Dubai file, and Ranger as a masked shape at the window with two lines ("Find Leo.",
+  "Closed. By your hand."). Dubai is shown as it is, not erased (only the order is given). Chapter 1 is then a light
+  stealth run home, each beat teaching one thing Chapter 2 uses, with long grace, a warning before each danger and a
+  checkpoint per beat: the taxi at a red light (an agent walks the line of cars with a torch: get down), the lobby (an
+  agent by the empty desk looks round in turn: stay low behind the sofas, move when he faces the desk), the lift (it
+  stops on four, which nobody pressed: a front corner, crouched, while a torch looks in) and floor 7 (the hall lights
+  go out one by one from the ladder end and an agent listens under the hatch: creep, since noise turns his torch on).
+  Leo's phone shows a balance due that climbs from zero. At home, Vox, the lo-fi and a short go at cooking; on the
+  second stir someone knocks, and that's Chapter 2, the same evening (Chapters 2 and 3 move to the evening with it).
+  The evening tasks, the dinner and the beanbag are gone.
 - **Ranger, settled (28 Dec 2026).** Prime (Leo's evil variant) was cut. The Registry is run by Ranger, the masked
   magician-scientist of the patchwork's powered town; his agents are that town's people under his control. His real
   name is Soham, and his name and face are revealed only in Paid in Full 3, so neither appears anywhere a player can

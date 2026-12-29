@@ -108,7 +108,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
     console.log('watch all', order.join(' → '));
     await ev(s => store.set('pd-scenes', JSON.parse(s)), seenBefore);
     // and Quit to title from the pause menu in the middle of one goes back to the list too
-    await ev(() => pdMenuAct('pdsc:c1-dinner'));
+    await ev(() => pdMenuAct('pdsc:c1-pan'));
     await until(() => PD.rp && PD.rp.live, 150000);
     await p.keyboard.press('Escape'); await p.waitForTimeout(500);
     const rs = await ev(() => { const r = document.querySelector('#pause [data-act="restart"]'); return r ? getComputedStyle(r).display : 'none'; });
