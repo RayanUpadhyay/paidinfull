@@ -155,7 +155,7 @@ function tapeStep(dt) {
   while (T0.ei < r.ev.length && r.ev[T0.ei][0] <= T0.t) {
     const [, k, a, b] = r.ev[T0.ei++];
     if (k === 'say') tapeSay(a, b); else if (k === 'hide') hideDlg(); else if (k === 'cap') caption(a, b);
-    else if (k === 'card') { G.card = a; G.cardT = 0; document.body.classList.add('carded'); } else if (k === 'uncard') { G.card = null; document.body.classList.remove('carded'); }
+    else if (k === 'card') { G.card = a; G.cardT = 0; G.cardK = 0; document.body.classList.add('carded'); } else if (k === 'cardk') { G.cardK = 1; G.cardKT = G.cardT; } else if (k === 'uncard') { G.card = null; document.body.classList.remove('carded'); }
     else if (k === 'ph') tapePhone(a, b); else if (k === 'phx') $('phone').classList.add('hide');
     else if (k === 'theme') AU.theme(a ? 'end' : null);
   }

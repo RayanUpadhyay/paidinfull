@@ -434,7 +434,7 @@ function interactStep(dt) {
   else {
     for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert' || g.passive) continue; if (dist(P.x, P.y, g.x, g.y) < (fpOn() ? 24 : 40) && Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > 1.6) { G.prompt = { label: 'Takedown', fn: () => takedown(g), hot: true }; break; } }
     if (!G.prompt) { let best = null, bd = 1e9; for (const it of G.items) { if (it.cond && !it.cond()) continue; const d = dist(P.x, P.y, it.x, it.y); if (d < it.r && d < bd) { bd = d; best = it; } } if (best) G.prompt = { label: best.label, item: best }; }
-    if (!G.prompt) { for (const d of G.level.doors) if (dist(P.x, P.y, d.x, d.y) < (fpOn() ? 38 : 50)) { G.prompt = d.locked ? { label: 'Locked', fn: () => { toast(d.key === 'card' ? 'Locked. The card is on the bridge.' : 'Locked.'); AU.sfx('ui'); } } : { label: d.want ? 'Close door' : 'Open door', fn: () => { d.want = d.want ? 0 : 1; AU.sfx('door'); emitNoise(d.x, d.y, 80); } }; break; } }
+    if (!G.prompt) { for (const d of G.level.doors) if (dist(P.x, P.y, d.x, d.y) < (fpOn() ? 38 : 50)) { G.prompt = d.locked ? { label: 'Locked', fn: () => { toast(d.key === 'card' ? 'Locked. The card is on the bridge.' : 'Locked.'); AU.sfx('fail'); d.rattle = .35; haptic(20); } } : { label: d.want ? 'Close door' : 'Open door', fn: () => { d.want = d.want ? 0 : 1; AU.sfx('door'); emitNoise(d.x, d.y, 80); if (!d.want && doorBusy(d)) toast(doorIn(d, P, P.r) ? 'The door shuts once you\'re out of the doorway.' : 'Someone\'s in the doorway. It shuts once they move.', 3); } }; break; } }
     if (!G.prompt) { for (const c of G.cars) if ((c.enter || (G.free && !c.siren && !(c.ai && c.ai.type === 'chase'))) && dist(P.x, P.y, c.x, c.y) < 56) { G.prompt = { label: c.enter ? 'Get in' : 'Take car', fn: () => { if (!c.enter) AU.sfx('door'); enterCar(c); } }; break; } }
   }
   const it = G.prompt && G.prompt.item;
@@ -447,6 +447,10 @@ function interactStep(dt) {
   }
 }
 
+// someone standing in a door's tile (Leo on foot, a guard on his feet, anyone in a scene)
+function doorIn(d, o, r = 10) { const x0 = d.tx * T, y0 = d.ty * T, cx = clamp(o.x, x0, x0 + T), cy = clamp(o.y, y0, y0 + T); return (cx - o.x) * (cx - o.x) + (cy - o.y) * (cy - o.y) < r * r; }
+function doorBusy(d) { if (P.mode === 'foot' && doorIn(d, P, P.r)) return true; for (const g of G.guards) if (g.state !== 'down' && doorIn(d, g, 10)) return true; for (const n of G.npcs) if (n.x > -900 && doorIn(d, n, 10)) return true; return false; }
+
 /* ---------- update ---------- */
 function update(dt) {
   G.time += dt; if (G.card) G.cardT += dt;
@@ -455,7 +459,7 @@ function update(dt) {
   if (typeof PD !== 'undefined' && PD.on) { pdStep(dt); checkWaits(); return; }
   const L = G.level;
   if (L && !G.card) {
-    for (const d of L.doors) d.open = d.want ? Math.min(1, d.open + dt * 3) : Math.max(0, d.open - dt * 3);
+    for (const d of L.doors) { if (d.rattle > 0) d.rattle -= dt; d.open = d.want ? Math.min(1, d.open + dt * 3) : d.open >= .6 && doorBusy(d) ? d.open : Math.max(0, d.open - dt * 3); }
     if (P.mode === 'foot') { playerFoot(dt); AU.engine(false, 0); } else playerCar(dt);
     weaponStep(dt); propStep(dt); roamStep(dt); lifeStep(dt);
     if (G.drops) for (const d of G.drops) d.t += dt; if (G.shims && G.shims.length) G.shims = G.shims.filter(q => (q.t += dt) < q.L);
