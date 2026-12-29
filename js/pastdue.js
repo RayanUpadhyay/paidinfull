@@ -22,17 +22,13 @@ LOOK.registry = { name: 'Registry', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2
 LOOK.agent = { name: 'Registry agent', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
 
 // what Vox says, from the site companion's own pool (RUFP) where there's a line for it
-const PD_LINES = {
-  yawn1: ['Past midnight on that clock. Yawn…', 'Look at the wall clock. That’s late. Yawn…', 'After midnight already? Yawn…', 'The clock says it’s very late. Yawn…'],
-  poke: 'I’m Vox. I look after the place'
-};
 const pdPick1 = a => Array.isArray(a) ? a[Math.random() * a.length | 0] : a;
 const pdEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------- Past Due's own title screen (the app at pastdue/index.html) ---------- */
 // the Android app's file, once it's on rayanupadhyay.com; until then the Install panel only offers the browser's install
 const PD_APK = null;
-const PD_CPNAME = [['The taxi', 'Floor 7'], ['Morning', 'Hiding'], ['The bookshelf', 'The passage', 'Back to the fork'], ['The moon gate', 'Seams in the sky', 'Getting ready'], ['The barricades', 'Pushed back', 'The lookout', 'The last stand', 'The Assessor', 'Alone', 'The old way', 'Goodbye', 'The aftermath']];
+const PD_CPNAME = [['The taxi', 'The taxi', 'The lobby', 'The lift', 'Floor 7', 'Home'], ['The knock', 'Hiding'], ['The bookshelf', 'The passage', 'Back to the fork'], ['The moon gate', 'Seams in the sky', 'Getting ready'], ['The barricades', 'Pushed back', 'The lookout', 'The last stand', 'The Assessor', 'Alone', 'The old way', 'Goodbye', 'The aftermath']];
 function pdMenu() {
   const d = PD_SAVE(), mid = d.started && !d.done, ch = d.ch || 0;
   $('mCont').classList.toggle('hide', !mid);
@@ -98,7 +94,8 @@ const PD_SCG = ['Prologue', 'Chapter 1 · A Room to Chill', 'Chapter 2 · The Kn
 // [id, group, title, chapter, checkpoint to start from], in the order they play
 const PD_SCN = [
   ['pro-hq', 0, 'Registry headquarters', 0, 0], ['pro-dubai', 0, 'Dubai', 0, 0], ['pro-find', 0, 'Now find Leo', 0, 0], ['pro-title', 0, 'Past Due', 0, 0],
-  ['c1-taxi', 1, 'The taxi from the airport', 0, 0], ['c1-welcome', 1, 'Floor 7', 0, 1], ['c1-dinner', 1, 'Dinner, and the beanbag', 0, 1],
+  ['c1-taxi', 1, 'The taxi from the airport', 0, 1], ['c1-lift', 1, 'Floor four', 0, 3], ['c1-hall', 1, 'The lights on floor 7', 0, 4], ['c1-door', 1, 'The yellow door', 0, 4],
+  ['c1-welcome', 1, 'Home', 0, 5], ['c1-pan', 1, 'A knock', 0, 5],
   ['c2-knock', 2, 'The knock', 1, 0], ['c2-dark', 2, 'The lights go out', 1, 0], ['c2-still', 2, 'Don’t move', 1, 1],
   ['c3-shelf', 3, 'The red book', 2, 0], ['c3-deadend', 3, 'Dead end', 2, 2],
   ['c4-wake', 4, 'The moon gate wakes', 3, 0], ['c4-stamp', 4, 'The Stamp', 3, 0], ['c4-between', 4, 'Between', 3, 0], ['c4-arm', 4, 'Mandalink world', 3, 0],
@@ -203,6 +200,10 @@ function pdUI() {
     '#pdMeter{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:14px;z-index:3;pointer-events:none;font:600 11px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7)}' +
     '#pdMeter>div{display:flex;align-items:center;gap:6px}#pdMeter i{display:block;width:74px;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#pdMeter b{display:block;height:100%;width:0;background:#cfe3ff;transition:width .1s}' +
     '#pdMeter .hot b{background:#ff6a55}#pdMeter .hot{color:#ffb0a4}body:not(.pd) #pdMeter,body.cine #pdMeter,body.paused #pdMeter{display:none}' +
+    '#pdBal{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));z-index:3;pointer-events:none;padding:7px 12px 8px;border-radius:12px;background:rgba(12,14,20,.78);border:1px solid rgba(255,255,255,.12);font:600 11px Barlow,sans-serif;color:#fff;text-align:right}' +
+    '#pdBal small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55)}#pdBal b{display:block;font:700 15px Barlow,sans-serif;color:#ff8a78;font-variant-numeric:tabular-nums}#pdBal.tick b{animation:pdBalT .5s}' +
+    '@keyframes pdBalT{from{color:#fff}to{color:#ff8a78}}body:not(.pd) #pdBal,body.paused #pdBal,#pdBal.cine{display:none}#pdBal.hide{display:none}' +
+    '@media (max-width:520px){#pdBal{top:calc(96px + env(safe-area-inset-top))}}' +
     '#pdFlash{position:fixed;inset:0;background-color:#f4f8ff;opacity:0;pointer-events:none;z-index:6;transition:opacity .12s}#pdFlash.on{opacity:.92}' +
     // the last caption after the credits: the four characters only, so the font is just those four (Noto Serif SC, OFL)
     "@font-face{font-family:PDSage;font-weight:900;src:url(data:font/woff2;base64,d09GMgABAAAAAAVkABIAAAAACagAAAUGAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGYFeGx4cQAZgP1NUQVQqAFQRCAqGRIVBCw4AATYCJAMSBCAFhBQHIAwHFyQYDhvbB8jE4P9P+zn3BtqkYKqsSjh0uyCzFNo+82/h/M+laqZAfArmRSk35r/MvYQD3LXxsFjBgvQVFItdZBesY8lmECmigwDCV14FA6zC4spGpMrH2wwIVtuUegRrpCYtUvVSkxSpBmmfCcFgoQrp+lCMwCQE1oSU1wsuYNUE40DTT1EYH/7QMmB3JILlMdYthgeLsp0Acc4DTbei8XRuBcDQylUyrVzVp1UozTaz0YSQ4sEf/iw2qYcDBhWr0wmF9/izkb0k7eHiYGkwKoyR3sugf6ZngQlQC6gFcBWxGulGPEmMURQFh5aw6ZnhP2a6qKxX+ZWSmpoS5EKypZa2OOcxXYypJLCXRdgr9FLU18OBdS3AWSB4hB3+oMaqNX0kB6qWB/GhZx0Lelgokp5GdjOQK3sF4BxZt6RlZFtIW9iW2mWPlh5x/rz3x93f7f629xQY5VQTEKcTIg4/evSBoJeY/wCQiUOAEQLTQi/r27AYNE3TbKGQwecL3EQCgUjE5wn5rvwmtitLpxYqlexxIpWKpbavWjWK4tHtAwMDA00eJ19KBgcHm+UtTat2jnr5U6/X0NBQCx9CsXX6vkuPwlbxhGJR0/R9ly6FreK5iEUTp7ewq3K2HRlz2EYCHWsjbXDim2eDzQMNHblAeN66bciGDgofTRwauLTx4s30zYPh0pcvf2o6b5EtlDNTQiGbFKtWjcJGXA8h0rX9S6advMnj0fKxf0n+Wuqf5ZjUdS3LER92o2NSlqPrWnyWA9UW7oWRurUrD46LLd9quFv6bZieI/gnreDE4sDXhvOHU6du826pmj6hLSnPeHj+C+/A9JUR7+edPRFryPLvWqi+gpvXPGNzfB9OdL8zByeX/ybJEa+Z+A8SZizBwK+h+V5vefP1N5eL/Ya5kW7WCb89WQ7rvJN9M2Mn9Vcs21lxzP8q/dTiSOCVpM9XTnJoNMF8XW7pkqYU29qiQyOOsKuQcHw4bj5nx3m95dn0p93m4uYxVuHP/ajPWxp5LtOoka+rVwfwyzPzJjVH9k0uWxqygpMXFEOUrJPiTTnzbX2nemcFG8dkLptdudp/H3XVBJ8bbeXsRk8/c8McOn50gWLduuixg4602lvCiO0B77u2LQjoahkWUbK882LigKeJ8C8mFM5Y5vZ/7WFH/CSRFi+fJuXmiDsmrnezcr8nBlFgV039ytx+99QK/86i2CrX+vDVX9w5j9z6mTWT/MVXAQAgeBv338rZNu5UjyjzNYem/2qK/nJn68X4ob9sP35ifvyXb2QPu8MG6mf4JcbUL78A/LOfmJ/T+ca3YQEgXAq8ZR+g/4IXfOAL7/4ii9Ih53eZ6Hh4mPI+zQyu7G8l2bmCIJj4KCgICU9BIxsPVxn9Cia6YVKwMAKVciGS4ZUnBAJAfIr4gAcgHwZIIYceLVBCCzU06PPb+2CBHemIkfiZYYESJqhghgl9MEALee1tO5SIhhk2qFENM/rMnzZACRu0UKEBBYiCh+ZWxi6jEPwkiEc0YhGLBEShFHHIgIYc5H3MGFkYh/vpDBgh5UHJpVVQYhyHc5AMMQXoaktQgxqUIGNZwnqvGv1low11VSKDRNaUZEMhR9j01bGIQwqi0ofjkQgJ8qCAGbLlGUMPE5dgrBuMhrQforebNiIGYTxHP45LzlOIh/PeWeKcfZSxGMQF5NUXwW2UfXn9OXri7WIIex9oC8QIRCRE) format('woff2')}" +
@@ -237,7 +238,7 @@ function pdStop(keepRp) {
   // left in the middle of a replay (Quit to title): back to the Scenes list
   if (PD.rp && !keepRp) { PD.rp = null; PD.rpBack = true; }
   if (!keepRp) { document.body.classList.remove('pdrp'); if ($('pdRpCov')) pdRpCover(false); AU.apply(); }
-  if (!PD.on) return; PD.on = false; PD.free = false; PD.sc = null; pdLofi(false); if (PD.sg) pdSgShow(false); clearInterval(PD.knockT); IN.sneak = false;
+  if (!PD.on) return; PD.on = false; PD.free = false; PD.sc = null; pdLofi(false); pdHomeDrop(); pdBal(null); PD.taxi = null; PD.still = false; if (PD.sg) pdSgShow(false); clearInterval(PD.knockT); IN.sneak = false;
   document.body.classList.remove('pd'); if ($('pdHint')) $('pdHint').classList.add('hide');
 }
 function pdCam() {
@@ -328,7 +329,7 @@ function pdKitReset() {
   const K = PD.room.kit; K.out.visible = false; K.flame.material.opacity = 0; K.pan.visible = false; K.fill.visible = false; K.onion.visible = false; K.bits.forEach(b => b.visible = false); K.items.forEach(i => i.visible = false);
   K.plate.visible = false; K.plateOn = false; if (K.plate.parent !== PD.room.root) PD.room.root.add(K.plate); K.plate.scale.setScalar(1); K.plate.rotation.set(0, 0, 0); K.plate.position.set(PD_KIT.plate[0], PD_KIT.top + .035, PD_KIT.plate[1]);
   K.burn = 0; K.smoke.forEach(s => s.sp.material.opacity = 0); K.fill.material.color.setHex(0xc8a26a); PD.room.fridgeDoor.rotation.y = 0; PD.room.fridgeDoor.position.copy(PD.room.fridgeDoor.userData.p0);
-  PD.cook = null; pdIdle(false);
+  PD.cook = null;
 }
 function pdKitStep(dt) {
   const K = PD.room.kit; if (!K) return;
@@ -340,7 +341,7 @@ function pdKitStep(dt) {
   const C = PD.cook;
   if (C && C.st === 'stir' && PD.seat && !G.paused && !G.scene) {
     C.heat += dt * (RM ? .13 : .2);
-    const n = Math.min(5, Math.floor(C.heat * 5)); G.obj = `Stir before it catches · ${4 - C.n} more  ${'▮'.repeat(n)}${'▯'.repeat(5 - n)}`;
+    const n = Math.min(5, Math.floor(C.heat * 5)); G.obj = `Stir before it catches · ${Math.max(0, 2 - C.n)} more  ${'▮'.repeat(n)}${'▯'.repeat(5 - n)}`;
     if (C.heat >= 1) { C.st = 'off'; C.burning = true; C.burnt = true; K.burn = 1.2; K.fill.material.color.setHex(0x2a1d12); AU.voice(90, .25, 'sawtooth', .04); bark('vox', 'Leo. The pan', 2.4); G.obj = 'It caught. Take the pan off and start again'; }
   }
 }
@@ -389,7 +390,7 @@ function pdReset() {
   Object.assign(F, { tgt: null, route: null, face: null, act: null, actT: 0, cr: 0, crW: 0, hold: 0 }); F.e.o.visible = true;
   if (F.e.o.parent !== R.root) R.root.add(F.e.o);
   pdDubaiDrop(); pdHqDrop();
-  PD.sc = R.root; PD.where = 'room'; PD.area = 'room'; PD.tp = false; PD.duel = null; PD.fovK = 1; PD.roll = 0; PD.shake = 0; pdBlur(false); PD.hid = -1; PD.shot = null; PD.lock = true; PD.free = false; PD.seat = false; if (R.deskOn) pdDeskClear(false); PD.eye = 1.6; PD.gy = 0; PD.hop = null; PD.pitch = 0; IN.sneak = false; PD.autoSn = null;
+  PD.sc = R.root; PD.where = 'room'; PD.area = 'room'; PD.still = false; PD.tp = false; PD.duel = null; PD.fovK = 1; PD.roll = 0; PD.shake = 0; pdBlur(false); PD.hid = -1; PD.shot = null; PD.lock = true; PD.free = false; PD.seat = false; if (R.deskOn) pdDeskClear(false); PD.eye = 1.6; PD.gy = 0; PD.hop = null; PD.pitch = 0; IN.sneak = false; PD.autoSn = null;
 }
 
 function pdPhaseOf(t) { return t < 5 || t >= 19.5 ? 'night' : t < 7 ? 'dawn' : t < 17 ? 'day' : 'dusk'; }
@@ -530,20 +531,297 @@ function pdTaxiBuild() {
   const drv = new T.Group(); drv.position.set(.4, 0, -.25); cab.add(drv); const sk = std(0x9c6a46), shirt = std(0xe9e6dc);
   bx(.42, .5, .26, shirt, 0, 1.05, 0, drv); const hd = new T.Mesh(new T.SphereGeometry(.12, 14, 10), sk); hd.position.set(0, 1.42, 0); drv.add(hd); bx(.25, .06, .26, std(0x141414), 0, 1.53, .01, drv);
   const dl = new T.PointLight(0xffd0a0, 1.6, 3); dl.position.set(0, 1.4, -.3); cab.add(dl);
+  pdTaxiExtras(S);
   return S;
 }
 function pdTaxiStep(dt) {
   const S = PD.taxi; if (!S) return;
   // reduced motion: the street holds still outside the windows
   if (RM) return;
-  S.v = Math.min(14, S.v + dt * 5);
+  S.v = S.stop ? Math.max(0, S.v - dt * 7) : Math.min(14, S.v + dt * 5);
   const dz = S.v * dt; S.d += dz;
   S.roadT.offset.y += dz / 16;
   for (const m of S.move) { m.position.z += dz; if (m.position.z > 30) m.position.z -= 330; }
-  for (const c of S.cars) { c.g.position.z += dz - c.v * dt; if (c.g.position.z > 40) c.g.position.z -= 300; if (c.g.position.z < -280) c.g.position.z += 300; }
+  for (const c of S.cars) { c.g.position.z += dz - c.v * dt * S.v / 14; if (c.g.position.z > 40) c.g.position.z -= 300; if (c.g.position.z < -280) c.g.position.z += 300; }
   S.cab.position.y = Math.sin(G.time * 9) * .006 * (S.v / 14);
 }
 
+/* ---------- Chapter 1: the way home ----------
+   Leo is already being looked for. Four short beats on the way up to floor 7, each teaching one piece of Chapter 2's
+   hiding, with clear warnings and a long grace before anything counts: the taxi at a red light (get down: low is out of
+   sight), the lobby (where the agent is looking shows on the floor; stay low behind the sofas and the planter, move
+   when he turns to the desk), the lift stopping on four, which nobody pressed (a front corner by the doors can't be seen
+   from outside), and floor 7 with its lights going out one by one (noise: creep, don't run). One scene holds the lobby
+   (round the origin), the lift (x 40) and floor 7's hall (x 80). Being seen or heard only restarts that beat. */
+const PD_HM = {
+  see: { r: 9.5, a: .42, near: 1.2, grace: 1.3 },
+  // the lobby: [x0, z0, x1, z1, tall]; low things hide Leo only while he's crouched behind them, tall ones always do
+  lobby: [[-5.6, -3, -4.4, 1, 0], [-1.4, 1.7, 1.4, 2.5, 0], [2.4, -2.6, 3.2, .2, 0], [3.9, -1.6, 4.5, -.8, 0], [.5, -3.6, 1.1, -3.0, 1], [-.6, -.3, .6, .3, 0], [-5.95, -4.95, 5.95, -4.7, 1]],
+  ag: [-3.6, -1.2],
+  // where the lobby's agent looks, in turn: the point he faces, for how long, and how far his head sweeps
+  look: [[0, 5, 5.5, .45], [-6, -1.2, 6.5, .12], [6, -1.4, 4.5, .3], [-6, -.8, 6, .12]],
+  btn: [5.9, .1],
+  lift: { x: 40, hide: .4 },
+  hall: { x: 80, door: [80, -2.55], lamps: [2, 0, -2] }
+};
+const pdHmEye = () => IN.sneak ? 1.02 : 1.6;
+// is the line from (ax, az) to (bx, bz) blocked by a rect? (Liang–Barsky, on the floor)
+function pdHmCross(ax, az, bx, bz, r) {
+  let t0 = 0, t1 = 1; const dx = bx - ax, dz = bz - az;
+  for (const [p, q] of [[-dx, ax - r[0]], [dx, r[2] - ax], [-dz, az - r[1]], [dz, r[3] - az]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return t0 < t1;
+}
+function pdHmCone(par, r, a) {
+  const T = R3.T3, t = pdTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(225,238,255,.8)'); gr.addColorStop(1, 'rgba(225,238,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const m = new T.Mesh(new T.CircleGeometry(r, 28, -a, a * 2), new T.MeshBasicMaterial({ map: t, transparent: true, opacity: .3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  m.rotation.x = -Math.PI / 2; const g = new T.Group(); g.add(m); g.position.y = .02; par.add(g); g.userData.m = m; return g;
+}
+// an agent for the way home: the Registry's suit and helmet, a torch beam if he carries one, where he looks on the floor
+function pdHmAgent(par, torch) {
+  const T = R3.T3, e = pdPerson(LOOK.agent, 1.84, par); pdRegDress(e);
+  const A = { e, x: 0, z: 0, yaw: 0, walk: 0, cone: pdHmCone(par, torch ? 4.2 : PD_HM.see.r, PD_HM.see.a) };
+  if (torch) {
+    const bm = new T.Mesh(new T.ConeGeometry(.55, 3.4, 18, 1, true), new T.MeshBasicMaterial({ color: 0xe6f0ff, transparent: true, opacity: .1, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+    bm.rotation.z = Math.PI / 2; bm.position.x = 1.7; const tg = new T.Group(); tg.add(bm); tg.position.y = 1.3; par.add(tg); A.beam = tg;
+    A.lt = new T.PointLight(0xdfeaff, 0, 4.5, 1.6); par.add(A.lt);
+  }
+  return A;
+}
+function pdHmPlace(A, dt, mv, on) {
+  const e = A.e; e.o.position.set(A.x, 0, A.z); e.o.rotation.y = A.yaw;
+  A.walk += mv ? dt * 7 : 0; const sw = mv && !RM ? Math.sin(A.walk) : 0;
+  e.legs[0].rotation.z = sw * .45; e.legs[1].rotation.z = -sw * .45; e.arms[0].a.rotation.z = -sw * .35; e.arms[1].a.rotation.z = A.beam ? 1.3 : 1.0;
+  A.cone.visible = on; A.cone.position.x = A.x; A.cone.position.z = A.z; A.cone.rotation.y = A.yaw;
+  if (A.beam) {
+    A.beam.visible = on; A.beam.position.x = A.x; A.beam.position.z = A.z; A.beam.rotation.y = A.yaw;
+    A.lt.intensity = on ? 2.2 : 0; A.lt.position.set(A.x + Math.cos(A.yaw) * 1.6, 1.1, A.z - Math.sin(A.yaw) * 1.6);
+  }
+}
+// does he see Leo? In his cone, in reach, and not behind something that hides him (low things only hide him crouched)
+function pdHmSees(A, r, rects) {
+  const dx = PD.x - A.x, dz = PD.z - A.z, d = Math.hypot(dx, dz);
+  if (d < PD_HM.see.near && !IN.sneak) return true;
+  if (d > r || Math.abs(angDiff(A.yaw, pdYaw(dx, dz))) > PD_HM.see.a) return false;
+  for (const b of rects || []) if ((b[4] || IN.sneak) && pdHmCross(A.x, A.z, PD.x, PD.z, b)) return false;
+  return true;
+}
+function pdHomeBuild() {
+  if (PD.home) return PD.home;
+  // three scenes, one per beat, so each only carries its own lights
+  const T = R3.T3, H = {}, mk = () => { const s = new T.Scene(); s.userData.tm = T.ACESFilmicToneMapping; s.userData.exp = 1.1; s.background = new T.Color(0x07080c); return s; };
+  let sc = H.lobby = mk();
+  const std = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .8 }, o || {}));
+  const bx = (w, h, d, m, x, y, z, p = sc) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
+  const plane = (w, d, m, x, y, z, rx, ry) => { const o = new T.Mesh(new T.PlaneGeometry(w, d), m); o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, 0); sc.add(o); return o; };
+  const tile = pdTex(256, 256, (g, w, h) => { g.fillStyle = '#d8d2c6'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(80,70,60,.25)'; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(90,80,70,${Math.random() * .06})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, true);
+  const steel = std(0x9aa0a8, { roughness: .35, metalness: .7 }), wall = std(0x8e8a84), dark = std(0x24262c), wood = std(0x6e4a32, { roughness: .6 }), sofa = std(0x3c4a5c, { roughness: .95 });
+
+  // the lobby: terrazzo, a slatted wood wall behind the empty reception desk, sofas, a planter by the lift, glass doors to the street
+  const lt = tile.clone(); lt.needsUpdate = true; lt.repeat.set(6, 5);
+  plane(12, 10, std(0xffffff, { map: lt, roughness: .4 }), 0, 0, 0, -Math.PI / 2);
+  plane(12, 10, std(0xe8e4dc), 0, 3.6, 0, Math.PI / 2);
+  bx(12, 3.6, .2, wall, 0, 1.8, -5.1); bx(.2, 3.6, 10, wall, -6.1, 1.8, 0); bx(.2, 3.6, 10, wall, 6.1, 1.8, 0);
+  bx(4.9, 3.6, .2, wall, -3.55, 1.8, 5.1); bx(4.9, 3.6, .2, wall, 3.55, 1.8, 5.1); bx(2.2, 1.2, .2, wall, 0, 3, 5.1);
+  const glass = new T.MeshStandardMaterial({ color: 0x9fc4dc, roughness: .05, metalness: .2, transparent: true, opacity: .25 });
+  bx(2.2, 2.4, .05, glass, 0, 1.2, 5.1); plane(14, 6, new T.MeshBasicMaterial({ color: 0x1a2032 }), 0, 2, 8.5, 0, Math.PI);
+  for (let i = 0; i < 9; i++) bx(.06, 3.4, .12, wood, -5.97, 1.7, -2.6 + i * .5);
+  bx(1.2, 1.1, 4, std(0x5a5550, { roughness: .4 }), -5, .55, -1); bx(1.4, .06, 4.2, std(0xcfc8bc, { roughness: .3 }), -5, 1.13, -1);
+  bx(2.8, .45, .8, sofa, 0, .22, 2.1); bx(2.8, .5, .2, sofa, 0, .6, 2.45); bx(.8, .45, 2.8, sofa, 2.8, .22, -1.2); bx(.2, .5, 2.8, sofa, 3.15, .6, -1.2);
+  bx(.6, .7, .6, std(0x4a4238), 4.2, .35, -1.2); const leaf = std(0x2f6a3a, { roughness: .9 });
+  for (let i = 0; i < 6; i++) { const s = new T.Mesh(new T.SphereGeometry(.32, 8, 6), leaf); s.position.set(4.2 + Math.cos(i) * .18, .95 + (i % 3) * .14, -1.2 + Math.sin(i) * .18); sc.add(s); }
+  bx(.6, 3.6, .6, std(0xbdb6aa), .8, 1.8, -3.3);
+  bx(1.2, .4, .6, wood, 0, .2, 0); // a low table between the sofas
+  // the lift on the east wall: a steel portal, its doors, the call button, the floor display
+  bx(.1, 2.6, 1.9, steel, 6.0, 1.3, -1.2); H.ld = [bx(.06, 2.3, .78, std(0xb8bec6, { roughness: .25, metalness: .8 }), 5.94, 1.15, -1.6), bx(.06, 2.3, .78, std(0xb8bec6, { roughness: .25, metalness: .8 }), 5.94, 1.15, -.8)];
+  H.btn = bx(.04, .09, .09, new T.MeshBasicMaterial({ color: 0x8090a0 }), 5.96, 1.15, .1);
+  sc.add(new T.HemisphereLight(0xfff2dc, 0x3a3630, .9));
+  for (const [x, z] of [[-2.5, -1], [2.5, 1]]) { const l = new T.PointLight(0xffe2b8, 6, 12, 1.4); l.position.set(x, 3.3, z); sc.add(l); bx(.6, .04, .6, new T.MeshBasicMaterial({ color: 0xfff0d8 }), x, 3.58, z); }
+  H.lag = pdHmAgent(sc, false);
+
+  // the lift car (x 40): brushed steel, a handrail, a mirror, the display over the doors; what's outside is floor four, dark
+  const L = PD_HM.lift.x; sc = H.lift = mk(); sc.add(new T.HemisphereLight(0xe8eef6, 0x202226, .35));
+  plane(2, 2, std(0x3a3a3e, { roughness: .6 }), L, 0, 0, -Math.PI / 2); plane(2, 2, std(0xcfd3d8), L, 2.4, 0, Math.PI / 2);
+  bx(2, 2.4, .05, steel, L, 1.2, -1.02); bx(.05, 2.4, 2, steel, L - 1.02, 1.2, 0); bx(.05, 2.4, 2, steel, L + 1.02, 1.2, 0);
+  bx(.5, 2.4, .05, steel, L - .77, 1.2, 1.02); bx(.5, 2.4, .05, steel, L + .77, 1.2, 1.02); bx(2, .3, .05, steel, L, 2.25, 1.02);
+  bx(1.6, 1.1, .02, std(0x9aa6b0, { roughness: .05, metalness: .95 }), L, 1.5, -.99); bx(1.8, .05, .05, steel, L, .95, -.92);
+  H.cd = [bx(.52, 2.1, .04, std(0xb8bec6, { roughness: .25, metalness: .8 }), L - .26, 1.05, 1.06), bx(.52, 2.1, .04, std(0xb8bec6, { roughness: .25, metalness: .8 }), L + .26, 1.05, 1.06)];
+  const dcv = document.createElement('canvas'); dcv.width = 128; dcv.height = 48; const dtx = new T.CanvasTexture(dcv); dtx.colorSpace = T.SRGBColorSpace;
+  H.disp = bx(.34, .13, .02, new T.MeshBasicMaterial({ map: dtx }), L, 2.25, 1.0); H.disp.rotation.y = Math.PI; H.disp.userData.cv = dcv; H.disp.userData.t = dtx;
+  H.carL = new T.PointLight(0xfff4e0, 3, 4, 1.4); H.carL.position.set(L, 2.2, 0); sc.add(H.carL);
+  // floor four through the doors: a corridor with no lights on, an exit sign, the doors of empty flats
+  plane(3, 8, std(0x2a2826), L, 0, 5, -Math.PI / 2); bx(.1, 2.6, 8, dark, L - 1.6, 1.3, 5); bx(.1, 2.6, 8, dark, L + 1.6, 1.3, 5);
+  for (const z of [3, 6]) { bx(.05, 2.1, .9, std(0x4a4036), L - 1.54, 1.05, z); bx(.05, 2.1, .9, std(0x4a4036), L + 1.54, 1.05, z + 1.2); }
+  bx(.4, .14, .03, new T.MeshBasicMaterial({ color: 0x2bd46a }), L, 2.35, 8.5).rotation.y = Math.PI;
+  H.lfa = pdHmAgent(sc, true);
+
+  // floor 7's hall (x 80): the bedroom hallway's look, the lift on the east wall, the yellow door at the north end, the ladder south
+  const X = PD_HM.hall.x; sc = H.hall = mk();
+  plane(3, 6, std(0x3a3530), X, 0, 0, -Math.PI / 2); plane(3, 6, std(0x23262d), X, 3.2, 0, Math.PI / 2);
+  const hw = std(0x2a2d35); bx(.1, 3.2, 6.2, hw, X - 1.55, 1.6, 0); bx(.1, 3.2, 6.2, hw, X + 1.55, 1.6, 0); bx(3.2, 3.2, .1, hw, X, 1.6, 3.05);
+  bx(3.2, 3.2, .1, std(0x6a5a4a), X, 1.6, -3.1);
+  H.door = new T.Group(); H.door.position.set(X - .5, 0, -3.02); sc.add(H.door);
+  bx(1.0, 2.1, .06, std(0xf2c230, { roughness: .5 }), .5, 1.05, 0, H.door); bx(.06, .06, .08, steel, .88, 1.0, .05, H.door);
+  bx(1.16, .08, .1, std(0xf2f0ea), X, 2.15, -3.03); bx(.08, 2.15, .1, std(0xf2f0ea), X - .55, 1.07, -3.03); bx(.08, 2.15, .1, std(0xf2f0ea), X + .55, 1.07, -3.03);
+  H.under = bx(.96, .03, .02, new T.MeshBasicMaterial({ color: 0xffc070 }), X, .015, -2.99);   // the room's light, under the door
+  H.roomL = new T.PointLight(0xffb060, 0, 5, 1.6); H.roomL.position.set(X, 1.2, -2.6); sc.add(H.roomL);
+  // the room beyond the door: a warm glow in the doorway, behind the door (hidden inside it while it's shut)
+  plane(.98, 2.08, new T.MeshBasicMaterial({ color: 0xc8823e }), X, 1.05, -3.045, 0, 0);
+  // the emergency sign by the lift, the only light left once the lamps go
+  bx(.34, .14, .04, new T.MeshBasicMaterial({ color: 0x2bd46a }), X + 1.48, 2.62, 1.2).rotation.y = Math.PI / 2;
+  H.exitL = new T.PointLight(0x40ff90, .5, 4, 1.8); H.exitL.position.set(X + 1.2, 2.5, 1.2); sc.add(H.exitL);
+  bx(.1, 2.6, 1.9, steel, X + 1.5, 1.3, 0); H.hd = [bx(.05, 2.3, .78, std(0xb8bec6, { roughness: .25, metalness: .8 }), X + 1.47, 1.15, -.4), bx(.05, 2.3, .78, std(0xb8bec6, { roughness: .25, metalness: .8 }), X + 1.47, 1.15, .4)];
+  for (let i = 0; i < 7; i++) bx(.5, .04, .04, steel, X, .4 + i * .4, 2.95);
+  bx(.05, 2.8, .05, steel, X - .27, 1.4, 2.95); bx(.05, 2.8, .05, steel, X + .27, 1.4, 2.95);
+  H.hatchM = new T.MeshBasicMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0 }); bx(.8, .02, .8, H.hatchM, X, 3.19, 2.55);
+  H.lamps = PD_HM.hall.lamps.map(z => { const m = new T.MeshBasicMaterial({ color: 0xffe8c8 }), p = bx(.4, .04, .4, m, X, 3.17, z), l = new T.PointLight(0xffd9a8, 2.4, 5, 1.6); l.position.set(X, 2.9, z); sc.add(l); return { m, p, l }; });
+  H.night = new T.AmbientLight(0x3a4a70, .18); sc.add(H.night);
+  H.hag = pdHmAgent(sc, true);
+  for (const A of [H.lag, H.lfa, H.hag]) { A.e.o.visible = false; A.cone.visible = false; if (A.beam) A.beam.visible = false; }
+  return PD.home = H;
+}
+function pdHmDisp(f) { const H = PD.home, g = H.disp.userData.cv.getContext('2d'); g.fillStyle = '#0c0d10'; g.fillRect(0, 0, 128, 48); g.fillStyle = '#ffb347'; g.font = '700 34px Barlow, sans-serif'; g.textAlign = 'center'; g.fillText(String(f), 64, 36); H.disp.userData.t.needsUpdate = true; }
+function pdHomeDrop() {
+  const H = PD.home; if (!H) return;
+  for (const k of ['lobby', 'lift', 'hall']) H[k].traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m && !(m.userData && m.userData.keep)) { if (m.map) m.map.dispose(); m.dispose(); } }); });
+  PD.home = null; PD.hb = null; PD.hm = null;
+}
+function pdOkHome(x, z) {
+  const b = PD.hb, r = .22;
+  if (b === 'lobby') { if (x < -5.7 || x > 5.75 || z < -4.6 || z > 4.6) return false; return !PD_HM.lobby.some(q => x > q[0] - r && x < q[2] + r && z > q[1] - r && z < q[3] + r); }
+  if (b === 'lift') { const L = PD_HM.lift.x; return x > L - .78 && x < L + .78 && z > -.78 && z < .8; }
+  if (b === 'hall') { const X = PD_HM.hall.x; return x > X - 1.28 && x < X + 1.3 && z > -2.75 && z < 2.6; }
+  return false;
+}
+// the balance on Leo's phone: zero when he landed, and climbing again
+function pdBal(on) {
+  let el = $('pdBal');
+  if (on == null) { if (el) el.classList.add('hide'); PD.bal = null; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'pdBal'; el.innerHTML = '<small>Balance due</small><b></b>'; document.body.appendChild(el); }
+  if (PD.bal == null) { PD.bal = 0; PD.balT = 6; }
+  el.classList.remove('hide'); el.querySelector('b').textContent = 'AED ' + PD.bal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function pdBalStep(dt) {
+  if (PD.bal == null || G.paused) return;
+  const el0 = $('pdBal'), sk = $('skip'); if (el0) el0.classList.toggle('cine', !!G.scene || !!(sk && !sk.classList.contains('hide')));   // out of the way of Skip scene
+  if ((PD.balT -= dt) > 0) return; PD.balT = 4 + Math.random() * 3;
+  PD.bal = Math.round((PD.bal * 1.18 + 12 + Math.random() * 30) * 100) / 100; pdBal(true); AU.voice(1400, .03, 'sine', .02);
+  const el = $('pdBal'); if (el && !RM) { el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }
+}
+// the Seen and Noise bars (Chapter 2's), and a heartbeat while a light is close
+function pdHmMeter(show, seen, grace, close) {
+  const me = $('pdMeter'); if (!me) return; me.classList.toggle('hide', !show); if (!show) return;
+  me.querySelector('#pdmN b').style.width = ((PD.noise || 0) * 100).toFixed(0) + '%'; me.querySelector('#pdmS b').style.width = (Math.min(1, seen / grace) * 100).toFixed(0) + '%';
+  me.querySelector('#pdmS').classList.toggle('hot', seen > 0 || close); me.querySelector('#pdmN').classList.toggle('hot', (PD.noise || 0) > .3);
+  if ((close || seen > 0) && (PD.hbT = (PD.hbT || 0) - 1 / 60) <= 0) { PD.hbT = seen > 0 ? .4 : .8; AU.voice(55, .12, 'sine', .07, 40); }
+}
+function pdHmFail(why) { PD.free = false; PD.hm.on = false; pdHmMeter(false); AU.sfx('stamp'); G.fail(why); }
+
+// the taxi at a red light: the cars stop, an agent walks the line of them shining a torch in at every window
+// made with the taxi's scene, hidden, so nothing new is compiled when the light turns red
+function pdTaxiExtras(S) {
+  const T = R3.T3; S.ag = pdHmAgent(S.sc, true); S.ag.cone.userData.m.material.opacity = .22; S.ag.e.o.visible = false; S.ag.cone.visible = false; S.ag.beam.visible = false;
+  S.rl = (() => { const g = new T.Group(); const p = new T.Mesh(new T.CylinderGeometry(.08, .08, 5, 6), new T.MeshStandardMaterial({ color: 0x2a2c30 })); p.position.y = 2.5; g.add(p); const h = new T.Mesh(new T.BoxGeometry(.4, 1, .3), new T.MeshStandardMaterial({ color: 0x1a1a1a })); h.position.y = 5.2; g.add(h); const m = new T.MeshBasicMaterial({ color: 0xff3020 }); const b = new T.Mesh(new T.SphereGeometry(.12, 10, 8), m); b.position.set(0, 5.45, .16); g.add(b); g.userData.m = m; g.position.set(-7.4, 0, -16); g.visible = false; S.sc.add(g); return g; })();
+}
+function pdTaxiStop() {
+  const S = PD.taxi; S.stop = true; S.hm = { t: 0, seen: 0, done: false, warned: false };
+  Object.assign(S.ag, { x: -1.7, z: -9, yaw: pdYaw(0, 1) }); S.ag.e.o.visible = true;
+  // the traffic stops where it is; the car ahead in his lane, the left lane clear for the man walking the line
+  S.cars.forEach(c => { if (c.g.position.x < 0 && c.g.position.x > -3) c.g.position.x = -3.9; }); if (S.cars[0]) S.cars[0].g.position.set(0, 0, -6.5);
+  S.rl.position.z = -16; S.rl.visible = true; S.rl.userData.m.color.setHex(0xff3020);
+}
+function pdTaxiDuckStep(dt) {
+  const S = PD.taxi, H = S && S.hm; if (!H || H.done) return;
+  PD.eye += ((IN.sneak ? .74 : 1.24) - PD.eye) * (RM ? 1 : Math.min(1, dt * 8));
+  const A = S.ag;
+  if (!PD.free || G.scene || G.failed) { pdHmPlace(A, 0, false, true); return; }
+  H.t += dt;
+  // he walks up the line, stopping a moment beside each car, the torch on its windows
+  const stops = [-6.5, .4], spd = 1.15; let mv = true;
+  const at = stops.find(z => Math.abs(A.z - z) < .05 && (H.hold || 0) > 0);
+  if (at != null) { H.hold -= dt; mv = false; A.yaw = pdYaw(1, 0) + (RM ? 0 : Math.sin(H.t * 2) * .12); }
+  else { const nx = stops.find(z => z > A.z + .04); const goal = nx != null ? Math.min(nx, A.z + spd * dt) : A.z + spd * dt; if (nx != null && goal >= nx) { A.z = nx; H.hold = nx === .4 ? 2.2 : 1.4; } else A.z = goal; A.yaw = pdYaw(.15, 1); }
+  pdHmPlace(A, dt, mv, true);
+  if (!H.warned && H.t > .8) { H.warned = true; toast(IN.touch ? 'Someone is checking the cars. <b>Crouch</b> to get down, and stay down until the light has passed.' : 'Someone is checking the cars. <b>C</b> to get down, and stay down until the light has passed.', 6); bark('leo', 'That helmet.', 2.4); }
+  const lit = Math.abs(A.z - .4) < .9 && at === .4;
+  if (lit && !IN.sneak) H.seen += dt; else H.seen = Math.max(0, H.seen - dt * 2);
+  pdHmMeter(true, H.seen, .9, Math.abs(A.z - .4) < 3);
+  if (H.seen >= .9) { pdHmFail('pdtaxi'); return; }
+  if (A.z > 4.5) { H.done = true; A.e.o.visible = false; A.cone.visible = false; A.beam.visible = false; A.lt.intensity = 0; pdHmMeter(false); S.rl.userData.m.color.setHex(0x30ff70); S.stop = false; if (!S.move.includes(S.rl)) S.move.push(S.rl); }
+}
+// one step of the way home, by beat
+function pdHomeStep(dt) {
+  const H = PD.home, M = PD.hm; if (!H || !M) return;
+  PD.eye += (pdHmEye() - PD.eye) * (RM ? 1 : Math.min(1, dt * 8));
+  PD.noise = Math.max(0, (PD.noise || 0) - dt * (IN.sneak ? .6 : .4));
+  const live = M.on && PD.free && !G.scene && !G.failed;
+  if (PD.hb === 'lobby') {
+    const A = H.lag; M.t = (M.t || 0) + (live ? dt : 0);
+    // where he's looking, in turn; a loud step close by turns him towards it for a few seconds
+    const cyc = PD_HM.look, tot = cyc.reduce((s, c) => s + c[2], 0); let t = M.t % tot, k = 0; while (t > cyc[k][2]) { t -= cyc[k][2]; k++; }
+    const c = cyc[k]; let want = pdYaw(c[0] - A.x, c[1] - A.z) + (RM ? 0 : Math.sin(M.t * 1.1) * c[3]);
+    if (live && PD.noise > .45 && Math.hypot(PD.x - A.x, PD.z - A.z) < 6 && !M.inv) { M.inv = { x: PD.x, z: PD.z, t: 3 }; pdRadio(); bark('agent', pdPick1(PD_AGSAY.heard), 2.2); }
+    if (M.inv) { want = pdYaw(M.inv.x - A.x, M.inv.z - A.z); if ((M.inv.t -= dt) <= 0) M.inv = null; }
+    A.yaw += angDiff(A.yaw, want) * (RM ? 1 : Math.min(1, dt * 3.5));
+    // turning back from the desk: a word of warning, a second and a half before
+    if (live && !M.inv && (k === 1 || k === 3) && cyc[k][2] - t < 1.6 && M.wk !== Math.floor(M.t / tot) * 4 + k) { M.wk = Math.floor(M.t / tot) * 4 + k; toast('He’s turning back.', 1.8); }
+    pdHmPlace(A, dt, false, true);
+    if (!live) return pdHmMeter(false);
+    const sees = pdHmSees(A, PD_HM.see.r, PD_HM.lobby);
+    M.seen = sees ? M.seen + dt : Math.max(0, M.seen - dt * 1.5);
+    const close = Math.abs(angDiff(A.yaw, pdYaw(PD.x - A.x, PD.z - A.z))) < PD_HM.see.a + .3 && Math.hypot(PD.x - A.x, PD.z - A.z) < PD_HM.see.r + .6;
+    pdHmMeter(true, M.seen, PD_HM.see.grace, close);
+    if (M.seen >= PD_HM.see.grace) return pdHmFail('pdlobby');
+    // the lift: called, it comes down in a few seconds; the doors open; step in
+    if (M.call > 0) { M.call -= dt; if (M.call <= 0) { AU.voice(988, .25, 'sine', .07); M.open = true; } }
+    const o = M.open ? 1 : 0; H.ld[0].position.z += ((-1.6 - o * .76) - H.ld[0].position.z) * Math.min(1, dt * 4); H.ld[1].position.z += ((-.8 + o * .76) - H.ld[1].position.z) * Math.min(1, dt * 4);
+    if (M.open && PD.x > 5.4 && PD.z > -1.9 && PD.z < -.5) { M.on = false; M.inLift = true; pdHmMeter(false); }
+    return;
+  }
+  if (PD.hb === 'lift') {
+    const L = PD_HM.lift.x, o = M.open ? 1 : 0; H.cd[0].position.x += ((L - .26 - o * .5) - H.cd[0].position.x) * (RM ? 1 : Math.min(1, dt * 4)); H.cd[1].position.x += ((L + .26 + o * .5) - H.cd[1].position.x) * (RM ? 1 : Math.min(1, dt * 4));
+    const A = H.lfa; if (!M.ag) return;
+    M.t = (M.t || 0) + dt;
+    // a moment of footsteps; then he comes along the corridor, turns to the lift, holds the light on it, and walks on
+    const tl = M.t - 2.4; if (tl < 0) { if (live) pdHmMeter(true, 0, 1, false); return; } A.e.o.visible = true;
+    if (tl < 3.2) { A.x = L - 3 + tl / 3.2 * 3; A.z = 3.6; A.yaw = pdYaw(1, 0); pdHmPlace(A, dt, true, true); }
+    else if (tl < 6.6) { A.x = L; A.z = 3.6; A.yaw += angDiff(A.yaw, pdYaw(0, -1) + (RM ? 0 : Math.sin(tl * 1.6) * .18)) * Math.min(1, dt * 4); pdHmPlace(A, dt, false, true); }
+    else { A.x = L + (tl - 6.6) * 1.1; A.yaw = pdYaw(1, 0); pdHmPlace(A, dt, true, A.x < L + 3); if (tl > 9.4) { A.e.o.visible = false; A.cone.visible = false; A.beam.visible = false; A.lt.intensity = 0; M.passed = true; } }
+    if (!live) return pdHmMeter(false);
+    // the doorway's view: only the floor between the doors' edges, and not low in a front corner
+    const inView = Math.abs(PD.x - L) < PD_HM.lift.hide || PD.z < .3 || !IN.sneak;
+    const lit = tl > 3.4 && tl < 6.6;
+    M.seen = lit && inView ? M.seen + dt : Math.max(0, M.seen - dt * 1.5);
+    pdHmMeter(true, M.seen, 1.1, lit);
+    if (M.seen >= 1.1) return pdHmFail('pdlift');
+    return;
+  }
+  if (PD.hb === 'hall') {
+    const X = PD_HM.hall.x, o = M.open ? 1 : 0; H.hd[0].position.z += ((-.4 - o * .76) - H.hd[0].position.z) * (RM ? 1 : Math.min(1, dt * 4)); H.hd[1].position.z += ((.4 + o * .76) - H.hd[1].position.z) * (RM ? 1 : Math.min(1, dt * 4));
+    if (M.door != null) H.door.rotation.y += (M.door - H.door.rotation.y) * (RM ? 1 : Math.min(1, dt * 3));
+    const A = H.hag; if (!M.ag) return; M.t = (M.t || 0) + dt; if (M.tap) M.tapT = (M.tapT || 0) + (live ? dt : 0);
+    // he stands under the hatch at the far end, in the dark, listening; a noise turns his torch on and towards it
+    if (live && PD.noise > .32 && !M.inv) { M.inv = { x: PD.x, z: PD.z, t: 3.6 }; pdRadio(); bark('agent', pdPick1(PD_AGSAY.heard), 2.2); }
+    let want = pdYaw(0, -1) + (RM ? 0 : Math.sin(M.t * .7) * .25), on = false;
+    if (M.inv) { want = pdYaw(M.inv.x - A.x, M.inv.z - A.z) + (RM ? 0 : Math.sin(M.t * 2.2) * .2); on = true; if ((M.inv.t -= dt) <= 0) { M.inv = null; bark('agent', 'Nothing. Noted.', 2); } }
+    A.yaw += angDiff(A.yaw, want) * (RM ? 1 : Math.min(1, dt * 3)); A.e.head.rotation.y = on || RM ? 0 : Math.sin(M.t * .9) * .5;
+    pdHmPlace(A, dt, false, on);
+    if (!live) return pdHmMeter(false);
+    // in the dark his torch is what sees: standing in its beam counts; crouched, under it, doesn't
+    const sees = on && pdHmSees(A, 4.2, []) && !IN.sneak;
+    M.seen = sees ? M.seen + dt : Math.max(0, M.seen - dt * 1.5);
+    pdHmMeter(true, M.seen, PD_HM.see.grace, on);
+    if (M.seen >= PD_HM.see.grace) return pdHmFail('pdhall');
+  }
+}
+function pdHomePrompt() {
+  const M = PD.hm, H = PD.home; if (!M || !H) return null; const near = (x, z, r) => Math.hypot(PD.x - x, PD.z - z) < r;
+  if (PD.hb === 'lobby' && !M.call && !M.open && near(PD_HM.btn[0] - .3, PD_HM.btn[1], 1.1)) return { label: 'Call the lift', fn: () => { M.call = RM ? 3 : 4.5; H.btn.material.color.setHex(0xffffff); AU.voice(880, .1, 'sine', .06); G.obj = 'Wait for the lift, out of sight'; } };
+  if (PD.hb === 'hall' && M.ag && !M.tap && near(PD_HM.hall.door[0], PD_HM.hall.door[1], 1)) return { label: 'Tap on the door, softly', fn: () => { M.tap = true; AU.sfx('knock', .25); PD.noise = Math.min(1, (PD.noise || 0) + .15); } };
+  return null;
+}
 
 /* ---------- walking and looking ---------- */
 // the room's floor, minus the furniture (the site's own boxes, in metres): [x0, z0, x1, z1]
@@ -564,7 +842,7 @@ function pdMove(dt) {
   if (PD.seat) { IN.lookX = IN.lookY = 0; return; }
   if (!PD.free || G.scene || !$('panel').classList.contains('hide')) return;
   PD.yaw -= IN.lookX;
-  if (PD.hop || PD.stampT > 0) { PD.pitch = clamp(PD.pitch - IN.lookY, -1.3, 1.3); return; } PD.pitch = clamp(PD.pitch - IN.lookY, -1.3, 1.3);
+  if (PD.hop || PD.stampT > 0 || PD.still) { PD.pitch = clamp(PD.pitch - IN.lookY, -1.3, 1.3); return; } PD.pitch = clamp(PD.pitch - IN.lookY, -1.3, 1.3);
   let f = -IN.my, s = IN.mx; const m = Math.hypot(f, s);
   if (m < .05) return;
   const sp = (PD.drag ? 1.5 : IN.sneak ? 1.3 : IN.sprint ? 3.4 : 2.2) * (IN.point ? clamp(m * 1.3, .4, 1) : 1) / Math.max(1, m), ca = Math.cos(PD.yaw), sa = Math.sin(PD.yaw);
@@ -585,7 +863,6 @@ function pdShot(p0, l0, p1, l1, d) {
   // the tests' camera audit: is anything solid between this camera and what it looks at?
   if (PD.shotAudit && PD.sc) { const L = Math.hypot(l0[0] - p0[0], l0[1] - p0[1], l0[2] - p0[2]), k = Math.max(0, 1 - .4 / (L || 1)); const q = [p0[0] + (l0[0] - p0[0]) * k, p0[1] + (l0[1] - p0[1]) * k, p0[2] + (l0[2] - p0[2]) * k]; if (!pdSeeOk(p0, q)) PD.shotAudit.push({ ch: PD.ch, p0, l0, obj: G.obj }); }
 }
-function pdDoor(open, to) { const R = PD.room; R.doorTw = { f: R.door.rotation.y, t: to != null ? to : open ? 1.75 : 0, e: 0, d: RM ? .001 : .6 }; AU.sfx('door'); }
 function pdKnock(n = 3, gap = .28, v = 1) { for (let k = 0; k < n; k++) setTimeout(() => { if (PD.on) AU.sfx('knock', v); }, k * gap * 1000); }
 function pdBark(t, d) { bark('vox', pdEsc(t), d || 3.6); }
 
@@ -637,21 +914,6 @@ function pdRufStep(dt) {
   const kn = F.cr * .9;
   e.legs[0].rotation.z = legs + kn; e.legs[1].rotation.z = -legs + kn; e.arms[0].a.rotation.set(0, 0, aL + F.cr * .5); e.arms[1].a.rotation.set(0, 0, aR + F.cr * .5);
   e.head.rotation.z = head; e.body.position.y = bob * M8 * 1.8 / 1.5; e.body.rotation.z = -F.cr * .25; if (e.cape) e.cape.rotation.z = -Math.min(.5, .08 + (walking ? .2 : 0) + Math.abs(sw) * .12);
-}
-
-/* ---------- Leo on the beanbag, and the delivery ---------- */
-function pdLeo(pose) {
-  const L = PD.room.leo; L.o.visible = !!pose; if (!pose) return;
-  L.o.position.set(-.9, .45 - .86 * 1.76 / 1.8, -3.5); L.o.rotation.y = pdYaw(0, 1);
-  if (pose === 'desk') { L.o.position.set(PD_KIT.eye[0], .5 - .86 * 1.76 / 1.8, PD_KIT.eye[2] - .05); L.o.rotation.y = pdYaw(0, -1); }
-  L.body.rotation.z = pose === 'doze' ? .32 : .16;
-  for (const l of L.legs) l.rotation.z = 1.15;
-  L.arms[0].a.rotation.z = pose === 'doze' ? .2 : pose === 'desk' ? .95 : .45; L.arms[1].a.rotation.z = pose === 'eat' || pose === 'desk' ? 1.25 : pose === 'doze' ? .2 : .45;
-  L.head.rotation.set(pose === 'doze' ? .3 : 0, 0, pose === 'doze' ? -.4 : -.12);
-  const box = PD.room.kit && PD.room.kit.plateOn ? PD.room.kit.plate : PD.room.food.boxes[1];
-  if (box === PD.room.kit.plate) return;   // the plate stays on the desk, where he ate
-  if (pose === 'eat') { L.arms[1].hd.add(box); box.position.set(.05, -.12, 0); box.rotation.set(0, 0, -1.25); box.scale.setScalar(1 / (M8 * L.o.scale.x)); }
-  else if (box.parent !== PD.room.food.g) { PD.room.food.g.add(box); box.scale.setScalar(1); box.rotation.set(0, .4, 0); box.position.set(-.05, 0, -2.85); }
 }
 
 /* ---------- the Registry ---------- */
@@ -868,20 +1130,24 @@ function pdTalkStep(dt) {
 // and the summit, wins. The taxi through Bangalore at night and the emptied Dubai have no music: the city is the sound.
 function pdMood() {
   const w = PD.where, R = PD.room, S = PD.sg;
-  if (S && S.on) return S.aft ? 1 : 3;                                    // the siege and the fight with Vance; then the quiet after
+  if (S && S.on) return S.aft ? 1 : S.boss && !S.boss.dead ? 4 : 3;      // the siege (The Hunt), Vance one-on-one (Vicegrip); then the quiet after
   if (w === 'room' && R) {
-    if (PD.duel || (PD.chase && PD.chase.on)) return 3;                   // the portal fight, the run through the passage
+    if (PD.duel) return 4;                                                // the duel at the gate: one-on-one
+    if (PD.chase && PD.chase.on) return 3;                                // the run through the passage
     if (R.reg && R.reg.on) return 2;                                      // the agents in the room
     return PD.ch === 0 ? 1 : 2;                                           // home is quiet in Chapter 1; after the Knock it isn't
   }
   if (w === 'hq' || w === 'tun') return 2;
+  if (w === 'home') return PD.hb === 'lift' && !(PD.hm && PD.hm.ag) ? 0 : 2;   // the way home; the lift is quiet until the footsteps
   if (w === 'ml') return 1;
   return 0;                                                               // the summit and after the credits: the theme's own
 }
 function pdStep(dt) {
   if (!PD.on) return; pdRpStep(); AU.mood = pdMood(); if (G.scene || !$('panel').classList.contains('hide')) unlockPointer();
   if (G.paused) return;
-  if (PD.where === 'taxi') pdTaxiStep(dt);
+  if (PD.where === 'taxi') { pdTaxiStep(dt); pdTaxiDuckStep(dt); }
+  if (PD.where === 'home') pdHomeStep(dt);
+  pdBalStep(dt);
   if (PD.where === 'ml' && PD.ml) pdMlStep(dt);
   if (PD.where === 'peak') pdPeakStep(dt);
   if (PD.where === 'tun') pdTunStep(dt);
@@ -912,12 +1178,13 @@ function pdStep(dt) {
 }
 function pdPrompt() {
   if (PD.free && PD.where === 'ml') return pdMlPrompt();
+  if (PD.free && PD.where === 'home') return pdHomePrompt();
   if (!PD.free || PD.where !== 'room') return null;
   const near = (x, z, r) => Math.hypot(PD.x - x, PD.z - z) < r;
   if (PD.duel && !PD.duel.done) return { label: 'Strike', fn: pdDuelHit };
   if (PD.task === 'eve') return pdEvePrompt(near);
   if (PD.task === 'cook') return pdCookPrompt(near);
-  if (PD.task === 'door' && near(-.15, 4.35, 1.4)) return { label: 'Shut the door', fn: () => { PD.task = 'speakers'; pdDoor(false); } };
+  if (PD.task === 'door' && near(-.15, 4.35, 1.4)) return { label: 'Bolt the door', fn: () => { PD.task = 'speakers'; AU.voice(420, .06, 'square', .05); AU.sfx('door', .25); } };
   if (PD.task === 'speakers' && near(3, -3.85, 1.45)) return { label: 'Switch off the speakers', fn: () => { PD.task = 'sealed'; pdLofi(false); AU.voice(180, .06, 'square', .05); } };
   if (PD.task === 'rack' && PD.room.rackTo === 0 && PD.x > 13.6 && PD.z > .36 && PD.z < 1.25) return { label: 'Swing Rack 07’s door', fn: pdRackSwing };
   if (PD.task === 'hide' && !IN.sneak && PD_SPOT.some(s => near(s.x, s.z, .6))) return { label: 'Crouch to hide', fn: () => { IN.sneak = true; PD.autoSn = { x: PD.x, z: PD.z }; } };
@@ -929,7 +1196,7 @@ function pdHud() {
   // a scene can start while Leo is still free to move: the play controls go, so a tap anywhere reads the scene on
   const live = PD.free && !G.scene;
   setText('bActL', pr ? pr.label.split(' ')[0] : 'Use'); setCls('bAct', 'lit', !!pr); setCls('bAct', 'hide', !live);
-  setCls('bSneak', 'hide', !(live && PD.ch === 1)); setCls('bSneak', 'on2', IN.sneak);
+  setCls('bSneak', 'hide', !(live && (PD.ch === 1 || PD.where === 'home' || (PD.where === 'taxi' && PD.still)))); setCls('bSneak', 'on2', IN.sneak);
   setCls('lookpad', 'hide', !live);
   const sg = PD.sg && PD.sg.on && !PD.sg.aft; if (PD.sg && PD.sg.aft && !sg) { setCls('bAct', 'hide', true); }
   if (sg) { pdSgHud(); setCls('bAct', 'hide', true); setCls('lookpad', 'hide', !live || !IN.touch); }
@@ -1114,7 +1381,6 @@ async function pdPrologue(run) {
     await say('vance', 'The Dubai file.');
     await say('vance', 'Leo came back from Dubai. He interfered with what was meant to happen there. It no longer reconciles.');
     pdShot(o(1.8, 6.4, 2.2), o(0, 5.4, 0)); H.proj.visible = true; AU.voice(300, .6, 'triangle', .03, 600);
-    await say('rangerv', 'Show me.');
     await wait(RM ? .4 : 1.4);
     pdShot(o(0, 5.9, 1.2), o(0, 5.9, -3.4));
     fd.style.transition = 'opacity .6s'; fd.classList.add('on'); await wait(.7);
@@ -1140,16 +1406,14 @@ async function pdPrologue(run) {
   await pdScene('pro-find', async () => {
     pdShot(o(-1.6, 6.0, 4.2), o(0, 5.9, -3.4)); fd.style.transition = 'opacity .8s'; fd.classList.remove('on'); H.proj.visible = false;
     await say('vance', 'The city reconciles. It’s him that doesn’t.');
-    await say('rangerv', 'Where is he?');
-    await say('vance', 'He flew home last night. The plane came down in Bangalore.');
-    await say('vance', 'Not his Bangalore. The crossing shifted while he was in the air.');
+    await say('vance', 'He flew home today. The plane came down in Bangalore. Not his Bangalore: the crossing shifted while he was in the air.');
+    await say('vance', 'He’s on our side now.');
     pdShot(o(0, 5.9, 1.2), o(0, 5.9, -3.4));
-    await say('rangerv', 'Then he’s on our side.');
     await say('rangerv', 'Find Leo.');
     pdShot(o(-1.6, 6.0, 4.2), o(0, 5.9, -3.4));
     await say('vance', 'His file will be corrected.');
     pdShot(o(0, 5.9, 1.2), o(0, 5.9, -3.4));
-    await say('rangerv', 'Not corrected. I don’t want him moved to another column. I want him gone. By your hand, Vance.');
+    await say('rangerv', 'Closed. By your hand.');
     pdShot(o(-1.6, 6.0, 4.2), o(-.6, 5.8, 1.6));
     await say('vance', 'Understood.');
     // the Registry mobilises: every screen shows the same file, and the agents turn as one
@@ -1172,89 +1436,198 @@ function pdPrologueEnd() {
   AU.amb({}); AU.theme(null); hideDlg(); const cp = $('cap'); if (cp) cp.classList.add('hide'); document.body.classList.remove('cine'); $('skip').classList.add('hide');
 }
 
-/* ---------- Chapter 1: A Room to Chill ---------- */
+/* ---------- Chapter 1: A Room to Chill ----------
+   The prologue, then the way home with the Registry already looking (the taxi, the lobby, the lift, floor 7), then the
+   room: Vox, a short go at cooking, and a knock far too early, which is where Chapter 2 starts. Checkpoints: 1 the
+   taxi, 2 the lobby, 3 the lift, 4 floor 7, 5 the room. */
+// between scenes, in a replay that's still getting to its scene: no waiting
+const pdW = s => playWait(PD.rp && !PD.rp.live ? 0 : s);
+// the balance on his phone, where it had got to by each checkpoint
+const PD_BAL0 = [0, 0, 64, 168, 341, 612];
 async function pdChapter1(cp) {
-  const run = PD.run, R = PD.room, F = PD.ruf, fd = $('fade');
+  const run = PD.run, fd = $('fade');
   if (cp < 1) {
     fd.classList.add('on');
     await pdPrologue(run); pdPrologueEnd(); if (PD.run !== run) return;
     await chapterCard(1, 'A Room to Chill', 'Bangalore');
-    // the taxi from the airport, at dusk, seen from the back seat
-    PD.taxi = pdTaxiBuild(); PD.sc = PD.taxi.sc; PD.where = 'taxi';
-    const eye = [-.38, 1.24, .42];
-    pdShot(eye, [-.1, 1.15, -12]);
-    await pdScene('c1-taxi', async () => {
-      fd.style.transition = 'opacity 1.2s'; fd.classList.remove('on');
-      caption('Kempegowda International Airport', '4:40 pm');
-      await wait(2.6);
-      fd.style.transition = '';
-      await phone('vox', [['them', 'Tower on the lake road. Floor 7. The yellow door.'], ['them', 'I’ll be waiting.'], ['me', 'Landed. On my way.']]);
-      pdShot(eye, [-9, 1.3, -1], eye, [-9, 1.3, -5], 7);
-      await say('cabbie', 'First time in Bangalore?');
-      await say('leo', 'First time with nothing owed.');
-      pdShot(eye, [.4, 1.36, -.3]);
-      await say('cabbie', 'Then only the traffic can take your time.');
-      pdShot(eye, [-.1, 1.15, -12], [-.38, 1.22, .3], [-.1, 1.1, -12], 4);
-      caption('The lake road', 'Floor 7 is the top floor');
-      await wait(3.4);
-    });
-    if (PD.run !== run) return;
-    fd.classList.add('on'); await playWait(.6); PD.taxi = null;
     checkpoint(1);
   }
-  // the room, facing the yellow door
-  pdReset(); PD.hr = 18.3; PD.rate = 0; pdPhase(true); pdClock(true);
-  PD.x = .2; PD.z = 1.6; PD.yaw = Math.PI; F.x = .7; F.z = 3.7; F.face = null; F.yaw = F.want = pdYaw(PD.x - F.x, PD.z - F.z);
-  pdShot([.2, 1.6, 1.6], [.3, 1.3, 4.9]);
-  fd.classList.remove('on');
-  await pdScene('c1-welcome', async () => {
-    await wait(.8);
-    pdRufAct('wave', 1.6);
-    await say('vox', 'Welcome in. Floor 7, top of the tower.');
-    await say('vox', 'Make yourself at home. You can stay the night');
-    AU.hint();   // the one quiet hint of the theme in Chapter 1: Leo, home, with nothing owed
-    await say('leo', 'Thanks. Somewhere quiet is all I wanted.');
-    await say('leo', 'Three weeks in Dubai and I still feel like I’m late for something.');
-    await say('vox', 'You’re not. Nobody here has a clock on you. Except that one on the wall, and it’s friendly');
-  });
-  if (PD.run !== run) return;
-  await pdEvening(run); if (PD.run !== run) return;
-  await pdCooking(run); if (PD.run !== run) return;
-  await pdDinner(run);
-  if (PD.run !== run) return;
-  pdSaveSet({ ch: 1, cp: 0, ch1: true });
+  PD.bal = null; if (cp >= 2) { PD.bal = PD_BAL0[Math.min(5, cp)]; PD.balT = 5; pdBal(true); }
+  if (cp < 2) { await pdC1Taxi(run); if (PD.run !== run) return; checkpoint(2); }
+  if (cp < 3) { await pdC1Lobby(run); if (PD.run !== run) return; checkpoint(3); }
+  if (cp < 4) { await pdC1Lift(run); if (PD.run !== run) return; checkpoint(4); }
+  if (cp < 5) { await pdC1Hall(run); if (PD.run !== run) return; checkpoint(5); }
+  await pdC1Home(run); if (PD.run !== run) return;
+  pdBal(null); pdSaveSet({ ch: 1, cp: 0, ch1: true });
   startChapter(1, 0, 'pd');
 }
-// the evening, before dinner: walk about, look at things; each one is a little exchange between Leo and Vox
-const PD_EVE = [
-  { id: 'win', x: 4.3, z: 2.9, r: 1.3, label: 'Look out of the window', lines: [['leo', 'The lake’s still there. Nothing’s on fire. Nobody’s chasing me.'], ['vox', 'Bangalore at dusk. The traffic is the only thing in a hurry'], ['leo', 'I keep checking the exits. Habit.'], ['vox', 'There’s one. The door. You came in through it']] },
-  { id: 'rec', x: 3, z: -3.6, r: 1.4, label: 'Put a record on', fn: () => pdLofi(true), lines: [['vox', 'Lo-fi. It’s mostly a drum machine that’s tired'], ['leo', 'It sounds like a waiting room.'], ['vox', 'A nice one. With a beanbag']] },
-  { id: 'bean', x: -.9, z: -2.9, r: 1.2, label: 'Try the beanbag', lines: [['leo', 'Oh, that’s dangerous. I could stay in this for a year.'], ['vox', 'People have tried. The beanbag always wins'], ['leo', 'In Dubai I slept in a car park. Twice.'], ['vox', 'This is an upgrade, then']] },
-  { id: 'desk', x: -3, z: -2.6, r: 1.4, label: 'Look at the desk', lines: [['leo', 'Papers. Wires. A phone charger for every phone ever made.'], ['vox', 'Everything has a place. Nobody knows where'], ['leo', 'Not even you?'], ['vox', 'Especially not me']] },
-  { id: 'books', x: 4.0, z: .3, r: 1.3, label: 'Look at the bookshelf', lines: [['leo', 'Half of these are about languages.'], ['vox', 'I like knowing what things are called. I’ve read all the spines'], ['leo', 'What’s the word for “finally sitting down”?'], ['vox', 'I think it’s just “sitting down”']] }
-];
-// a few lines between them, shown one by one while the player keeps walking
-async function pdChat(lines, run) { for (const [w, t] of lines) { if (PD.run !== run) return; bark(w, pdEsc(t), 3.4); if (w === 'vox') pdRufAct('wave', .6); await wait(3.3); } }
-async function pdEvening(run) {
-  const F = PD.ruf; pdFree(.2, 1.6, Math.PI); PD.task = 'eve'; PD.eve = new Set(); PD.eveT = 0;
-  G.obj = 'Settle in (look around the room)';
-  toast(IN.touch ? 'Drag on the left to walk, on the right to look. Action uses.' : 'WASD to walk, the mouse to look. E uses.', 4);
-  const t0 = performance.now();
-  await pdGate(() => PD.run !== run || PD.eve.size >= 2 || (performance.now() - t0 > 60000 && !PD.chat));
-  await pdGate(() => PD.run !== run || !PD.chat);
+// the taxi from the airport at dusk, from the back seat; at a red light, someone walks the line of cars with a torch
+async function pdC1Taxi(run) {
+  const fd = $('fade'); fd.classList.add('on');
+  PD.taxi = pdTaxiBuild(); PD.sc = PD.taxi.sc; PD.where = 'taxi'; PD.area = 'taxi';
+  const eye = [-.38, 1.24, .42];
+  pdShot(eye, [-.1, 1.15, -12]);
+  await pdScene('c1-taxi', async () => {
+    fd.style.transition = 'opacity 1.2s'; fd.classList.remove('on');
+    caption('Kempegowda International Airport', '6:40 pm');
+    await wait(2.6);
+    fd.style.transition = '';
+    await phone('vox', [['them', 'Tower on the lake road. Floor 7. The yellow door.'], ['them', 'I’ll be waiting.'], ['me', 'Landed. On my way.']]);
+    pdBal(true);
+    pdShot(eye, [-9, 1.3, -1], eye, [-9, 1.3, -5], 7);
+    await say('cabbie', 'First time in Bangalore?');
+    await say('leo', 'First time with nothing owed.');
+    pdShot(eye, [-.15, .7, -.5]);
+    await say('leo', 'It said zero when I landed.');
+    pdShot(eye, [.4, 1.36, -.3]);
+    pdTaxiStop();
+    await say('cabbie', 'Red light. A long one.');
+  });
   if (PD.run !== run) return;
-  PD.task = ''; G.obj = '';
-  await pdChat([['leo', 'I’m starving. When did I last eat?'], ['vox', 'There’s a hot plate in the desk drawer, and a mini fridge beside the desk. Rice and eggs is the house special'], ['leo', 'I can do rice and eggs. Probably.']], run);
+  if (!PD.taxi.hm) pdTaxiStop();
+  // control: he can look round but not get out; crouching gets him down below the window
+  Object.assign(PD, { x: eye[0], z: eye[2], yaw: 0, pitch: -.05, lock: false, shot: null, free: true, still: true, eye: 1.24 }); IN.sneak = false;
+  G.obj = 'Get down, and stay down';
+  await pdGate(() => PD.run !== run || PD.taxi.hm.done, () => { PD.taxi.hm.done = true; PD.taxi.stop = false; });
+  if (PD.run !== run) return;
+  PD.free = false; PD.still = false; IN.sneak = false; G.obj = ''; pdShot(eye, [-.1, 1.15, -12]);
+  bark('leo', 'Since when do they check taxis?', 2.8); await pdW(2.2);
+  bark('cabbie', 'Since never.', 2.4); await pdW(2.4);
+  fd.style.transition = 'opacity .8s'; fd.classList.add('on'); await pdW(.9); fd.style.transition = '';
+  PD.taxi = null;
 }
-function pdEvePrompt(near) {
-  if (PD.chat) return null;
-  const a = PD_EVE.find(a => !PD.eve.has(a.id) && near(a.x, a.z, a.r)); if (!a) return null;
-  return { label: a.label, fn: async () => { PD.eve.add(a.id); if (a.fn) a.fn(); PD.chat = true; G.obj = PD.eve.size >= 2 ? '' : 'Settle in (' + PD.eve.size + ' of 2)'; await pdChat(a.lines, PD.run); PD.chat = false; } };
+// the lobby: an agent by the empty reception desk, looking round the room in turn; the lift is on the far wall
+async function pdC1Lobby(run) {
+  const H = pdHomeBuild(), fd = $('fade'), A = H.lag; fd.classList.add('on');
+  PD.taxi = null; PD.sc = H.lobby; PD.where = 'home'; PD.area = 'home'; PD.hb = 'lobby'; PD.still = false;
+  PD.hm = { on: false, t: PD_HM.look[0][2], seen: 0 };   // he starts on the desk, so Leo has a moment to get in
+  A.x = PD_HM.ag[0]; A.z = PD_HM.ag[1]; A.yaw = pdYaw(-6 - A.x, 0); A.e.o.visible = true;
+  H.ld[0].position.z = -1.6; H.ld[1].position.z = -.8; H.btn.material.color.setHex(0x8090a0);
+  pdFree(0, 4.3, 0); IN.sneak = false; PD.noise = 0;
+  fd.style.transition = 'opacity .8s'; fd.classList.remove('on');
+  caption('The tower', 'The lobby');
+  await pdW(.5); fd.style.transition = '';
+  bark('leo', 'Another one. Nobody’s at the desk.', 3);
+  await pdW(2.2); if (PD.run !== run) return;   // after the caption, so the two don't overlap
+  toast(IN.touch ? 'Where he’s looking shows on the floor. <b>Crouch</b> behind the sofas and the planter, and move when he turns to the desk.' : 'Where he’s looking shows on the floor. <b>C</b> crouches behind the sofas and the planter. Move when he turns to the desk.', 6);
+  PD.hm.on = true; G.obj = 'Get to the lift without being seen';
+  await pdGate(() => PD.run !== run || PD.hm.inLift, () => { PD.hm.inLift = true; });
+  if (PD.run !== run) return;
+  PD.free = false; IN.sneak = false; G.obj = ''; pdHmMeter(false);
+  fd.style.transition = 'opacity .5s'; fd.classList.add('on'); await pdW(.6); fd.style.transition = '';
 }
-// cooking, under a minute: sit at the desk, the fridge, chop, then a timed stir. The pan heats while he works (the
-// objective shows how close it is to catching); four stirs in time and it's done, too slow and it burns once and he
-// starts the pan again. While he stirs the evening goes slightly wrong: the lights dip, an unknown number calls, and a
-// car idles in the street below and doesn't leave. Nothing is explained; Chapter 2's knock is what it was.
+// the lift: up from the ground floor, and it stops on four, which nobody pressed; the doors open on a dark corridor
+async function pdC1Lift(run) {
+  const H = pdHomeBuild(), fd = $('fade'), L = PD_HM.lift.x; fd.classList.add('on');
+  PD.taxi = null; PD.sc = H.lift; PD.where = 'home'; PD.area = 'home'; PD.hb = 'lift'; PD.still = false;
+  const M = PD.hm = { on: false, t: 0, seen: 0, open: false };
+  H.cd[0].position.x = L - .26; H.cd[1].position.x = L + .26; H.lfa.e.o.visible = false; H.lfa.cone.visible = false; H.lfa.beam.visible = false; H.lfa.lt.intensity = 0;
+  pdHmDisp('G'); H.carL.intensity = 3;
+  pdShot([L + .2, 1.6, -.6], [L, 1.5, 1.2]);
+  await pdScene('c1-lift', async () => {
+    fd.style.transition = 'opacity .8s'; fd.classList.remove('on'); await wait(.8); fd.style.transition = '';
+    for (const f of ['1', '2', '3']) { pdHmDisp(f); AU.voice(660, .05, 'sine', .03); await wait(RM ? .4 : .9); }
+    pdHmDisp('4'); AU.voice(988, .25, 'sine', .07); await wait(RM ? .4 : 1);
+    await say('leo', 'I pressed seven.');
+    M.open = true; H.carL.intensity = 1.1; AU.sfx('door', .3); await wait(RM ? .4 : 1.4);
+    pdShot([L - .4, 1.6, -.5], [L + .2, 1.2, 5]);
+    await wait(RM ? .3 : 1);
+    await say('leo', 'Four. Nobody lives on four.');
+  });
+  if (PD.run !== run) return;
+  M.open = true; pdFree(L + .2, -.3, Math.PI); IN.sneak = false; PD.noise = 0;
+  toast(IN.touch ? 'Footsteps. Get into a front corner, beside the doors, and <b>Crouch</b>.' : 'Footsteps. Get into a front corner, beside the doors, and crouch (<b>C</b>).', 6);
+  G.obj = 'Hide in a front corner, low'; M.on = true; M.ag = true; M.t = 0;
+  await pdGate(() => PD.run !== run || M.passed, () => { M.passed = true; });
+  if (PD.run !== run) return;
+  PD.free = false; M.on = false; G.obj = ''; pdHmMeter(false);
+  bark('agent', 'Floor four. Nothing.', 2.2); await pdW(1.4);
+  M.open = false; AU.sfx('door', .3); await pdW(1.2);
+  for (const f of ['5', '6', '7']) { pdHmDisp(f); AU.voice(660, .05, 'sine', .03); await pdW(.7); }
+  AU.voice(988, .25, 'sine', .07);
+  fd.style.transition = 'opacity .5s'; fd.classList.add('on'); await pdW(.6); fd.style.transition = ''; IN.sneak = false;
+}
+// floor 7: the hall's lights go out one by one, from the ladder end; someone comes down through the hatch and listens
+async function pdC1Hall(run) {
+  const H = pdHomeBuild(), fd = $('fade'), X = PD_HM.hall.x, A = H.hag; fd.classList.add('on');
+  PD.taxi = null; PD.sc = H.hall; PD.where = 'home'; PD.area = 'home'; PD.hb = 'hall'; PD.still = false;
+  const M = PD.hm = { on: false, t: 0, seen: 0, open: false, door: 0 };
+  H.door.rotation.y = 0; H.roomL.intensity = 0; H.under.visible = true; H.hatchM.opacity = 0; H.night.intensity = .18;
+  for (const l of H.lamps) { l.l.intensity = 2.4; l.m.color.setHex(0xffe8c8); }
+  H.hd[0].position.z = -.4; H.hd[1].position.z = .4;
+  Object.assign(A, { x: X, z: 2.45, yaw: pdYaw(0, -1) }); A.e.o.visible = false; A.cone.visible = false; A.beam.visible = false; A.lt.intensity = 0;
+  pdShot([X + 1.25, 1.6, 0], [X - 1.4, 1.5, 0]);
+  await pdScene('c1-hall', async () => {
+    fd.style.transition = 'opacity .8s'; fd.classList.remove('on'); M.open = true; AU.sfx('door', .3);
+    caption('Floor 7', 'The top floor');
+    await wait(RM ? .6 : 1.4); fd.style.transition = '';
+    pdShot([X + .9, 1.6, 0], [X, 2.6, 2.8]);
+    for (const l of H.lamps) { l.l.intensity = 0; l.m.color.setHex(0x2a2a2a); AU.sfx('buzz', .3); AU.voice(70, .25, 'sawtooth', .03, 40); await wait(RM ? .5 : 1.1); }
+    H.night.intensity = .3; await wait(RM ? .3 : .8);
+    H.hatchM.opacity = .9; AU.sfx('whoosh'); await wait(RM ? .4 : 1.1);
+    A.e.o.visible = true; H.hatchM.opacity = .3; await wait(RM ? .4 : 1.2);
+    pdShot([X + .9, 1.6, 0], [X, 1.3, -2.8]);
+    await say('leo', 'The yellow door. Three steps.');
+  });
+  if (PD.run !== run) return;
+  M.open = false; A.e.o.visible = true; H.hatchM.opacity = .3; H.night.intensity = .3; for (const l of H.lamps) { l.l.intensity = 0; l.m.color.setHex(0x2a2a2a); }
+  pdFree(X + .9, 0, 0); IN.sneak = false; PD.noise = 0;
+  toast(IN.touch ? 'In the dark, noise gives you away. <b>Crouch</b> and move slowly: creeping is silent, running is loud.' : 'In the dark, noise gives you away. Crouch (<b>C</b>) and move slowly: creeping is silent, running is loud.', 6);
+  G.obj = 'Creep to the yellow door'; M.on = true; M.ag = true; M.t = 0;
+  await pdGate(() => PD.run !== run || (M.tap && M.tapT > (RM ? 1.5 : 2.6)), () => { M.tap = true; M.tapT = 9; });
+  if (PD.run !== run) return;
+  PD.free = false; M.on = false; G.obj = ''; pdHmMeter(false); IN.sneak = false;
+  await pdScene('c1-door', async () => {
+    pdShot([X + .4, 1.5, -1.1], [X - .1, 1.2, -3]);
+    M.door = 1.3; H.roomL.intensity = 2.2; H.under.visible = false; AU.sfx('door', .4);
+    await say('vox', 'In');
+    // behind him, the torch comes on, on the floor where he was standing
+    pdShot([X - .3, 1.5, -3.4], [X + .5, 1.0, 1.6]); M.inv = { x: X + .5, z: -1.6, t: 3 };
+    await wait(RM ? .8 : 1.8);
+    M.door = 0; AU.sfx('door', .5); await wait(RM ? .3 : .7);
+    fd.style.transition = 'opacity .5s'; fd.classList.add('on'); await wait(.6);
+  });
+  fd.style.transition = '';
+}
+// home: Vox, a little cooking, and the knock
+async function pdC1Home(run) {
+  const R = PD.room, F = PD.ruf, fd = $('fade');
+  pdHomeDrop(); PD.taxi = null;
+  pdReset(); PD.hr = 18.9; PD.rate = 0; pdPhase(true); pdClock(true); if (PD.bal != null) pdBal(true);
+  PD.x = .1; PD.z = 3.9; PD.yaw = 0; F.x = -.9; F.z = 3.4; F.face = null; F.yaw = F.want = pdYaw(PD.x - F.x, PD.z - F.z);
+  pdShot([.3, 1.6, 4.1], [-.9, 1.2, 3.2]);
+  fd.classList.remove('on');
+  await pdScene('c1-welcome', async () => {
+    await wait(.6);
+    await say('vox', 'Door’s shut. You’re in');
+    await say('leo', 'One in the lobby. The lift stopped on four by itself. One out there now, by the ladder.');
+    await say('vox', 'Four’s been empty since spring');
+    pdShot([-.4, 1.6, 2.6], [.3, 1.5, 4.2]);
+    await say('vox', 'Lights low, then. Music low');
+    pdLofi(true);
+    AU.hint();   // the one quiet hint of the theme in Chapter 1: home, with the door shut
+    await say('leo', 'Somewhere quiet. That’s all I wanted.');
+    await say('vox', 'Eat something. You look like you skipped lunch in two countries');
+  });
+  if (PD.run !== run) return;
+  pdFree(.1, 3.6, 0);
+  toast(IN.touch ? 'Drag on the left to walk, on the right to look. Action uses.' : 'WASD to walk, the mouse to look. E uses.', 4);
+  await pdCooking(run); if (PD.run !== run) return;
+  // the knock: too early, too polite
+  await pdScene('c1-pan', async () => {
+    PD.free = false; if (PD.cook) PD.cook.fire = false;
+    pdShot([-2.85, 1.2, -3.2], [-.3, 1.2, 4.9], [-2.7, 1.25, -3.0], [-.3, 1.2, 4.9], 3);
+    pdKnock(3, .55, .9); await wait(RM ? 1 : 2);
+    await say('vox', 'Nobody knocks on this floor');
+    pdKnock(3, .55, .8); await wait(RM ? .8 : 1.8);
+    await say('leo', 'They know which door.');
+    fd.style.transition = 'opacity .8s'; fd.classList.add('on'); await wait(.9);
+  });
+  fd.style.transition = ''; fd.classList.add('on'); PD.seat = false;
+}
+// cooking, a short beat: sit at the desk, the fridge, chop, then a timed stir. The pan heats while he works (the
+// objective shows how close it is to catching); too slow and it burns once and he starts the pan again. On the first
+// stir the lights dip; on the second, someone knocks.
 async function pdCooking(run) {
   PD.task = 'cook'; PD.cook = { st: 'sit', n: 0, heat: 0, beat: 0 }; G.obj = 'Sit at the desk';
   await pdGate(() => PD.run !== run || PD.cook.st !== 'sit', () => pdCookTo('fridge')); if (PD.run !== run) return;
@@ -1262,23 +1635,15 @@ async function pdCooking(run) {
   await pdGate(() => PD.run !== run || PD.cook.st === 'chop', () => pdCookTo('chop')); if (PD.run !== run) return;
   G.obj = 'Chop the onion';
   await pdGate(() => PD.run !== run || PD.cook.st === 'stir', () => pdCookTo('stir')); if (PD.run !== run) return;
-  await pdGate(() => PD.run !== run || PD.cook.st === 'plate', () => pdCookTo('plate')); if (PD.run !== run) return;
-  G.obj = 'Plate it up';
-  await pdGate(() => PD.run !== run || PD.cook.st === 'eat', () => pdCookTo('eat')); if (PD.run !== run) return;
-  bark('leo', PD.cook.burnt ? 'Round two. Not burnt.' : 'Not burnt. Not even a bit.', 3);
-  G.obj = 'Eat';
-  await pdGate(() => PD.run !== run || PD.cook.st === 'done', () => pdCookTo('done')); if (PD.run !== run) return;
-  PD.free = false; PD.task = ''; G.obj = '';
+  // two stirs in, and someone knocks
+  await pdGate(() => PD.run !== run || (PD.cook.st === 'stir' && PD.cook.n >= 2), () => { PD.cook.n = 2; }); if (PD.run !== run) return;
+  PD.task = ''; G.obj = '';
 }
 // what goes slightly wrong while he stirs, one thing per stir
 function pdCookBeat(n) {
   const C = PD.cook; if (!C || C.beat >= n) return; C.beat = n;
   if (n === 1) { const fl = RM ? [.5] : [.35, 1, .5, 1]; fl.forEach((k, i) => setTimeout(() => { if (PD.on && PD.cook) pdDark(k); }, i * 110)); setTimeout(() => { if (PD.on) pdDark(1); }, fl.length * 110 + 60); AU.sfx('buzz', .25); setTimeout(() => PD.on && bark('vox', 'The lights do that sometimes', 2.6), 500); }
-  if (n === 2) { AU.sfx('buzz'); setTimeout(() => PD.on && AU.sfx('buzz'), 700); toast('<b>Unknown number</b> calling…', 2.6); setTimeout(() => PD.on && bark('leo', 'Unknown number. Not tonight.', 2.6), 900); }
-  if (n === 3) { pdIdle(true); setTimeout(() => PD.on && bark('vox', 'That car downstairs has had its engine on a while', 3), 600); }
 }
-// a car idling in the street below: a low engine note, now and then, until Leo sleeps
-function pdIdle(on) { clearInterval(PD.idleT); PD.idleT = null; if (on) PD.idleT = setInterval(() => { if (PD.on && !G.paused && PD.ch === 0) AU.voice(41, 1.1, 'sawtooth', .018, 39); }, 1200); }
 function pdCookPrompt(near) {
   const C = PD.cook, K = PD.room.kit; if (!C || PD.chat) return null;
   const st = s2 => { C.st = s2; C.n = 0; };
@@ -1295,69 +1660,32 @@ function pdCookPrompt(near) {
   if (C.st === 'eat') return { label: 'Eat', fn: () => { K.plateOn = true; AU.voice(500, .05, 'triangle', .03); st('done'); } };
   return null;
 }
-// dinner: hands off, the camera drifting round the room while they talk, until it's past midnight
-async function pdDinner(run) {
-  const R = PD.room, F = PD.ruf, fd = $('fade');
-  await pdScene('c1-dinner', async () => {
-    pdLofi(true); R.door.rotation.y = .35; R.doorTw = null; PD.seat = false;
-    F.x = -1.75; F.z = -3.2; F.tgt = null; F.face = [-2.85, -3.3];
-    pdLeo('desk'); PD.hr = 19.6; pdPhase(true);
-    // dinner at the desk: from the side, then the two of them from behind, Vox standing by the desk
-    pdShot([-1.35, 1.35, -2.55], [-2.7, .95, -3.6], [-1.45, 1.3, -2.35], [-2.7, .95, -3.6], 10);
-    await say('leo', 'This is the best thing I’ve eaten all year.');
-    await say('vox', 'It’s rice and eggs. Round two. Round one is in the bin');
-    await say('leo', 'Don’t tell anyone about round one.');
-    await say('vox', 'Who would I tell? The bookshelf? It’s heard worse');
-    pdShot([-.7, 1.75, -1.5], [-2.25, 1.15, -3.35], [-.8, 1.7, -1.6], [-2.25, 1.15, -3.35], 7);
-    await say('leo', 'So who are you, exactly?');
-    await say('vox', PD_LINES.poke);
-    await say('leo', 'In Dubai I forgot what a normal evening was. Dinner. Music. Nobody to outrun.');
-    await say('vox', 'This is one. The beanbag’s free, if you want it');
-    await say('leo', 'I want it.');
-    // midnight on the wall clock; by then he's moved to the beanbag
-    pdLeo('sit'); F.x = .55; F.z = -3.55; F.face = [-.9, -3.5]; PD.hr = 20.9; PD.rate = RM ? 0 : .75; PD.hrStop = 24.05;
-    pdShot([-2.2, 1.6, -2.4], [-3, 2.02, -4.94]);
-    await wait(RM ? 1.2 : 4.4); PD.hr = 24.05; PD.rate = 0; pdPhase(true); pdClock(true);
-    pdRufAct('yawn', 2.6);
-    pdShot([1.4, 2.1, -.2], [-.9, .6, -3.5], [1.1, 2.0, -.6], [-.9, .6, -3.5], 8);
-    await say('vox', pdPick1(PD_LINES.yawn1));
-    pdLeo('doze');
-    await say('leo', 'Just for a minute.');
-    fd.style.transition = 'opacity 3s'; fd.classList.add('on'); await wait(RM ? 1.2 : 3.4);
-    caption('Floor 7', 'Leo sleeps on the beanbag. The lo-fi plays on.');
-    await wait(2.8);
-  });
-  fd.style.transition = ''; fd.classList.add('on'); pdFoodHide(); pdLeo(null); PD.rate = 0; pdIdle(false);
-  if (PD.run === run) await playWait(.4);
-}
-
 /* ---------- Chapter 2: The Knock ---------- */
 async function pdChapter2(cp) {
   const run = PD.run, R = PD.room, F = PD.ruf, Rg = R.reg, fd = $('fade');
-  PD.hr = 7.4; PD.rate = 1 / 120; pdPhase(true); pdClock(true);
+  PD.hr = 19.1; PD.rate = 1 / 120; pdPhase(true); pdClock(true);
   if (cp < 1) {
     fd.classList.add('on');
     await chapterCard(2, 'The Knock', 'Floor 7');
-    R.door.rotation.y = .35; pdLofi(true);
-    F.x = .2; F.z = -2.4; F.yaw = F.want = pdYaw(-1.1, -1);
-    pdShot([-.9, 1.0, -3.35], [-.6, 2.4, 1], [-.9, 1.05, -3.35], [-.3, 1.2, 4.9], 4);
+    R.door.rotation.y = 0; pdLofi(true);
+    F.x = -1.7; F.z = -2.9; F.yaw = F.want = pdYaw(1, 1);
+    pdShot(PD_KIT.eye, [-.3, 1.2, 4.9], [-2.7, 1.25, -3.0], [-.3, 1.2, 4.9], 4);
     fd.style.transition = 'opacity 2s'; fd.classList.remove('on');
     await pdScene('c2-knock', async () => {
       await wait(RM ? .6 : 2.4); fd.style.transition = '';
-      await say('vox', 'Morning. The lo-fi played all night');
       await phone('registry', [['them', 'Please remain where you are. Your file is under review.']]);
       await say('leo', 'My file?');
       pdKnock(3, .55, .8); await wait(2);
-      await say('vox', 'Nobody ordered anything this time');
-      await say('leo', 'Shut the door. And the music. Quietly.');
+      await say('vox', 'Still knocking');
+      await say('leo', 'Bolt the door. Kill the music. Quietly.');
     });
     if (PD.run !== run) return;
     fd.style.transition = '';
     // shut the yellow door, switch off the speakers, while someone keeps knocking, politely
-    pdFree(-.9, -2.7, Math.PI); PD.task = 'door'; G.obj = 'Shut the yellow door';
+    pdFree(-2.6, -2.6, Math.PI); PD.task = 'door'; G.obj = 'Bolt the yellow door';
     toast(IN.touch ? 'Drag on the left to walk, on the right to look. Action uses.' : 'WASD to walk, the mouse to look. E uses.', 4);
     clearInterval(PD.knockT); PD.knockT = setInterval(() => { if (PD.on && !G.paused && !G.failed) pdKnock(3, .55, .7); }, 7000);
-    await pdGate(() => PD.task !== 'door', () => { PD.task = 'speakers'; pdDoor(false); }); G.obj = 'Switch off the speakers';
+    await pdGate(() => PD.task !== 'door', () => { PD.task = 'speakers'; }); G.obj = 'Switch off the speakers';
     await pdGate(() => PD.task !== 'speakers', () => { PD.task = 'sealed'; pdLofi(false); }); clearInterval(PD.knockT);
     PD.free = false; G.obj = '';
     // the knocking stops. The lights flicker, and go out; the emergency light comes on; a seam round the door, the seal
@@ -1418,7 +1746,7 @@ function pdOkPass(x, z, who) {
   else if (C && C.ph !== 'back' && z < -1.3) return false;                       // the courtyard, while a seam is opening there
   return PD_PASS.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
 }
-function pdOk(x, z) { return PD.area === 'pass' ? pdOkPass(x, z) : PD.area === 'ml' ? pdOkMl(x, z) : pdOkRoom(x, z); }
+function pdOk(x, z) { return PD.area === 'home' ? pdOkHome(x, z) : PD.area === 'pass' ? pdOkPass(x, z) : PD.area === 'ml' ? pdOkMl(x, z) : pdOkRoom(x, z); }
 const pdClear = (x0, z0, x1, z1) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .15); for (let i = 1; i < n; i++) if (!pdOkPass(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, 1)) return false; return true; };
 // a little map of the passage for when they can't follow Leo's trail (the corridor, the fork, the courtyard, round the console)
 const PD_NAV = { n: [[5.2, .3], [7.3, .3], [10.2, .2], [10.2, -1.9], [10.6, -4.0], [10.6, -5.4], [12.0, .3], [12.0, -.38], [14.08, -.38], [14.08, 1.02], [12.0, 1.02]],
@@ -1613,7 +1941,7 @@ function pdRackSwing() {
 }
 async function pdChapter3(cp) {
   const run = PD.run, R = PD.room, F = PD.ruf, Rg = R.reg, fd = $('fade'), A = Rg.ag[0].e, B = Rg.ag[1].e;
-  PD.hr = 7.95; PD.rate = 0; pdPhase(true); pdClock(true); pdPassReset();
+  PD.hr = 19.95; PD.rate = 0; pdPhase(true); pdClock(true); pdPassReset();
   pdDark(.12); Rg.emerOn = true;   // the power's still out in the room; behind the bookshelf has its own
   Rg.ag.forEach(a => { a.cg.visible = false; a.seam.visible = false; });
   const stand = (e, x, z, yaw) => { e.o.visible = true; e.o.position.set(x, 0, z); e.o.rotation.y = yaw; e.legs.forEach(l => l.rotation.z = 0); e.arms[0].a.rotation.z = 0; e.arms[1].a.rotation.z = 1.35; };
@@ -1848,7 +2176,7 @@ function pdDuelStep(dt) {
 }
 async function pdGateFight(run) {
   const R = PD.room, F = PD.ruf, fd = $('fade'), Rg = R.reg;
-  pdReset(); pdPassInit(); pdGateInit(); PD.hr = 7.95; PD.rate = 0; pdPhase(true); pdClock(true); pdDark(.12); Rg.emerOn = true;
+  pdReset(); pdPassInit(); pdGateInit(); PD.hr = 19.95; PD.rate = 0; pdPhase(true); pdClock(true); pdDark(.12); Rg.emerOn = true;
   R.shelfTo = R.shelfK = 1; R.passTo = R.passK = 1; Rg.seal.visible = true; Rg.doorW = .35; PD.area = 'pass'; Rg.ag.forEach(a => { a.cg.visible = false; a.seam.visible = false; });
   PD.chase = { on: false, T: 0, ph: 'back', ag: [pdChaser(Rg.ag[0].e, 9.55, -2.75, 1.9, .75), pdChaser(Rg.ag[1].e, 11.35, -2.7, 1.9, .75), pdChaser(R.vance, 10.35, -3.05, 1.3, .7)] }; PD.trail = [];
   const C = PD.chase, [A, B, V] = C.ag; pdGatePlace();

@@ -17,7 +17,7 @@ const SPY = () => {
   }, 20);
 };
 // each bed's loop length (s), so a test knows which file is playing: the CC0 tracks, not the theme's old cuts
-const LEN = { 'cue-explore': 47.9, 'cue-stealth': 40.4, 'cue-chase': 40.3, 'cue-hint': 27.9, 'cue-dread': 39.1, 'cue-imran': 44.3, 'cue-hunt': 42.4 };
+const LEN = { 'cue-explore': 47.9, 'cue-stealth': 40.4, 'cue-hint': 27.9, 'cue-dread': 39.1, 'cue-imran': 44.3, 'cue-hunt': 42.4 };
 // what each bed sounds like, so a story beat can say what it needs: the darbuka chase is upbeat (its own page says so)
 const FEEL = { 'cue-explore': 'quiet', 'cue-stealth': 'tense', 'cue-dread': 'tense', 'cue-imran': 'urgent', 'cue-hunt': 'urgent', 'cue-chase': 'upbeat' };
 const feel = k => k ? FEEL[k] || '?' : 'silence';
@@ -151,7 +151,14 @@ const playing = () => PIF.G.mode === 'play' && !PIF.G.scene && !PIF.G.card;
       await p.goto(BASE + '/pastdue/index.html?pd=1&ch=4');
       await T.until(() => PD.on && PD.sg && PD.sg.on && !PIF.G.scene, 150000);
       await p.waitForTimeout(3500); const a = await ev(S);
-      check('Past Due the siege plays the chase bed', a.k === 'cue-chase' && a.src && a.syn === 0 && has(a.bufs, 'cue-chase'), a);
+      check('Past Due the siege plays the dark chase bed (The Hunt), not the darbuka', a.k === 'cue-hunt' && a.src && a.syn === 0 && has(a.bufs, 'cue-hunt'), a);
+      // Vance, one-on-one: the urgent piano
+      const v = await ev(() => { const S = PD.sg, b0 = S.boss; S.boss = { dead: false }; const m = pdMood(); S.boss = b0; return { m, bed: AU.bedFor(m) }; });
+      check('Past Due the fight with Vance: urgent (Vicegrip of Pursuit)', v.bed === 'cue-imran' && feel(v.bed) === 'urgent', v);
+      const d = await ev(() => { const k = PD.duel, w = PD.where; PD.duel = {}; const r0 = PD.room, g0 = PD.sg; PD.room = r0 || {}; PD.sg = null; PD.where = 'room'; const m = pdMood(); PD.room = r0; PD.sg = g0; PD.duel = k; PD.where = w; return { m, bed: AU.bedFor(m) }; });
+      check('Past Due the duel at the gate: urgent (Vicegrip of Pursuit)', d.bed === 'cue-imran', d);
+      const c = await ev(() => { const k = PD.chase, w = PD.where, k2 = PD.duel; PD.chase = { on: true }; PD.duel = null; const r0 = PD.room, g0 = PD.sg; PD.room = r0 || {}; PD.sg = null; PD.where = 'room'; const m = pdMood(); PD.room = r0; PD.sg = g0; PD.chase = k; PD.duel = k2; PD.where = w; return { m, bed: AU.bedFor(m) }; });
+      check('Past Due the run through the passage: The Hunt', c.bed === 'cue-hunt', c);
     } catch (e) { check('Past Due siege', false, { err: e.message.slice(0, 200) }); }
     if (T.errs.length) check('Past Due siege errors', false, T.errs.slice(0, 3));
     await T.b.close(); }

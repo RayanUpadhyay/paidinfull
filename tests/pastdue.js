@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8000';
 (async () => {
   const out = process.argv[2] || '.', mode = process.argv[3] || ''; let from5 = process.argv[4] === '5', from2 = process.argv[4] === '2', from1 = process.argv[4] === '1', fromV = process.argv[4] === 'v', fromW = process.argv[4] === 'w';   // v: Chapter 5 from Vance (checkpoint 4)
-  if (fromV || fromW) from5 = true;   // w: from Vance too, at the short test health   // 1: Chapter 1 from the room (no prologue or taxi)
+  if (fromV || fromW) from5 = true;   // w: from Vance too, at the short test health   // 1: Chapter 1 from the room (after the way home)
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const phone = mode === 'phone';
   const p = await b.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 960, height: 540 }, hasTouch: phone, isMobile: phone, reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference' });
@@ -24,7 +24,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   // on a phone, tap the Use button where it is, as a finger would (its pulse when lit can upset Playwright's own checks)
   const use = async () => { if (phone) { const r = await ev(() => { const b = document.getElementById('bAct').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }); await p.touchscreen.tap(r[0], r[1]); } else await p.keyboard.press('KeyE'); };
   await p.goto(BASE + '/pastdue/index.html'); await ev(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); });
-  await p.goto(BASE + '/pastdue/index.html' + (fromV || fromW ? '?pd=1&ch=4&cp=4' : from5 ? '?pd=1&ch=4' : from2 ? '?pd=1&ch=1' : from1 ? '?pd=1&ch=0&cp=1' : '?pd=1'));
+  await p.goto(BASE + '/pastdue/index.html' + (fromV || fromW ? '?pd=1&ch=4&cp=4' : from5 ? '?pd=1&ch=4' : from2 ? '?pd=1&ch=1' : from1 ? '?pd=1&ch=0&cp=5' : '?pd=1'));
   // every scene that puts Leo on a mark: a still of it, once a mark has held for a moment
   const marks = new Set(); let markRun = true;
   (async () => { while (markRun) { try { const m = await ev(() => PD.mark && PD.mark.id); if (m && !marks.has(m)) { marks.add(m); await p.waitForTimeout(900); await shot('mark_' + m.replace(/ /g, '_')); } } catch (e) { /* page busy */ } await p.waitForTimeout(250); } })();
@@ -125,50 +125,87 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   if (!from5) {
   if (!from2) {
   if (!from1) {
-  // the prologue: the Registry, Ranger's office (a shape and a voice), Dubai
+  // the prologue: the Registry, Ranger's office (a shape at the window, two lines), Dubai
   await until(() => PD.where === 'hq', 60000); await p.waitForTimeout(2500); await shot('0hq');
-  await line('Show me'); await p.waitForTimeout(900); await shot('0order');
+  await line('The Dubai file'); await p.waitForTimeout(900); await shot('0order');
   await until(() => PD.where === 'dxb', 90000); await p.waitForTimeout(3000); await shot('0dubai');
   // the software renderer draws the whole city at about a frame a second, so read on past the shot (the probes cover it)
   await ev(() => { SKIP.on = true; });
   await line('Not his Bangalore'); await p.waitForTimeout(600); await shot('0wrong');
   await line('Find Leo'); await p.waitForTimeout(600); await shot('0ranger');
   if (await ev(() => !PD.hq || !PD.hq.ranger || PD.hq.ranger.o.children.length < 2)) errs.push('PROLOGUE no shape at the window');
-  // Chapter 1: the taxi (a cutscene), then the room: an evening to walk about in, and cooking at the desk
+  // Chapter 1: the taxi, and the red light
   await until(() => PD.where === 'taxi', 180000); await p.waitForTimeout(2600); await shot('1taxi');
   await until(() => !!document.querySelector('.bub.them'), 60000, false); await p.waitForTimeout(1500); await shot('1phone');
   await line('First time'); await p.waitForTimeout(1200); await shot('1cab');
   if (phone) await p.tap('#skip'); else await p.keyboard.press('KeyX');
+  await until(() => PD.where === 'taxi' && PD.free && PD.still, 60000); await p.waitForTimeout(1500); await shot('1redlight');
+  console.log('balance', await ev(() => document.getElementById('pdBal') && document.getElementById('pdBal').textContent));
+  const crouch = async (on) => { if (await ev(() => IN.sneak) === on) return; if (phone) await p.tap('#bSneak'); else await ev(v => { IN.sneak = v; }, on); };
+  await crouch(true);
+  await until(() => PD.taxi && PD.taxi.ag && Math.abs(PD.taxi.ag.z - .4) < .1, 90000, false); await p.waitForTimeout(600); await shot('1ducked');
+  await until(() => PD.where !== 'taxi' || !PD.free, 90000, false); if (await ev(() => PIF.G.failed)) throw new Error('seen in the taxi');
+  // the way the beats are walked: the game's own stick, towards each point in turn, crouched or not
+  await ev(() => {
+    window.__walk = (path, sneak, sp) => { const W = window.__w = { path: path.slice(), sneak, sp: sp || .9, done: false };
+      const tick = () => { if (window.__w !== W) return; if (!PD.free || PIF.G.failed) { STK.id = null; STK.x = STK.y = 0; if (PIF.G.failed) return; requestAnimationFrame(tick); return; }
+        IN.sneak = W.sneak; const t = W.path[0]; if (!t) { STK.id = null; STK.x = STK.y = 0; W.done = true; return; }
+        const dx = t[0] - PD.x, dz = t[1] - PD.z, d = Math.hypot(dx, dz); if (d < .12) { W.path.shift(); requestAnimationFrame(tick); return; }
+        const fx = -Math.sin(PD.yaw), fz = -Math.cos(PD.yaw), rx = Math.cos(PD.yaw), rz = -Math.sin(PD.yaw);
+        STK.id = 77; STK.x = (dx * rx + dz * rz) / d * W.sp; STK.y = -(dx * fx + dz * fz) / d * W.sp; requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); };
+    window.__lphase = () => { const c = PD_HM.look, tot = c.reduce((s, x) => s + x[2], 0); let t = PD.hm.t % tot, k = 0; while (t > c[k][2]) { t -= c[k][2]; k++; } return [k, t]; };
+  });
+  const walk = (path, sneak, sp) => ev(([a, b, c]) => window.__walk(a, b, c), [path, sneak, sp]);
+  const walked = (ms = 60000) => until(() => window.__w && window.__w.done, ms, false);
+  // the lobby: first, standing in the open when he looks at the doors (seen, and back to the lobby's checkpoint)
+  await until(() => PD.where === 'home' && PD.hb === 'lobby' && PD.free, 60000); await p.waitForTimeout(1200); await shot('2lobby');
+  await walk([[0, 3.2]], false); await walked();
+  await until(() => !document.getElementById('fail').classList.contains('hide'), 90000, false); await p.waitForTimeout(400); await shot('2seen');
+  console.log('lobby seen', await ev(() => [document.getElementById('failT').textContent, PIF.G.cp]));
+  await p.click('#fail [data-act="retry"]');
+  await until(() => PD.where === 'home' && PD.hb === 'lobby' && PD.free, 60000, false);
+  // then the way that works: behind the sofa, and across when he turns to the desk
+  await walk([[0, 3.0]], true); await walked(); await p.waitForTimeout(500); await shot('2behind');
+  await until(() => { const [k, t] = window.__lphase(); return (k === 1 || k === 3) && t < .6; }, 90000, false);
+  await walk([[3.7, 3.3], [5.3, 1.2], [5.45, .15]], true, 1); await walked(); await shot('2button');
+  console.log('  ', await ev(() => { const r = pdPrompt(); return r && r.label; })); await use();
+  await walk([[5.5, -1.2]], true); await walked();
+  await until(() => PD.hm.open, 30000, false); await p.waitForTimeout(700); await shot('2lift');
+  await walk([[5.7, -1.2]], true);
+  await until(() => PD.hb === 'lift', 30000, false); if (await ev(() => PIF.G.failed)) throw new Error('seen in the lobby');
+  // the lift: four, the dark corridor, a corner
+  await line('Four. Nobody lives on four'); await p.waitForTimeout(900); await shot('3four');
+  await until(() => PD.hb === 'lift' && PD.free, 60000);
+  await walk([[40 - .6, .62]], true); await walked();
+  await until(() => PD.hm.t > 6.5, 60000, false); await p.waitForTimeout(300); await shot('3light');
+  await until(() => PD.hb !== 'lift' || !PD.free, 60000, false); if (await ev(() => PIF.G.failed)) throw new Error('seen in the lift');
+  // floor 7: the lights going out, and the creep to the yellow door
+  await until(() => PD.hb === 'hall', 60000, false); await p.waitForTimeout(2200); await shot('4lights');
+  await until(() => PD.hb === 'hall' && PD.free, 60000); await p.waitForTimeout(500); await shot('4dark');
+  await walk([[80 + .3, -1.2], [80 + .05, -2.25]], true); await walked(); await shot('4door');
+  console.log('  ', await ev(() => { const r = pdPrompt(); return r && r.label; })); await use();
+  await until(() => !PD.free, 30000, false); if (await ev(() => PIF.G.failed)) throw new Error('heard in the hall');
+  await line('^In$'); await p.waitForTimeout(700); await shot('4in');
   }
-  await line('Welcome in. Floor 7'); await p.waitForTimeout(900); await shot('2welcome');
-  await until(() => PD.task === 'eve' && PD.free, 60000); await p.waitForTimeout(800); await shot('3evening');
-  // three things in the room; each is a little exchange between them (game time runs slowly here, so give them time)
+  // the room: Vox, the cooking, cut off by the knock
+  await line('Door’s shut'); await p.waitForTimeout(900); await shot('5welcome');
+  console.log('mood', await ev(() => AU.mood));
   const at = (x, z, yaw = 0) => ev(([x, z, yaw]) => { PD.x = x; PD.z = z; PD.yaw = yaw; PD.pitch = -.35; }, [x, z, yaw]);
   const prompt = () => ev(() => { const r = pdPrompt(); return r && r.label; });
-  for (const [x, z, yaw] of [[4.0, 2.9, -Math.PI / 2], [3, -3.2, 0]]) { await until(() => !PD.chat, 300000, false); await at(x, z, yaw); await p.waitForTimeout(300); console.log('  ', await prompt()); await use(); await p.waitForTimeout(600); }
-  await shot('3record');
-  await until(() => PD.task === 'cook' && PD.cook, 200000, false); console.log('cooking', await ev(() => PIF.G.obj));
-  // cooking, seated at the desk: walk to the chair, sit, then every step from the chair (no walking between them)
+  await until(() => PD.task === 'cook' && PD.cook && PD.free, 200000); console.log('cooking', await ev(() => PIF.G.obj));
   await at(-2.95, -2.6, 0); await p.waitForTimeout(300); console.log('  ', await prompt()); await use();
-  await until(() => PD.seat && PD.cook.st === 'fridge', 20000, false); await p.waitForTimeout(700); await shot('4seated');
+  await until(() => PD.seat && PD.cook.st === 'fridge', 20000, false); await p.waitForTimeout(700); await shot('5seated');
   const seat0 = await ev(() => [PD.x, PD.z]);
-  const press = async (want) => { const t0 = Date.now(); while (Date.now() - t0 < 240000) { const c = await ev(() => [PD.cook.st, PD.chat]); if (want.includes(c[0])) return; if (!c[1]) { const l = await prompt(); if (l) { await use(); console.log('  ', l); } } await p.waitForTimeout(450); } throw new Error('cook stuck ' + JSON.stringify(await ev(() => PD.cook))); };
-  await press(['chop']); await p.waitForTimeout(500); await shot('4fridge');
-  // the timed stir: wait for it to catch once (the burn, and starting the pan again), then stir it through
-  await press(['stir']); const ct0 = Date.now(); await until(() => PD.cook.st === 'off', 20000, false); console.log('caught after', Date.now() - ct0, 'ms'); await p.waitForTimeout(700); await shot('5burnt');
-  await press(['plate']); await p.waitForTimeout(300); await shot('5stir');
-  console.log('beats', JSON.stringify(await ev(() => [PD.cook.beat, !!PD.idleT])));
-  await press(['eat']); await p.waitForTimeout(400); await shot('5plate');
-  await press(['done']);
+  const t0c = Date.now();
+  while (Date.now() - t0c < 120000) { const c = await ev(() => [PD.task, PD.cook && PD.cook.st, PD.cook && PD.cook.n, PD.chat]); if (c[0] !== 'cook') break; if (c[1] === 'stir' && c[2] === 1) await shot('5stir'); const l = await prompt(); if (l && !c[3]) { await use(); console.log('  ', l); } await p.waitForTimeout(450); }
   const seat1 = await ev(() => [PD.x, PD.z, PD.seat]); if (Math.hypot(seat0[0] - seat1[0], seat0[1] - seat1[1]) > .01) throw new Error('moved while seated ' + JSON.stringify([seat0, seat1]));
-  console.log('cooked', JSON.stringify(await ev(() => PD.cook)));
-  await line('So who are you, exactly'); await p.waitForTimeout(1500); await shot('6dinner');
-  await line('I.m Vox. I look after the place'); console.log('vox', await ev(() => document.getElementById('dlgN') ? document.getElementById('dlgN').textContent : ''));
-  await line('Just for a minute'); await p.waitForTimeout(600); await shot('7doze');
-  console.log('clock', await ev(() => pdTime()));
+  await line('Nobody knocks on this floor'); await p.waitForTimeout(800); await shot('6knock');
+  await line('They know which door');
+  console.log('cook', Math.round((Date.now() - t0c) / 1000), 's', JSON.stringify(await ev(() => [pdTime(), PD.bal])));
   }
   // Chapter 2: the door, the speakers, the seal
-  await until(() => PD.ch === 1 && PD.free && PD.task === 'door', 90000); await p.waitForTimeout(600); await shot('8morning');
+  await until(() => PD.ch === 1 && PD.free && PD.task === 'door', 90000); await p.waitForTimeout(600); await shot('8knock');
   console.log('ch2', JSON.stringify(await st()), await ev(() => localStorage.getItem('pif-pd')));
   await ev(() => { PD.x = -.15; PD.z = 3.8; PD.yaw = Math.PI; }); await p.waitForTimeout(200); await use();
   await until(() => PD.task === 'speakers', 4000, false);
@@ -204,6 +241,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await until(() => PD.room.reg.turn || PIF.G.failed, 120000, false);
   console.log('end of search', JSON.stringify(await st()), 'failed', await ev(() => PIF.G.failed));
   await p.waitForTimeout(1500); await shot('14turn');
+  // PDUPTO=2 stops here, after the search in Chapter 2 (the phone and reduced-motion passes only need the start of the game)
+  if (process.env.PDUPTO === '2') { console.log('stopped after chapter 2 (PDUPTO=2)', 'errors', JSON.stringify(errs.slice(0, 3))); process.exit(errs.length ? 1 : 0); }
   // Chapter 3 follows straight on: the red book, the bookshelf, the chase
   await line('red book'); await p.waitForTimeout(2200); await shot('16shelf');
   await until(() => PD.ch === 2 && PD.free && PD.chase && PD.chase.on, 90000); await p.waitForTimeout(500); await shot('17passage');

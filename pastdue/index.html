@@ -109,7 +109,7 @@ body.cine #bPause{opacity:0}
 #dlg.narr #por,#dlg.narr #dlgN{display:none}#dlg.narr #dlgT{font-style:italic;text-align:center;width:100%;padding:6px 0}
 @keyframes bob{50%{transform:translateY(-3px)}}
 #skip{position:fixed;right:calc(14px + var(--sr));top:calc(9vh + 10px);z-index:13;background:rgba(0,0,0,.55);border:1px solid var(--line);padding:7px 14px;border-radius:999px;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-#cap{position:fixed;left:calc(22px + var(--sl));top:calc(9vh + 16px);z-index:12;transition:opacity 1s,transform 1s;text-shadow:0 2px 10px #000}
+#cap{position:fixed;left:calc(22px + var(--sl));top:calc(9vh + 16px);max-width:calc(100vw - 190px - var(--sl));z-index:12;transition:opacity 1s,transform 1s;text-shadow:0 2px 10px #000}
 #cap b{display:block;font-family:var(--disp);font-size:clamp(28px,5vw,44px);letter-spacing:.06em;font-weight:400;line-height:1}
 #cap span{display:block;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#e7d9c4;margin-top:4px}
 #chap{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at center,#1b1530 0%,#07070f 70%);padding:24px}

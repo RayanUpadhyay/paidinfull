@@ -117,7 +117,7 @@ body.cine #bPause{opacity:0}
 #pdtease span{font-size:clamp(12px,3.4vw,16px);letter-spacing:.42em;text-transform:uppercase;color:#c8b9a2}
 @keyframes pdtIn{from{opacity:0;letter-spacing:.2em}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#pdtease{animation:none}}
-#cap{position:fixed;left:calc(22px + var(--sl));top:calc(9vh + 16px);z-index:12;transition:opacity 1s,transform 1s;text-shadow:0 2px 10px #000}
+#cap{position:fixed;left:calc(22px + var(--sl));top:calc(9vh + 16px);max-width:calc(100vw - 190px - var(--sl));z-index:12;transition:opacity 1s,transform 1s;text-shadow:0 2px 10px #000}
 #cap b{display:block;font-family:var(--disp);font-size:clamp(28px,5vw,44px);letter-spacing:.06em;font-weight:400;line-height:1}
 #cap span{display:block;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#e7d9c4;margin-top:4px}
 #chap{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at center,#1b1530 0%,#07070f 70%);padding:24px}
