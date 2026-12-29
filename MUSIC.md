@@ -6,27 +6,39 @@ The theme: original, made for these games, cleared for use.
 
 | File | What it is | Where it's used |
 | --- | --- | --- |
-| `music/theme-instrumental.webm` | The instrumental (Opus, 40 kbps, 2:48) | Paid in Full and Past Due: the title screen and its menus, the credits, and each game's ending; and the four cues below are cut from it. The one-file downloads and the Android apps carry this file inside them. |
+| `music/theme-instrumental.webm` | The instrumental (Opus, 40 kbps, 2:42) | Paid in Full and Past Due: the title screen and its menus, the credits, each game's ending, and the two story beats below. The one-file downloads carry it inline. |
 | `music/theme-instrumental.mp3` | The same instrumental as an MP3 (96 kbps) | The web versions, only in a browser that can't play Opus. |
 | `music/theme-full.mp3` | The full version, with vocals | Neither game. It's kept for Paid in Full 3 (Collateral). |
 
-Where it plays in each game:
+**How the instrumental was made.** There's no instrumental export from the session, so it's separated from the full version. The first version used Spleeter's two-stem model, and traces of the vocals came through: in the stealth cue's loop (1:36.0 to 1:37.5), the chase cue's (1:22.5), the full instrumental at 2:22.5 to 2:29, and the last seconds (2:44 to 2:48). The current one combines Spleeter's 2-, 4- and 5-stem separations, keeping, at each frequency and moment, the quietest of the three (so a voice any one model missed is cut by the others), with the first one's phase. Measured against the original's vocal track, that leaves no vocal anywhere but the very end, which no separation got clean: the instrumental now fades out over 2:38 to 2:42, before the voice comes in. No filtering was needed. Demucs would have been the next thing to try, but its model host (dl.fbaipublicfiles.com) isn't reachable from where these were made.
 
-- **Paid in Full:** the title screen and every menu on it (Chapters, Scenes, Settings), the dawn at Dubai International after the last job through arrivals in Bangalore and the 04:30 stamp, and the credits. It stops for the scene after the credits.
+Where it plays in each game. The theme is kept for the big moments, so it doesn't wear out:
+
+- **Paid in Full:** the title screen and every menu on it (Chapters, Scenes, Settings); two story beats, softer (`AU.theme('beat')`): Karama, Nani and Leo talking about his father (it stops on the knock), and the port, from the lanyard dropping (the debt's end) through to the ending; the dawn at Dubai International through arrivals in Bangalore and the 04:30 stamp, at full level; and the credits. It stops for the scene after the credits.
 - **Past Due:** the title screen and its menus, the title card at the end of the prologue, and the summit (from the first view over the patchwork, through Ranger's lines, to the end card). It stops for the scene after the credits.
 
-## The score: cues cut from the instrumental
+From the theme there's also:
 
-The instrumental is also cut into four cues that play under the games themselves (`js/core.js`, `AU.CU`, `AU.mood`). Each loop starts and ends on a bar line (beats found with librosa) and is baked to join on itself: its last 1.5 s are crossfaded into its start, and the game loops it on its exact length (`AU.AF_LEN`, in samples at 44.1 kHz). Opus at 64 kbps, with an MP3 at 96 kbps where a browser can't decode Opus.
-
-| File | Cut from the instrumental | Length | What it's for |
+| File | Cut from the instrumental | Length | Where |
 | --- | --- | --- | --- |
-| `music/cue-explore.webm` | 0:07.1 to 0:35.0 (eight bars of the quiet opening), softened above 3.2 kHz and 3 dB down | 27.9 s loop | Exploring: Paid in Full's chapters when nothing's after Leo (mood 1); Past Due's taxi ride home, Chapter 1 in the flat, Mandalink Island, the quiet after the siege |
-| `music/cue-stealth.webm` | 1:30.9 to 1:44.9 (four bars of the dark middle), muffled to a pulse below 900 Hz | 14.0 s loop | Stealth: Paid in Full's tense stretches (mood 2); Past Due's prologue at Registry HQ and in Dubai, the Knock with the agents in the room, Chapters 2 to 4 in the room, the tunnel |
-| `music/cue-chase.webm` | 0:59.5 to 1:27.4 (eight bars of the full middle section), 1 dB down | 28.0 s loop | Chases and fights: police pursuits, the brawls (mood 3); Past Due's run through the passage, the portal fight, the siege and the fight with Vance |
-| `music/cue-sting.webm` | 2:29.4, the hit after the breakdown, 4.2 s with a fade from 2.6 s | 4.2 s | Chapter cards (both games, and Past Due's "Next" cards) and checkpoints |
+| `music/cue-sting.webm` | 2:29.4, the hit after the breakdown, with a fade from 2.6 s | 4.2 s | Chapter cards only (both games, and Past Due's "Next" cards). Not checkpoints. |
+| `music/cue-hint.webm` | 0:07.1 to 0:35.0, the quiet opening, muffled above 3.2 kHz, 6 dB down, with a slow fade in and out | 27.9 s, once | The quiet hint (`AU.hint()`), at most once or twice a chapter. Paid in Full: the first voice note to Dad (Arrivals), and "Page forty" (The Serenade). Past Due: once, when Leo gets home in Chapter 1 ("Somewhere quiet is all I wanted."). The bed rests while it plays. |
 
-The beds crossfade over two seconds when the mood changes, rest while the theme, the car radio or Leo's speakers play, step back under a line of dialogue and under a sting, and go through the music setting. A sting doesn't play over the theme, or more than once in two seconds. If a cue can't be loaded, the old synthesised music plays for that mood instead.
+## The score: CC0 beds, not the theme
+
+What plays under the games themselves (`js/core.js`, `AU.CU`, `AU.mood`) is three CC0 tracks from OpenGameArt, none of them built from the theme. Each is cut on bar lines (beats found with librosa), with its last 1.5 s crossfaded into its start so it joins on itself, and levelled to the loudness the old cues had; Opus at 64 kbps and MP3 at 96 kbps.
+
+| File | Title | Artist | Source | Licence | Section | What it's for |
+| --- | --- | --- | --- | --- | --- | --- |
+| `music/cue-explore.webm` | Lights at Night | Tsorthan Grove | https://opengameart.org/content/lights-at-night | CC0 1.0 | 24 bars from 1:02.9, 47.9 s loop | Exploring Dubai at night (mood 1): Paid in Full's chapters when nothing's after Leo; Past Due: the flat in Chapter 1, Mandalink island, the quiet after the siege |
+| `music/cue-stealth.webm` | Espionage | HaelDB | https://opengameart.org/content/espionage | CC0 1.0 (the page also offers OGA-BY 3.0) | 20 bars from 0:04.2, 40.4 s loop | Sneaking (mood 2): Paid in Full's stealth; Past Due: Registry HQ, the agents in the room, the tunnel |
+| `music/cue-chase.webm` | Blow the day with a darbuka + Chase (remix) | glitchart, remixing Adiutorium's "Chase" and "Darbuka Delight" (both CC0) | https://opengameart.org/content/blow-the-day-with-a-darbuka-chase-adiutorium-remixed | CC0 1.0 | 24 bars from 0:25.3, 40.3 s loop | Chases and fights (mood 3): police pursuits, the desert road, brawls; Past Due: the run through the passage, the portal fight, the siege, Vance |
+
+`music/licences/` keeps a copy of each page (and Adiutorium's two originals) as it stood when it was downloaded.
+
+**No music, just the place (mood 0).** Paid in Full: the airport road at the start of Arrivals (the city), the spice souk at the start of Deira until the chase (the souk), the dhow wharf by the creek until the cargo yard (the creek), the camp before the headlights slow down (the desert), and the port's climax. Past Due: the taxi through Bangalore at night, and Dubai once it's been emptied in the prologue. The ambience beds carry those.
+
+The beds crossfade over two seconds when the mood changes, rest while the theme, the hint, the car radio or Leo's speakers play, step back under a line of dialogue and under a sting, and go through the music setting. A sting doesn't play over the theme, nor twice within two seconds. A scene's tape keeps whether the theme was playing, and how (a soft beat or full), so a Scenes replay plays it the same way. If a bed can't be loaded, the old synthesised music carries on for that mood.
 
 ## Recorded tracks, where the theme doesn't fit
 
@@ -45,7 +57,7 @@ Music you'd hear in the world isn't the theme. These are real tracks, all **CC0 
 
 ## In the downloads
 
-The one-file downloads carry their music inline (base64 text blocks the game decodes the first time each is wanted): both have the theme and the four cues; Paid in Full also has the three radio tracks, Past Due Leo's speakers' track. Both carry the recorded sounds (the sprite; Paid in Full all six ambience beds, Past Due the city's, the only one it uses). The vocal version is in neither. The Android apps carry the downloads, so they have the same.
+The one-file downloads carry their music inline (base64 text blocks the game decodes the first time each is wanted): both have the theme, the three beds, the sting and the hint; Paid in Full also has the three radio tracks, Past Due Leo's speakers' track. Both carry the recorded sounds (the sprite; Paid in Full all six ambience beds, Past Due the city's, the only one it uses). The vocal version is in neither. The Android apps carry the downloads, so they have the same.
 
 ## Recorded sounds
 

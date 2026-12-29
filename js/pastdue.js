@@ -864,7 +864,8 @@ function pdTalkStep(dt) {
 }
 
 /* ---------- the frame ---------- */
-// the score's bed for where Leo is (AU.mood: 1 explore, 2 stealth, 3 chase); the theme, at the title and the summit, wins
+// the score's bed for where Leo is (AU.mood: 1 explore, 2 stealth, 3 chase, 0 just the place); the theme, at the title
+// and the summit, wins. The taxi through Bangalore at night and the emptied Dubai have no music: the city is the sound.
 function pdMood() {
   const w = PD.where, R = PD.room, S = PD.sg;
   if (S && S.on) return S.aft ? 1 : 3;                                    // the siege and the fight with Vance; then the quiet after
@@ -873,8 +874,8 @@ function pdMood() {
     if (R.reg && R.reg.on) return 2;                                      // the agents in the room
     return PD.ch === 0 ? 1 : 2;                                           // home is quiet in Chapter 1; after the Knock it isn't
   }
-  if (w === 'hq' || w === 'dxb' || w === 'tun') return 2;
-  if (w === 'taxi' || w === 'ml') return 1;
+  if (w === 'hq' || w === 'tun') return 2;
+  if (w === 'ml') return 1;
   return 0;                                                               // the summit and after the credits: the theme's own
 }
 function pdStep(dt) {
@@ -1211,6 +1212,7 @@ async function pdChapter1(cp) {
     pdRufAct('wave', 1.6);
     await say('vox', 'Welcome in. Floor 7, top of the tower.');
     await say('vox', 'Make yourself at home. You can stay the night');
+    AU.hint();   // the one quiet hint of the theme in Chapter 1: Leo, home, with nothing owed
     await say('leo', 'Thanks. Somewhere quiet is all I wanted.');
     await say('leo', 'Three weeks in Dubai and I still feel like I’m late for something.');
     await say('vox', 'You’re not. Nobody here has a clock on you. Except that one on the wall, and it’s friendly');
