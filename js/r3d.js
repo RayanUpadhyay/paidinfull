@@ -1028,7 +1028,8 @@ R3.frameDyn = function (dt) {
       e.o.position.set(p.x, 0, p.y);
       // the post-credit scene: p.van (0..1) thins a person into a line of light, p.hidden takes them out of the shot
       e.o.visible = !p.hidden; if (p.van != null || e.van) { const v = p.van || 0; e.van = v > 0; e.o.scale.set(1 - v * .9, 1 + v * .18, 1 - v * .9); }
-      if (p.state === 'down') { e.body.rotation.set(0, -(p.da || 0), -Math.PI / 2); e.body.position.y = 1.4; for (const l of e.legs) l.rotation.z = 0; for (const a of e.arms) a.a.rotation.set(0, 0, 0); }
+      // down: an eased fall over half a second (at once under reduced motion, and in a replay), then still
+      if (p.state === 'down') { const k = RM || p.downT == null ? 1 : Math.min(1, (G.time - p.downT) / .5), e2 = 1 - (1 - k) * (1 - k); e.body.rotation.set(0, -(p.da || 0), -Math.PI / 2 * e2); e.body.position.y = 1.4 * e2; for (const l of e.legs) l.rotation.z = 0; for (const a of e.arms) a.a.rotation.set(0, 0, 0); }
       else {
         e.body.rotation.set(0, -p.a, 0);
         const sw = Math.sin(p.phase) * Math.min(1, (p.speed || 0) / 20);
@@ -1059,6 +1060,8 @@ R3.frameDyn = function (dt) {
           else if (p.rx === 'call') { e.body.rotation.z = .1 * k; e.arms[1].a.rotation.set(-.35, 0, 2.6 * k); }
           else if (p.rx === 'cover') { e.body.rotation.z = -.22 * k; e.arms[0].a.rotation.set(-.5, 0, 2.7 * k); e.arms[1].a.rotation.set(.5, 0, 2.7 * k); }
           else if (p.rx === 'stoop') { e.body.rotation.z = -.45 * k; e.arms[1].a.rotation.set(0, 0, .9 * k); }
+          else if (p.rx === 'kneel') { e.legs[0].rotation.z = 1.5 * k; e.legs[1].rotation.z = -.35 * k; e.body.position.y = -.42 * M8 * k; e.body.rotation.z = -.08 * k; e.arms[0].a.rotation.set(0, 0, .5 * k); e.arms[1].a.rotation.set(0, 0, .5 * k); }
+          else if (p.rx === 'phone') { e.body.rotation.z = -.12 * k; e.arms[0].a.rotation.set(.25, 0, 1.25 * k); e.arms[1].a.rotation.set(-.25, 0, 1.25 * k); }
         }
         if (e.cape) e.cape.rotation.z = -Math.min(.5, .08 + (p.speed || 0) / 260 + Math.abs(sw) * .12);
       }

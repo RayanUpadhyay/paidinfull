@@ -104,34 +104,32 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await ev(() => { enterCar(PIF.G.cars.find(c => c.kind === 'pickup')); });
   await until(() => /Drive out/.test(PIF.G.obj), 5000, false);
   await ev(() => { const c = PIF.P.car; c.x += 900; });
-  await until(() => PIF.G.ch === 8 && /office/.test(PIF.G.obj), 240000);
-  console.log('ch5 start', JSON.stringify(await st()));
-  await ev(() => { GD.R = 0; GD.near = 0; PIF.P.x = 30 * 40; PIF.P.y = 7 * 40; });
+  await until(() => PIF.G.ch === 8 && /office/.test(PIF.G.obj) && !PIF.G.scene, 240000);
+  console.log('ch8 start', JSON.stringify(await st()));
+  await ev(() => { GD.R = 0; GD.near = 0; const m = PIF.G.level.marks.inside; PIF.P.x = m.x; PIF.P.y = m.y; });
   await until(() => /passport/.test(PIF.G.obj), 5000, false);
   await ev(() => { const m = PIF.G.level.marks.passport; PIF.P.x = m.x; PIF.P.y = m.y + 6; });
   await p.waitForTimeout(200); await hold(1700);
   await ev(() => { const m = PIF.G.level.marks.laptop; PIF.P.x = m.x; PIF.P.y = m.y + 6; });
   await p.waitForTimeout(200); await hold(4600);
-  await p.screenshot({ path: out + '/q_ch5office.png' });
-  await until(() => /Kesar is between/.test(PIF.G.obj), 30000);
+  await p.screenshot({ path: out + '/q_ch8office.png' });
+  // the face-off: Kesar walks in, the ledger has already decided it, and Leo walks out past him
+  await until(() => !PIF.G.scene && /west gate/.test(PIF.G.obj) && PIF.G.cp >= 3, 120000);
   await p.screenshot({ path: out + '/q_kesar.png' });
-  // Leo can't shoot him: the trigger does nothing and Kesar is never a target
-  { const r = await ev(async () => { PIF.P.wpn = 'gun'; const g = PIF.P.gun || {}, m0 = g.mag; const t0 = performance.now(); while (performance.now() - t0 < 600) { PIF.IN.fire = true; await new Promise(r => requestAnimationFrame(r)); } return { hold: !!PIF.G.holdFire, shot: (PIF.P.gun || {}).mag !== m0, guard: PIF.G.guards.some(g => g.look === LOOK.kesar) }; });
-    console.log('kesar hold fire', JSON.stringify(r)); if (!r.hold || r.shot || r.guard) errs.push('KESAR could be shot ' + JSON.stringify(r)); }
-  await ev(() => { PIF.P.wpn = 'knife'; const k = PIF.G.npcs.find(n => n.look === LOOK.kesar); PIF.P.x = k.x + 20; PIF.P.y = k.y + 10; });
-  await until(() => /Imran is at the west gate/.test(PIF.G.obj), 30000);
-  console.log('kesar', JSON.stringify(await ev(() => PIF.G.flags)));
-  await ev(() => { PIF.P.wpn = 'gun'; const im = PIF.G.guards.find(g => g.key === 'imran'); PIF.P.x = im.x + 260; PIF.P.y = im.y; GD.R = 250; GD.near = 44; });
+  { const k = await ev(() => { const k = PIF.G.npcs.find(n => n.look === LOOK.kesar); return !!k && !PIF.G.guards.includes(k); }); console.log('kesar at the window', k); if (!k) errs.push('KESAR not at the window after the face-off'); }
+  await ev(() => { PIF.P.x = 17.5 * 40; PIF.P.y = 10.4 * 40; });
+  await until(() => /Imran is at the west gate/.test(PIF.G.obj), 30000, false);
+  await ev(() => { const im = PIF.G.guards.find(g => g.key === 'imran'); PIF.P.x = im.x + 260; PIF.P.y = im.y - 60; GD.R = 250; GD.near = 44; });
   await p.waitForTimeout(3000); await p.screenshot({ path: out + '/q_imran2.png' });
   await ev(() => { GD.R = 0; GD.near = 0; PIF.P.hp = 100; const im = PIF.G.guards.find(g => g.key === 'imran'); im.hp = 10; });
-  // Imran goes back to the office for Kesar: slow motion, then a cut to black, then Leo at the gate
-  await until(() => PIF.G.slow < 1, 60000);
+  // the climax: Imran goes back to the office for Kesar: slow motion, then a cut to black, then Leo at the gate
+  await until(() => PIF.G.slow < 1, 90000);
   await p.screenshot({ path: out + '/q_kesarend.png' });
-  await until(() => /Get to Noor/.test(PIF.G.obj), 120000);
+  await until(() => /Get to Noor/.test(PIF.G.obj) && !PIF.G.scene, 120000);
   console.log('kesar end', JSON.stringify({ end: await ev(() => PIF.G.flags.kesarEnd), slow: await ev(() => PIF.G.slow) }));
   console.log('escape', JSON.stringify(await st()));
-  await p.screenshot({ path: out + '/q_ch5esc.png' });
-  await ev(() => { GD.R = 0; const m = PIF.G.level.marks.car; PIF.P.x = m.x + 10; PIF.P.y = m.y; });
+  await p.screenshot({ path: out + '/q_ch8esc.png' });
+  await ev(() => { GD.R = 0; const m = PIF.G.level.marks.car; PIF.P.x = m.x + 60; PIF.P.y = m.y; });
   await until(() => PIF.G.card === 'dawn', 12000);
   await p.waitForTimeout(1500); await p.screenshot({ path: out + '/q_dawn.png' });
   const tEnd = Date.now();

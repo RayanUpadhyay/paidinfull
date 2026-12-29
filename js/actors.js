@@ -187,7 +187,7 @@ const FPK = () => (typeof R3 !== 'undefined' && R3.use() ? .34 : 1);
 const PR = () => (typeof R3 !== 'undefined' && R3.use() ? 6 : 11);
 function knockDown(g, how) {
   if (g.state === 'down') return;
-  g.state = 'down'; g.da = g.a + (Math.random() < .5 ? 1.4 : -1.4); g.sus = 0; g.speed = 0; g.mark = 0; g.how = how;
+  g.state = 'down'; g.downT = G.time; g.da = g.a + (Math.random() < .5 ? 1.4 : -1.4); g.sus = 0; g.speed = 0; g.mark = 0; g.how = how;
   const px = g.x + Math.cos(g.da) * 10, py = g.y + Math.sin(g.da) * 10;
   if (g.kind === 'heavy') G.pickups.push({ x: px, y: py, type: 'gun', kind: 'shotgun', n: 8 });
   else if (g.kind === 'spotter') G.pickups.push({ x: px, y: py, type: 'gun', kind: 'carbine', n: 30 });
