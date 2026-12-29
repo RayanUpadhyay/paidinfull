@@ -10,7 +10,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   p.on('console', m => { if (m.type() === 'error' && !/vibrate/.test(m.text())) errs.push('CONSOLE ' + m.text()); });
   const ev = (f, a) => p.evaluate(f, a);
   const st = () => ev(() => ({ r3: document.body.classList.contains('r3'), fp: PIF.R3.use(), gun: PIF.P.gun.has, ch: PIF.G.ch, cp: PIF.G.cp, obj: PIF.G.obj, scene: PIF.G.scene, failed: PIF.G.failed, card: PIF.G.card, mode: PIF.G.mode, pm: PIF.P.mode }));
-  async function until(fn, ms = 30000, adv = true) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(fn)) return true; if (adv) { await p.keyboard.press('Enter'); } await p.waitForTimeout(120); } console.log('TIMEOUT', fn.toString(), JSON.stringify(await st())); return false; }
+  async function until(fn, ms = 30000, adv = true, a) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(fn, a)) return true; if (adv) { await p.keyboard.press('Enter'); } await p.waitForTimeout(120); } console.log('TIMEOUT', fn.toString(), JSON.stringify(await st())); return false; }
   async function hold(ms) { const o0 = await ev(() => PIF.G.obj + '|' + JSON.stringify(PIF.G.flags)); await p.keyboard.down('KeyE'); const t0 = Date.now(); while (Date.now() - t0 < ms * 6) { await p.waitForTimeout(250); if (await ev(() => PIF.G.obj + '|' + JSON.stringify(PIF.G.flags)) !== o0) break; } await p.keyboard.up('KeyE'); }
   await p.goto(BASE + '/index.html'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); }); await p.goto(BASE + '/index.html?ch=0');
   await ev(() => { localStorage.clear(); localStorage.setItem('pif-gfx', JSON.stringify('low')); PIF.R3.setPref('low'); GD.R = 0; GD.near = 0; });
@@ -93,12 +93,14 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await p.waitForTimeout(4000); await p.screenshot({ path: out + '/q_raid.png' });
   console.log('raid', await ev(() => PIF.P.hp + ' ' + PIF.G.guards.filter(g => g.state === 'alert').length));
   await ev(() => { GD.R = 0; GD.near = 0; });
-  for (let w = 0; w < 3; w++) {
+  // each wave by name: wait until that wave's men are out (the gap between waves is three seconds of game time and a
+  // line from Hamid, which at a headless frame rate can take far longer in real time), then put them down
+  for (const [w, name] of ['the first car', 'the second car', 'the last of them'].entries()) {
+    await until(n => PIF.G.obj.includes(n) && !PIF.G.scene && PIF.G.guards.some(g => g.state !== 'down'), 120000, true, name);
     await ev(() => { for (const g of PIF.G.guards) knockDown(g, 'shot'); PIF.P.hp = 100; });
-    await until(() => /Hold the camp/.test(PIF.G.obj) && PIF.G.guards.some(g => g.state !== 'down') || /truck/.test(PIF.G.obj), 15000);
     console.log('wave', w, JSON.stringify(await st()), await ev(() => PIF.P.gun.kind));
   }
-  await until(() => /truck/.test(PIF.G.obj), 15000);
+  await until(() => /truck/.test(PIF.G.obj) && !PIF.G.scene, 120000);
   await ev(() => { enterCar(PIF.G.cars.find(c => c.kind === 'pickup')); });
   await until(() => /Drive out/.test(PIF.G.obj), 5000, false);
   await ev(() => { const c = PIF.P.car; c.x += 900; });

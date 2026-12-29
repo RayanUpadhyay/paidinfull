@@ -646,7 +646,7 @@ R3.buildDecor = function (L) {
     const c = this.canvas(256, 64, gg => { gg.font = '800 34px Barlow, sans-serif'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.shadowColor = d.col; gg.shadowBlur = 14; gg.fillStyle = d.col; gg.fillText(d.text, 128, 33); gg.shadowBlur = 0; gg.fillStyle = '#ffffff'; gg.fillText(d.text, 128, 33); });
     const t = this.ctex(c); t.userData.own = true;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
-    const s = (d.size || 14) / 14; sp.scale.set(60 * s, 15 * s, 1); sp.position.set(d.x, Math.min(d.z || 34, 40) - 4, d.y); g.add(sp);
+    const s = (d.size || 14) / 14; sp.scale.set(60 * s, 15 * s, 1); sp.position.set(d.x, (d.high ? d.z : Math.min(d.z || 34, 40)) - 4, d.y); g.add(sp);
   }
   // small readable boards (posters, a newspaper, a whiteboard, a flyer): drawn on canvases
   for (const d of by('board')) {
@@ -1092,7 +1092,7 @@ R3.frameDyn = function (dt) {
   }
   this.carSpot.intensity = spotted ? 900 : 0;
   if (typeof lifeFrame === 'function') lifeFrame(this, dt);
-  for (const d of G.level.doors) this.sync(d, () => this.door(d), e => { e.o.position.set(d.vert ? d.x : d.x - T / 2, 0, d.vert ? d.y - T / 2 : d.y); const ang = d.open * Math.PI / 2 * (d.vert ? -1 : 1); e.o.rotation.y = -((d.vert ? Math.PI / 2 : 0) + ang); e.m.material = this.std(d.locked ? '#5a2f2a' : d.col); });
+  for (const d of G.level.doors) this.sync(d, () => this.door(d), e => { e.o.position.set(d.vert ? d.x : d.x - T / 2, 0, d.vert ? d.y - T / 2 : d.y); const ang = d.open * Math.PI / 2 * (d.vert ? -1 : 1) + (d.rattle > 0 ? Math.sin(d.rattle * 70) * .06 : 0); e.o.rotation.y = -((d.vert ? Math.PI / 2 : 0) + ang); e.m.material = this.std(d.locked ? '#5a2f2a' : d.col); });
   for (const it of G.items) { const vis = !!(it.mark && !G.scene && (!it.cond || it.cond())); this.sync(it, () => { const m = new THREE.Mesh(this.geo.oct, this.mats.gold); this.dynGroup.add(m); return { o: m }; }, e => { e.o.visible = vis; e.o.position.set(it.x, 14 + Math.sin(G.time * 3) * 1.2, it.y); e.o.rotation.y += dt * 2; }); }
   // things people let go of when they vanish (a cup, keys, a phone), and the shimmer where they stood
   for (const d of G.drops || []) this.sync(d, () => {
