@@ -1214,6 +1214,7 @@ function pdRender() {
     c.position.set(L(s.p0[0], s.p1[0]), L(s.p0[1], s.p1[1]), L(s.p0[2], s.p1[2])); c.lookAt(L(s.l0[0], s.l1[0]), L(s.l0[1], s.l1[1]), L(s.l0[2], s.l1[2]));
     if (PD.shake > 0 && !RM) { const q = PD.shake * .12; c.position.x += (Math.random() - .5) * q; c.position.y += (Math.random() - .5) * q; }
   }
+  R3.gritUnits(true);
   const tm = r.toneMapping, ex = r.toneMappingExposure, sh = r.shadowMap.enabled, st = r.shadowMap.type;
   r.toneMapping = sc.userData.tm ?? T.NoToneMapping; r.toneMappingExposure = sc.userData.exp || 1; r.shadowMap.enabled = !!sc.userData.sh; r.shadowMap.type = T.PCFShadowMap;
   try { r.setClearColor(0x000000, 1); r.clear(); r.render(sc, c); if (sg && sg.mode !== 'none') pdSgDrawVM(r); }
