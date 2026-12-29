@@ -241,6 +241,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await until(() => PD.room.reg.turn || PIF.G.failed, 120000, false);
   console.log('end of search', JSON.stringify(await st()), 'failed', await ev(() => PIF.G.failed));
   await p.waitForTimeout(1500); await shot('14turn');
+  // PDUPTO=2 stops here, after the search in Chapter 2 (the phone and reduced-motion passes only need the start of the game)
+  if (process.env.PDUPTO === '2') { console.log('stopped after chapter 2 (PDUPTO=2)', 'errors', JSON.stringify(errs.slice(0, 3))); process.exit(errs.length ? 1 : 0); }
   // Chapter 3 follows straight on: the red book, the bookshelf, the chase
   await line('red book'); await p.waitForTimeout(2200); await shot('16shelf');
   await until(() => PD.ch === 2 && PD.free && PD.chase && PD.chase.on, 90000); await p.waitForTimeout(500); await shot('17passage');
