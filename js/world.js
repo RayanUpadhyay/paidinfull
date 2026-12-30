@@ -174,10 +174,12 @@ function paintTile0(g, L, tx, ty, x, y, t) {
       break;
     }
     case TL.FLOOR: {
-      g.fillStyle = L.floorCol; g.fillRect(x, y, T, T); g.fillStyle = 'rgba(0,0,0,.035)';
-      if ((tx + ty) & 1) g.fillRect(x, y, T, T);
-      g.fillStyle = h > .5 ? `rgba(255,255,255,${(h - .5) * .06})` : `rgba(0,0,0,${(.5 - h) * .08})`; g.fillRect(x, y, T, T);
-      g.strokeStyle = 'rgba(0,0,0,.12)'; g.strokeRect(x + .5, y + .5, T - 1, T - 1); break;
+      // a 5 m tile holds sixteen real floor tiles, each a touch different, with thin grout and a soft scuff path
+      g.fillStyle = L.floorCol; g.fillRect(x, y, T, T);
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const r = hash(tx * 4 + i, ty * 4 + j, 23); g.fillStyle = r > .5 ? `rgba(255,255,255,${(r - .5) * .07})` : `rgba(0,0,0,${(.5 - r) * .09})`; g.fillRect(x + i * 10, y + j * 10, 10, 10); }
+      g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = .5; g.beginPath(); for (let i = 0; i <= 4; i++) { g.moveTo(x + i * 10, y); g.lineTo(x + i * 10, y + T); g.moveTo(x, y + i * 10); g.lineTo(x + T, y + i * 10); } g.stroke();
+      if (h2 > .7) { const gr = g.createRadialGradient(x + h * T, y + h2 * T, 0, x + h * T, y + h2 * T, 12); gr.addColorStop(0, 'rgba(0,0,0,.08)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y, T, T); }
+      break;
     }
     case TL.CARPET: g.fillStyle = '#5c2630'; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(230,190,120,.25)'; g.strokeRect(x + 4.5, y + 4.5, T - 9, T - 9); break;
     case TL.MARKET: {

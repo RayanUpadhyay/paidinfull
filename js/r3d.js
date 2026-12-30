@@ -540,7 +540,7 @@ R3.buildStatic = function (L) {
       }
       case 'counter': { const tp = C(shade(b.col, 1.35)); mb.box(x0 + 3, 0, z0 + 10, x1 - 3, 9, z1 - 10, cw, cw, GRP.plain); mb.box(x0 + 2, 9, z0 + 9, x1 - 2, 10, z1 - 9, tp, tp, GRP.plain); break; }
       case 'cooler': { const bl = C('#7fb6e0'); mb.box(x0 + 14, 0, z0 + 14, x1 - 14, 8, z1 - 14, cw, cw, GRP.plain); mb.box(x0 + 15.5, 8, z0 + 15.5, x1 - 15.5, 12.5, z1 - 15.5, bl, bl, GRP.plain); break; }
-      case 'wall': mb.box(x0, 0, z0, x1, Math.min(h, this.L && this.L.ceil ? 999 : 26), z1, cw, cr, GRP.plain); break;
+      case 'wall': mb.box(x0, 0, z0, x1, Math.min(h, this.L && this.L.ceil ? 999 : 26), z1, cw, cr, GRP.plain); if (this.L && this.L.ceil) this.skirting(mb, b, x0, z0, x1, z1, cw, C); break;
       case 'ware': mb.box(x0, 0, z0, x1, h, z1, cw, cr, GRP.rib, 'rib', GRP.plain); break;
       case 'dome': { mb.box(x0, 0, z0, x1, h, z1, cw, cr, GRP.plain); const r = Math.min(b.w, b.h) * .42; this.domes.push([(x0 + x1) / 2, h, (z0 + z1) / 2, r]); for (const [px, pz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) mb.box(px - 3, h, pz - 3, px + 3, h + 10, pz + 3, cw, cw, GRP.plain); for (let i = 0; i < 4; i++) { const ax = lerp(x0 + 8, x1 - 8, (i + .5) / 4); halos.push([ax, h * .45, z1 + 1, '#ffd9a0', 10, .8]); halos.push([ax, h * .45, z0 - 1, '#ffd9a0', 10, .8]); } break; }
       case 'ctower': { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, g2 = C('#c9ccd3'); mb.box(cx - 14, 0, cz - 14, cx + 14, h - 40, cz + 14, g2, g2, GRP.plain); mb.box(cx - 34, h - 40, cz - 34, cx + 34, h - 4, cz + 34, C('#3a5a70'), C('#9aa3ad'), GRP.fac0); mb.box(cx - 30, h - 4, cz - 30, cx + 30, h, cz + 30, g2, g2, GRP.plain); beacons.push([cx, h + 6, cz, '#ff4040', 40]); halos.push([cx, h - 22, cz + 35, '#bfe8ff', 40, .6]); break; }
@@ -592,6 +592,15 @@ R3.buildStatic = function (L) {
   for (const [x, y, z, r] of this.domes) { const d = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#d9c48a', metalness: .6, roughness: .35 })); d.position.set(x, y, z); d.castShadow = true; this.staticGroup.add(d); const f = new THREE.Mesh(new THREE.ConeGeometry(1.6, 14, 6), new THREE.MeshBasicMaterial({ color: '#ffe28a' })); f.position.set(x, y + r + 6, z); this.staticGroup.add(f); }
   if (halos.length) { const hp = this.points(halos); this.staticGroup.add(hp); this.dayPts.push(hp); }
   this.beacons = beacons.length ? this.points(beacons) : null; if (this.beacons) this.staticGroup.add(this.beacons);
+};
+// indoors: a darker skirting board where each wall meets the floor, on the sides that face the room
+R3.skirting = function (mb, b, x0, z0, x1, z1, cw, C) {
+  const L = this.L, sk = C(shade('#' + cw.getHexString(), .55)), d = .7, hh = 3;
+  const open = (x, z) => { const t = L.get(Math.floor(x / T), Math.floor(z / T)); return t !== TL.BLD && t !== TL.VOID && t !== TL.CRATE; };
+  if (open((x0 + x1) / 2, z0 - 4)) mb.box(x0, 0, z0 - d, x1, hh, z0, sk, sk, GRP.plain);
+  if (open((x0 + x1) / 2, z1 + 4)) mb.box(x0, 0, z1, x1, hh, z1 + d, sk, sk, GRP.plain);
+  if (open(x0 - 4, (z0 + z1) / 2)) mb.box(x0 - d, 0, z0, x0, hh, z1, sk, sk, GRP.plain);
+  if (open(x1 + 4, (z0 + z1) / 2)) mb.box(x1, 0, z0, x1 + d, hh, z1, sk, sk, GRP.plain);
 };
 R3.bldDetail = function (mb, b, x0, z0, x1, z1, h, cw, C) {
   const L = this.L, base = C('#57524b').lerp(cw, .25), pipe = C('#4a4c52'), ac = C('#b9bcc0'), acD = C('#6c7076');
