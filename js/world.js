@@ -162,10 +162,15 @@ function paintTile0(g, L, tx, ty, x, y, t) {
     case TL.GRASS: g.fillStyle = '#365f35'; g.fillRect(x, y, T, T); speck(g, x, y, '#2c5229', '#447a42', 10, tx, ty, 4); break;
     case TL.DIRT: g.fillStyle = '#6f5c47'; g.fillRect(x, y, T, T); speck(g, x, y, '#5d4b39', '#827059', 8, tx, ty); break;
     case TL.DECK: {
-      g.fillStyle = shade('#9a6a43', .92 + h * .1); g.fillRect(x, y, T, T);
-      g.strokeStyle = 'rgba(40,20,8,.35)'; g.lineWidth = 1;
-      for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(x, y + i * 8 + .5); g.lineTo(x + T, y + i * 8 + .5); g.stroke(); }
-      g.beginPath(); const sx = x + ((tx * 13 + ty * 7) % 4) * 10; g.moveTo(sx + .5, y); g.lineTo(sx + .5, y + T); g.stroke();
+      // planks: each its own shade and grain, butt joints staggered row by row, soft gaps and a few nail heads
+      g.fillStyle = '#8e623e'; g.fillRect(x, y, T, T);
+      for (let i = 0; i < 5; i++) {
+        const py = y + i * 8, j0 = ((hash(ty * 5 + i, 3, 77) * 40) | 0) - (tx * T) % 40, cuts = [j0, j0 + 40, j0 + 80].map(c => x + ((c % 40) + 40) % 40);
+        let px = x; for (const c of cuts.sort((a, b) => a - b).concat([x + T])) { if (c <= px) continue; const r = hash(tx * 7 + ((c - x) | 0), ty * 5 + i, 19); g.fillStyle = shade('#9a6a43', .86 + r * .2); g.fillRect(px, py + .6, c - px, 7); g.fillStyle = 'rgba(60,32,12,.12)'; g.fillRect(px, py + 2.5 + r * 3, c - px, .7); px = c; }
+        for (const c of cuts) if (c > x && c < x + T) { g.fillStyle = 'rgba(40,20,8,.25)'; g.fillRect(c, py + .6, .7, 7); g.fillStyle = 'rgba(30,26,22,.5)'; g.fillRect(c - 2, py + 2, .9, .9); g.fillRect(c + 1.2, py + 5, .9, .9); }
+      }
+      g.fillStyle = 'rgba(40,20,8,.18)'; for (let i = 0; i < 5; i++) g.fillRect(x, y + i * 8, T, .7);
+      if (h > .8) { const gr = g.createRadialGradient(x + h2 * T, y + h * T, 0, x + h2 * T, y + h * T, 8 + h2 * 6); gr.addColorStop(0, 'rgba(30,22,14,.25)'); gr.addColorStop(1, 'rgba(30,22,14,0)'); g.fillStyle = gr; g.fillRect(x, y, T, T); }
       break;
     }
     case TL.FLOOR: {
