@@ -654,26 +654,68 @@ function pdHomeBuild() {
   const tile = pdTex(256, 256, (g, w, h) => { g.fillStyle = '#d8d2c6'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(80,70,60,.25)'; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(90,80,70,${Math.random() * .06})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, true);
   const steel = std(0x9aa0a8, { roughness: .35, metalness: .7 }), wall = std(0x8e8a84), dark = std(0x24262c), wood = std(0x6e4a32, { roughness: .6 }), sofa = std(0x3c4a5c, { roughness: .95 });
 
-  // the lobby: terrazzo, a slatted wood wall behind the empty reception desk, sofas, a planter by the lift, glass doors to the street
-  const lt = tile.clone(); lt.needsUpdate = true; lt.repeat.set(6, 5);
-  plane(12, 10, std(0xffffff, { map: lt, roughness: .4 }), 0, 0, 0, -Math.PI / 2);
-  plane(12, 10, std(0xe8e4dc), 0, 3.6, 0, Math.PI / 2);
-  bx(12, 3.6, .2, wall, 0, 1.8, -5.1); bx(.2, 3.6, 10, wall, -6.1, 1.8, 0); bx(.2, 3.6, 10, wall, 6.1, 1.8, 0);
-  bx(4.9, 3.6, .2, wall, -3.55, 1.8, 5.1); bx(4.9, 3.6, .2, wall, 3.55, 1.8, 5.1); bx(2.2, 1.2, .2, wall, 0, 3, 5.1);
-  const glass = new T.MeshStandardMaterial({ color: 0x9fc4dc, roughness: .05, metalness: .2, transparent: true, opacity: .25 });
-  bx(2.2, 2.4, .05, glass, 0, 1.2, 5.1); plane(14, 6, new T.MeshBasicMaterial({ color: 0x1a2032 }), 0, 2, 8.5, 0, Math.PI);
-  for (let i = 0; i < 9; i++) bx(.06, 3.4, .12, wood, -5.97, 1.7, -2.6 + i * .5);
-  bx(1.2, 1.1, 4, std(0x5a5550, { roughness: .4 }), -5, .55, -1); bx(1.4, .06, 4.2, std(0xcfc8bc, { roughness: .3 }), -5, 1.13, -1);
-  bx(2.8, .45, .8, sofa, 0, .22, 2.1); bx(2.8, .5, .2, sofa, 0, .6, 2.45); bx(.8, .45, 2.8, sofa, 2.8, .22, -1.2); bx(.2, .5, 2.8, sofa, 3.15, .6, -1.2);
-  bx(.6, .7, .6, std(0x4a4238), 4.2, .35, -1.2); const leaf = std(0x2f6a3a, { roughness: .9 });
-  for (let i = 0; i < 6; i++) { const s = new T.Mesh(new T.SphereGeometry(.32, 8, 6), leaf); s.position.set(4.2 + Math.cos(i) * .18, .95 + (i % 3) * .14, -1.2 + Math.sin(i) * .18); sc.add(s); }
-  bx(.6, 3.6, .6, std(0xbdb6aa), .8, 1.8, -3.3);
-  bx(1.2, .4, .6, wood, 0, .2, 0); // a low table between the sofas
-  // the lift on the east wall: a steel portal, its doors, the call button, the floor display
-  bx(.1, 2.6, 1.9, steel, 6.0, 1.3, -1.2); H.ld = [bx(.06, 2.3, .78, std(0xb8bec6, { roughness: .25, metalness: .8 }), 5.94, 1.15, -1.6), bx(.06, 2.3, .78, std(0xb8bec6, { roughness: .25, metalness: .8 }), 5.94, 1.15, -.8)];
-  H.btn = bx(.04, .09, .09, new T.MeshBasicMaterial({ color: 0x8090a0 }), 5.96, 1.15, .1);
-  sc.add(new T.HemisphereLight(0xfff2dc, 0x3a3630, .9));
-  for (const [x, z] of [[-2.5, -1], [2.5, 1]]) { const l = new T.PointLight(0xffe2b8, 6, 12, 1.4); l.position.set(x, 3.3, z); sc.add(l); bx(.6, .04, .6, new T.MeshBasicMaterial({ color: 0xfff0d8 }), x, 3.58, z); }
+  // the lobby: the tower lobby on rayanupadhyay.com (twrReal, floor G), in its finishes, fittings, colours and light, round
+  // this lobby's own layout. Every solid keeps its size and place, so the cover (PD_HM.lobby) is unchanged. It's drawn
+  // the way the site draws it (r128): colours used as they are, sRGB textures, the site's lights (pdLegacyLights), no
+  // tone mapping. The rest of the beat (the agent, the lift and the hall) is drawn as before.
+  sc.userData.tm = T.NoToneMapping; sc.userData.exp = 1; sc.userData.gritCls = 'room';
+  const lg = new T.Group(); sc.add(lg);
+  const cm0 = T.ColorManagement.enabled; T.ColorManagement.enabled = false;
+  try {
+    const rr = (a, b) => a + Math.random() * (b - a), M = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .8, metalness: 0 }, o || {}));
+    const lb = (w, h, d, m, x, y, z) => bx(w, h, d, m, x, y, z, lg), lp = (w, d, m, x, y, z, rx, ry) => { const o = new T.Mesh(new T.PlaneGeometry(w, d), m); o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, 0); lg.add(o); return o; };
+    const rep = (t, x, y) => { t.repeat.set(x, y); t.needsUpdate = true; return t; };
+    const grain = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},${Math.random() * a})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } };
+    // terrazzo, 512 px to 2.4 m, as the site's
+    const terr = pdTex(512, 512, (g, w, h) => { g.fillStyle = '#E2DDD2'; g.fillRect(0, 0, w, h); const cols = ['#B8AFA0', '#8A8478', '#C9B89A', '#F6F2EA', '#6A6E74', '#A89C88'];
+      for (let i = 0; i < 2600; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = rr(.35, .85); g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, rr(.8, 3.2), rr(.8, 2.4), rr(0, 3), 0, 7); g.fill(); }
+      g.globalAlpha = 1; g.strokeStyle = 'rgba(70,64,56,.22)'; g.lineWidth = 1.5; for (let i = 0; i <= w; i += 256) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } }, true);
+    lp(12, 10, M(0xffffff, { map: rep(terr, 12 / 2.4, 10 / 2.4), roughness: .32 }), 0, 0, 0, -Math.PI / 2);
+    // the ceiling: acoustic tiles that glow a little, a light panel over each light
+    const ceilT = pdTex(512, 512, (g, w, h) => { g.fillStyle = '#ECEAE4'; g.fillRect(0, 0, w, h); grain(g, w, h, 7000, .06); g.strokeStyle = '#CDC9BF'; g.lineWidth = 2; for (let i = 0; i <= w; i += 128) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } }, true);
+    rep(ceilT, 12 / 2.4, 10 / 2.4); lp(12, 10, M(0xffffff, { map: ceilT, emissive: 0xffffff, emissiveMap: ceilT, emissiveIntensity: .32, roughness: 1 }), 0, 3.6, 0, Math.PI / 2);
+    // the walls in the site's lobby colour, a dark skirting and a warm cove light just under the ceiling
+    const wm = M(0xEEF1F5, { roughness: .9 }), sk = M(0x2E3138, { roughness: .6 }), cove = new T.MeshBasicMaterial({ color: 0xFFE2B0 });
+    lb(12, 3.6, .2, wm, 0, 1.8, -5.1); lb(.2, 3.6, 10, wm, -6.1, 1.8, 0); lb(.2, 3.6, 10, wm, 6.1, 1.8, 0);
+    lb(4.9, 3.6, .2, wm, -3.55, 1.8, 5.1); lb(4.9, 3.6, .2, wm, 3.55, 1.8, 5.1); lb(2.2, 1.2, .2, wm, 0, 3, 5.1);
+    for (const [w, x, z, ax] of [[11.9, 0, -4.985, 0], [10, -5.985, 0, 1], [10, 5.985, 0, 1], [4.8, -3.55, 4.985, 0], [4.8, 3.55, 4.985, 0]]) {
+      if (ax) { lb(.03, .12, w - .1, sk, x, .06, z); lb(.05, .035, w - .1, cove, x + (x < 0 ? .01 : -.01), 3.5, z); } else { lb(w, .12, .03, sk, x, .06, z); lb(w, .035, .05, cove, x, 3.5, z + (z < 0 ? .01 : -.01)); }
+    }
+    // the glass front doors to the street, as the site's (pale blue, a little glow)
+    lb(2.2, 2.4, .05, new T.MeshStandardMaterial({ color: 0x9FD8FF, transparent: true, opacity: .35, emissive: 0x9FD8FF, emissiveIntensity: .3 }), 0, 1.2, 5.1); plane(14, 6, new T.MeshBasicMaterial({ color: 0x1a2032 }), 0, 2, 8.5, 0, Math.PI);
+    // the slatted wood wall behind the reception desk
+    const slats = pdTex(512, 256, (g, w, h) => { g.fillStyle = '#2A1E16'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { g.fillStyle = `rgb(${150 + rr(-12, 12) | 0},${108 + rr(-10, 10) | 0},${70 + rr(-8, 8) | 0})`; g.fillRect(x + 3, 0, 10, h); } }, true);
+    lp(4.6, 3.4, M(0xffffff, { map: rep(slats, 1.15, 1), roughness: .6 }), -5.975, 1.72, -1, 0, Math.PI / 2);
+    // the reception desk: its dark body and a stone top
+    const marble = pdTex(512, 256, (g, w, h) => { g.fillStyle = '#EDEAE4'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,110,100,.3)'; for (let i = 0; i < 16; i++) { g.lineWidth = rr(.5, 2); g.beginPath(); let x = Math.random() * w, y = 0; g.moveTo(x, y); while (y < h) { x += rr(-30, 30); y += rr(10, 40); g.lineTo(x, y); } g.stroke(); } });
+    lb(1.2, 1.1, 4, M(0x3A3D44), -5, .55, -1); lb(1.45, .07, 4.3, M(0xffffff, { map: marble, roughness: .25 }), -5, 1.135, -1);
+    // three pendant lights over it
+    const pm = M(0x16181D, { roughness: .4, metalness: .4 }), panelM = new T.MeshBasicMaterial({ color: 0xFFF4E2 });
+    for (const z of [-2.5, -1, .5]) { const c = new T.Mesh(new T.CylinderGeometry(.006, .006, 1.3, 4), M(0x16181D)); c.position.set(-5, 2.95, z); lg.add(c);
+      const sh = new T.Mesh(new T.CylinderGeometry(.08, .2, .28, 16), pm); sh.position.set(-5, 2.2, z); lg.add(sh); lp(.36, .36, panelM, -5, 2.058, z, Math.PI / 2).geometry = new T.CircleGeometry(.18, 16); }
+    // the mailboxes on the north wall, the site's twelve steel doors
+    for (let i = 0; i < 12; i++) lb(.4, .5, .05, M(0x8A8F99, { metalness: .6 }), -3.9 + (i % 6) * .5, 1 + Math.floor(i / 6) * .6, -4.975);
+    // the sofas, in the site's blue fabric, with arms and seat cushions (inside their old outline)
+    const fab = M(0xffffff, { map: pdTex(128, 128, (g, w, h) => { g.fillStyle = '#4E5F78'; g.fillRect(0, 0, w, h); grain(g, w, h, 3000, .12); }, true), roughness: 1 }), cus = M(0x5A6C86, { roughness: 1 });
+    lb(2.8, .45, .8, fab, 0, .22, 2.1); lb(2.8, .5, .2, fab, 0, .6, 2.45); lb(.14, .2, .6, fab, -1.33, .55, 2.0); lb(.14, .2, .6, fab, 1.33, .55, 2.0); lb(1.22, .06, .58, cus, -.62, .475, 2.0); lb(1.22, .06, .58, cus, .62, .475, 2.0);
+    lb(.8, .45, 2.8, fab, 2.8, .22, -1.2); lb(.2, .5, 2.8, fab, 3.15, .6, -1.2); lb(.6, .2, .14, fab, 2.7, .55, -2.53); lb(.6, .2, .14, fab, 2.7, .55, .13); lb(.58, .06, 1.22, cus, 2.7, .475, -1.82); lb(.58, .06, 1.22, cus, 2.7, .475, -.58);
+    // the planter by the lift, and the column
+    lb(.6, .7, .6, M(0x5A4632, { roughness: .6 }), 4.2, .35, -1.2); const leaf = M(0x3F6B4A, { roughness: .9 });
+    for (let i = 0; i < 6; i++) { const q = new T.Mesh(new T.SphereGeometry(.32, 8, 6), leaf); q.position.set(4.2 + Math.cos(i) * .18, .95 + (i % 3) * .14, -1.2 + Math.sin(i) * .18); lg.add(q); }
+    lb(.6, 3.6, .6, M(0xD8D4CC, { roughness: .6 }), .8, 1.8, -3.3);
+    lb(1.2, .4, .6, M(0x5A4632, { roughness: .5 }), 0, .2, 0);   // a low table between the sofas
+    // the lift: a brushed-steel portal and doors, the call button, the floor on a display over them
+    const steelT = pdTex(128, 256, (g, w, h) => { g.fillStyle = '#AEB4BD'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x++) { g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '40,44,52'},${rr(.02, .12)})`; g.fillRect(x, 0, 1, h); } });
+    const steel = new T.MeshStandardMaterial({ map: steelT, metalness: .75, roughness: .32 });
+    lb(.1, 2.6, 1.9, steel, 6.0, 1.3, -1.2); lb(.12, .14, 2.2, steel, 5.99, 2.67, -1.2); lb(.12, 2.6, .14, steel, 5.99, 1.3, -2.22); lb(.12, 2.6, .14, steel, 5.99, 1.3, -.18);
+    H.ld = [lb(.06, 2.3, .78, steel, 5.94, 1.15, -1.6), lb(.06, 2.3, .78, steel, 5.94, 1.15, -.8)];
+    H.btn = lb(.04, .09, .09, new T.MeshBasicMaterial({ color: 0x8090a0 }), 5.96, 1.15, .1);
+    const disp = lp(1.1, .34, new T.MeshBasicMaterial({ map: pdTex(330, 102, (g, w, h) => { g.fillStyle = '#0B0D10'; g.fillRect(0, 0, w, h); g.fillStyle = '#FFB547'; g.font = '700 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('G · LOBBY', w / 2 + 14, h / 2 + 2, w - 60); g.font = '700 26px sans-serif'; g.fillText('▲', 22, h / 2 - 12); g.fillText('▼', 22, h / 2 + 14); }) }), 5.93, 3.05, -1.2, 0, -Math.PI / 2); void disp;
+    // the light: the site's lobby (a warm sky, the light colour twrReal gives it, the same range and falloff)
+    lg.add(new T.HemisphereLight(0xFFF3E0, 0x2A2D33, .75));
+    for (const [x, z] of [[-2.5, -1], [2.5, 1]]) { const l = new T.PointLight(0xFFF0DC, .55, 18, 2); l.position.set(x, 3.2, z); lg.add(l); lp(1.2, 1.2, panelM, x, 3.585, z, Math.PI / 2); lb(1.32, .01, 1.32, M(0xD8D4CC, { roughness: .6 }), x, 3.594, z); }   // the trim sits above the panel, so only its rim shows
+  } finally { T.ColorManagement.enabled = cm0; }
+  pdLegacyLights(T, lg);
   H.lag = pdHmAgent(sc, false);
 
   // the lift car (x 40): brushed steel, a handrail, a mirror, the display over the doors; what's outside is floor four, dark
