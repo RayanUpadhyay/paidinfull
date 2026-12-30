@@ -17,8 +17,9 @@ const deg = Math.PI / 180;
 const PAL3 = {
   city: { top: '#02040C', fog: '#15141f', hs: '#6070A0', hg: '#101216', moon: '#B8C8FF', far: 4200, glow: '#5a3418' },
   marina: { top: '#020614', fog: '#0B1428', hs: '#5f78b0', hg: '#0e1420', moon: '#B8C8FF', far: 1500 },
-  souk: { top: '#06040c', fog: '#1a1222', hs: '#8a6a8a', hg: '#1a1014', moon: '#ffd2b0', far: 1100 },
-  port: { top: '#02040C', fog: '#0c1220', hs: '#7888b8', hg: '#1a1c22', moon: '#B8C8FF', far: 1500, hi: 1.35 },
+  // the souk's far end fades into warm haze from the lamps instead of black
+  souk: { top: '#06040c', fog: '#2a1c26', hs: '#8a6a8a', hg: '#1a1014', moon: '#ffd2b0', far: 1100 },
+  port: { top: '#02040C', fog: '#121a2c', hs: '#7888b8', hg: '#22242c', moon: '#B8C8FF', far: 1500, hi: 1.5 },
   // the old Part 2: a red city, Leo's memories in daylight, and the interiors
   red: { top: '#1a0206', fog: '#4a1418', hs: '#c86a5a', hg: '#2a0e10', moon: '#ff9a8a', far: 1800, glow: '#8a2a20', hi: 1.1 },
   memory: { top: '#7aa6d8', fog: '#d8c6a8', hs: '#f2e4c8', hg: '#6a5a40', moon: '#fff2d0', far: 1800, hi: .8 },
@@ -55,6 +56,7 @@ R3.resize = function () {
   const od = Math.min(window.devicePixelRatio || 1, 1.5); this.ov.width = Math.round(V.W * od); this.ov.height = Math.round(V.H * od); this.ovd = od;
 };
 R3.show = function (on) { if (this.shown === on) return; this.shown = on; document.body.classList.toggle('r3', on); };
+R3.hiFx = function () { return this.ok && this.quality().lvl === 2 && (!IN.touch || this.pref === 'high'); };   // the realism extras (grit, weathering, post) are High only
 R3.quality = function () { const [lvl, pr] = this.ladder[this.step]; return { lvl, pr, name: ['Low', 'Medium', 'High'][lvl] }; };
 R3.setPref = function (p) { this.pref = p; store.set('gfx', p); this.step = p === 'auto' ? (IN.touch ? 2 : 0) : { high: 0, medium: 2, low: 4 }[p]; this.applyQuality(true); };
 R3.applyQuality = function (force) {
@@ -69,7 +71,8 @@ R3.applyQuality = function (force) {
   if (this.fireLights) for (const l of this.fireLights) l.visible = lvl >= 1;
   if (this.carSpot) this.carSpot.visible = lvl >= 1;
   if (this.L && this.pool && this.pool.length !== [0, 4, 6][lvl]) this.makePool();
-  if (prevLvl !== -1 && prevLvl !== lvl && this.L) { this.clearChunks(); this.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { if (m) m.needsUpdate = true; }); }); }
+  if (prevLvl !== -1 && prevLvl !== lvl && this.L) { this.clearChunks(); this.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { if (m) m.needsUpdate = true; }); });
+    for (const m of MATC.values()) m.needsUpdate = true; for (const m of Object.values(this.mats)) [].concat(m).forEach(x => { if (x) x.needsUpdate = true; }); }
 };
 // frame-rate governor: drop a step when frames are slow, climb back when there's headroom
 R3.govern = function (dt) {
@@ -156,9 +159,10 @@ R3.facadeMat = function (k) {
   const THREE = this.T3, [map, em] = this.facadeTex(k);
   const m = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: .95, roughness: [.25, .85, .9, .9][k], metalness: [.55, .05, .02, .02][k] });
   m.onBeforeCompile = sh => {
+    sh.uniforms.gT = { value: this.gritTex() }; if (this.hiFx()) sh.fragmentShader = '#define PIF_HI\n' + sh.fragmentShader;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBC; varying vec3 vWP; varying vec3 vWN; varying vec2 vBC;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWP = (modelMatrix * vec4(transformed, 1.0)).xyz * 0.125; vWN = normalize(mat3(modelMatrix) * objectNormal); vBC = aBC;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; varying vec2 vBC;\nfloat fHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; varying vec2 vBC; uniform sampler2D gT; float gFn;\nfloat fHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
       .replace('#include <map_fragment>', `
         vec3 fan = abs(vWN); float fRoof = step(0.5, fan.y); float fHz = fan.x > fan.z ? vWP.z : vWP.x; vec2 fK = floor(vBC + 0.5); float fB = fHash(fK);
         vec2 fuv = vec2(fHz / 32.0 + floor(fB * 28.0) * 0.125, (vWP.y - 4.0) / 28.0 + floor(fB * 12.0) * 0.125);
@@ -171,14 +175,21 @@ R3.facadeMat = function (k) {
         vec3 fShopC = vWP.y < 0.35 ? vec3(0.22) : vWP.y < 2.9 ? mix(vec3(0.03, 0.045, 0.06), vec3(0.3, 0.31, 0.33) * (0.75 + 0.25 * step(0.5, fract(vWP.y * 6.0))), fShut) : vWP.y < 3.8 ? fSign : vec3(0.3);
         fShopC = mix(fShopC, vec3(0.32), step(fract(fHz / 5.0), 0.07));
         fCol *= mix(0.7, 1.0, smoothstep(0.0, 6.0, vWP.y - 0.3)); fCol = mix(fCol, fShopC, fShop); fCol = mix(fCol, vec3(0.2, 0.21, 0.23), fRoof);
+        // weathering: patchy staining in world space, and streaks running down from the sills, fading with distance
+        gFn = 0.5;
+        #ifdef PIF_HI
+        gFn = texture2D(gT, vec2(fHz, vWP.y) * 0.07).r * 0.6 + texture2D(gT, vec2(fHz, vWP.y) * 0.31 + 0.5).r * 0.4;
+        float gSt = texture2D(gT, vec2(fHz * 0.9, vWP.y * 0.035 + fB)).r, gWx = (1.0 - fShop) * (1.0 - fRoof) * (1.0 - fFar);
+        fCol *= mix(1.0, (0.84 + gFn * 0.32) * (1.0 - smoothstep(0.5, 0.85, gSt) * 0.2), gWx);
+        #endif
         diffuseColor.rgb *= fCol;`)
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = mix(metalnessFactor, 0.0, clamp(fRoof + fShop * 0.5, 0.0, 1.0)); roughnessFactor = mix(roughnessFactor, 0.95, fRoof);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = mix(metalnessFactor, 0.0, clamp(fRoof + fShop * 0.5, 0.0, 1.0)); roughnessFactor = mix(roughnessFactor, 0.95, fRoof); roughnessFactor = clamp(roughnessFactor + (gFn - 0.5) * 0.25, 0.05, 1.0);')
       .replace('#include <emissivemap_fragment>', `
         vec3 fEm = texture2D(emissiveMap, fuv, fFar * 2.5).rgb * (1.0 - fShop) * (1.0 - fFar * 0.35);
         vec3 fShopE = (vWP.y > 0.35 && vWP.y < 2.9) ? vec3(0.9, 0.55, 0.25) * 0.22 * (1.0 - fShut) * (0.6 + 0.8 * fHash(vec2(floor(fHz / 5.0), fK.y))) : (vWP.y >= 2.9 && vWP.y < 3.8) ? fSign * 0.7 : vec3(0.0);
         totalEmissiveRadiance *= (fEm + fShop * fShopE) * (1.0 - fRoof);`);
   };
-  m.customProgramCacheKey = () => 'pif-facade' + k; return m;
+  m.customProgramCacheKey = () => 'pif-facade' + k + (this.hiFx() ? 'h' : ''); return m;
 };
 R3.makeShared = function () {
   const THREE = this.T3, C = (w, h, f) => this.canvas(w, h, f);
@@ -219,12 +230,79 @@ R3.makeShared = function () {
   const volG = new THREE.ConeGeometry(1, 1, 18, 1, true); volG.translate(0, -.5, 0); volG.rotateZ(Math.PI / 2);
   this.geo = { fan: fg, fanCar: fc, blob: blobG, ring, vol: volG, beam: new THREE.CylinderGeometry(5, 5, 220, 12, 1, true).translate(0, 110, 0), oct: new THREE.OctahedronGeometry(3), coin: new THREE.CylinderGeometry(1.6, 1.6, .5, 14), ammo: new THREE.BoxGeometry(3, 2, 2) };
   for (const m of [...Object.values(this.mats).filter(m => !Array.isArray(m)), ...this.mats.fac]) m.userData.keep = true;
+  for (const k of ['plain', 'rib', 'crate', 'stripe', 'metal', 'dark', 'tyre']) this.grit(this.mats[k]);
   for (const g of Object.values(this.geo)) g.userData.keep = true;
+  // the halos write their colour as it should look on screen; drawn into the post pass's linear target (uLin 1) they
+  // convert it first, so the final sRGB step doesn't lift their faint edges into wide discs
+  this.glowLin = this.glowLin || { value: 0 };
   this.glowMat = (additive = true, soft = true) => new THREE.ShaderMaterial({
-    uniforms: { uScale: { value: 400 }, uA: { value: 1 } }, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    uniforms: { uScale: { value: 400 }, uA: { value: 1 }, uLin: this.glowLin }, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute float size; attribute float alpha; attribute vec3 color; varying vec3 vC; varying float vA; uniform float uScale; uniform float uA;\nvoid main(){ vC=color; vA=alpha*uA; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(size*uScale/-mv.z,1.0,256.0); gl_Position=projectionMatrix*mv;\n#include <logdepthbuf_vertex>\n}',
-    fragmentShader: (soft ? '#define SOFT\n' : '') + '#include <logdepthbuf_pars_fragment>\nvarying vec3 vC; varying float vA;\nvoid main(){\n#include <logdepthbuf_fragment>\n vec2 p=gl_PointCoord-0.5; float d=length(p)*2.0;\n#ifdef SOFT\n float a=pow(max(0.0,1.0-d),1.7);\n#else\n float a=smoothstep(1.0,0.7,d);\n#endif\n if(a<0.01) discard; gl_FragColor=vec4(vC,a*vA); }'
+    fragmentShader: (soft ? '#define SOFT\n' : '') + (additive ? '#define ADD\n' : '') + '#include <logdepthbuf_pars_fragment>\nvarying vec3 vC; varying float vA; uniform float uLin;\nvoid main(){\n#include <logdepthbuf_fragment>\n vec2 p=gl_PointCoord-0.5; float d=length(p)*2.0;\n#ifdef SOFT\n float a=pow(max(0.0,1.0-d),1.7);\n#else\n float a=smoothstep(1.0,0.7,d);\n#endif\n if(a<0.01) discard; gl_FragColor=vec4(vC,a*vA);\n#ifdef ADD\n if (uLin > 0.5) gl_FragColor = vec4(pow(vC * a * vA, vec3(2.2)), 1.0);\n#endif\n }'
   });
+};
+/* ---------- realism: grit on shared materials ----------
+   One tiling value-noise texture, drawn once, read in world space (two octaves, projected on the surface's main axis),
+   varies roughness and colour a little so flat surfaces stop reading as plastic, and darkens the bottom of walls, props
+   and people where they meet the floor, a cheap contact shadow. Two texture reads per pixel, no new lights.
+   Classes: 'obj' (props, walls, cars, people) and 'ground' (the painted ground chunks). The uniforms are shared per
+   class, so every material of a class shares one program. */
+R3.gritTex = function () {
+  if (this._gt) return this._gt;
+  const N = 128, C = 16, rnd = [];
+  for (let i = 0; i < C * C; i++) { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; rnd.push(v - Math.floor(v)); }
+  const at = (x, y) => rnd[((y % C + C) % C) * C + ((x % C + C) % C)], sm = t => t * t * (3 - 2 * t);
+  const cv = this.canvas(N, N, (g, w, h) => {
+    const im = g.createImageData(w, h), k = C / N;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const fx = x * k, fy = y * k, ix = Math.floor(fx), iy = Math.floor(fy), tx = sm(fx - ix), ty = sm(fy - iy);
+      const a = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * tx, b = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * tx, v = Math.round((a + (b - a) * ty) * 255), o = (y * w + x) * 4;
+      im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+  });
+  const t = this._gt = this.ctex(cv, true, false); t.userData.keep = true; return t;
+};
+// per class: noise scale (1 / the size of one tile of noise), roughness swing, colour swing, contact darkening, its height
+// [noise scale, roughness swing, colour swing, darkening at the floor, how high that darkening reaches], in Paid in Full's units
+// room: interiors with pale painted walls (Past Due's rooms), finer and much gentler, so a cream wall doesn't look stained
+const GRIT = { obj: [1 / 90, .3, .26, .3, 3.4], ground: [1 / 150, .36, .2, 0, 0], room: [1 / 20, .22, .055, .2, 3.2] };
+// Paid in Full draws in units of 8 to the metre and Past Due's own scenes in metres; the people and props they share use
+// the same materials, so whichever is drawing sets the noise's scale and the contact shadow's height for that frame.
+R3.gritUnits = function (metres) {
+  if (!this._gu || this._gm === metres) return; this._gm = metres; const k = metres ? M8 : 1;
+  for (const [cls, U] of Object.entries(this._gu)) { const G0 = GRIT[cls]; U.gK.value.x = G0[0] * k; U.gY.value = G0[4] / k; }
+};
+R3.grit = function (m, cls = 'obj') {
+  if (!m || !m.isMeshStandardMaterial || m.userData.grit || m.transparent) return m;
+  // a material that already has a shader hook (Past Due's room, lit the site's old way) keeps it: the grit runs after it
+  const base = this.T3.Material.prototype.onBeforeCompile, prev = m.onBeforeCompile !== base ? m.onBeforeCompile : null, prevKey = prev && m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
+  const G0 = GRIT[cls]; if (!G0) return m;
+  this._gu = this._gu || {};
+  const U = this._gu[cls] || (this._gu[cls] = { gT: { value: this.gritTex() }, gK: { value: new this.T3.Vector4(G0[0], G0[1], G0[2], G0[3]) }, gY: { value: G0[4] } });
+  m.userData.grit = cls;
+  m.onBeforeCompile = (sh, rr) => {
+    if (prev) prev(sh, rr);
+    if (!this.hiFx()) return;   // Low and Medium keep the plain shader, as fast as before
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW; varying vec3 vGN;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  vec4 gW4 = vec4(transformed, 1.0); vec3 gN3 = objectNormal;
+  #ifdef USE_INSTANCING
+  gW4 = instanceMatrix * gW4; gN3 = mat3(instanceMatrix) * gN3;
+  #endif
+  vGW = (modelMatrix * gW4).xyz; vGN = normalize(mat3(modelMatrix) * gN3);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gT; uniform vec4 gK; uniform float gY; varying vec3 vGW; varying vec3 vGN;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  vec3 gA = abs(vGN); float gUp = step(max(gA.x, gA.z), gA.y);
+  vec2 gUV = gUp > 0.5 ? vGW.xz : (gA.x > gA.z ? vGW.zy : vGW.xy);
+  float gn = texture2D(gT, gUV * gK.x).r * 0.62 + texture2D(gT, gUV * gK.x * 4.7 + 0.37).r * 0.38;
+  diffuseColor.rgb *= 1.0 + (gn - 0.5) * gK.z;
+  diffuseColor.rgb *= mix(1.0 - gK.w, 1.0, max(gUp, smoothstep(0.0, gY, vGW.y)));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor + (gn - 0.5) * gK.y, 0.05, 1.0);');
+  };
+  m.customProgramCacheKey = () => (prevKey ? prevKey() + '-' : '') + 'grit-' + cls + (this.hiFx() ? 1 : 0); m.needsUpdate = true;
+  return m;
 };
 R3.points = function (list, additive = true, soft = true) {
   const THREE = this.T3, n = list.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), alpha = new Float32Array(n);
@@ -470,7 +548,7 @@ R3.buildStatic = function (L) {
       }
       case 'counter': { const tp = C(shade(b.col, 1.35)); mb.box(x0 + 3, 0, z0 + 10, x1 - 3, 9, z1 - 10, cw, cw, GRP.plain); mb.box(x0 + 2, 9, z0 + 9, x1 - 2, 10, z1 - 9, tp, tp, GRP.plain); break; }
       case 'cooler': { const bl = C('#7fb6e0'); mb.box(x0 + 14, 0, z0 + 14, x1 - 14, 8, z1 - 14, cw, cw, GRP.plain); mb.box(x0 + 15.5, 8, z0 + 15.5, x1 - 15.5, 12.5, z1 - 15.5, bl, bl, GRP.plain); break; }
-      case 'wall': mb.box(x0, 0, z0, x1, Math.min(h, this.L && this.L.ceil ? 999 : 26), z1, cw, cr, GRP.plain); break;
+      case 'wall': mb.box(x0, 0, z0, x1, Math.min(h, this.L && this.L.ceil ? 999 : 26), z1, cw, cr, GRP.plain); if (this.L && this.L.ceil) this.skirting(mb, b, x0, z0, x1, z1, cw, C); break;
       case 'ware': mb.box(x0, 0, z0, x1, h, z1, cw, cr, GRP.rib, 'rib', GRP.plain); break;
       case 'dome': { mb.box(x0, 0, z0, x1, h, z1, cw, cr, GRP.plain); const r = Math.min(b.w, b.h) * .42; this.domes.push([(x0 + x1) / 2, h, (z0 + z1) / 2, r]); for (const [px, pz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) mb.box(px - 3, h, pz - 3, px + 3, h + 10, pz + 3, cw, cw, GRP.plain); for (let i = 0; i < 4; i++) { const ax = lerp(x0 + 8, x1 - 8, (i + .5) / 4); halos.push([ax, h * .45, z1 + 1, '#ffd9a0', 10, .8]); halos.push([ax, h * .45, z0 - 1, '#ffd9a0', 10, .8]); } break; }
       case 'ctower': { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, g2 = C('#c9ccd3'); mb.box(cx - 14, 0, cz - 14, cx + 14, h - 40, cz + 14, g2, g2, GRP.plain); mb.box(cx - 34, h - 40, cz - 34, cx + 34, h - 4, cz + 34, C('#3a5a70'), C('#9aa3ad'), GRP.fac0); mb.box(cx - 30, h - 4, cz - 30, cx + 30, h, cz + 30, g2, g2, GRP.plain); beacons.push([cx, h + 6, cz, '#ff4040', 40]); halos.push([cx, h - 22, cz + 35, '#bfe8ff', 40, .6]); break; }
@@ -490,6 +568,9 @@ R3.buildStatic = function (L) {
         mb.box(x0 - .5, h, z0 - .5, x1 + .5, h + 3, z0 + 1.5, cr, cr, GRP.plain); mb.box(x0 - .5, h, z1 - 1.5, x1 + .5, h + 3, z1 + .5, cr, cr, GRP.plain);
         mb.box(x0 - .5, h, z0 + 1.5, x0 + 1.5, h + 2.9, z1 - 1.5, cr, cr, GRP.plain); mb.box(x1 - 1.5, h, z0 + 1.5, x1 + .5, h + 2.9, z1 - 1.5, cr, cr, GRP.plain);
         if (b.roof === 'flat' || b.roof === 'souk') { const n = 1 + (hash(b.id, 1) * 3 | 0); for (let i = 0; i < n; i++) { const u = .2 + hash(b.id, i, 2) * .55, v = .2 + hash(b.id, i, 3) * .55, ax = x0 + u * b.w, az = z0 + v * b.h; if (hash(b.id, i, 4) < .5) mb.box(ax - 6, h, az - 5, ax + 6, h + 8, az + 5, C('#8b9097'), C('#9aa0a7'), GRP.plain); else { const tc = C('#d8d8d2'); mb.box(ax - 4, h, az - 4, ax + 4, h + 9, az + 4, tc, tc, GRP.plain); } } }
+        // realism: a darker base course where the wall meets the ground, a drain pipe down one corner, and air-conditioning
+        // units on the walls that face a street (only where a person can see them, and never below head height)
+        if (h > 30 && !(this.L && this.L.ceil)) this.bldDetail(mb, b, x0, z0, x1, z1, h, cw, C);
         if (b.roof === 'spire') { mb.pyramid((x0 + x1) / 2, (z0 + z1) / 2, b.w * .32, b.h * .32, h, h + 260, C('#9fb3c9'), GRP.plain); beacons.push([(x0 + x1) / 2, h + 262, (z0 + z1) / 2, '#ff3b3b', 70]); }
         if (b.beacon) beacons.push([(x0 + x1) / 2, h + 4, (z0 + z1) / 2, '#ff4040', 40]);
       }
@@ -520,13 +601,43 @@ R3.buildStatic = function (L) {
   if (halos.length) { const hp = this.points(halos); this.staticGroup.add(hp); this.dayPts.push(hp); }
   this.beacons = beacons.length ? this.points(beacons) : null; if (this.beacons) this.staticGroup.add(this.beacons);
 };
+// indoors: a darker skirting board where each wall meets the floor, on the sides that face the room
+R3.skirting = function (mb, b, x0, z0, x1, z1, cw, C) {
+  const L = this.L, sk = C(shade('#' + cw.getHexString(), .55)), d = .7, hh = 3;
+  const open = (x, z) => { const t = L.get(Math.floor(x / T), Math.floor(z / T)); return t !== TL.BLD && t !== TL.VOID && t !== TL.CRATE; };
+  if (open((x0 + x1) / 2, z0 - 4)) mb.box(x0, 0, z0 - d, x1, hh, z0, sk, sk, GRP.plain);
+  if (open((x0 + x1) / 2, z1 + 4)) mb.box(x0, 0, z1, x1, hh, z1 + d, sk, sk, GRP.plain);
+  if (open(x0 - 4, (z0 + z1) / 2)) mb.box(x0 - d, 0, z0, x0, hh, z1, sk, sk, GRP.plain);
+  if (open(x1 + 4, (z0 + z1) / 2)) mb.box(x1, 0, z0, x1 + d, hh, z1, sk, sk, GRP.plain);
+};
+R3.bldDetail = function (mb, b, x0, z0, x1, z1, h, cw, C) {
+  const L = this.L, base = C('#57524b').lerp(cw, .25), pipe = C('#4a4c52'), ac = C('#b9bcc0'), acD = C('#6c7076');
+  const open = (x, z) => { const t = L.get(Math.floor(x / T), Math.floor(z / T)); return t !== TL.BLD && t !== TL.VOID && t !== TL.WATER; };
+  const sides = [[0, -1], [0, 1], [-1, 0], [1, 0]].filter(([sx, sz]) => open(sx ? (sx < 0 ? x0 - 4 : x1 + 4) : (x0 + x1) / 2, sz ? (sz < 0 ? z0 - 4 : z1 + 4) : (z0 + z1) / 2));
+  if (!sides.length) return;
+  // the base course only stands out on the open sides, so two buildings side by side never share its face
+  const has = (a, c) => sides.some(([sx, sz]) => sx === a && sz === c), e = .6;
+  mb.box(x0 - (has(-1, 0) ? e : 0), 0, z0 - (has(0, -1) ? e : 0), x1 + (has(1, 0) ? e : 0), 4.5, z1 + (has(0, 1) ? e : 0), base, base, GRP.plain);
+  // the drain pipe, on a corner of the first open side
+  { const [sx, sz] = sides[0], px = sx ? (sx < 0 ? x0 - 1.6 : x1) : (hash(b.id, 5) > .5 ? x0 + 2 : x1 - 3.6), pz = sz ? (sz < 0 ? z0 - 1.6 : z1) : (hash(b.id, 6) > .5 ? z0 + 2 : z1 - 3.6);
+    mb.box(px, 4.5, pz, px + 1.6, h - 1, pz + 1.6, pipe, pipe, GRP.plain); }
+  for (const [sx, sz] of sides) {
+    const len = sx ? z1 - z0 : x1 - x0, n = Math.min(4, Math.floor(len / 60)), floors = Math.max(1, Math.min(4, Math.floor((h - 26) / 28)));
+    for (let i = 0; i < n; i++) {
+      if (hash(b.id, i, sx * 3 + sz + 9) < .45) continue;
+      const u = (i + .3 + hash(b.id, i, 4) * .4) / n * len, fy = 26 + 28 * Math.floor(hash(b.id, i, sz + 20) * floors), w = 7, dp = 3.4, hh = 5;
+      if (sx) { const x = sx < 0 ? x0 - dp : x1, z = z0 + u; mb.box(x, fy, z - w / 2, x + dp, fy + hh, z + w / 2, ac, ac, GRP.plain); mb.box(x + (sx < 0 ? -.4 : dp - 0), fy + .8, z - w / 2 + .8, x + (sx < 0 ? 0 : dp + .4), fy + hh - .8, z + w / 2 - .8, acD, acD, GRP.plain); }
+      else { const z = sz < 0 ? z0 - dp : z1, x = x0 + u; mb.box(x - w / 2, fy, z, x + w / 2, fy + hh, z + dp, ac, ac, GRP.plain); mb.box(x - w / 2 + .8, fy + .8, z + (sz < 0 ? -.4 : dp), x + w / 2 - .8, fy + hh - .8, z + (sz < 0 ? 0 : dp + .4), acD, acD, GRP.plain); }
+    }
+  }
+};
 R3.rebuildStatic = function (L) { this.dispose(this.staticGroup); this.scene.remove(this.staticGroup); this.staticGroup = new this.T3.Group(); this.scene.add(this.staticGroup); this.buildStatic(L); this.bldN = L.blds.length; };
 R3.buildDecor = function (L) {
   const THREE = this.T3, all = [];
   for (const arr of L.dgrid.values()) all.push(...arr); all.push(...L.big);
   const g = this.decorGroup = new THREE.Group(); this.scene.add(g);
   const by = t => all.filter(d => d.t === t);
-  const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8 }, o || {}));
+  const std = (c, o) => this.grit(new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8 }, o || {})));
   const inst = (geo, mat, list, fn) => { if (!list.length) return null; const im = new THREE.InstancedMesh(geo, mat, list.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(); list.forEach((d, i) => { fn(d, p, q, s); m4.compose(p, q, s); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; g.add(im); return im; };
   const up = new THREE.Vector3(0, 1, 0), halos = [];
   const palms = by('palm'), trees = by('tree');
@@ -678,6 +789,10 @@ R3.buildDecor = function (L) {
     h2.position.set(d.x, ty, d.y); g.add(h2); this.tears.push({ m, h2, ty });
     const pl = new THREE.PointLight('#c8b8ff', 120, 420, 1.2); pl.position.set(d.x, Math.min(50, ty), d.y); g.add(pl);
   }
+  // contact shadows: a soft dark patch where each palm, tree, lamp, floodlight, signal pole and board stands (one draw call)
+  { const cs = []; for (const d of palms) cs.push([d.x, d.y, 9 * d.s]); for (const d of trees) cs.push([d.x, d.y, 16 * d.s]); for (const d of lamps) cs.push([d.x, d.y, 4.5]); for (const d of floods) cs.push([d.x, d.y, 7]);
+    for (const d of by('board')) cs.push([d.x, d.y, 2.6]); if (L.nodes) for (const n of L.nodes) for (const [sx, sz] of [[1, -1], [-1, 1]]) cs.push([n.x + sx * (n.vw / 2 + .6) * T, n.y + sz * (n.hw / 2 + .6) * T, 3]);
+    const im = inst(this.geo.blob, this.mats.blob, cs, (d, p, q, s) => { p.set(d[0], .5, d[1]); q.identity(); s.set(d[2] * 2, 1, d[2] * 2); }); if (im) { im.castShadow = false; im.renderOrder = 1; } }
   if (halos.length) { const hp = this.points(halos); g.add(hp); this.dayPts.push(hp); }
 };
 function mergeGeos(THREE, list) {
@@ -713,7 +828,7 @@ R3.groundChunk = function (L, cx, cy) {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = L.lgrid.get((cx + i) + ',' + (cy + j)); if (a) for (const l of a) { if (seen.has(l)) continue; seen.add(l); g.globalAlpha = Math.min(1, l.a); g.drawImage(lightSprite(l.col), l.x - l.r, l.y - l.r, l.r * 2, l.r * 2); } }
   });
   const tex = this.ctex(base, false), lm = this.ctex(light, false);
-  m = new THREE.Mesh(new THREE.PlaneGeometry(N, N).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, lightMap: lm, lightMapIntensity: this.lmK ?? 2.2, roughness: .9, alphaTest: hasW ? .5 : 0 }));
+  m = new THREE.Mesh(new THREE.PlaneGeometry(N, N).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, color: '#e2e2e2', lightMap: lm, lightMapIntensity: this.lmK ?? 2.2, roughness: .9, alphaTest: hasW ? .5 : 0 })); this.grit(m.material, 'ground');
   m.position.set(cx * N + N / 2, 0, cy * N + N / 2); m.receiveShadow = true; m.userData.used = performance.now();
   this.chunkGroup.add(m); this.chunks.set(key, m);
   if (this.chunks.size > (this.chunkCap || 48)) { let old = null, ok = null; for (const [k2, v] of this.chunks) if (!old || v.userData.used < old.userData.used) { old = v; ok = k2; } this.chunkGroup.remove(old); this.disposeChunk(old); this.chunks.delete(ok); }
@@ -731,7 +846,7 @@ R3.updateGround = function (L) {
 
 /* ---------- people (built like the site's avatars, in metres) and cars ---------- */
 const MATC = new Map();
-R3.std = function (c, o) { c = c || '#888888'; const key = c + (o ? JSON.stringify(o) : ''); let m = MATC.get(key); if (!m) { m = new this.T3.MeshStandardMaterial(Object.assign({ color: c, roughness: .65 }, o || {})); m.userData.keep = true; MATC.set(key, m); } return m; };
+R3.std = function (c, o) { c = c || '#888888'; const key = c + (o ? JSON.stringify(o) : ''); let m = MATC.get(key); if (!m) { m = new this.T3.MeshStandardMaterial(Object.assign({ color: c, roughness: .65 }, o || {})); m.userData.keep = true; this.grit(m); MATC.set(key, m); } return m; };
 R3.pgeo = function () {
   if (this._pg) return this._pg; const THREE = this.T3, k = g => { g.userData.keep = true; return g; };
   return this._pg = {
@@ -1175,16 +1290,81 @@ R3.camera = function (dt) {
 };
 const _v3 = { v: null };
 R3.toScreen = function (x, h, y) { const v = _v3.v || (_v3.v = new this.T3.Vector3()); v.set(x, h, y).project(this.cam); return [(v.x + 1) / 2 * V.W, (1 - v.y) / 2 * V.H, v.z < 1 && v.z > -1]; };
+/* ---------- realism: post-processing, on the High setting only ----------
+   The scene is drawn into a half-float target (4x multisampled), the bright parts are blurred at a quarter and an
+   eighth of the size for bloom, and one last pass adds the bloom, a light grade (a little lift in the shadows, cooler
+   shadows and warmer highlights, a touch more saturation) and a soft vignette, then ACES and sRGB as before. Low and
+   Medium draw straight to the screen as they always have, and the governor stepping down to Medium switches it off.
+   No motion blur, no camera motion. */
+R3.postOn = function () { return this.hiFx() && SET.fx !== false; };
+R3.postMake = function () {
+  const THREE = this.T3, r = this.rnd, w = r.domElement.width, h = r.domElement.height, P = this.pp || (this.pp = {});
+  if (P.w === w && P.h === h) return P;
+  for (const k of ['rt', 'a1', 'a2', 'b1', 'b2']) if (P[k]) P[k].dispose();
+  const opt = { type: THREE.HalfFloatType, depthBuffer: false };
+  P.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+  const qw = Math.max(1, w >> 2), qh = Math.max(1, h >> 2), ew = Math.max(1, w >> 3), eh = Math.max(1, h >> 3);
+  P.a1 = new THREE.WebGLRenderTarget(qw, qh, opt); P.a2 = new THREE.WebGLRenderTarget(qw, qh, opt);
+  P.b1 = new THREE.WebGLRenderTarget(ew, eh, opt); P.b2 = new THREE.WebGLRenderTarget(ew, eh, opt);
+  P.w = w; P.h = h;
+  if (!P.q) {
+    const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    const mk = (fs, u, tm) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: !!tm });
+    P.bright = mk('uniform sampler2D tS; uniform vec2 px; uniform vec2 uTh; varying vec2 vUv; void main(){ vec3 c = vec3(0.0);\n for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 1 || i == 3 ? 1.0 : -1.0, i > 1 ? 1.0 : -1.0) * px; c += texture2D(tS, vUv + o).rgb; }\n c *= 0.25; float l = max(c.r, max(c.g, c.b)); c *= min(l, 2.2) / max(l, 1e-4); gl_FragColor = vec4(c * smoothstep(uTh.x, uTh.y, l), 1.0); }',
+      { tS: { value: null }, px: { value: new THREE.Vector2() }, uTh: { value: new THREE.Vector2(1.2, 2.2) } });
+    P.blur = mk('uniform sampler2D tS; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(tS, vUv).rgb * 0.227;\n c += (texture2D(tS, vUv + dir * 1.385).rgb + texture2D(tS, vUv - dir * 1.385).rgb) * 0.316;\n c += (texture2D(tS, vUv + dir * 3.231).rgb + texture2D(tS, vUv - dir * 3.231).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }',
+      { tS: { value: null }, dir: { value: new THREE.Vector2() } });
+    P.comp = mk(`uniform sampler2D tS; uniform sampler2D tA; uniform sampler2D tB; uniform float uBl; uniform vec3 uLift; uniform float uDec; varying vec2 vUv;
+void main(){ vec3 c = texture2D(tS, vUv).rgb + (texture2D(tA, vUv).rgb * 0.7 + texture2D(tB, vUv).rgb * 0.45) * uBl;
+ float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+ c = mix(vec3(l), c, 1.0 + 0.07 * (1.0 - uDec));
+ c *= mix(vec3(1.0), mix(vec3(0.96, 1.0, 1.05), vec3(1.04, 1.0, 0.95), smoothstep(0.02, 0.6, l)), 1.0 - uDec);
+ c += uLift * (1.0 - uDec) * (1.0 - smoothstep(0.0, 0.08, l));
+ vec2 d = vUv - 0.5; c *= 1.0 - (0.22 - 0.1 * uDec) * smoothstep(0.25, 0.85, length(d * vec2(1.2, 1.0)));
+ gl_FragColor = vec4(max(c, 0.0), 1.0);
+ if (uDec > 0.5) gl_FragColor.rgb = sRGBTransferEOTF(gl_FragColor).rgb;
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`, { tS: { value: null }, tA: { value: null }, tB: { value: null }, uBl: { value: .42 }, uLift: { value: new THREE.Vector3(.004, .005, .008) }, uDec: { value: 0 } }, true);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+    P.q = new THREE.Mesh(g, P.comp); P.q.frustumCulled = false; P.qs = new THREE.Scene(); P.qs.add(P.q); P.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  }
+  return P;
+};
+// draws scene through the post chain to the screen; false when post is off, so the caller draws as before
+// enc: the scene was made to be blended the old way, in sRGB (Past Due's scenes, the site's room). Three.js always draws
+// render targets in linear light, so such a scene is drawn straight to the screen as it always was, copied, and the
+// glow and grade are worked from the copy (decoded again in the last pass)
+R3.postRender = function (scene, cam, bloom, enc) {
+  if (!this.postOn()) return false;
+  let P; try { P = this.postMake(); } catch (e) { SET.fx = false; return false; }
+  P.bright.uniforms.uTh.value.set(enc ? .93 : 1.2, enc ? 1.0 : 2.2); P.comp.uniforms.uDec.value = enc ? 1 : 0;
+  const r = this.rnd, pass = (m, to) => { P.q.material = m; r.setRenderTarget(to); r.clear(); r.render(P.qs, P.qc); };
+  let src = P.rt.texture;
+  if (enc) {
+    r.setRenderTarget(null); r.render(scene, cam);
+    if (!P.fb || P.fb.image.width !== P.w || P.fb.image.height !== P.h) { if (P.fb) P.fb.dispose(); P.fb = new this.T3.FramebufferTexture(P.w, P.h); }
+    r.copyFramebufferToTexture(P.fb); src = P.fb;
+  } else { r.setRenderTarget(P.rt); r.clear(); this.glowLin.value = 1; try { r.render(scene, cam); } finally { this.glowLin.value = 0; } }
+  P.bright.uniforms.tS.value = src; P.bright.uniforms.px.value.set(1 / P.w, 1 / P.h); pass(P.bright, P.a1);
+  const bl = (src, tmp, w, h) => { P.blur.uniforms.tS.value = src.texture; P.blur.uniforms.dir.value.set(1 / w, 0); pass(P.blur, tmp); P.blur.uniforms.tS.value = tmp.texture; P.blur.uniforms.dir.value.set(0, 1 / h); pass(P.blur, src); };
+  bl(P.a1, P.a2, P.a1.width, P.a1.height);
+  P.blur.uniforms.tS.value = P.a1.texture; P.blur.uniforms.dir.value.set(0, 0); pass(P.blur, P.b1);
+  bl(P.b1, P.b2, P.b1.width, P.b1.height);
+  const c = P.comp.uniforms; c.tS.value = src; c.tA.value = P.a1.texture; c.tB.value = P.b1.texture; c.uBl.value = bloom ?? .42;
+  pass(P.comp, null);
+  return true;
+};
 R3.frame = function (dt) {
   const L = G.level;
   if (this.L !== L) this.build(L); else if (this.bldN !== L.blds.length) this.rebuildStatic(L);
   this.applyQuality();
-  this.camera(dt); if (G.scene) tapeFrame(this.cam);
+  this.gritUnits(false); this.camera(dt); if (G.scene) tapeFrame(this.cam);
   this.updateGround(L); this.poolStep(dt); if (this.waterT) this.waterT.value = G.time;
   this.frameDyn(dt);
   const sc = this.rnd.domElement.height / (2 * Math.tan(this.cam.fov / 2 * deg));
   this.scene.traverse(o => { if (o.isPoints && o.material.uniforms && o.material.uniforms.uScale) o.material.uniforms.uScale.value = sc; });
-  this.rnd.clear(); this.rnd.render(this.scene, this.cam);
+  this.rnd.clear(); if (!this.postRender(this.scene, this.cam)) this.rnd.render(this.scene, this.cam);
   if (this.viewModel()) { this.rnd.clearDepth(); this.rnd.render(this.vmScene, this.vmCam); }
   this.overlay();
   this.govern(dt);
