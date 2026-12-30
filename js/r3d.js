@@ -1317,10 +1317,10 @@ R3.postMake = function () {
     P.comp = mk(`uniform sampler2D tS; uniform sampler2D tA; uniform sampler2D tB; uniform float uBl; uniform vec3 uLift; uniform float uDec; varying vec2 vUv;
 void main(){ vec3 c = texture2D(tS, vUv).rgb + (texture2D(tA, vUv).rgb * 0.7 + texture2D(tB, vUv).rgb * 0.45) * uBl;
  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
- c = mix(vec3(l), c, 1.07);
- c *= mix(vec3(0.96, 1.0, 1.05), vec3(1.04, 1.0, 0.95), smoothstep(0.02, 0.6, l));
- c += uLift * (1.0 - smoothstep(0.0, 0.08, l));
- vec2 d = vUv - 0.5; c *= 1.0 - 0.22 * smoothstep(0.25, 0.85, length(d * vec2(1.2, 1.0)));
+ c = mix(vec3(l), c, 1.0 + 0.07 * (1.0 - uDec));
+ c *= mix(vec3(1.0), mix(vec3(0.96, 1.0, 1.05), vec3(1.04, 1.0, 0.95), smoothstep(0.02, 0.6, l)), 1.0 - uDec);
+ c += uLift * (1.0 - uDec) * (1.0 - smoothstep(0.0, 0.08, l));
+ vec2 d = vUv - 0.5; c *= 1.0 - (0.22 - 0.1 * uDec) * smoothstep(0.25, 0.85, length(d * vec2(1.2, 1.0)));
  gl_FragColor = vec4(max(c, 0.0), 1.0);
  if (uDec > 0.5) gl_FragColor.rgb = sRGBTransferEOTF(gl_FragColor).rgb;
  #include <tonemapping_fragment>

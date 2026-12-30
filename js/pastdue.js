@@ -1034,7 +1034,7 @@ function pdDark(k) {
   if (!R.darkL) { R.darkL = []; R.root.traverse(o => { if (o.isLight && o !== Rg.emer && !(R.gate && o === R.gate.l) && !(R.seamY && (o === R.seamY.l || o === R.seamV.l))) R.darkL.push(o); }); }
   const own = new Set((R.passL || []).map(a => a[0]));   // the passage has its own lights (they stay on)
   if (k < 1 && R.darkK == null) for (const l of R.darkL) if (!own.has(l)) l.userData.i0 = l.intensity;
-  R.darkK = k < 1 ? k : null;
+  R.darkK = k < 1 ? k : null; R.root.userData.bloom = k < 1 ? .3 : 0;   // on High, what still glows in the blackout glows
   for (const l of R.darkL) if (l.userData.i0 != null && !own.has(l)) { l.intensity = l.userData.i0 * k; if (k >= 1) l.userData.i0 = null; }
 }
 function pdRegReset() {
@@ -1251,7 +1251,9 @@ function pdRender() {
   const tm = r.toneMapping, ex = r.toneMappingExposure, sh = r.shadowMap.enabled, st = r.shadowMap.type;
   r.toneMapping = sc.userData.tm ?? T.NoToneMapping; r.toneMappingExposure = sc.userData.exp || 1; r.shadowMap.enabled = !!sc.userData.sh; r.shadowMap.type = T.PCFShadowMap;
   pdGrit(sc);
-  try { r.setClearColor(0x000000, 1); r.clear(); if (!R3.postRender(sc, c, sc.userData.bloom ?? .3, true)) r.render(sc, c); if (sg && sg.mode !== 'none') pdSgDrawVM(r); }
+  // on High the glow and grade only run where a scene asks for them (userData.bloom, the dark scenes): over a bright
+  // pastel world they only wash it out, so the daylight scenes are drawn as they always were
+  try { r.setClearColor(0x000000, 1); r.clear(); if (!(sc.userData.bloom && R3.postRender(sc, c, sc.userData.bloom, true))) r.render(sc, c); if (sg && sg.mode !== 'none') pdSgDrawVM(r); }
   finally { r.toneMapping = tm; r.toneMappingExposure = ex; r.shadowMap.enabled = sh; r.shadowMap.type = st; }
 }
 // realism: the grit (noise in roughness and colour, darker where things meet the floor) on every standard material in a
@@ -1301,7 +1303,7 @@ function pdHqScreen(kind) {
   });
 }
 function pdHqBuild() {
-  if (PD.hq) return PD.hq; const T = R3.T3, sc = new T.Scene(); sc.background = new T.Color(0x0b0d12); sc.fog = new T.Fog(0x0b0d12, 30, 230); sc.userData.tm = T.NoToneMapping;
+  if (PD.hq) return PD.hq; const T = R3.T3, sc = new T.Scene(); sc.background = new T.Color(0x0b0d12); sc.fog = new T.Fog(0x0b0d12, 30, 230); sc.userData.tm = T.NoToneMapping; sc.userData.bloom = .35;
   const H = PD.hq = { sc, clerks: [], marchers: [], screens: [], files: null, t: 0 };
   sc.add(new T.HemisphereLight(0xcfd8e6, 0x1a1c22, 1.1)); const sun = new T.DirectionalLight(0xe8eefc, 1.4); sun.position.set(20, 60, 10); sc.add(sun);
   // the floor: big slabs of polished dark stone, each a shade of its own, with faint veins and the scuffs of a million
@@ -2322,7 +2324,7 @@ function pdArmDrop(par) {
 // the way between worlds: a few seconds falling through somewhere that isn't anywhere, glimpses of other places going
 // past, the colours turning over, then white. Its own little scene; with reduced motion, three still frames.
 function pdTunBuild() {
-  if (PD.tun) return PD.tun; const T = R3.T3, sc = new T.Scene(); sc.background = new T.Color(0x05030c); sc.fog = new T.Fog(0x05030c, 6, 60); sc.userData.tm = T.NoToneMapping;
+  if (PD.tun) return PD.tun; const T = R3.T3, sc = new T.Scene(); sc.background = new T.Color(0x05030c); sc.fog = new T.Fog(0x05030c, 6, 60); sc.userData.tm = T.NoToneMapping; sc.userData.bloom = .35;
   const rings = [], N = 40;
   for (let i = 0; i < N; i++) { const m = new T.Mesh(new T.TorusGeometry(3.2 + Math.sin(i * .7) * .6, .05 + (i % 3) * .02, 6, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false })); m.position.z = -i * 4; sc.add(m); rings.push(m); }
   // glimpses: a skyline, dunes, a flat sea, a field of stars, a street grid, a forest; flat silhouettes on cards
@@ -2504,6 +2506,13 @@ function pdMlInit() {
   M.decoy = pdPerson(LOOK.leo, 1.76, root); M.decoy.o.visible = false;
   M.puffs = []; M.clones = [];
   M.lookout = null;
+  // realism, the game's own (the site keeps its look): the haze held further off and a shade deeper, so the islands
+  // across the water keep their colour; a little less flat fill and a little more sun, so things have a lit side and a
+  // shade side; and contact shadows under what stands on the main island (nothing that bobs, drifts or moves)
+  if (root.fog && root.fog.isFog) { root.fog.near = 42; root.fog.far = 150; root.fog.color.lerp(new T.Color(0xcfe4f4), .2); }
+  root.traverse(o => { if (o.isAmbientLight) o.intensity *= .8; else if (o.isDirectionalLight) o.intensity *= 1.15; });
+  const moving = new Set([...M.bob.map(b => b[0]), ...M.drift]);
+  M.blob = pdContact(root, { skip: m => { for (let q = m; q; q = q.parent) if (moving.has(q) || (q.userData && (q.userData.mk || q.userData.mldoor))) return true; return false; }, maxW: 3.2 });
 }
 function pdMlReset() {
   if (PD.armHub) { if (PD.armHub.parent) PD.armHub.parent.remove(PD.armHub); PD.armHub = null; }
@@ -3905,7 +3914,9 @@ function pdSgNightStep(dt) {
   const C = S.cc, mix = (c0, d, n, out) => { if (k < .4) out.copy(c0).lerp(d, k / .4); else out.copy(d).lerp(n, (k - .4) / .6); return out; };
   if (root.fog && S.fog0) { mix(S.fog0, S.warm ? C.warm : C.dusk, C.night, root.fog.color); root.fog.near = S.fogN[0] * (1 - .25 * k); root.fog.far = S.fogN[1] * (1 - .2 * k); }
   if (M.sky && S.sky0) mix(S.sky0, S.warm ? C.sW : C.sD, C.sN, M.sky.material.color);
-  for (const l of S.lan) l.l.intensity = l.g.visible && !(S.lantOff && l.offAt && G.time > l.offAt) ? 1.6 + 3.2 * k : 0;
+  // the lanterns: softer than they were (they lit the pale ground near white), and on High they glow instead, once it's dark
+  for (const l of S.lan) l.l.intensity = l.g.visible && !(S.lantOff && l.offAt && G.time > l.offAt) ? 1.0 + 1.9 * k : 0;
+  root.userData.bloom = k > .45 ? .3 : 0;
   // the burning: a red cast over the fog and the sky, stronger at each stage (not once the island is quiet, S.warm)
   // (these colours are linear: a little goes a long way on screen, so the targets are dark)
   if (S.burn) { pdSgBurnStep(dt); const b = S.warm ? 0 : S.burn.k; if (!C.red) { C.red = new T.Color(.09, .018, .01); C.sR = new T.Color(.12, .02, .012); C.fl = new T.Color(1, .5, .25); }
@@ -5330,9 +5341,9 @@ function pdPostStars(sc, n, r) {
 
 // ---- 1. the broken Dubai ----
 function pdPostDxb() {
-  const T = R3.T3, sc = new T.Scene(), rn = pdPostRnd(7); sc.background = new T.Color(0x010103); sc.userData.tm = T.NoToneMapping;
+  const T = R3.T3, sc = new T.Scene(), rn = pdPostRnd(7); sc.background = new T.Color(0x010103); sc.userData.tm = T.NoToneMapping; sc.userData.bloom = .3;
   const D = { sc, drops: null, dd: [], abras: [], rub: null, rd: [], chunks: [], t: 0 };
-  sc.add(new T.HemisphereLight(0x6a3430, 0x0c0507, .75));
+  sc.add(new T.HemisphereLight(0x6a3430, 0x0a0c16, .75));   // the shadows a little cool, so not everything is the same red
   const key = new T.DirectionalLight(0xff4a32, 1.7); key.position.set(-260, 480, 620); sc.add(key);   // red, over everything
   const rim = new T.DirectionalLight(0xd02018, 1.1); rim.position.set(300, 260, -2600); sc.add(rim);   // red behind, so his outline and the island's edge read against the dark
   pdPostStars(sc, 1300, 7000);
@@ -5542,7 +5553,7 @@ function pdWkFigPose(F, g) {
   F.q = q; F.h = (hc + .34 * q.hs) * q.sc;
 }
 function pdPostCell() {
-  const T = R3.T3, sc = new T.Scene(), rn = pdPostRnd(19); sc.background = new T.Color(0x030405); sc.userData.tm = T.NoToneMapping;
+  const T = R3.T3, sc = new T.Scene(), rn = pdPostRnd(19); sc.background = new T.Color(0x030405); sc.userData.tm = T.NoToneMapping; sc.userData.bloom = .3;
   const C = { sc, ag: [], seams: [], t: 0, flick: 0, g: 0 };
   const W = 3, Dp = 3, H = 5.8;
   C.hemi = new T.HemisphereLight(0xdfe8ff, 0x1a1c22, .55); sc.add(C.hemi);
