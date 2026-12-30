@@ -248,6 +248,37 @@ function pdCam() {
 // the canvas textures drawn here are sRGB, like the site's
 function pdTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = R3.ctex(c, rep); t.userData.cv = c; return t; }
 const pdYaw = (dx, dz) => Math.atan2(-dz, dx); // the models' forward is +x
+// contact shadows: a soft dark patch under everything that stands on a floor (furniture, crates, plinths), so nothing
+// looks pasted on. One instanced mesh per call; measured once from the meshes' boxes, so it suits things that don't move.
+let PD_BLOBT = null, PD_HALOT = null;
+function pdContact(root, o = {}) {
+  const T = R3.T3, fy = o.y || 0, skip = o.skip || (() => false), maxW = o.maxW || 2.6, list = [], bx = new T.Box3();
+  root.updateMatrixWorld(true);
+  root.traverse(m => {
+    if (!m.isMesh || m.isInstancedMesh || !m.visible || skip(m) || (m.userData && m.userData.noBlob)) return;
+    const mt = m.material; if (!mt || mt.transparent || mt.isMeshBasicMaterial || (Array.isArray(mt) && mt.every(x => x.isMeshBasicMaterial))) return;
+    for (let p = m.parent; p; p = p.parent) if (!p.visible) return;
+    bx.setFromObject(m); const w = bx.max.x - bx.min.x, d = bx.max.z - bx.min.z, h = bx.max.y - bx.min.y;
+    if (bx.min.y < fy - .03 || bx.min.y > fy + (o.lift || .08) || h < (o.minH || .12) || w > maxW || d > maxW || w < .03 || d < .03) return;
+    list.push([(bx.min.x + bx.max.x) / 2, (bx.min.z + bx.max.z) / 2, w, d, Math.min(1, .6 + h * .4)]);
+  });
+  if (!list.length) return null;
+  return pdBlobs(o.par || root, list, fy, o.a || .55, o.spread || 1.15);
+}
+// soft dark patches at [x, z, width, depth, strength], on a floor at height fy: one instanced draw
+function pdBlobs(par, list, fy, a, k) {
+  const T = R3.T3;
+  if (!PD_BLOBT) PD_BLOBT = pdTex(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(.35, 'rgba(0,0,0,.82)'); r.addColorStop(.7, 'rgba(0,0,0,.3)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+  const geo = new T.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+  const mat = new T.MeshBasicMaterial({ map: PD_BLOBT, color: 0xffffff, transparent: true, opacity: a, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor = vec4(0.0, 0.0, 0.0, diffuseColor.a * vBlobA);').replace('#include <common>', '#include <common>\nvarying float vBlobA;'); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float blobA; varying float vBlobA;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vBlobA = blobA;'); };
+  mat.customProgramCacheKey = () => 'pdblob';
+  const im = new T.InstancedMesh(geo, mat, list.length), m4 = new T.Matrix4(), ba = new Float32Array(list.length);
+  list.forEach(([x, z, w, d, s], i) => { m4.makeScale(w * k + .08, 1, d * k + .08).setPosition(x, fy + .003, z); im.setMatrixAt(i, m4); ba[i] = s; });
+  geo.setAttribute('blobA', new T.InstancedBufferAttribute(ba, 1));
+  im.renderOrder = 1; im.frustumCulled = false; im.userData.noGrit = true; im.userData.noBlob = true; im.castShadow = im.receiveShadow = false;
+  par.add(im); return im;
+}
 // a person from the game's own builder, at a size in metres
 function pdPerson(look, h, par) {
   const was = R3.dynGroup, hold = new R3.T3.Group(); R3.dynGroup = hold; const e = R3.person({ look }); R3.dynGroup = was;
@@ -258,7 +289,7 @@ function pdPerson(look, h, par) {
 function pdRoomInit() {
   if (PD.room) return; const T = R3.T3;
   const root = pdRoomLoad(T, R3.rnd, PD_ROOM.scene); const R = PD.room = { root, eggs: {}, lights: {}, list: [] };
-  root.userData.tm = T.NoToneMapping; root.userData.sh = true;
+  root.userData.tm = T.NoToneMapping; root.userData.sh = true; root.userData.gritCls = 'room';
   // the site freezes the matrices of things that never move; here the door does
   const LIN = T.LinearSRGBColorSpace, hex = c => c.getHex(LIN);
   root.traverse(o => {
@@ -277,6 +308,8 @@ function pdRoomInit() {
   R.door.rotation.set(0, 0, 0);
   // the things inside the desk drawers stay in the shut drawers
   for (const k in R.eggs) if (k.startsWith('drwi:')) for (const o of R.eggs[k]) o.visible = false;
+  // contact shadows under the room's furniture, measured before anyone moves in (the door swings, so it's left out)
+  R.blob = pdContact(root, { skip: m => { for (let p = m; p; p = p.parent) if (p === R.door) return true; return false; } });
   // the clock: its face redrawn for the game's time, and its red second hand
   const ck = (R.eggs.wallclock || [])[0];
   if (ck) { R.clockFace = ck.children.find(c => c.isMesh); R.clockHand = ck.children.find(c => !c.isMesh); R.clockTex = pdTex(256, 320, () => { }); R.clockFace.material.map = R.clockTex; R.clockFace.material.needsUpdate = true; }
@@ -1218,7 +1251,7 @@ function pdRender() {
   const tm = r.toneMapping, ex = r.toneMappingExposure, sh = r.shadowMap.enabled, st = r.shadowMap.type;
   r.toneMapping = sc.userData.tm ?? T.NoToneMapping; r.toneMappingExposure = sc.userData.exp || 1; r.shadowMap.enabled = !!sc.userData.sh; r.shadowMap.type = T.PCFShadowMap;
   pdGrit(sc);
-  try { r.setClearColor(0x000000, 1); r.clear(); if (!R3.postRender(sc, c, sc.userData.bloom)) r.render(sc, c); if (sg && sg.mode !== 'none') pdSgDrawVM(r); }
+  try { r.setClearColor(0x000000, 1); r.clear(); if (!R3.postRender(sc, c, sc.userData.bloom ?? .3, true)) r.render(sc, c); if (sg && sg.mode !== 'none') pdSgDrawVM(r); }
   finally { r.toneMapping = tm; r.toneMappingExposure = ex; r.shadowMap.enabled = sh; r.shadowMap.type = st; }
 }
 // realism: the grit (noise in roughness and colour, darker where things meet the floor) on every standard material in a
@@ -1231,7 +1264,7 @@ function pdGrit(sc) {
   u.gritHi = hi;
   if (u.gritAt && (u.gritN >= 2 || now - u.gritAt < 3000)) return;
   u.gritAt = now; u.gritN = (u.gritN || 0) + 1;
-  sc.traverse(o => { if (!o.isMesh || o.userData.noGrit) return; for (const m of [].concat(o.material)) if (m && m.isMeshStandardMaterial) R3.grit(m); });
+  sc.traverse(o => { if (!o.isMesh || o.userData.noGrit) return; for (const m of [].concat(o.material)) if (m && m.isMeshStandardMaterial) R3.grit(m, u.gritCls || 'obj'); });
 }
 // the card at the end of a chapter
 async function pdNext(title, line) {
@@ -1271,26 +1304,52 @@ function pdHqBuild() {
   if (PD.hq) return PD.hq; const T = R3.T3, sc = new T.Scene(); sc.background = new T.Color(0x0b0d12); sc.fog = new T.Fog(0x0b0d12, 30, 230); sc.userData.tm = T.NoToneMapping;
   const H = PD.hq = { sc, clerks: [], marchers: [], screens: [], files: null, t: 0 };
   sc.add(new T.HemisphereLight(0xcfd8e6, 0x1a1c22, 1.1)); const sun = new T.DirectionalLight(0xe8eefc, 1.4); sun.position.set(20, 60, 10); sc.add(sun);
-  const floorT = pdTex(256, 256, (g, w, h) => { g.fillStyle = '#16181d'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(200,210,230,.08)'; g.lineWidth = 2; for (let i = 0; i <= w; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } });
-  floorT.wrapS = floorT.wrapT = T.RepeatWrapping; floorT.repeat.set(30, 80);
-  const floor = new T.Mesh(new T.PlaneGeometry(240, 640), new T.MeshStandardMaterial({ map: floorT, roughness: .35, metalness: .3 })); floor.rotation.x = -Math.PI / 2; floor.position.z = -200; sc.add(floor);
+  // the floor: big slabs of polished dark stone, each a shade of its own, with faint veins and the scuffs of a million
+  // footsteps down the aisle; it's glossy, so it carries the window's light and the lamps back down the hall
+  const rn = pdPostRnd(41), floorT = pdTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#17191e'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 20 + Math.floor(rn() * 9); g.fillStyle = `rgb(${v},${v + 2},${v + 6})`; g.fillRect(x * 128, y * 128, 128, 128); }
+    g.globalAlpha = .07; g.strokeStyle = '#8890a0'; g.lineWidth = 1;
+    for (let i = 0; i < 26; i++) { g.beginPath(); let x = rn() * w, y = rn() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (rn() - .5) * 90; y += (rn() - .3) * 70; g.lineTo(x, y); } g.stroke(); }
+    g.globalAlpha = 1; g.fillStyle = 'rgba(0,0,0,.55)'; for (let i = 0; i <= 4; i++) { g.fillRect(i * 128 - 1, 0, 2, h); g.fillRect(0, i * 128 - 1, w, 2); }
+    g.fillStyle = 'rgba(190,200,220,.05)'; for (let i = 0; i <= 4; i++) { g.fillRect(i * 128 + 1, 0, 1, h); g.fillRect(0, i * 128 + 1, w, 1); }
+  });
+  floorT.wrapS = floorT.wrapT = T.RepeatWrapping; floorT.repeat.set(240 / 8, 640 / 8);
+  const floor = new T.Mesh(new T.PlaneGeometry(240, 640), new T.MeshStandardMaterial({ map: floorT, roughness: .24, metalness: .35, envMapIntensity: .9 })); floor.rotation.x = -Math.PI / 2; floor.position.z = -200; sc.add(floor);
+  // the aisle, where the agents march: worn a little lighter down the middle
+  const aisle = new T.Mesh(new T.PlaneGeometry(4.6, 640), new T.MeshBasicMaterial({ map: pdTex(64, 8, (g, w, h) => { const r = g.createLinearGradient(0, 0, w, 0); r.addColorStop(0, 'rgba(160,170,190,0)'); r.addColorStop(.5, 'rgba(160,170,190,.07)'); r.addColorStop(1, 'rgba(160,170,190,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+  aisle.rotation.x = -Math.PI / 2; aisle.position.set(0, .002, -200); sc.add(aisle);
+  // what the glossy things reflect: the dark hall, its lamps, and the round window burning at the far end (drawn once)
+  try { const es = new T.Scene(); es.background = new T.Color(0x0d0f14); const wnd = new T.Mesh(new T.CircleGeometry(9, 32), new T.MeshBasicMaterial({ color: 0xff8a5a })); wnd.position.set(0, 13, -60); es.add(wnd);
+    const st = new T.Mesh(new T.PlaneGeometry(200, 6), new T.MeshBasicMaterial({ color: 0x3a4250 })); st.position.set(0, 30, -20); st.rotation.x = Math.PI / 2; es.add(st);
+    const pm = new T.PMREMGenerator(R3.rnd); floor.material.envMap = pm.fromScene(es, .03).texture; floor.material.needsUpdate = true; pm.dispose(); } catch (e) { }
   // walls lost in the haze, ranks of pillars, and the desks: thousands of them, to the horizon
   const wallM = new T.MeshStandardMaterial({ color: 0x1c1f26, roughness: .8 });
   for (const x of [-70, 70]) { const w = new T.Mesh(new T.BoxGeometry(2, 120, 640), wallM); w.position.set(x, 60, -200); sc.add(w); }
   const pil = new T.InstancedMesh(new T.BoxGeometry(2.4, 90, 2.4), wallM, 44), m4 = new T.Matrix4(); let k = 0;
   for (let i = 0; i < 22; i++) for (const x of [-30, 30]) { m4.makeTranslation(x, 45, -i * 24); pil.setMatrixAt(k++, m4); } sc.add(pil);
+  // each pillar stands on a plinth and carries a band of brighter stone where it meets the screens' light
+  const plM = new T.MeshStandardMaterial({ color: 0x262a32, roughness: .5, metalness: .2 }), pl = new T.InstancedMesh(new T.BoxGeometry(3.4, 1.2, 3.4), plM, 88); k = 0;
+  for (let i = 0; i < 22; i++) for (const x of [-30, 30]) { m4.makeTranslation(x, .6, -i * 24); pl.setMatrixAt(k++, m4); m4.makeScale(1, .5, 1).setPosition(x, 14, -i * 24); pl.setMatrixAt(k++, m4); } sc.add(pl);
   const desks = [], deskG = new T.BoxGeometry(3.2, .9, 1.2), deskM = new T.MeshStandardMaterial({ color: 0x2a2d34, roughness: .6 }), lampM = new T.MeshBasicMaterial({ color: 0xdbe9ff });
   for (let z = -6; z > -400; z -= 3.4) for (let x = -62; x <= 62; x += 4.4) if (Math.abs(x) > 5) desks.push([x, z]);
   const dI = new T.InstancedMesh(deskG, deskM, desks.length), lI = new T.InstancedMesh(new T.BoxGeometry(.5, .04, .3), lampM, desks.length);
   const wI = new T.InstancedMesh(new T.BoxGeometry(.5, 1.5, .4), new T.MeshStandardMaterial({ color: 0x2b2d31, roughness: .7 }), desks.length), hI = new T.InstancedMesh(new T.BoxGeometry(.34, .36, .34), new T.MeshBasicMaterial({ color: 0x2f3238 }), desks.length);
   desks.forEach(([x, z], i) => { m4.makeTranslation(x, .45, z); dI.setMatrixAt(i, m4); m4.makeTranslation(x + .6, .93, z); lI.setMatrixAt(i, m4); const tall = i % 7 === 3 ? 1.9 : 1; m4.makeScale(1, tall, 1).setPosition(x, .75 * tall + .2, z + .95); wI.setMatrixAt(i, m4); m4.makeTranslation(x, 1.5 * tall + .4, z + .95); hI.setMatrixAt(i, m4); });
   sc.add(dI, lI, wI, hI);
+  // every desk's lamp, a faint glow across the hall; a shadow under each desk and its worker
+  sc.add(R3.points(desks.map(([x, z]) => [x + .6, 1.0, z, '#cfe0ff', .55, .45])));
+  pdBlobs(sc, desks.map(([x, z]) => [x, z + .3, 3.2, 2.2, .75]), 0, .6, 1.1);
   // screens: other universes, hung high along the hall
   const kinds = ['a', 'b', 'c', 'd', 'e', 'f'];
   for (let i = 0; i < 14; i++) {
     const kind = kinds[i % 6], tex = pdHqScreen(kind), m = new T.Mesh(new T.PlaneGeometry(14, 8.75), new T.MeshBasicMaterial({ map: tex }));
     const side = i % 2 ? 1 : -1; m.position.set(side * 29, 18 + (i % 3) * 3, -20 - i * 26); m.rotation.y = -side * Math.PI / 2 + side * .25; sc.add(m); H.screens.push({ m, kind });
     const fr = new T.Mesh(new T.BoxGeometry(14.6, 9.3, .3), wallM); fr.position.copy(m.position); fr.rotation.copy(m.rotation); fr.translateZ(-.2); sc.add(fr);
+    // the screen's own light on the haze round it
+    const hc = { a: '#f3a060', b: '#2ab0d8', c: '#bcd6ea', d: '#e0359b', e: '#e0582b', f: '#ffd9a0' }[kind];
+    const halo = new T.Mesh(new T.PlaneGeometry(26, 18), new T.MeshBasicMaterial({ map: PD_HALOT || (PD_HALOT = pdTex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, w * .18, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); })), color: hc, transparent: true, opacity: .17, blending: T.AdditiveBlending, depthWrite: false }));
+    halo.position.copy(m.position); halo.rotation.copy(m.rotation); halo.translateZ(.05); halo.userData.noGrit = true; sc.add(halo);
   }
   // the people at the desks near the camera's path: clerks stamping, and the workers who aren't built like people
   for (let i = 0; i < 16; i++) {
@@ -1312,6 +1371,7 @@ function pdHqBuild() {
   for (let i = 0; i < 8; i++) { const st = new T.Mesh(new T.BoxGeometry(6, .5, .8), wallM); st.position.set(0, .25 + i * .5, 8 + 3.2 - i * .4); O.add(st); }
   const winT = pdTex(512, 512, (g, w, h) => { const c = w / 2, gr = g.createRadialGradient(c, c, 10, c, c, c); gr.addColorStop(0, '#fff2e0'); gr.addColorStop(.3, '#c0423a'); gr.addColorStop(.7, '#2a0d2e'); gr.addColorStop(1, '#05030a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let i = 0; i < 300; i++) { const a = Math.random() * 6.283, r = Math.random() * c; g.globalAlpha = Math.random(); g.fillRect(c + Math.cos(a) * r, c + Math.sin(a) * r, 2, 2); } g.globalAlpha = 1; });
   const win = new T.Mesh(new T.CircleGeometry(9, 64), new T.MeshBasicMaterial({ map: winT })); win.position.set(0, 13, -7.5); O.add(win); H.win = win;
+  const wg = new T.Mesh(new T.PlaneGeometry(40, 40), new T.MeshBasicMaterial({ map: PD_HALOT, color: 0xff7a4a, transparent: true, opacity: .32, blending: T.AdditiveBlending, depthWrite: false })); wg.position.set(0, 13, -7.3); O.add(wg);
   const ring = new T.Mesh(new T.TorusGeometry(9.2, .35, 8, 64), new T.MeshStandardMaterial({ color: 0x141416, metalness: .8, roughness: .3 })); ring.position.copy(win.position); O.add(ring);
   const desk = new T.Mesh(new T.BoxGeometry(3.6, .9, 1.4), new T.MeshStandardMaterial({ color: 0x101012, metalness: .5, roughness: .3 })); desk.position.set(0, 4.45, -2.2); O.add(desk);
   const P = H.ranger = pdRanger(O, true).e; P.o.position.set(0, 4, -3.4); P.o.rotation.y = pdYaw(0, 1);

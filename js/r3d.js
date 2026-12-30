@@ -264,7 +264,9 @@ R3.gritTex = function () {
   const t = this._gt = this.ctex(cv, true, false); t.userData.keep = true; return t;
 };
 // per class: noise scale (1 / the size of one tile of noise), roughness swing, colour swing, contact darkening, its height
-const GRIT = { obj: [1 / 90, .3, .26, .3, 3.4], ground: [1 / 150, .36, .2, 0, 0] };
+// [noise scale, roughness swing, colour swing, darkening at the floor, how high that darkening reaches], in Paid in Full's units
+// room: interiors with pale painted walls (Past Due's rooms), finer and much gentler, so a cream wall doesn't look stained
+const GRIT = { obj: [1 / 90, .3, .26, .3, 3.4], ground: [1 / 150, .36, .2, 0, 0], room: [1 / 20, .22, .055, .2, 3.2] };
 // Paid in Full draws in units of 8 to the metre and Past Due's own scenes in metres; the people and props they share use
 // the same materials, so whichever is drawing sets the noise's scale and the contact shadow's height for that frame.
 R3.gritUnits = function (metres) {
@@ -272,12 +274,15 @@ R3.gritUnits = function (metres) {
   for (const [cls, U] of Object.entries(this._gu)) { const G0 = GRIT[cls]; U.gK.value.x = G0[0] * k; U.gY.value = G0[4] / k; }
 };
 R3.grit = function (m, cls = 'obj') {
-  if (!m || !m.isMeshStandardMaterial || m.userData.grit || m.transparent || m.onBeforeCompile !== this.T3.Material.prototype.onBeforeCompile) return m;
+  if (!m || !m.isMeshStandardMaterial || m.userData.grit || m.transparent) return m;
+  // a material that already has a shader hook (Past Due's room, lit the site's old way) keeps it: the grit runs after it
+  const base = this.T3.Material.prototype.onBeforeCompile, prev = m.onBeforeCompile !== base ? m.onBeforeCompile : null, prevKey = prev && m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
   const G0 = GRIT[cls]; if (!G0) return m;
   this._gu = this._gu || {};
   const U = this._gu[cls] || (this._gu[cls] = { gT: { value: this.gritTex() }, gK: { value: new this.T3.Vector4(G0[0], G0[1], G0[2], G0[3]) }, gY: { value: G0[4] } });
   m.userData.grit = cls;
-  m.onBeforeCompile = sh => {
+  m.onBeforeCompile = (sh, rr) => {
+    if (prev) prev(sh, rr);
     if (!this.hiFx()) return;   // Low and Medium keep the plain shader, as fast as before
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW; varying vec3 vGN;')
@@ -296,7 +301,7 @@ R3.grit = function (m, cls = 'obj') {
   diffuseColor.rgb *= mix(1.0 - gK.w, 1.0, max(gUp, smoothstep(0.0, gY, vGW.y)));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor + (gn - 0.5) * gK.y, 0.05, 1.0);');
   };
-  m.customProgramCacheKey = () => 'grit-' + cls + (this.hiFx() ? 1 : 0); m.needsUpdate = true;
+  m.customProgramCacheKey = () => (prevKey ? prevKey() + '-' : '') + 'grit-' + cls + (this.hiFx() ? 1 : 0); m.needsUpdate = true;
   return m;
 };
 R3.points = function (list, additive = true, soft = true) {
@@ -1305,11 +1310,11 @@ R3.postMake = function () {
   if (!P.q) {
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
     const mk = (fs, u, tm) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: !!tm });
-    P.bright = mk('uniform sampler2D tS; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = vec3(0.0);\n for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 1 || i == 3 ? 1.0 : -1.0, i > 1 ? 1.0 : -1.0) * px; c += texture2D(tS, vUv + o).rgb; }\n c *= 0.25; float l = max(c.r, max(c.g, c.b)); c *= min(l, 2.2) / max(l, 1e-4); gl_FragColor = vec4(c * smoothstep(1.2, 2.2, l), 1.0); }',
-      { tS: { value: null }, px: { value: new THREE.Vector2() } });
+    P.bright = mk('uniform sampler2D tS; uniform vec2 px; uniform vec2 uTh; varying vec2 vUv; void main(){ vec3 c = vec3(0.0);\n for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 1 || i == 3 ? 1.0 : -1.0, i > 1 ? 1.0 : -1.0) * px; c += texture2D(tS, vUv + o).rgb; }\n c *= 0.25; float l = max(c.r, max(c.g, c.b)); c *= min(l, 2.2) / max(l, 1e-4); gl_FragColor = vec4(c * smoothstep(uTh.x, uTh.y, l), 1.0); }',
+      { tS: { value: null }, px: { value: new THREE.Vector2() }, uTh: { value: new THREE.Vector2(1.2, 2.2) } });
     P.blur = mk('uniform sampler2D tS; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(tS, vUv).rgb * 0.227;\n c += (texture2D(tS, vUv + dir * 1.385).rgb + texture2D(tS, vUv - dir * 1.385).rgb) * 0.316;\n c += (texture2D(tS, vUv + dir * 3.231).rgb + texture2D(tS, vUv - dir * 3.231).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }',
       { tS: { value: null }, dir: { value: new THREE.Vector2() } });
-    P.comp = mk(`uniform sampler2D tS; uniform sampler2D tA; uniform sampler2D tB; uniform float uBl; uniform vec3 uLift; varying vec2 vUv;
+    P.comp = mk(`uniform sampler2D tS; uniform sampler2D tA; uniform sampler2D tB; uniform float uBl; uniform vec3 uLift; uniform float uDec; varying vec2 vUv;
 void main(){ vec3 c = texture2D(tS, vUv).rgb + (texture2D(tA, vUv).rgb * 0.7 + texture2D(tB, vUv).rgb * 0.45) * uBl;
  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
  c = mix(vec3(l), c, 1.07);
@@ -1317,26 +1322,36 @@ void main(){ vec3 c = texture2D(tS, vUv).rgb + (texture2D(tA, vUv).rgb * 0.7 + t
  c += uLift * (1.0 - smoothstep(0.0, 0.08, l));
  vec2 d = vUv - 0.5; c *= 1.0 - 0.22 * smoothstep(0.25, 0.85, length(d * vec2(1.2, 1.0)));
  gl_FragColor = vec4(max(c, 0.0), 1.0);
+ if (uDec > 0.5) gl_FragColor.rgb = sRGBTransferEOTF(gl_FragColor).rgb;
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
-}`, { tS: { value: null }, tA: { value: null }, tB: { value: null }, uBl: { value: .42 }, uLift: { value: new THREE.Vector3(.004, .005, .008) } }, true);
+}`, { tS: { value: null }, tA: { value: null }, tB: { value: null }, uBl: { value: .42 }, uLift: { value: new THREE.Vector3(.004, .005, .008) }, uDec: { value: 0 } }, true);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
     P.q = new THREE.Mesh(g, P.comp); P.q.frustumCulled = false; P.qs = new THREE.Scene(); P.qs.add(P.q); P.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
   return P;
 };
 // draws scene through the post chain to the screen; false when post is off, so the caller draws as before
-R3.postRender = function (scene, cam, bloom) {
+// enc: the scene was made to be blended the old way, in sRGB (Past Due's scenes, the site's room). Three.js always draws
+// render targets in linear light, so such a scene is drawn straight to the screen as it always was, copied, and the
+// glow and grade are worked from the copy (decoded again in the last pass)
+R3.postRender = function (scene, cam, bloom, enc) {
   if (!this.postOn()) return false;
   let P; try { P = this.postMake(); } catch (e) { SET.fx = false; return false; }
+  P.bright.uniforms.uTh.value.set(enc ? .8 : 1.2, enc ? 1.0 : 2.2); P.comp.uniforms.uDec.value = enc ? 1 : 0;
   const r = this.rnd, pass = (m, to) => { P.q.material = m; r.setRenderTarget(to); r.clear(); r.render(P.qs, P.qc); };
-  r.setRenderTarget(P.rt); r.clear(); this.glowLin.value = 1; try { r.render(scene, cam); } finally { this.glowLin.value = 0; }
-  P.bright.uniforms.tS.value = P.rt.texture; P.bright.uniforms.px.value.set(1 / P.w, 1 / P.h); pass(P.bright, P.a1);
+  let src = P.rt.texture;
+  if (enc) {
+    r.setRenderTarget(null); r.render(scene, cam);
+    if (!P.fb || P.fb.image.width !== P.w || P.fb.image.height !== P.h) { if (P.fb) P.fb.dispose(); P.fb = new this.T3.FramebufferTexture(P.w, P.h); }
+    r.copyFramebufferToTexture(P.fb); src = P.fb;
+  } else { r.setRenderTarget(P.rt); r.clear(); this.glowLin.value = 1; try { r.render(scene, cam); } finally { this.glowLin.value = 0; } }
+  P.bright.uniforms.tS.value = src; P.bright.uniforms.px.value.set(1 / P.w, 1 / P.h); pass(P.bright, P.a1);
   const bl = (src, tmp, w, h) => { P.blur.uniforms.tS.value = src.texture; P.blur.uniforms.dir.value.set(1 / w, 0); pass(P.blur, tmp); P.blur.uniforms.tS.value = tmp.texture; P.blur.uniforms.dir.value.set(0, 1 / h); pass(P.blur, src); };
   bl(P.a1, P.a2, P.a1.width, P.a1.height);
   P.blur.uniforms.tS.value = P.a1.texture; P.blur.uniforms.dir.value.set(0, 0); pass(P.blur, P.b1);
   bl(P.b1, P.b2, P.b1.width, P.b1.height);
-  const c = P.comp.uniforms; c.tS.value = P.rt.texture; c.tA.value = P.a1.texture; c.tB.value = P.b1.texture; c.uBl.value = bloom ?? .42;
+  const c = P.comp.uniforms; c.tS.value = src; c.tA.value = P.a1.texture; c.tB.value = P.b1.texture; c.uBl.value = bloom ?? .42;
   pass(P.comp, null);
   return true;
 };
