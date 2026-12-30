@@ -1217,8 +1217,21 @@ function pdRender() {
   R3.gritUnits(true);
   const tm = r.toneMapping, ex = r.toneMappingExposure, sh = r.shadowMap.enabled, st = r.shadowMap.type;
   r.toneMapping = sc.userData.tm ?? T.NoToneMapping; r.toneMappingExposure = sc.userData.exp || 1; r.shadowMap.enabled = !!sc.userData.sh; r.shadowMap.type = T.PCFShadowMap;
-  try { r.setClearColor(0x000000, 1); r.clear(); r.render(sc, c); if (sg && sg.mode !== 'none') pdSgDrawVM(r); }
+  pdGrit(sc);
+  try { r.setClearColor(0x000000, 1); r.clear(); if (!R3.postRender(sc, c, sc.userData.bloom)) r.render(sc, c); if (sg && sg.mode !== 'none') pdSgDrawVM(r); }
   finally { r.toneMapping = tm; r.toneMappingExposure = ex; r.shadowMap.enabled = sh; r.shadowMap.type = st; }
+}
+// realism: the grit (noise in roughness and colour, darker where things meet the floor) on every standard material in a
+// scene, once when it's first drawn and again a few seconds later for what the scene adds as it runs. It only compiles on
+// High (R3.grit's own check), so Low and Medium keep their shaders.
+function pdGrit(sc) {
+  const u = sc.userData, now = performance.now(), hi = R3.hiFx();
+  // the graphics setting changed under this scene: its gritted materials recompile with or without the grit
+  if (u.gritHi !== undefined && u.gritHi !== hi) sc.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.userData.grit) m.needsUpdate = true; });
+  u.gritHi = hi;
+  if (u.gritAt && (u.gritN >= 2 || now - u.gritAt < 3000)) return;
+  u.gritAt = now; u.gritN = (u.gritN || 0) + 1;
+  sc.traverse(o => { if (!o.isMesh || o.userData.noGrit) return; for (const m of [].concat(o.material)) if (m && m.isMeshStandardMaterial) R3.grit(m); });
 }
 // the card at the end of a chapter
 async function pdNext(title, line) {
