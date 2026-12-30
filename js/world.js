@@ -84,7 +84,25 @@ function losClear(L, x0, y0, x1, y1, low) {
 function speck(g, x, y, c1, c2, n, tx, ty, s = 3) {
   for (let i = 0; i < n; i++) { const h = hash(tx, ty, i * 7 + 1), h2 = hash(ty, tx, i * 13 + 5); g.fillStyle = h > .5 ? c1 : c2; g.fillRect(x + h * T, y + h2 * T, s * (.5 + h2), s * (.5 + h)); }
 }
+// realism: floors darken where they meet a wall (dirt collects there and less light reaches it), a soft band along each
+// side that touches a building, and a deeper one in inside corners. Painted once with the ground, so it costs nothing.
+function wallAO(g, L, tx, ty, x, y, k = 1) {
+  const W = (i, j) => L.get(tx + i, ty + j) === TL.BLD, d = 9, a = .34 * k;
+  const band = (x0, y0, x1, y1, w, h) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(Math.min(x0, x1), Math.min(y0, y1), w, h); };
+  if (W(0, -1)) band(x, y, x, y + d, T, d);
+  if (W(0, 1)) band(x, y + T, x, y + T - d, T, d);
+  if (W(-1, 0)) band(x, y, x + d, y, d, T);
+  if (W(1, 0)) band(x + T, y, x + T - d, y, d, T);
+  for (const [i, j, cx, cy] of [[-1, -1, x, y], [1, -1, x + T, y], [-1, 1, x, y + T], [1, 1, x + T, y + T]]) if (W(i, j) || (W(i, 0) && W(0, j))) {
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, d * 1.6); gr.addColorStop(0, `rgba(0,0,0,${a * .8})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(Math.max(x, cx - d * 1.6), Math.max(y, cy - d * 1.6), d * 1.6, d * 1.6);
+  }
+}
 function paintTile(g, L, tx, ty, x, y, t) {
+  const t0 = t === TL.CRATE || t === TL.RAIL || t === TL.FENCE ? L.under : t;
+  paintTile0(g, L, tx, ty, x, y, t);
+  if (t0 !== TL.BLD && t0 !== TL.WATER && t0 !== TL.VOID) wallAO(g, L, tx, ty, x, y, t0 === TL.FLOOR || t0 === TL.CARPET ? 1.25 : 1);
+}
+function paintTile0(g, L, tx, ty, x, y, t) {
   if (t === TL.CRATE || t === TL.RAIL || t === TL.FENCE) t = L.under;
   const h = hash(tx, ty, L.seed), h2 = hash(ty + 31, tx, 7);
   switch (t) {
@@ -92,13 +110,24 @@ function paintTile(g, L, tx, ty, x, y, t) {
       g.fillStyle = '#34363e'; g.fillRect(x, y, T, T); speck(g, x, y, '#2c2e35', '#3f424b', 7, tx, ty);
       // patches of newer asphalt and the odd crack
       if (h > .86) { g.fillStyle = 'rgba(20,21,26,.45)'; g.fillRect(x + h2 * 14, y + h * 10, 14 + h2 * 12, 10 + h * 8); g.strokeStyle = 'rgba(80,82,90,.35)'; g.lineWidth = .8; g.strokeRect(x + h2 * 14, y + h * 10, 14 + h2 * 12, 10 + h * 8); }
+      // a manhole cover now and then, and drain grates along the kerb
+      if (hash(tx, ty, 41) > .965) { const mx = x + 10 + h * 20, my = y + 10 + h2 * 20; g.fillStyle = '#26272c'; g.beginPath(); g.arc(mx, my, 5.2, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(120,122,130,.35)'; g.lineWidth = .7; g.beginPath(); g.arc(mx, my, 4.6, 0, Math.PI * 2); g.stroke(); for (let i = -3; i <= 3; i += 1.5) { g.beginPath(); g.moveTo(mx - 3.6, my + i); g.lineTo(mx + 3.6, my + i); g.stroke(); } }
+      for (const [i, j, gx, gy, gw, gh] of [[0, -1, x + 14, y + 1.5, 9, 3], [0, 1, x + 14, y + T - 4.5, 9, 3], [-1, 0, x + 1.5, y + 14, 3, 9], [1, 0, x + T - 4.5, y + 14, 3, 9]]) if (L.get(tx + i, ty + j) === TL.WALK && hash(tx, ty, 43 + i * 3 + j) > .8) { g.fillStyle = '#18191d'; g.fillRect(gx, gy, gw, gh); g.fillStyle = 'rgba(110,112,120,.4)'; for (let k = 1; k < (gw > gh ? gw : gh); k += 1.5) gw > gh ? g.fillRect(gx + k, gy, .5, gh) : g.fillRect(gx, gy + k, gw, .5); }
       if (h2 < .12) { g.strokeStyle = 'rgba(15,15,18,.5)'; g.lineWidth = .9; g.beginPath(); let cx2 = x + h * T, cy2 = y; g.moveTo(cx2, cy2); for (let n = 0; n < 5; n++) { cx2 += (hash(tx, n, ty) - .5) * 14; cy2 += 8; g.lineTo(cx2, cy2); } g.stroke(); }
       break;
     }
-    case TL.LOT: g.fillStyle = '#3e4048'; g.fillRect(x, y, T, T); speck(g, x, y, '#36383f', '#474a52', 6, tx, ty); break;
+    case TL.LOT: {
+      g.fillStyle = shade('#3e4048', .95 + hash(tx >> 2, ty >> 2, 8) * .1); g.fillRect(x, y, T, T); speck(g, x, y, '#36383f', '#474a52', 6, tx, ty);
+      // oil and rust stains, hairline cracks, and the odd scrap of faded yellow paint
+      if (h > .74) { const gr = g.createRadialGradient(x + h2 * T, y + h * T * .7, 0, x + h2 * T, y + h * T * .7, 5 + h * 9); gr.addColorStop(0, h2 > .5 ? 'rgba(10,10,14,.4)' : 'rgba(90,50,24,.26)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y, T, T); }
+      if (h2 < .16) { g.strokeStyle = 'rgba(14,14,18,.45)'; g.lineWidth = .7; g.beginPath(); let cx2 = x + h * T, cy2 = y; g.moveTo(cx2, cy2); for (let n = 0; n < 5; n++) { cx2 = Math.min(x + T, Math.max(x, cx2 + (hash(tx, n, ty) - .5) * 12)); cy2 += T / 5; g.lineTo(cx2, cy2); } g.stroke(); }
+      if (hash(tx, ty, 17) > .93) { g.fillStyle = 'rgba(200,170,60,.18)'; g.fillRect(x + h * 20, y + 4 + h2 * 28, 12 + h2 * 10, 2.4); }
+      break;
+    }
     case TL.WALK: {
       // paving slabs, a quarter of a tile each, every one a slightly different shade, with joints, wear and the odd stain
       g.fillStyle = shade(L.walkCol, .96 + h * .06); g.fillRect(x, y, T, T);
+      { const b = hash(tx >> 2, ty >> 2, 5) * .6 + hash(tx >> 1, ty >> 1, 6) * .4; g.fillStyle = b > .5 ? `rgba(60,48,36,${(b - .5) * .22})` : `rgba(255,255,255,${(.5 - b) * .07})`; g.fillRect(x, y, T, T); }
       for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const r = hash(tx * 4 + i, ty * 4 + j, 3); g.fillStyle = r > .5 ? `rgba(255,255,255,${(r - .5) * .12})` : `rgba(0,0,0,${(.5 - r) * .14})`; g.fillRect(x + i * 10, y + j * 10, 10, 10); }
       g.strokeStyle = 'rgba(0,0,0,.1)'; g.lineWidth = .6; g.beginPath(); for (let i = 0; i <= 4; i++) { g.moveTo(x + i * 10, y); g.lineTo(x + i * 10, y + T); g.moveTo(x, y + i * 10); g.lineTo(x + T, y + i * 10); } g.stroke();
       g.strokeStyle = 'rgba(255,255,255,.07)'; g.beginPath(); for (let i = 0; i < 4; i++) { g.moveTo(x + i * 10 + 1, y); g.lineTo(x + i * 10 + 1, y + T); } g.stroke();
@@ -140,15 +169,18 @@ function paintTile(g, L, tx, ty, x, y, t) {
       break;
     }
     case TL.FLOOR: {
-      g.fillStyle = L.floorCol; g.fillRect(x, y, T, T); g.fillStyle = 'rgba(0,0,0,.06)';
+      g.fillStyle = L.floorCol; g.fillRect(x, y, T, T); g.fillStyle = 'rgba(0,0,0,.035)';
       if ((tx + ty) & 1) g.fillRect(x, y, T, T);
+      g.fillStyle = h > .5 ? `rgba(255,255,255,${(h - .5) * .06})` : `rgba(0,0,0,${(.5 - h) * .08})`; g.fillRect(x, y, T, T);
       g.strokeStyle = 'rgba(0,0,0,.12)'; g.strokeRect(x + .5, y + .5, T - 1, T - 1); break;
     }
     case TL.CARPET: g.fillStyle = '#5c2630'; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(230,190,120,.25)'; g.strokeRect(x + 4.5, y + 4.5, T - 9, T - 9); break;
     case TL.MARKET: {
       g.fillStyle = shade('#8c7458', .92 + h * .12); g.fillRect(x, y, T, T);
-      g.strokeStyle = 'rgba(40,25,10,.28)'; g.lineWidth = 1;
+      for (let j = 0; j < 4; j++) { const off = (j & 1) * 5; for (let i = 0; i < 5; i++) { const r = hash(tx * 5 + i, ty * 4 + j, 11); g.fillStyle = r > .5 ? `rgba(255,236,200,${(r - .5) * .16})` : `rgba(30,18,8,${(.5 - r) * .2})`; g.fillRect(x + i * 10 + off - 5, y + j * 10, 10, 10); } }
+      g.strokeStyle = 'rgba(40,25,10,.16)'; g.lineWidth = .8;
       for (let j = 0; j < 4; j++) { const off = (j & 1) * 5; for (let i = 0; i < 4; i++) g.strokeRect(x + i * 10 + off - 5 + .5, y + j * 10 + .5, 10, 10); }
+      if (h2 > .78) { g.fillStyle = 'rgba(20,12,6,.16)'; g.beginPath(); g.ellipse(x + h * T, y + h2 * T, 5 + h * 5, 3 + h2 * 3, h * 3, 0, Math.PI * 2); g.fill(); }
       break;
     }
     default: g.fillStyle = '#222'; g.fillRect(x, y, T, T);
