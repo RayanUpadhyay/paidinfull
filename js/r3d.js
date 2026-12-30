@@ -17,8 +17,9 @@ const deg = Math.PI / 180;
 const PAL3 = {
   city: { top: '#02040C', fog: '#15141f', hs: '#6070A0', hg: '#101216', moon: '#B8C8FF', far: 4200, glow: '#5a3418' },
   marina: { top: '#020614', fog: '#0B1428', hs: '#5f78b0', hg: '#0e1420', moon: '#B8C8FF', far: 1500 },
-  souk: { top: '#06040c', fog: '#1a1222', hs: '#8a6a8a', hg: '#1a1014', moon: '#ffd2b0', far: 1100 },
-  port: { top: '#02040C', fog: '#0c1220', hs: '#7888b8', hg: '#1a1c22', moon: '#B8C8FF', far: 1500, hi: 1.35 },
+  // the souk's far end fades into warm haze from the lamps instead of black
+  souk: { top: '#06040c', fog: '#2a1c26', hs: '#8a6a8a', hg: '#1a1014', moon: '#ffd2b0', far: 1100 },
+  port: { top: '#02040C', fog: '#121a2c', hs: '#7888b8', hg: '#22242c', moon: '#B8C8FF', far: 1500, hi: 1.5 },
   // the old Part 2: a red city, Leo's memories in daylight, and the interiors
   red: { top: '#1a0206', fog: '#4a1418', hs: '#c86a5a', hg: '#2a0e10', moon: '#ff9a8a', far: 1800, glow: '#8a2a20', hi: 1.1 },
   memory: { top: '#7aa6d8', fog: '#d8c6a8', hs: '#f2e4c8', hg: '#6a5a40', moon: '#fff2d0', far: 1800, hi: .8 },
@@ -559,6 +560,9 @@ R3.buildStatic = function (L) {
         mb.box(x0 - .5, h, z0 - .5, x1 + .5, h + 3, z0 + 1.5, cr, cr, GRP.plain); mb.box(x0 - .5, h, z1 - 1.5, x1 + .5, h + 3, z1 + .5, cr, cr, GRP.plain);
         mb.box(x0 - .5, h, z0 + 1.5, x0 + 1.5, h + 2.9, z1 - 1.5, cr, cr, GRP.plain); mb.box(x1 - 1.5, h, z0 + 1.5, x1 + .5, h + 2.9, z1 - 1.5, cr, cr, GRP.plain);
         if (b.roof === 'flat' || b.roof === 'souk') { const n = 1 + (hash(b.id, 1) * 3 | 0); for (let i = 0; i < n; i++) { const u = .2 + hash(b.id, i, 2) * .55, v = .2 + hash(b.id, i, 3) * .55, ax = x0 + u * b.w, az = z0 + v * b.h; if (hash(b.id, i, 4) < .5) mb.box(ax - 6, h, az - 5, ax + 6, h + 8, az + 5, C('#8b9097'), C('#9aa0a7'), GRP.plain); else { const tc = C('#d8d8d2'); mb.box(ax - 4, h, az - 4, ax + 4, h + 9, az + 4, tc, tc, GRP.plain); } } }
+        // realism: a darker base course where the wall meets the ground, a drain pipe down one corner, and air-conditioning
+        // units on the walls that face a street (only where a person can see them, and never below head height)
+        if (h > 30 && !(this.L && this.L.ceil)) this.bldDetail(mb, b, x0, z0, x1, z1, h, cw, C);
         if (b.roof === 'spire') { mb.pyramid((x0 + x1) / 2, (z0 + z1) / 2, b.w * .32, b.h * .32, h, h + 260, C('#9fb3c9'), GRP.plain); beacons.push([(x0 + x1) / 2, h + 262, (z0 + z1) / 2, '#ff3b3b', 70]); }
         if (b.beacon) beacons.push([(x0 + x1) / 2, h + 4, (z0 + z1) / 2, '#ff4040', 40]);
       }
@@ -589,13 +593,34 @@ R3.buildStatic = function (L) {
   if (halos.length) { const hp = this.points(halos); this.staticGroup.add(hp); this.dayPts.push(hp); }
   this.beacons = beacons.length ? this.points(beacons) : null; if (this.beacons) this.staticGroup.add(this.beacons);
 };
+R3.bldDetail = function (mb, b, x0, z0, x1, z1, h, cw, C) {
+  const L = this.L, base = C('#57524b').lerp(cw, .25), pipe = C('#4a4c52'), ac = C('#b9bcc0'), acD = C('#6c7076');
+  const open = (x, z) => { const t = L.get(Math.floor(x / T), Math.floor(z / T)); return t !== TL.BLD && t !== TL.VOID && t !== TL.WATER; };
+  const sides = [[0, -1], [0, 1], [-1, 0], [1, 0]].filter(([sx, sz]) => open(sx ? (sx < 0 ? x0 - 4 : x1 + 4) : (x0 + x1) / 2, sz ? (sz < 0 ? z0 - 4 : z1 + 4) : (z0 + z1) / 2));
+  if (!sides.length) return;
+  // the base course only stands out on the open sides, so two buildings side by side never share its face
+  const has = (a, c) => sides.some(([sx, sz]) => sx === a && sz === c), e = .6;
+  mb.box(x0 - (has(-1, 0) ? e : 0), 0, z0 - (has(0, -1) ? e : 0), x1 + (has(1, 0) ? e : 0), 4.5, z1 + (has(0, 1) ? e : 0), base, base, GRP.plain);
+  // the drain pipe, on a corner of the first open side
+  { const [sx, sz] = sides[0], px = sx ? (sx < 0 ? x0 - 1.6 : x1) : (hash(b.id, 5) > .5 ? x0 + 2 : x1 - 3.6), pz = sz ? (sz < 0 ? z0 - 1.6 : z1) : (hash(b.id, 6) > .5 ? z0 + 2 : z1 - 3.6);
+    mb.box(px, 4.5, pz, px + 1.6, h - 1, pz + 1.6, pipe, pipe, GRP.plain); }
+  for (const [sx, sz] of sides) {
+    const len = sx ? z1 - z0 : x1 - x0, n = Math.min(4, Math.floor(len / 60)), floors = Math.max(1, Math.min(4, Math.floor((h - 26) / 28)));
+    for (let i = 0; i < n; i++) {
+      if (hash(b.id, i, sx * 3 + sz + 9) < .45) continue;
+      const u = (i + .3 + hash(b.id, i, 4) * .4) / n * len, fy = 26 + 28 * Math.floor(hash(b.id, i, sz + 20) * floors), w = 7, dp = 3.4, hh = 5;
+      if (sx) { const x = sx < 0 ? x0 - dp : x1, z = z0 + u; mb.box(x, fy, z - w / 2, x + dp, fy + hh, z + w / 2, ac, ac, GRP.plain); mb.box(x + (sx < 0 ? -.4 : dp - 0), fy + .8, z - w / 2 + .8, x + (sx < 0 ? 0 : dp + .4), fy + hh - .8, z + w / 2 - .8, acD, acD, GRP.plain); }
+      else { const z = sz < 0 ? z0 - dp : z1, x = x0 + u; mb.box(x - w / 2, fy, z, x + w / 2, fy + hh, z + dp, ac, ac, GRP.plain); mb.box(x - w / 2 + .8, fy + .8, z + (sz < 0 ? -.4 : dp), x + w / 2 - .8, fy + hh - .8, z + (sz < 0 ? 0 : dp + .4), acD, acD, GRP.plain); }
+    }
+  }
+};
 R3.rebuildStatic = function (L) { this.dispose(this.staticGroup); this.scene.remove(this.staticGroup); this.staticGroup = new this.T3.Group(); this.scene.add(this.staticGroup); this.buildStatic(L); this.bldN = L.blds.length; };
 R3.buildDecor = function (L) {
   const THREE = this.T3, all = [];
   for (const arr of L.dgrid.values()) all.push(...arr); all.push(...L.big);
   const g = this.decorGroup = new THREE.Group(); this.scene.add(g);
   const by = t => all.filter(d => d.t === t);
-  const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8 }, o || {}));
+  const std = (c, o) => this.grit(new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8 }, o || {})));
   const inst = (geo, mat, list, fn) => { if (!list.length) return null; const im = new THREE.InstancedMesh(geo, mat, list.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(); list.forEach((d, i) => { fn(d, p, q, s); m4.compose(p, q, s); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; g.add(im); return im; };
   const up = new THREE.Vector3(0, 1, 0), halos = [];
   const palms = by('palm'), trees = by('tree');
@@ -747,6 +772,10 @@ R3.buildDecor = function (L) {
     h2.position.set(d.x, ty, d.y); g.add(h2); this.tears.push({ m, h2, ty });
     const pl = new THREE.PointLight('#c8b8ff', 120, 420, 1.2); pl.position.set(d.x, Math.min(50, ty), d.y); g.add(pl);
   }
+  // contact shadows: a soft dark patch where each palm, tree, lamp, floodlight, signal pole and board stands (one draw call)
+  { const cs = []; for (const d of palms) cs.push([d.x, d.y, 9 * d.s]); for (const d of trees) cs.push([d.x, d.y, 16 * d.s]); for (const d of lamps) cs.push([d.x, d.y, 4.5]); for (const d of floods) cs.push([d.x, d.y, 7]);
+    for (const d of by('board')) cs.push([d.x, d.y, 2.6]); if (L.nodes) for (const n of L.nodes) for (const [sx, sz] of [[1, -1], [-1, 1]]) cs.push([n.x + sx * (n.vw / 2 + .6) * T, n.y + sz * (n.hw / 2 + .6) * T, 3]);
+    const im = inst(this.geo.blob, this.mats.blob, cs, (d, p, q, s) => { p.set(d[0], .5, d[1]); q.identity(); s.set(d[2] * 2, 1, d[2] * 2); }); if (im) { im.castShadow = false; im.renderOrder = 1; } }
   if (halos.length) { const hp = this.points(halos); g.add(hp); this.dayPts.push(hp); }
 };
 function mergeGeos(THREE, list) {
@@ -1264,12 +1293,12 @@ R3.postMake = function () {
   if (!P.q) {
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
     const mk = (fs, u, tm) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: !!tm });
-    P.bright = mk('uniform sampler2D tS; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = vec3(0.0);\n for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 1 || i == 3 ? 1.0 : -1.0, i > 1 ? 1.0 : -1.0) * px; c += texture2D(tS, vUv + o).rgb; }\n c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.75, 1.6, l), 1.0); }',
+    P.bright = mk('uniform sampler2D tS; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = vec3(0.0);\n for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 1 || i == 3 ? 1.0 : -1.0, i > 1 ? 1.0 : -1.0) * px; c += texture2D(tS, vUv + o).rgb; }\n c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.0, 2.4, l), 1.0); }',
       { tS: { value: null }, px: { value: new THREE.Vector2() } });
     P.blur = mk('uniform sampler2D tS; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(tS, vUv).rgb * 0.227;\n c += (texture2D(tS, vUv + dir * 1.385).rgb + texture2D(tS, vUv - dir * 1.385).rgb) * 0.316;\n c += (texture2D(tS, vUv + dir * 3.231).rgb + texture2D(tS, vUv - dir * 3.231).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }',
       { tS: { value: null }, dir: { value: new THREE.Vector2() } });
     P.comp = mk(`uniform sampler2D tS; uniform sampler2D tA; uniform sampler2D tB; uniform float uBl; uniform vec3 uLift; varying vec2 vUv;
-void main(){ vec3 c = texture2D(tS, vUv).rgb + (texture2D(tA, vUv).rgb * 0.6 + texture2D(tB, vUv).rgb * 0.8) * uBl;
+void main(){ vec3 c = texture2D(tS, vUv).rgb + (texture2D(tA, vUv).rgb * 0.7 + texture2D(tB, vUv).rgb * 0.45) * uBl;
  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
  c = mix(vec3(l), c, 1.07);
  c *= mix(vec3(0.96, 1.0, 1.05), vec3(1.04, 1.0, 0.95), smoothstep(0.02, 0.6, l));
@@ -1278,7 +1307,7 @@ void main(){ vec3 c = texture2D(tS, vUv).rgb + (texture2D(tA, vUv).rgb * 0.6 + t
  gl_FragColor = vec4(max(c, 0.0), 1.0);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
-}`, { tS: { value: null }, tA: { value: null }, tB: { value: null }, uBl: { value: .55 }, uLift: { value: new THREE.Vector3(.004, .005, .008) } }, true);
+}`, { tS: { value: null }, tA: { value: null }, tB: { value: null }, uBl: { value: .42 }, uLift: { value: new THREE.Vector3(.004, .005, .008) } }, true);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
     P.q = new THREE.Mesh(g, P.comp); P.q.frustumCulled = false; P.qs = new THREE.Scene(); P.qs.add(P.q); P.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
@@ -1295,7 +1324,7 @@ R3.postRender = function (scene, cam, bloom) {
   bl(P.a1, P.a2, P.a1.width, P.a1.height);
   P.blur.uniforms.tS.value = P.a1.texture; P.blur.uniforms.dir.value.set(0, 0); pass(P.blur, P.b1);
   bl(P.b1, P.b2, P.b1.width, P.b1.height);
-  const c = P.comp.uniforms; c.tS.value = P.rt.texture; c.tA.value = P.a1.texture; c.tB.value = P.b1.texture; c.uBl.value = bloom ?? .55;
+  const c = P.comp.uniforms; c.tS.value = P.rt.texture; c.tA.value = P.a1.texture; c.tB.value = P.b1.texture; c.uBl.value = bloom ?? .42;
   pass(P.comp, null);
   return true;
 };
