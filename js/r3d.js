@@ -56,7 +56,7 @@ R3.resize = function () {
   const od = Math.min(window.devicePixelRatio || 1, 1.5); this.ov.width = Math.round(V.W * od); this.ov.height = Math.round(V.H * od); this.ovd = od;
 };
 R3.show = function (on) { if (this.shown === on) return; this.shown = on; document.body.classList.toggle('r3', on); };
-R3.hiFx = function () { return this.ok && this.quality().lvl === 2; };   // the realism extras (grit, weathering, post) are High only
+R3.hiFx = function () { return this.ok && this.quality().lvl === 2 && (!IN.touch || this.pref === 'high'); };   // the realism extras (grit, weathering, post) are High only
 R3.quality = function () { const [lvl, pr] = this.ladder[this.step]; return { lvl, pr, name: ['Low', 'Medium', 'High'][lvl] }; };
 R3.setPref = function (p) { this.pref = p; store.set('gfx', p); this.step = p === 'auto' ? (IN.touch ? 2 : 0) : { high: 0, medium: 2, low: 4 }[p]; this.applyQuality(true); };
 R3.applyQuality = function (force) {
