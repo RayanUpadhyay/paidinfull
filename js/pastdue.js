@@ -525,25 +525,27 @@ function pdTaxiBuild() {
   sc.fog = new T.Fog(0x7a5a78, 40, 230);
   sc.add(new T.HemisphereLight(0xffd8c0, 0x2a2238, 1.3)); const sun = new T.DirectionalLight(0xffa860, 1.6); sun.position.set(-40, 18, -60); sc.add(sun);
   const std = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .8 }, o || {}));
-  // the road scrolls; buildings, lamps and traffic slide past and wrap round
+  // the street is one group (road, kerbs, ground, buildings, lamps), laid out twice over a 320 m stretch, that moves
+  // past as one and jumps back a stretch at a time: nothing on it slides against anything else. Traffic moves on its own.
+  const PER = 320, st = new T.Group(); sc.add(st); S.st = st; S.per = PER;
   const roadT = pdTex(128, 512, (g, w, h) => { g.fillStyle = '#2a2a2e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.fillStyle = '#d8d4c4'; for (let y = 0; y < h; y += 128) { g.fillRect(w / 2 - 2, y, 4, 64); } g.fillRect(4, 0, 3, h); g.fillRect(w - 7, 0, 3, h); }, true);
-  roadT.repeat.set(1, 30); const road = new T.Mesh(new T.PlaneGeometry(14, 480), std(0xffffff, { map: roadT, roughness: .9 })); road.rotation.x = -Math.PI / 2; road.position.z = -200; sc.add(road); S.roadT = roadT;
-  for (const sx of [-1, 1]) { const pv = new T.Mesh(new T.BoxGeometry(5, .16, 480), std(0x5a5650)); pv.position.set(sx * 9.5, .08, -200); sc.add(pv); }
-  const ground = new T.Mesh(new T.PlaneGeometry(400, 600), std(0x3a3a34)); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, -200); sc.add(ground);
+  roadT.repeat.set(1, 45); const road = new T.Mesh(new T.PlaneGeometry(14, 720), std(0xffffff, { map: roadT, roughness: .9 })); road.rotation.x = -Math.PI / 2; road.position.z = 20 - 360; st.add(road);   // one dash every 16 m, so a stretch of 320 m holds a whole number
+  for (const sx of [-1, 1]) { const pv = new T.Mesh(new T.BoxGeometry(5, .16, 720), std(0x5a5650)); pv.position.set(sx * 9.5, .08, 20 - 360); st.add(pv); }
+  const ground = new T.Mesh(new T.PlaneGeometry(400, 760), std(0x3a3a34)); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, 20 - 360); st.add(ground);
   const facade = (lit, base) => pdTex(128, 256, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let y = 8; y < h - 8; y += 22) for (let x = 8; x < w - 8; x += 20) { const on = Math.random() < lit; g.fillStyle = on ? (Math.random() < .7 ? '#ffd79a' : '#cfe6ff') : 'rgba(20,24,36,.85)'; g.fillRect(x, y, 12, 13); } }, true);
   const facs = [facade(.35, '#8a8178'), facade(.3, '#6e7480'), facade(.4, '#9a8a74'), facade(.25, '#5e5a66')];
   const rnd = (a, b) => a + Math.random() * (b - a);
-  for (const sx of [-1, 1]) for (let z = 20; z > -300; z -= rnd(14, 22)) {
+  for (const sx of [-1, 1]) for (let z = 20; z > 20 - PER + 14; z -= rnd(14, 22)) {
     const w = rnd(10, 16), d = rnd(10, 14), h = rnd(9, 38), t = facs[Math.random() * 4 | 0].clone(); t.needsUpdate = true; t.repeat.set(w / 12, h / 22);
     const m = new T.Mesh(new T.BoxGeometry(w, h, d), std(0xffffff, { map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .35 }));
-    m.position.set(sx * (16 + w / 2 + rnd(0, 4)), h / 2, z); sc.add(m); S.move.push(m);
+    m.position.set(sx * (16 + w / 2 + rnd(0, 4)), h / 2, z); st.add(m); const m2 = m.clone(); m2.position.z -= PER; st.add(m2);
   }
   const lampM = new T.MeshBasicMaterial({ color: 0xffd9a0 }), poleM = std(0x2a2c30);
-  for (const sx of [-1, 1]) for (let z = 10; z > -300; z -= 26) {
+  for (const sx of [-1, 1]) for (let z = 10; z > 10 - 2 * PER; z -= 26.667) {   // 12 to a stretch
     const g = new T.Group(); const p = new T.Mesh(new T.CylinderGeometry(.08, .1, 7, 6), poleM); p.position.y = 3.5; g.add(p);
     const arm = new T.Mesh(new T.BoxGeometry(1.6, .08, .08), poleM); arm.position.set(-sx * .8, 7, 0); g.add(arm);
     const hd = new T.Mesh(new T.BoxGeometry(.5, .12, .25), lampM); hd.position.set(-sx * 1.5, 6.9, 0); g.add(hd);
-    g.position.set(sx * 7.6, 0, z); sc.add(g); S.move.push(g);
+    g.position.set(sx * 7.6, 0, z); st.add(g);
   }
   // traffic: cars and autos in both directions
   const veh = (col, auto) => { const g = new T.Group(); const b = new T.Mesh(new T.BoxGeometry(auto ? 1.4 : 1.8, auto ? 1.5 : 1.1, auto ? 2.6 : 4.2), std(col, { roughness: .5 })); b.position.y = auto ? .95 : .75; g.add(b);
@@ -573,8 +575,8 @@ function pdTaxiStep(dt) {
   if (RM) return;
   S.v = S.stop ? Math.max(0, S.v - dt * 7) : Math.min(14, S.v + dt * 5);
   const dz = S.v * dt; S.d += dz;
-  S.roadT.offset.y += dz / 16;
-  for (const m of S.move) { m.position.z += dz; if (m.position.z > 30) m.position.z -= 330; }
+  S.st.position.z += dz; if (S.st.position.z >= S.per) S.st.position.z -= S.per;   // the whole street, together
+  for (const m of S.move) { m.position.z += dz; if (m.position.z > 30) m.position.z -= 330; }   // the red light, once it's behind
   for (const c of S.cars) { c.g.position.z += dz - c.v * dt * S.v / 14; if (c.g.position.z > 40) c.g.position.z -= 300; if (c.g.position.z < -280) c.g.position.z += 300; }
   S.cab.position.y = Math.sin(G.time * 9) * .006 * (S.v / 14);
 }
