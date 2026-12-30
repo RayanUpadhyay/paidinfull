@@ -5226,6 +5226,7 @@ function pdPeakBuild() {
   const fg = new T.PlaneGeometry(.8, .5, 8, 1); fg.translate(.4, 0, 0);
   const flag = new T.Mesh(fg, pdMat('MeshStandardMaterial', { color: 0xc23b2f, roughness: .8, side: T.DoubleSide })); flag.position.set(1.22, 2.15, -.6); sc.add(flag);
   for (let i = 0; i < 5; i++) { const s = new T.Mesh(new T.BoxGeometry(.5 - i * .07, .2, .45 - i * .06), rock); s.position.set(-1.8, .1 + i * .19, -1.4); s.rotation.y = i * .7; sc.add(s); }
+  pdBlobs(sc, [[-1.8, -1.4, .9, .8, 1], [1.2, -.6, .35, .35, .8]], 0, .5);   // the cairn and the flag stand on the snow, not over it
   const leo = pdPerson(LOOK.leo, 1.76, sc), rg = pdRanger(sc);
   PD.peak = { sc, flag, fg, fp: fg.attributes.position.array.slice(), leo, rg, t: 0 };
   return PD.peak;
