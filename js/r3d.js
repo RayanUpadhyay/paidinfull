@@ -232,10 +232,13 @@ R3.makeShared = function () {
   for (const m of [...Object.values(this.mats).filter(m => !Array.isArray(m)), ...this.mats.fac]) m.userData.keep = true;
   for (const k of ['plain', 'rib', 'crate', 'stripe', 'metal', 'dark', 'tyre']) this.grit(this.mats[k]);
   for (const g of Object.values(this.geo)) g.userData.keep = true;
+  // the halos write their colour as it should look on screen; drawn into the post pass's linear target (uLin 1) they
+  // convert it first, so the final sRGB step doesn't lift their faint edges into wide discs
+  this.glowLin = this.glowLin || { value: 0 };
   this.glowMat = (additive = true, soft = true) => new THREE.ShaderMaterial({
-    uniforms: { uScale: { value: 400 }, uA: { value: 1 } }, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    uniforms: { uScale: { value: 400 }, uA: { value: 1 }, uLin: this.glowLin }, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute float size; attribute float alpha; attribute vec3 color; varying vec3 vC; varying float vA; uniform float uScale; uniform float uA;\nvoid main(){ vC=color; vA=alpha*uA; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(size*uScale/-mv.z,1.0,256.0); gl_Position=projectionMatrix*mv;\n#include <logdepthbuf_vertex>\n}',
-    fragmentShader: (soft ? '#define SOFT\n' : '') + '#include <logdepthbuf_pars_fragment>\nvarying vec3 vC; varying float vA;\nvoid main(){\n#include <logdepthbuf_fragment>\n vec2 p=gl_PointCoord-0.5; float d=length(p)*2.0;\n#ifdef SOFT\n float a=pow(max(0.0,1.0-d),1.7);\n#else\n float a=smoothstep(1.0,0.7,d);\n#endif\n if(a<0.01) discard; gl_FragColor=vec4(vC,a*vA); }'
+    fragmentShader: (soft ? '#define SOFT\n' : '') + (additive ? '#define ADD\n' : '') + '#include <logdepthbuf_pars_fragment>\nvarying vec3 vC; varying float vA; uniform float uLin;\nvoid main(){\n#include <logdepthbuf_fragment>\n vec2 p=gl_PointCoord-0.5; float d=length(p)*2.0;\n#ifdef SOFT\n float a=pow(max(0.0,1.0-d),1.7);\n#else\n float a=smoothstep(1.0,0.7,d);\n#endif\n if(a<0.01) discard; gl_FragColor=vec4(vC,a*vA);\n#ifdef ADD\n if (uLin > 0.5) gl_FragColor = vec4(pow(vC * a * vA, vec3(2.2)), 1.0);\n#endif\n }'
   });
 };
 /* ---------- realism: grit on shared materials ----------
@@ -1302,7 +1305,7 @@ R3.postMake = function () {
   if (!P.q) {
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
     const mk = (fs, u, tm) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: !!tm });
-    P.bright = mk('uniform sampler2D tS; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = vec3(0.0);\n for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 1 || i == 3 ? 1.0 : -1.0, i > 1 ? 1.0 : -1.0) * px; c += texture2D(tS, vUv + o).rgb; }\n c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.0, 2.4, l), 1.0); }',
+    P.bright = mk('uniform sampler2D tS; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = vec3(0.0);\n for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 1 || i == 3 ? 1.0 : -1.0, i > 1 ? 1.0 : -1.0) * px; c += texture2D(tS, vUv + o).rgb; }\n c *= 0.25; float l = max(c.r, max(c.g, c.b)); c *= min(l, 2.2) / max(l, 1e-4); gl_FragColor = vec4(c * smoothstep(1.2, 2.2, l), 1.0); }',
       { tS: { value: null }, px: { value: new THREE.Vector2() } });
     P.blur = mk('uniform sampler2D tS; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(tS, vUv).rgb * 0.227;\n c += (texture2D(tS, vUv + dir * 1.385).rgb + texture2D(tS, vUv - dir * 1.385).rgb) * 0.316;\n c += (texture2D(tS, vUv + dir * 3.231).rgb + texture2D(tS, vUv - dir * 3.231).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }',
       { tS: { value: null }, dir: { value: new THREE.Vector2() } });
@@ -1327,7 +1330,7 @@ R3.postRender = function (scene, cam, bloom) {
   if (!this.postOn()) return false;
   let P; try { P = this.postMake(); } catch (e) { SET.fx = false; return false; }
   const r = this.rnd, pass = (m, to) => { P.q.material = m; r.setRenderTarget(to); r.clear(); r.render(P.qs, P.qc); };
-  r.setRenderTarget(P.rt); r.clear(); r.render(scene, cam);
+  r.setRenderTarget(P.rt); r.clear(); this.glowLin.value = 1; try { r.render(scene, cam); } finally { this.glowLin.value = 0; }
   P.bright.uniforms.tS.value = P.rt.texture; P.bright.uniforms.px.value.set(1 / P.w, 1 / P.h); pass(P.bright, P.a1);
   const bl = (src, tmp, w, h) => { P.blur.uniforms.tS.value = src.texture; P.blur.uniforms.dir.value.set(1 / w, 0); pass(P.blur, tmp); P.blur.uniforms.tS.value = tmp.texture; P.blur.uniforms.dir.value.set(0, 1 / h); pass(P.blur, src); };
   bl(P.a1, P.a2, P.a1.width, P.a1.height);
