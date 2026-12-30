@@ -3916,7 +3916,7 @@ function pdSgNightStep(dt) {
   if (M.sky && S.sky0) mix(S.sky0, S.warm ? C.sW : C.sD, C.sN, M.sky.material.color);
   // the lanterns: softer than they were (they lit the pale ground near white), and on High they glow instead, once it's dark
   for (const l of S.lan) l.l.intensity = l.g.visible && !(S.lantOff && l.offAt && G.time > l.offAt) ? 1.0 + 1.9 * k : 0;
-  root.userData.bloom = k > .45 ? .3 : 0;
+  root.userData.bloom = k > .45 ? .15 : 0;
   // the burning: a red cast over the fog and the sky, stronger at each stage (not once the island is quiet, S.warm)
   // (these colours are linear: a little goes a long way on screen, so the targets are dark)
   if (S.burn) { pdSgBurnStep(dt); const b = S.warm ? 0 : S.burn.k; if (!C.red) { C.red = new T.Color(.09, .018, .01); C.sR = new T.Color(.12, .02, .012); C.fl = new T.Color(1, .5, .25); }

@@ -1338,7 +1338,7 @@ void main(){ vec3 c = texture2D(tS, vUv).rgb + (texture2D(tA, vUv).rgb * 0.7 + t
 R3.postRender = function (scene, cam, bloom, enc) {
   if (!this.postOn()) return false;
   let P; try { P = this.postMake(); } catch (e) { SET.fx = false; return false; }
-  P.bright.uniforms.uTh.value.set(enc ? .8 : 1.2, enc ? 1.0 : 2.2); P.comp.uniforms.uDec.value = enc ? 1 : 0;
+  P.bright.uniforms.uTh.value.set(enc ? .93 : 1.2, enc ? 1.0 : 2.2); P.comp.uniforms.uDec.value = enc ? 1 : 0;
   const r = this.rnd, pass = (m, to) => { P.q.material = m; r.setRenderTarget(to); r.clear(); r.render(P.qs, P.qc); };
   let src = P.rt.texture;
   if (enc) {
