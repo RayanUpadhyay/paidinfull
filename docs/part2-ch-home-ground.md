@@ -244,13 +244,13 @@ As built (eight checkpoints):
   face.
 - **After the credits** (`pdPost`, after the end card; its own Skip, ending on a cut to black; `?pd=1&ch=4&cp=20`
   plays just this).
-  - **Vox wakes** (`pdPostVox`, `pdPostDxb`). Close on him lying on cracked desert stone in red light. He wakes, sits up,
-    gets slowly to his feet and looks round. One line: "…Leo?" He turns to the dark, and the camera pulls back in one
-    slow, continuous move of about 11 seconds (`pdPostCam`): his blocky figure alone on a broken street; then a Dubai
-    pulled apart round him; then the whole city as one torn island drifting in black space, with rubble going round
-    it; and at the very end, far past it, the last two Earths almost touching (Leo's, ordinary; the patchwork one, with one
-    small ordinary patch), a thin light where they nearly meet. Hold, then black. It's another universe's Dubai, one of
-    the worlds Ranger closed; Leo's Dubai is untouched. Eerie, not graphic: no bodies.
+  - **Vox wakes** (`pdPostVox`, `pdPostWorld`). Paid in Full's own Dubai, the first game's city, built from its own map
+    (`buildCity` through `pdDubaiBuild`, as the prologue's shot is), at night: the north quay of Deira Creek, the
+    water and both lit banks round him. Close on him lying on the paving. He wakes, sits up, gets slowly to his feet
+    and looks round the creek. Then he looks up, and the camera goes low behind him: Ranger's world, the site's (the
+    patchwork round its hub, and on the side facing Dubai its one ordinary Bangalore in its ring of water and
+    mountains), is huge in the sky over the far end of the creek and coming closer the whole time it's on screen.
+    One line: "…Leo?" Then black. Dubai is Leo's real home and untouched; nothing in it is broken.
   - **The holding cell, in detail** (`pdPostWukong`, `pdPostCell`, `pdWkFig`, now part of the ending). A Registry holding cell: pale panels, white seam-light,
     chains from the back wall to his wrists, the staff held as evidence in two clamps, three agents watching through
     the glass. From *Journey to the West*: the golden fillet on his brow cracks (white light through it); his fiery
@@ -262,10 +262,10 @@ As built (eight checkpoints):
     齐天大圣, Great Sage, Equal of Heaven (the four characters are an inline subset of Noto Serif SC, OFL). His
     figure is the site's chibi Wukong with limbs added, so its parts scale in stages (`PD_WKG`). No body
     horror, nothing graphic: silhouette, light and sound.
-  - Cheap: a few hundred instances at most (the drops, the rubble), plain boxes and canvases, no shadows. Reduced
-    motion: four still beats for the pull-back and one still per stage of the change, no flicker or shaking.
-    `tests/postcredits.js` plays Vox's scene to the end, checks that Vox, the island and the Spire are all in frame at
-    the end of the pull-back, and skips it; `tests/ending.js` plays the ending from checkpoint 8.
+  - Cheap: the city is Part 1's own, and the other world is one sphere and a canvas. Reduced motion: still shots
+    with no camera moves and no growth, and one still per stage of the change, no flicker or shaking.
+    `tests/postcredits.js` plays Vox's scene to the end, checks that Vox and the other world are both in frame in the
+    last shot, and skips it; `tests/ending.js` plays the ending from checkpoint 8.
 
 Controls: on a keyboard, WASD, the mouse to aim (left click fires, right click aims), R reloads, walking into the blocks takes cover,
 Shift sprints, C while sprinting slides, Space rolls (or jumps standing still), V shoves, 1 to 5 the powers. On a phone, a stick to move,

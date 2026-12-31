@@ -51,6 +51,10 @@ LOOK = '''
 @media (max-height:520px) and (orientation:landscape){#menu::before{left:93%}#menu::after{left:calc(93% - 40vw)}}
 @media (prefers-reduced-motion:reduce){.play .logo .pdw,#menu::before,#stampT .pdgap{animation:none!important}}
 '''
+# the Scenes list's replays: the black cover while a scene is set up, and no Restart in the pause menu during one
+LOOK += '''#pdRpCov{position:fixed;inset:0;background:#000;z-index:30;display:grid;place-items:center;color:rgba(255,255,255,.45);font:600 12px Barlow,sans-serif;letter-spacing:.2em;text-transform:uppercase}#pdRpCov.hide{display:none}
+body.pdrp [data-act="restart"]{display:none}.pbtn small{font-weight:500;opacity:.7}
+'''
 sub(r'</style>\s*</head>', LOOK + '</style>\n</head>')
 
 LOGO = '''<svg class="logo" viewBox="0 20 640 210" role="img" aria-label="Past Due">
@@ -75,6 +79,7 @@ MENU = '''<div id="menu" class="hide">
     <button class="mbtn" data-act="pdcont" id="mCont">Continue<small id="mContS"></small></button>
     <button class="mbtn" data-act="pdnew">New game<small id="mNewS"></small></button>
     <button class="mbtn" data-act="pdch">Chapters</button>
+    <button class="mbtn" data-act="pdscenes">Scenes</button>
   </div>
   <div class="mrow"><button class="mbtn" data-act="story">Story</button><button class="mbtn" data-act="controls">Controls</button><button class="mbtn" data-act="settings">Settings</button><button class="mbtn" data-act="install">Install</button></div>
   <div class="foot">Set in the world of rayanupadhyay.com</div>
