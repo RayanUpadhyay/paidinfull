@@ -671,6 +671,7 @@ function hideOverlays() { for (const id of ['menu', 'pause', 'fail', 'panel', 'c
 const PDAPP = typeof PD !== 'undefined' && !!document.querySelector('meta[name="pif-app"][content="pastdue"]');
 function showMenu() {
   if (typeof PD !== 'undefined') pdStop();
+  unlockPointer();   // a menu needs the cursor: a scene that locked it (a replay's playable part) mustn't keep it
   abortWaits(); AU.amb({}); if (AU.rad) AU.radio(0); G.run++; G.mode = 'menu'; G.level = null; G.card = null; G.scene = false; hideOverlays(); hideDlg();
   for (const id of ['phone', 'chap', 'skip']) $(id).classList.add('hide');
   document.body.classList.remove('cine', 'carded', 'paused'); document.body.classList.add('menu');
@@ -799,7 +800,8 @@ $('skip').addEventListener('click', e => { e.stopPropagation(); SKIP.on = true; 
 document.addEventListener('mousedown', e => {
   if (e.button === 0 && G.mode === 'play' && !G.paused && !G.scene && !G.card && fpOn() && !locked() && !IN.touch && !e.target.closest('button,.panel,#phone,#chap,#fail,#pause,#panel')) lockPointer();
 });
-document.addEventListener('pointerlockchange', () => { if (!locked() && G.mode === 'play' && !G.paused && !G.scene && !G.card && fpOn() && !IN.touch && !G.failed) togglePause(true); });
+document.addEventListener('pointerlockchange', () => { if (locked() && G.mode !== 'play') { unlockPointer(); return; }   // granted late, after the menu came up
+  if (!locked() && G.mode === 'play' && !G.paused && !G.scene && !G.card && fpOn() && !IN.touch && !G.failed) togglePause(true); });
 document.addEventListener('pointerdown', e => {
   AU.init();
   if (e.target.closest('.mbtn,.pbtn,.chb,.seg')) AU.sfx('press');

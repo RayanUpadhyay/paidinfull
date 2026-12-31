@@ -684,7 +684,7 @@ function buildMarina() {
   L.deco({ t: 'string', pts, cols: ['#ffe2a8', '#ffcf7a'], z: 44 });
   const pts2 = []; for (let i = 15; i <= 42; i += 1.5) pts2.push([i * T, 24.8 * T]);
   L.deco({ t: 'string', pts: pts2, cols: ['#ffe2a8', '#ffcf7a'], z: 44 });
-  L.deco({ t: 'sign', x: 30 * T, y: 25.6 * T, text: 'SERENADE', col: '#ffd59a', size: 16, z: 6 });
+  L.deco({ t: 'sign', x: 30 * T, y: 25.6 * T, text: 'SERENADE', col: '#e9dcc2', size: 9, z: 6, mount: 'paint', face: [0, 1] });
   // other boats
   for (let i = 0; i < 4; i++) L.deco({ t: 'boat', x: (4 + i * 1.2) * T, y: (12 + i * 5) * T, a: Math.PI / 2, L: 90, W: 28, lit: true });
   L.deco({ t: 'boat', x: 30 * T, y: 29 * T, a: 0, L: 200, W: 54, lit: true, roofc: '#26364d' });
@@ -820,8 +820,8 @@ function buildPort() {
   L.light(26.5 * T, 8.4 * T, 110, '#dfe6ff', .5);                   // the window side
   L.light(26.5 * T, 3.9 * T, 34, '#ffcf6a', .6);                    // gold on the passport
   L.light(19.5 * T, 6 * T, 46, '#ffb347', .5); L.light(24 * T, 5.5 * T, 46, '#ffb347', .55);   // amber: the archway, his door
-  L.deco({ t: 'sign', x: 21 * T, y: 9.9 * T, text: 'KESAR FREIGHT', col: '#ffb347', size: 20, z: 132, high: true });
-  L.deco({ t: 'sign', x: 24.4 * T, y: 4.6 * T, text: 'K. KESAR', col: '#ffb347', size: 8, z: 50, high: true });
+  L.deco({ t: 'sign', x: 21.5 * T, y: 10 * T, text: 'KESAR FREIGHT', col: '#ffb347', size: 14, z: 38, mount: 'wall', face: [0, 1] });   // on the office's front
+  L.deco({ t: 'sign', x: 24 * T, y: 4.5 * T, text: 'K. KESAR', col: '#ffb347', size: 5, z: 20, mount: 'wall', face: [-1, 0], style: 'plaque' });   // a plaque beside his door
   // the yard: two rows of containers with the amber lane (16-18) clear up the middle, the west road (10-11) clear
   // from the gate to the office, the lane along the fence (3-4) and the quay lane (21-24)
   const cc = ['#b23a2e', '#2e6fb2', '#d18a2b', '#3a8a5a', '#7a3fa0', '#c9c3b5', '#1f5f7a', '#a33f6b'];
