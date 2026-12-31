@@ -235,13 +235,11 @@ As built (eight checkpoints):
 - **Go back** (`e-sent`). He turns on Leo: "他们是人。 They were people." / "I didn't know." / "你没问。 You didn't ask."
   / "Wukong—" / "回去。 Go back." His staff comes down on the stone and the wind off it takes Leo up and away (a white
   fade).
-- **The summit** (`e-summit`, `pdSummit`, `pdPeakBuild`). Leo alone on the summit of the Far Range by the flag, at dusk.
-  Behind him Bangalore's lights across the water; ahead, far below, for the first time, the patchwork: lands of their
-  own colours round a hub, his kingdom's walls the nearest on the far side, and the far lands' silhouettes on the
-  horizon. A man in a pale mask walks up the ridge, unhurried, and stands beside him, looking out. "Good view." / "That isn't there. Past Bangalore there's just more country." / "Not past your Bangalore." (the first Leo knows he's on the other Earth) / "Who
-  are you?" (no answer) / "They're home. Asleep in their own beds." / "The people on the island." / "They won't
-  remember you." He turns the mask to Leo: "I will." Cut to black, then the end card. No monologue, no name, no
-  face.
+- **The summit** (`e-summit`, `pdSummit`, `pdPeakBuild`, `pdPeakClimb`). Fourteen shots, about 75 seconds. Leo comes to at dawn on the snow at base camp, at the foot of the Far Range, where the wind left him, and climbs (the player walks the first stretch): the halfway hut, where he turns and sees Bangalore on a turquoise sea with a line of buoys ("Since when is there a sea?"), a red and white tower with a turning beam on its skyline and no hills behind it ("Where's—"); high camp, where his phone shows a blue dot in the middle of water and No service ("That's not right."); then the summit and the flag, and below it, for the first time, the patchwork: terraces, a glowing jungle, a walled town ("That isn't there."). The wind drops. A click behind him: a man in a pale mask a step away, a long gun slung on his back and his hand on the sidearm at his hip (he never fires either). "It always has been." / "Who are you?" (no answer; he steps forward, Leo steps back, his heel at the edge, snow going over) / "You flew home." / "I landed." / "Not where you took off." / "There's no sea in Bangalore." / "Not in yours." / "Then where is mine?" / (he looks up, past Leo) "Close." … "Closer every day." / "Send me back." / Two fingers up: a diagram opens in the air and the flag stops mid-flap. "Get some sleep, Leo." It folds in on itself and he's gone; the flag moves again. Black. No monologue, no catchphrase, no name, no face.
+  The camps are ledges cut into the south face (`PD_CLIMB`, set on the mountain's own faces by `pdPeakSurf`), the
+  walk is `pdPeakWalk` (it walks on by itself if the player doesn't; a cut under reduced motion), the phone's map is
+  `pdPeakMap`, the diagram `pdPeakDiag`, and the tower and buoys are painted on the band (`PD_PEAK.tu`, `tv`). In the
+  dialogue box he's "The man in the mask".
 - **After the credits** (`pdPost`, after the end card; its own Skip, ending on a cut to black; `?pd=1&ch=4&cp=20`
   plays just this).
   - **Vox wakes** (`pdPostVox`, `pdPostWorld`). Paid in Full's own Dubai, the first game's city, built from its own map

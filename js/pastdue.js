@@ -28,7 +28,7 @@ const pdEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 /* ---------- Past Due's own title screen (the app at pastdue/index.html) ---------- */
 // the Android app's file, once it's published; until then the Install panel only offers the browser's install
 const PD_APK = null;
-const PD_CPNAME = [['The taxi', 'The taxi', 'The lobby', 'The lift', 'Floor 7', 'Home'], ['The knock', 'Hiding'], ['The bookshelf', 'The passage', 'Back to the fork'], ['The moon gate', 'Seams in the sky', 'Getting ready'], ['The barricades', 'Pushed back', 'The lookout', 'The last stand', 'The Assessor', 'Alone', 'The old way', 'Goodbye', 'The aftermath']];
+const PD_CPNAME = [['The taxi', 'The taxi', 'The lobby', 'The lift', 'Floor 7', 'Home'], ['The knock', 'Hiding'], ['The bookshelf', 'The passage', 'Back to the fork'], ['The moon gate', 'Seams in the sky', 'Getting ready'], ['The barricades', 'Pushed back', 'The lookout', 'The last stand', 'The Assessor', 'The far island', 'The seam', 'Goodbye', 'The aftermath']];
 function pdMenu() {
   const d = PD_SAVE(), mid = d.started && !d.done, ch = d.ch || 0;
   $('mCont').classList.toggle('hide', !mid);
@@ -58,7 +58,7 @@ function pdMenuAct(a) {
     case 'pdscenes': panel(pdScenesHTML()); return true;
     case 'pdscall': pdRpGo(PD_SCN.map(r => r[0])); return true;
     case 'story': panel('<h3>The story</h3><div class="sty"><p>You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Vox lets him stay the night in a quiet room on floor 7.</p><p>By morning the Registry has come for Leo’s file, and the only way out is through the moon gate behind the bookshelf, into Mandalink world, where Sun Wukong lives now.</p><p>Five chapters. Chapter 5, The Siege, is the last.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
-    case 'controls': panel('<h3>Controls</h3><div class="ctl"><div><h4>Keyboard and mouse</h4><p><kbd>WASD</kbd> walk · mouse to look (click to start) · <kbd>Shift</kbd> run<br><kbd>C</kbd> crouch · <kbd>E</kbd> use<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p><p><b>Chapter 5:</b> left click fire · right click aim · <kbd>R</kbd> reload · <kbd>Tab</kbd> or the wheel swaps guns · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> roll (jump if standing) · <kbd>C</kbd> slide while sprinting · <kbd>V</kbd> shove · <kbd>1</kbd>–<kbd>5</kbd> Wukong’s powers. In the fist fight: left click light, right click heavy, hold <kbd>Q</kbd> block, <kbd>Space</kbd> dodge, <kbd>E</kbd> grab.</p></div><div><h4>Touch</h4><p>Drag on the left half to walk and on the right half to look. <b>Sneak</b> crouches, <b>Action</b> uses. Tap to read on.</p><p>In Chapter 5: Fire (drag it to turn), Aim, Reload, Swap, Shove, Roll, Slide and Use on the right, and Wukong’s powers in a ring above them. In the fist fight they become Punch, Heavy, Block, Dodge and Grab.</p></div><div><h4>Controller</h4><p>Left stick walk · right stick look · <b>A</b> use · <b>B</b> crouch · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>'); return true;
+    case 'controls': panel('<h3>Controls</h3><div class="ctl"><div><h4>Keyboard and mouse</h4><p><kbd>WASD</kbd> walk · mouse to look (click to start) · <kbd>Shift</kbd> run<br><kbd>C</kbd> crouch · <kbd>E</kbd> use<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p><p><b>Chapter 5:</b> left click fire · right click aim · <kbd>R</kbd> reload · <kbd>Tab</kbd> or the wheel swaps guns · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> dodge (a roll, or a jump if standing) · <kbd>C</kbd> slide while sprinting · <kbd>V</kbd> shove · <kbd>1</kbd>–<kbd>5</kbd> Wukong’s powers. In the fist fight: left click light, right click heavy, hold <kbd>Q</kbd> block, <kbd>Space</kbd> dodge, <kbd>E</kbd> grab.</p></div><div><h4>Touch</h4><p>Drag on the left half to walk and on the right half to look. <b>Sneak</b> crouches, <b>Action</b> uses. Tap to read on.</p><p>In Chapter 5: Fire (drag it to turn), Aim, Reload, Swap, Shove, Dodge, Slide and Use on the right, and Wukong’s powers in a ring above them. In the fist fight they become Punch, Heavy, Block, Dodge and Grab.</p></div><div><h4>Controller</h4><p>Left stick walk · right stick look · <b>A</b> use · <b>B</b> crouch · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>'); return true;
     case 'settings': {
       const row = (k, l) => `<label class="tog" tabindex="0"><span>${l}</span><input type="checkbox" data-set="${k}" ${SET[k] ? 'checked' : ''}><i></i></label>`;
       const seg = R3.ok ? ['auto', 'low', 'medium', 'high'].map(k => `<button class="seg ${R3.pref === k ? 'on' : ''}" data-gfx="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('') : '';
@@ -102,7 +102,7 @@ const PD_SCN = [
   ['c4-wukong', 4, 'Sun Wukong', 3, 0], ['c4-tag', 4, 'Caught', 3, 0], ['c4-review', 4, 'Your file is under review', 3, 1], ['c4-freeze', 4, 'The freezing spell', 3, 1],
   ['c4-eyes', 4, 'Fiery golden eyes', 3, 2], ['c4-staff', 4, 'The staff bridge', 3, 2], ['c4-lookout', 4, 'Seventy-two transformations', 3, 2],
   ['c5-dusk', 5, 'The ring road at dusk', 4, 0], ['c5-seams', 5, 'Too many seams', 4, 1], ['c5-far', 5, 'The far island', 4, 2], ['c5-hub', 5, 'The last stand', 4, 3],
-  ['c5-vance', 5, 'Assessor Vance', 4, 4], ['c5-noted', 5, 'Noted', 4, 4], ['c5-voxtaken', 5, 'They take Vox', 4, 4], ['c5-file', 5, 'His file', 4, 5], ['c5-down', 5, 'Zero', 4, 5],
+  ['c5-vance', 5, 'Assessor Vance', 4, 4], ['c5-takeoff', 5, 'He takes off', 4, 4], ['c5-seam', 5, 'The seam', 4, 6], ['c5-noted', 5, 'Noted', 4, 6], ['c5-voxtaken', 5, 'They take Vox', 4, 6], ['c5-file', 5, 'His file', 4, 6], ['c5-down', 5, 'Zero', 4, 6],
   ['c5-badge', 5, 'File escalated', 4, 7], ['c5-run', 5, 'Go, go', 4, 7], ['c5-grip', 5, 'The grip', 4, 7], ['c5-rim', 5, 'At the rim', 4, 7],
   ['e-cell', 6, 'A holding cell', 4, 8], ['e-wake', 6, 'Who they were', 4, 8], ['e-sent', 6, 'Go back', 4, 8], ['e-summit', 6, 'The summit', 4, 8],
   ['p-vox', 7, 'Vox wakes', 4, 20]
@@ -3051,7 +3051,7 @@ body.sg.touch #pdHint{display:none}
   for (const id of ['sgLow', 'sgHurt']) { const d = document.createElement('div'); d.id = id; document.body.appendChild(d); }
   // the phone's buttons: Fire, Aim, Reload, Shove, Roll, Slide and Use (cover is just walking into the blocks)
   const tb = document.createElement('div'); tb.id = 'sgTb'; tb.className = 'hide';
-  const B = [['fire', 'Fire', 78, 14, 18], ['aim', 'Aim', 58, 100, 20], ['shove', 'Shove', 54, 164, 22], ['reload', 'Reload', 56, 20, 104], ['roll', 'Roll', 54, 84, 92], ['slide', 'Slide', 48, 22, 168], ['use', 'Use', 48, 78, 156], ['hol', 'Holster', 48, 134, 214]];
+  const B = [['fire', 'Fire', 78, 14, 18], ['aim', 'Aim', 58, 100, 20], ['shove', 'Shove', 54, 164, 22], ['reload', 'Reload', 56, 20, 104], ['roll', 'Dodge', 54, 84, 92], ['slide', 'Slide', 48, 22, 168], ['use', 'Use', 48, 78, 156], ['hol', 'Holster', 48, 134, 214]];
   tb.innerHTML = B.map(([k, l, s, r, b]) => `<button data-sg="${k}" class="${k === 'fire' ? 'fire' : ''}" style="width:${s}px;height:${s}px;right:calc(${r}px + var(--sr,0px));bottom:calc(${b}px + var(--sb,0px))"><span>${l}</span></button>`).join('');
   document.body.appendChild(tb);
   const S = PD.sg, LK = new Map();
@@ -3179,6 +3179,7 @@ function pdSgStaffSet(g, ax, ay, az, bx, by, bz, k) {
 function pdPlatSunk(p) {
   const S = PD.sg; if (!S || !S.on) return false;
   if (p.deg === 30 && S.voxSunk) return true;
+  if (p.deg != null && (p.deg === S.vfGone || (p.deg === S.vfTorn && p.r < 1))) return true;
   const lv = S.decay || 0; if (!lv || p.hole) return false;
   const r = p.ax !== undefined ? Math.hypot((p.ax + p.bx) / 2, (p.az + p.bz) / 2) : Math.hypot(p.x, p.z);
   return r > 27 || (lv >= 2 && r >= 14.5);
@@ -3186,7 +3187,7 @@ function pdPlatSunk(p) {
 function pdOkBase(x, z) {
   if (PD_MLP.some(p => pdOnPlat(x, z, p) && !pdPlatSunk(p)) || (pdOnPlat(x, z, PD_FAR) && !pdPlatSunk(PD_FAR))) return true;
   if (PD.ml && PD.ml.staffK > .99 && pdOnPlat(x, z, PD_STAFF)) return true;
-  const S = PD.sg; return !!(S && S.br.some(b => pdOnPlat(x, z, b)));
+  const S = PD.sg; return !!(S && (S.br.some(b => pdOnPlat(x, z, b)) || pdVfGround(x, z)));
 }
 function pdSgCan(ax, az, bx, bz) {
   const d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / .2)); let gap = 0;
@@ -3235,6 +3236,7 @@ function pdSgRoute(ax, az, tx, tz) {
 function pdSgBlocked(x, z) {
   const S = PD.sg; if (!S || !S.on) return false;
   for (const s of S.sealed) if (Math.hypot(x - s.x, z - s.z) < .62) return true;
+  if (S.vf && S.vf.anc) for (const a of S.vf.anc) if (a.on && Math.hypot(x - a.x, z - a.z) < .4) return true;
   for (const w of S.walls) if (w.on && pdSegD(x, z, w) < .35) return true;
   return false;
 }
@@ -3283,6 +3285,8 @@ function pdSgReset(o) {
   }, o || {});
   for (const k of ['vgWall', 'vgRing', 'vgRingW']) if (S[k]) S[k].visible = false;
   for (const q of S.sinks || []) q.g.visible = false; S.sinks = [];
+  S.vf = null; S.vfTorn = S.vfGone = null; S.vfSt = null; pdIslReset(); if (S.vfG) { S.vfG.traverse(o => { if (o !== S.vfG && o.parent === S.vfG) o.visible = false; }); S.vfM.seam.to = S.vfM.seam.k = 0; S.vfM.seam.l.intensity = 0; }
+  S.vfTold1 = S.vfTold2 = S.vfTold3 = S.vfTold4 = S.vfTold5 = S.vfTold6 = S.vfTold7 = 0;
   S.g = { rifle: { mag: 40, res: 240 } }; S.topT = 0;
   PD.stampT = 0; PD.hop = null; S.firePrev = true;
   pdSgShow(true);
@@ -3340,7 +3344,7 @@ function pdSgStep(dt) {
   }
   pdSgAgents(dt, busy);
   if (S.mode === 'gun') { pdSgWukong(dt, busy); pdSgVox(dt, busy); }
-  if (S.boss) pdVgStep(dt, busy);
+  if (S.boss) (S.boss.vf ? pdVfStep : pdVgStep)(dt, busy);
   pdSgHz(dt, busy);
   pdSgFx(dt);
   pdSgVMStep(dt);
@@ -3509,6 +3513,7 @@ function pdSgPower(i) {
     if (S.boss && !S.boss.out) { const B = S.boss, d = Math.hypot(B.x - PD.x, B.z - PD.z); if (d < 13) { B.frz = 2.2; n++; } }
     wsay('定！', 'Dìng!'); AU.sfx('stamp', .6); pdFlash(); if (!n) toast('Nobody in front of you to freeze', 1.6); return true;
   }
+  if (i === 1 && S.vf && S.vf.ph === 3 && S.boss && S.boss.shield) return pdVfStaff();
   if (i === 1 && S.leoStaff) return pdVgStaff();
   if (i === 1) {
     // a Sealed gap near Leo: the staff bridges it; otherwise it sweeps the lane in front of him
@@ -3797,7 +3802,7 @@ function pdSgWukong(dt, busy) {
   if (S.wk.mode === 'follow') {
     const tx = PD.x - fz * 1.7 - fx * .4, tz = PD.z + fx * 1.7 - fz * .4;
     if (Math.hypot(W.x - tx, W.z - tz) > 1.4) { W.tgt = [tx, tz]; W.sp = 7; } W.face = null;
-    if (S.wkT <= 0 && S.boss && !S.boss.out && !S.boss.dead) { S.wk.mode = 'boss'; S.wkT = 4.4; }
+    if (S.wkT <= 0 && S.boss && !S.boss.out && !S.boss.dead && !S.boss.shield && !(S.boss.alt > 1)) { S.wk.mode = 'boss'; S.wkT = 4.4; }
     else if (S.wkT <= 0 && !S.boss) {
       let best = null, bd = 8; for (const a of pdSgLive()) { if (a.st !== 'go' || a.far) continue; const d = Math.hypot(a.x - PD.x, a.z - PD.z); if (d < bd) { bd = d; best = a; } }
       if (best) { S.wk.mode = 'strike'; S.wk.a = best; } else S.wkT = .5;
@@ -4183,7 +4188,8 @@ function pdVgPose(dt) {
 }
 // Leo's shots: while he's down behind cover, they hit the cover
 function pdVgRay(r) {
-  const S = PD.sg, B = S.boss; if (!B || B.out || B.dead || B.cr > .6) return null;
+  const S = PD.sg, B = S.boss; if (B && B.vf) return pdVfRay(r, B.out || B.dead || B.shield || (B.st === 'seam' && B.t > .35) ? null : pdVfBody(r, B));
+  if (!B || B.out || B.dead || B.cr > .6) return null;
   if (B.sealed && S.vgWall && r.d[2] < -.05) { const t = (S.vgWall.position.z - r.o[2]) / r.d[2], x = r.o[0] + r.d[0] * t, y = r.o[1] + r.d[1] * t; if (t > 0 && Math.abs(x - S.vgWall.position.x) < 1.5 && y < 2.7) return { t, boss: 1, part: 'seal' }; return null; }
   const gy = pdMlGround(B.x, B.z) - B.cr * .42; let best = null;
   for (const [part, hy, rr] of [['head', 1.68, .15], ['body', 1.32, .28], ['body', .98, .26], ['body', .55, .22]]) { const t = pdRaySph(r, [B.x, gy + hy, B.z], rr); if (t > 0 && (!best || t < best.t)) best = { t, boss: 1, part }; }
@@ -4191,12 +4197,15 @@ function pdVgRay(r) {
 }
 function pdVgHit(h, dmg, r) {
   const S = PD.sg, B = S.boss, p = [r.o[0] + r.d[0] * h.t, r.o[1] + r.d[1] * h.t, r.o[2] + r.d[2] * h.t];
+  if (h.part === 'anc') { pdVfAnc(h.i, 1); return; }
   if (h.part === 'seal') { pdSgShard(p[0], p[1], p[2], 2, 0xdfeaff); AU.sfx('buzz', .2); if (!S.sealTold) { S.sealTold = 1; bark('leo', 'Nothing gets through that.', 2.6); } return; }
   pdVgDmg(dmg * (h.part === 'head' ? 1.4 : 1)); pdSgShard(p[0], p[1], p[2], 3, 0xfff1d6);
 }
-function pdVgDmg(d) { const B = PD.sg.boss; if (!B || B.out || B.dead || B.iv > 0) return; B.hp = Math.max(B.floor || 0, B.hp - Math.min(PD_VG.cap, d * PD_VG.hk)); B.iv = PD_VG.iv; B.hits = (B.hits || 0) + 1; B.flash = .12; AU.sfx('hit', .5); if (B.hp <= 0) B.dead = true; }
+function pdVgDmg(d) { const B = PD.sg.boss; if (!B || B.out || B.dead || B.iv > 0 || B.shield) return; const mul = B.vf ? pdVfMul(B) : 1; B.hp = Math.max(B.floor || 0, B.hp - Math.min(PD_VG.cap * mul, d * PD_VG.hk * mul)); B.iv = PD_VG.iv; B.hits = (B.hits || 0) + 1; B.flash = .12; AU.sfx('hit', .5); if (B.hp <= 0) B.dead = true; }
+const PD_VF_SUB = { aim: 'Red line: step out of it', fire: 'Red line: step out of it', reload: 'Reloading: hit him now', fan: 'The fan: jump or slide over the bar', sweep: 'The fan: jump or slide over the bar', seam: 'White crack: he comes out there', dive: 'The ring: get out of it', ground: 'Stuck: hit him now', rain: 'Rows: stand in one that’s landed', call: 'Two agents', stun: 'Frozen: hit him now', fall: 'Down', down: 'Down' };
 function pdVgBar() {
   const S = PD.sg, B = S.boss;
+  if (B.vf) { const V = S.vf, sub = V.ph === 3 && B.shield ? 'Shielded: ' + (3 - V.broken) + (3 - V.broken === 1 ? ' anchor left' : ' anchors left') : V.ph === 'br' ? (V.str ? 'Strafing the bridge' : 'Over the far island') : V.ph === 'st' ? 'The stones: wait for each ring' : PD_VF_SUB[B.st] || ''; return { k: B.hp / B.max, name: 'Assessor Vance', sub }; }
   const sub = B.st === 'pulse' ? 'The seam’s flaring: get behind a block' : B.sl ? 'The ring: off that block' : B.st === 'aim' ? 'Aiming: get down' : B.sealed ? (S.leoStaff ? 'Sealed: shut the seam with the staff' : 'Sealed') : B.st === 'stun' || B.st === 'reseal' ? 'Open: now' : B.cr > .6 ? 'In cover' : 'Out of cover: now';
   return { k: B.hp / B.max, name: 'Assessor Vance', sub };
 }
@@ -4304,6 +4313,377 @@ function pdSgWallStep(dt) { for (const w of PD.sg.walls) if (w.on) { w.t -= dt; 
 /* ---------- Chapter 5: the script ---------- */
 const pdN = n => Math.max(1, Math.round(n * pdDiff().n));
 // a queue of agents from a few seams: count of each kind, spread over the spots, a gap apart
+/* ---------- Assessor Vance: three islands, three phases ----------
+   No cover and no ducking: Leo dodges (a sidestep, a slide, a jump) and hits back while Vance is open. One attack at a
+   time, each with its own colour, sound and shape, and always a warning first:
+   - the hub, on foot: his burst (a red line that follows Leo, then locks for a moment before three shots: step out of
+     it), his sweep (an orange fan on the ground that turns towards Leo, then a bar runs across it: jump or slide over
+     it) and his seam step (a white crack where he'll come out). After a burst he reloads and the slate on his arm
+     flashes: that's when hits count most (B.open);
+   - the staff bridge: Wukong's staff across to the far island, and Vance strafing it from the air (amber marks along it,
+     landing one after another from the far end; there are gaps between them). A hit knocks Leo off, and he's put back
+     at the start of the bridge;
+   - the far island, in the air: a dive (an orange ring that grows, then he slams down and is stuck for 2 s), rain (amber
+     rows crossing the island one at a time: stand in one that's landed) and, once, two agents. Wukong's freeze drops him;
+   - the stepping stones to the seam island, each dropping in turn after a red ring;
+   - the seam island: he hangs shielded in front of a huge seam that three anchors hold open, and his violet beam turns
+     round the island at waist height (jump or slide over it), a little faster for each anchor Leo breaks (shoot them,
+     or Wukong's staff, 2). The last one drops his shield and him;
+   - after Noted and his file, the last of him on the hub, alone, as on foot before.
+   Falling never fails you, and losing goes back to the start of the phase (its checkpoint). Reduced motion keeps every
+   warning; it only drops the shake and the flashes. */
+const PD_VF = { rim: 4.2, open: 1.5, hiK: 2, loK: .55, alt: 4.6, last: .1 };
+const PD_VF_FAR = pdPolar(-90, 11.5), PD_VF_SEAM = pdPolar(-150, 11.5);
+// the stepping stones from the far island to the seam island (centres along the line between them)
+const PD_VF_ST = [4, 5.75, 7.5].map(t => { const dx = PD_VF_SEAM[0] - PD_VF_FAR[0], dz = PD_VF_SEAM[1] - PD_VF_FAR[1], L = Math.hypot(dx, dz); return { x: PD_VF_FAR[0] + dx / L * t, z: PD_VF_FAR[1] + dz / L * t, r: .55 }; });
+const pdVfLast = () => Math.round(PD_VG.hp * PD_VF.last);
+const pdVfDodging = () => { const v = PD.sg.mv; return !!(v && (v.k === 'roll' || v.k === 'jump' || v.k === 'slide')); };
+// how long his warnings last: never under 0.8 s, longer on the easier settings
+const pdVfTw = (base) => Math.max(.8, base * pdDiff().tele / .55);
+// the pieces of a radical island (and of the stones on its spoke) from the exported scene, to sink it
+function pdIslPieces(deg) {
+  const S = PD.sg, M = PD.ml, F = PD.ruf, T = R3.T3; S.isk = S.isk || {}; if (S.isk[deg]) return S.isk[deg];
+  const skip = new Set([F && F.e && F.e.o, M.decoy && M.decoy.o, M.wk.o, S.ve && S.ve.o, S.crack, S.vfG, ...(S.ag || []).map(a => a.e.o), ...(S.grab || []).map(g => g.e.o), ...(S.crates || []).map(c => c.g)].filter(Boolean));
+  const ic = pdPolar(deg, 11.5), st = [pdPolar(deg, 6.1), pdPolar(deg, 7.5)], bb = new T.Box3(), c = new T.Vector3(), sz = new T.Vector3(), L = S.isk[deg] = [];
+  M.root.updateMatrixWorld(true);
+  // the exported island (the fight's own things in S.root come and go by themselves; its fires are handled below)
+  for (const o of M.root.children) {
+    if (skip.has(o) || o === S.root || !(o.isMesh || o.isGroup || o.isSprite) || o.isInstancedMesh) continue; const u = o.userData || {}; if (u.home || u.mldoor || u.mk) continue;
+    bb.setFromObject(o); if (bb.isEmpty()) continue; bb.getCenter(c); bb.getSize(sz); if (Math.max(sz.x, sz.z) > 8) continue;
+    const isSt = st.some(p => Math.hypot(c.x - p[0], c.z - p[1]) < .9);
+    if (Math.hypot(c.x - ic[0], c.z - ic[1]) < 3.7 || isSt) L.push({ o, y0: o.position.y, rx0: o.rotation.x, rz0: o.rotation.z, v0: o.visible, st: isSt });
+  }
+  return L;
+}
+// k: 0 where it was, 1 gone under; only the stones on its spoke with `st`
+function pdIslSink(deg, k, st) {
+  const S = PD.sg, ic = pdPolar(deg, 11.5);
+  if (!st && S.burn && k > .02) for (const it of S.burn.items) if (it.vf == null && Math.hypot(it.o.position.x - ic[0], it.o.position.z - ic[1]) < 3.7) { it.vf = it.lv; it.lv = 99; it.o.visible = false; }
+  for (const q of pdIslPieces(deg)) { if (st && !q.st) continue; const d = k * k * 30; q.o.position.y = q.y0 - d; q.o.rotation.x = q.rx0 + k * .12; q.o.rotation.z = q.rz0 - k * .08; q.o.visible = k < 1 && q.v0; }
+}
+function pdIslReset() { const S = PD.sg; if (!S) return; if (S.burn) for (const it of S.burn.items) if (it.vf != null) { it.lv = it.vf; it.vf = null; } if (!S.isk) return; for (const L of Object.values(S.isk)) for (const q of L) { q.o.position.y = q.y0; q.o.rotation.x = q.rx0; q.o.rotation.z = q.rz0; q.o.visible = q.v0; } }
+// everything the fight draws: the fan, the crack, the slate, the rows, the strafe marks, the stones, the anchors, his
+// shield, the beam, the big seam and the light down his back
+function pdVfMesh() {
+  const S = PD.sg, T = R3.T3; if (S.vfG) return S.vfG;
+  const g = S.vfG = new T.Group(); S.root.add(g);
+  const flat = (geo, col, op) => { const m = new T.Mesh(geo, pdMat('MeshBasicMaterial', { color: col, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; R3.ahead(m.material, 4); return m; };
+  const glow = (col, op) => pdMat('MeshBasicMaterial', { color: col, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending });
+  // the fan: 6.5 m, 63°, pointing along +x of its group; the bar that runs across it
+  const fan = new T.Group(); fan.add(flat(new T.CircleGeometry(6.5, 28, -.55, 1.1), 0xff7a2a, .3));
+  const barP = new T.Group(), bar = new T.Mesh(new T.BoxGeometry(6.5, .1, .14), glow(0xffa05a, .95)); bar.position.set(3.25, .08, 0); barP.add(bar); fan.add(barP); fan.visible = false; g.add(fan);
+  // the crack: a jagged white line on the ground and a ring round it
+  const crack = new T.Group(), cm = glow(0xeef4ff, .9);
+  [[-.9, .1, .5, .5], [-.45, -.1, .55, -.6], [0, .05, .5, .7], [.45, -.05, .55, -.5], [.9, .1, .45, .4]].forEach(([x, z, l, a]) => { const s = new T.Mesh(new T.BoxGeometry(l, .03, .06), cm); s.position.set(x, .04, z); s.rotation.y = a; crack.add(s); });
+  const cr = flat(new T.RingGeometry(1.15, 1.25, 40), 0xeef4ff, .7); cr.position.y = .03; crack.add(cr); crack.visible = false; g.add(crack);
+  // rows of rain: five strips across the far island
+  const rows = []; for (let i = 0; i < 5; i++) { const m = flat(new T.PlaneGeometry(6.2, .95), 0xffb02a, 0); m.visible = false; g.add(m); rows.push(m); }
+  // strafe marks on the bridge
+  const marks = []; for (let i = 0; i < 4; i++) { const m = flat(new T.CircleGeometry(.42, 24), 0xffb02a, 0); m.visible = false; g.add(m); marks.push(m); }
+  // the stones: plain stone like the island's own, their tops at the ground
+  const sm = pdMat('MeshStandardMaterial', { color: 0x9a9182, roughness: .95 }), stones = PD_VF_ST.map(p => { const m = new T.Mesh(new T.CylinderGeometry(.55, .42, .5, 18), sm); m.position.set(p.x, -.25, p.z); m.visible = false; g.add(m); return m; });
+  // the anchors: a dark post with a glowing crystal, and a thread of light from it to the seam
+  const am = pdMat('MeshStandardMaterial', { color: 0x2b2d31, roughness: .5, metalness: .6 }), cm2 = glow(0xbfe6ff, .95);
+  const anc = [0, 1, 2].map(() => { const a = new T.Group(); const p = new T.Mesh(new T.CylinderGeometry(.16, .24, 1.1, 10), am); p.position.y = .55; a.add(p); const c = new T.Mesh(new T.OctahedronGeometry(.3, 0), cm2); c.position.y = 1.35; a.add(c); a.userData.c = c; a.visible = false; g.add(a); const th = new T.Mesh(new T.CylinderGeometry(.02, .02, 1, 5, 1, true), glow(0xbfe6ff, .45)); th.visible = false; g.add(th); a.userData.th = th; return a; });
+  const shield = new T.Mesh(new T.SphereGeometry(1.35, 24, 16), glow(0xdfeaff, .2)); shield.visible = false; g.add(shield);
+  const beamP = new T.Group(), beam = new T.Mesh(new T.BoxGeometry(3.4, .09, .09), glow(0xb48cff, .95)); beam.position.x = 1.7; beamP.add(beam); beamP.visible = false; g.add(beamP);
+  const seam = pdSeam(0, 0, 0, 3.4, g);
+  Object.assign(S, { vfM: { fan, barP, crack, rows, marks, stones, anc, shield, beamP, seam } });
+  return g;
+}
+// the light down his back while he flies, and the slate on his left arm
+function pdVfGear(e) {
+  if (e.vfBack) return; const T = R3.T3, gl = pdMat('MeshBasicMaterial', { color: 0xdfeaff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending });
+  e.vfBack = []; for (const z of [-.09, .09]) { const s = new T.Mesh(new T.BoxGeometry(.012, .46, .03), gl); s.position.set(-.17, 1.32, z); e.body.add(s); e.vfBack.push(s); }
+  const sl = new T.Mesh(new T.BoxGeometry(.13, .02, .09), pdMat('MeshBasicMaterial', { color: 0x3a3a3a })); sl.position.set(0, .02, 0); sl.scale.setScalar(1 / (M8 * e.o.scale.x)); e.arms[0].hd.add(sl); e.vfSlate = sl;
+}
+function pdVfStart(ph, x, z, hp) {
+  const S = PD.sg, B = pdVgStart(x, z, hp); B.vf = 1; B.cr = 0; B.st = 'walk'; B.t = 0; B.cd = 1.6; B.alt = 0; B.ang = Math.atan2(z, x) * 180 / Math.PI; B.open = 0; B.last = '';
+  pdVfMesh(); pdVfGear(S.ve);
+  S.vf = { ph, atk: null, called: 0, broken: 0, bAng: 0, bIv: 0, strT: 1, beep: 0, c: ph === 4 ? PD_VF_SEAM : [0, 0], rim: ph === 4 ? 2 : PD_VF.rim };
+  return B;
+}
+// a hit counts more while he's open (reloading, stuck after a dive, frozen), less otherwise; nothing through his shield
+function pdVfMul(B) { return B.open > 0 ? PD_VF.hiK : PD_VF.loK; }
+function pdVfClear() {
+  const S = PD.sg, M = S.vfM, V = S.vf; if (!M) return;
+  M.fan.visible = false; M.crack.visible = false; M.rows.forEach(r => { r.visible = false; }); M.marks.forEach(m => { m.visible = false; });
+  if (V) V.atk = null; if (S.ve) { S.ve.beam.visible = false; S.ve.tell.material.opacity = 0; }
+}
+// the next attack: never the same one twice in a row, except his burst
+function pdVfPick(B, list) { const ok = list.filter(([k]) => k === 'burst' || k !== B.last), W = ok.reduce((s, [, w]) => s + w, 0); let r = Math.random() * W; for (const [k, w] of ok) if ((r -= w) <= 0) return k; return ok[0][0]; }
+function pdVfStep(dt, busy) {
+  const S = PD.sg, B = S.boss, e = S.ve, V = S.vf; if (!B || !e || !V) return;
+  const D = pdDiff(); B.flash = Math.max(0, B.flash - dt); B.iv = Math.max(0, (B.iv || 0) - dt); B.open = Math.max(0, B.open - dt); V.bIv -= dt;
+  if (!busy && !B.out && !B.dead) {
+    if (B.frz > 0) {
+      // Wukong's freeze: whatever he was doing stops, and in the air he drops to the ground for a moment
+      B.frz -= dt; if (V.atk) pdVfClear(); B.st = 'stun'; B.open = Math.max(B.open, .3);
+      if (B.alt > 0) B.alt = Math.max(0, B.alt - dt * 9);
+      if (B.frz <= 0) { B.st = V.ph === 2 ? 'rise' : 'walk'; B.t = 0; B.cd = 1.2; }
+    } else if (V.ph === 1 || V.ph === 4) pdVf1(dt, B, D);
+    else if (V.ph === 'br') pdVfBridge(dt, B, D);
+    else if (V.ph === 2) pdVf2(dt, B, D);
+    else if (V.ph === 'st') pdVfStones(dt, B, D);
+    else if (V.ph === 3) pdVf3(dt, B, D);
+    if (V.ph === 4 && B.hp <= 0) B.dead = true;
+  }
+  pdVfFall();
+  pdVgFx(dt, busy);
+  if (B.out) { pdSeamStep(S.vfM.seam, dt); return; }
+  pdVgPose(dt);
+  // in the air: legs together, arms out, and the frame's seams lit down his back
+  const fly = Math.min(1, B.alt / 1.2), sk = (V.ph === 1 || V.ph === 4) && B.st === 'seam' ? Math.max(.001, 1 - Math.min(1, B.t / .35)) : 1;
+  e.o.position.y += B.alt + (fly > 0 && !RM ? Math.sin(G.time * 2) * .12 * fly : 0); e.o.scale.setScalar((e.o.userData.s0 || (e.o.userData.s0 = e.o.scale.x)) * sk); e.o.visible = sk > .01 && !(B.st === 'seam' && B.t > .35 && B.t < B.tw);
+  if (fly > 0) { e.legs[0].rotation.z = e.legs[1].rotation.z = -.15 * fly; if (B.st !== 'stun') { e.arms[0].a.rotation.z = .9; } e.body.rotation.z = .15 * fly; }
+  for (const s of e.vfBack) s.material.opacity = Math.max(fly, B.st === 'lift' ? 1 : 0) * (RM ? .9 : .7 + Math.sin(G.time * 9) * .2);
+  e.vfSlate.material.color.setHex(B.open > 0 && (RM || Math.sin(G.time * 18) > -.3) ? 0xffd36a : 0x3a3a3a);
+  const M = S.vfM; M.shield.visible = !!B.shield && !B.out; if (B.shield) { M.shield.position.set(B.x, pdMlGround(B.x, B.z) + B.alt + 1.1, B.z); M.shield.material.opacity = RM ? .22 : .18 + Math.sin(G.time * 3) * .05; }
+  pdSeamStep(M.seam, dt);
+}
+// Leo off the stones or the bridge: back to where that crossing starts, unhurt
+function pdVfFall() {
+  const S = PD.sg, V = S.vf; if (!V || PD.hop || !PD.free || G.scene) return;
+  if ((V.ph === 'st' || V.ph === 'br') && !pdOkBase(PD.x, PD.z)) pdVfBack(V.ph === 'st' ? 'The stone went. Back to the start' : 'Knocked off. Back to the start of the bridge');
+}
+function pdVfBack(msg) {
+  const S = PD.sg, V = S.vf, fd = $('fade'); S.mv = null; PD.hop = null; AU.sfx('whoosh', .5);
+  const [x, z, tx, tz] = V.ph === 'st' ? [...pdVfStStart(), PD_VF_SEAM[0], PD_VF_SEAM[1]] : [...pdPolar(-90, 4.1), PD_VF_FAR[0], PD_VF_FAR[1]];
+  if (!RM) { fd.classList.add('on'); setTimeout(() => fd.classList.remove('on'), 350); }
+  pdFree(x, z, Math.atan2(-(tx - x), -(tz - z))); toast(msg, 2.2);
+}
+const pdVfStStart = () => { const dx = PD_VF_SEAM[0] - PD_VF_FAR[0], dz = PD_VF_SEAM[1] - PD_VF_FAR[1], L = Math.hypot(dx, dz); return [PD_VF_FAR[0] + dx / L * 2.4, PD_VF_FAR[1] + dz / L * 2.4]; };
+// phase 1 (and the last of him, phase 4): on foot round the hub's rim
+function pdVf1(dt, B, D) {
+  const S = PD.sg, V = S.vf, M = S.vfM, e = S.ve, hand = () => pdWp(e.arms[1].hd), [cx, cz] = V.c, rim = V.rim; B.t += dt;
+  if (B.st === 'walk' || B.st === 'stun') {
+    // he keeps to the rim, round towards the far side of the hub from Leo (on the seam island, to Leo's side instead,
+    // so the island's tablet in the middle isn't between them)
+    B.st = 'walk'; const lp = Math.atan2(PD.z - cz, PD.x - cx) * 180 / Math.PI, la = V.ph === 4 ? lp + (((B.ang - lp + 540) % 360) - 180 >= 0 ? 95 : -95) : lp + 180, d = ((la - B.ang + 540) % 360) - 180, step = Math.sign(d) * Math.min(Math.abs(d), PD_VG.sp * D.vs * dt / rim * 57.3);
+    if (Math.abs(d) > 25) { B.ang += step; B.walk += dt * 8; const [px, pz] = pdPolar(B.ang, rim), nx = cx + px, nz = cz + pz; B.yaw = pdYaw(nx - B.x, nz - B.z); B.x = nx; B.z = nz; B.st = 'move'; }
+    B.cd -= dt;
+    if (B.cd <= 0) {
+      const k = pdVfPick(B, [['burst', 3], ['sweep', 1.5], ['seam', 1.2]]); B.last = k; B.t = 0; V.atk = k;
+      if (k === 'burst') { B.st = 'aim'; B.tw = pdVfTw(1.3); B.lock = null; AU.voice(330, B.tw, 'triangle', .035, 660); if (!S.vfTold1++) pdBark('Red line: step out of it before it fires', 3.2); }
+      else if (k === 'sweep') { B.st = 'fan'; B.tw = pdVfTw(1.1); M.fan.visible = true; M.barP.visible = false; M.fan.position.set(B.x, pdMlGround(B.x, B.z) + .05, B.z); M.fan.rotation.y = pdYaw(PD.x - B.x, PD.z - B.z); AU.voice(150, B.tw, 'sawtooth', .03, 300); if (!S.vfTold2++) pdBark('The fan: jump or slide over the bar', 3.2); }
+      else {
+        // his seam step: the crack shows where he'll come out, on the rim, to one side of Leo
+        const la2 = Math.atan2(PD.z - cz, PD.x - cx) * 180 / Math.PI + (Math.random() < .5 ? 70 : -70), q = pdPolar(la2, rim); B.to = [cx + q[0], cz + q[1]]; B.st = 'seam'; B.tw = pdVfTw(1.2);
+        M.crack.visible = true; M.crack.position.set(B.to[0], pdMlGround(B.to[0], B.to[1]), B.to[1]); M.crack.rotation.y = Math.random() * 3;
+        const s = M.seam; s.m.position.set(B.x, 1.15 + pdMlGround(B.x, B.z), B.z); s.m.scale.y = 1; s.to = .6; s.l.position.set(B.x, 1.5, B.z); AU.voice(900, B.tw, 'sine', .03, 1300); if (!S.vfTold3++) pdBark('White crack: that’s where he comes out', 3);
+      }
+    } else if (B.st !== 'move') B.st = 'walk';
+    if (B.st === 'move' && B.cd > 0) B.st = 'walk';
+    return;
+  }
+  if (B.st === 'aim') {
+    // the red line follows Leo, then holds still for the last moment before he fires
+    const hold = Math.min(.4, B.tw * .3);
+    if (B.t >= B.tw - hold && !B.lock) { B.lock = pdLeoP(); AU.sfx('swap', .5); }
+    e.beam.visible = true; e.beam.material.opacity = B.lock ? .95 : .3 + Math.min(1, B.t / B.tw) * .4; pdBeam(e.beam, hand(), B.lock || pdLeoP());
+    e.tell.material.opacity = .25 + Math.min(1, B.t / B.tw) * .6; e.tell.position.set(B.x, pdMlGround(B.x, B.z) + .03, B.z);
+    if (B.t >= B.tw) { B.st = 'fire'; B.t = 0; B.k = 0; e.beam.visible = false; }
+    return;
+  }
+  if (B.st === 'fire') {
+    if (B.t >= B.k * .16) { const h = hand(), L = B.lock, dx = L[0] - h[0], dy = L[1] - h[1], dz = L[2] - h[2], n = Math.hypot(dx, dy, dz) || 1; pdSgBolt(h, [h[0] + dx / n * 30, h[1] + dy / n * 30, h[2] + dz / n * 30], { far: true, sp: 24, vg: 1 }); AU.sfx('shot', .5); B.k++; }
+    if (B.k >= 3) { B.st = 'reload'; B.t = 0; B.open = PD_VF.open; e.tell.material.opacity = 0; AU.sfx('swap', .6); if (!S.vfTold4++) pdBark('He’s reloading. His slate’s lit: now', 2.6); }
+    return;
+  }
+  if (B.st === 'reload') { if (B.t >= PD_VF.open) { B.st = 'walk'; B.t = 0; B.cd = (1.4 + Math.random()) / D.vs; V.atk = null; } return; }
+  if (B.st === 'fan') {
+    // the fan turns towards Leo (slowly), then the bar runs across it
+    const want = pdYaw(PD.x - B.x, PD.z - B.z); M.fan.rotation.y += angDiff(M.fan.rotation.y, want) * Math.min(1, dt * 1.6); B.yaw = M.fan.rotation.y;
+    M.fan.children[0].material.opacity = .18 + Math.min(1, B.t / B.tw) * .3;
+    if (B.t >= B.tw) { B.st = 'sweep'; B.t = 0; B.hit = false; M.barP.visible = true; AU.sfx('whoosh', .8); }
+    return;
+  }
+  if (B.st === 'sweep') {
+    const k = Math.min(1, B.t / .45), a = -.55 + k * 1.1; M.barP.rotation.y = a;
+    // where Leo is in the fan, and whether the bar's on him (and he isn't over it)
+    const dx = PD.x - B.x, dz = PD.z - B.z, d = Math.hypot(dx, dz), la = angDiff(M.fan.rotation.y, pdYaw(dx, dz));
+    if (!B.hit && d < 6.5 && Math.abs(la - a) < .14 && !pdVfDodging()) { B.hit = true; pdSgHurt(12, 'sweep'); }
+    if (k >= 1) { M.fan.visible = false; B.st = 'walk'; B.t = 0; B.cd = (1.1 + Math.random() * .8) / D.vs; V.atk = null; }
+    return;
+  }
+  if (B.st === 'seam') {
+    if (B.t >= B.tw) {
+      // out of the crack: anyone standing on it is knocked back
+      M.crack.visible = false; const [x, z] = B.to; B.x = x; B.z = z; B.ang = Math.atan2(z - cz, x - cx) * 180 / Math.PI; M.seam.to = 0; AU.sfx('stamp', .6);
+      const s = M.seam; s.m.position.set(x, 1.15 + pdMlGround(x, z), z); s.k = .6; s.to = 0;
+      if (Math.hypot(PD.x - x, PD.z - z) < 1.25 && !pdVfDodging()) { pdSgHurt(10, 'seam'); const d = Math.hypot(PD.x - x, PD.z - z) || 1, nx = PD.x + (PD.x - x) / d * .9, nz = PD.z + (PD.z - z) / d * .9; if (pdOkMl(nx, nz)) { PD.x = nx; PD.z = nz; } }
+      B.st = 'walk'; B.t = 0; B.cd = .6; B.last = 'seam'; V.atk = null;
+    } else if (B.t > .35) M.seam.to = 0;
+    return;
+  }
+}
+// the staff bridge: he hovers over the far island and strafes the bridge
+function pdVfBridge(dt, B, D) {
+  const S = PD.sg, V = S.vf, M = S.vfM, b = S.br[0]; B.t += dt;
+  B.la = (B.la || 0) + dt * .6; B.x = PD_VF_FAR[0] + Math.cos(B.la) * 1.6; B.z = PD_VF_FAR[1] + Math.sin(B.la) * 1.6; B.alt += (PD_VF.alt - B.alt) * Math.min(1, dt * 2); B.st = 'hover';
+  if (!b) return;
+  const onB = pdOnPlat(PD.x, PD.z, b) || Math.hypot(PD.x, PD.z) > 3.4 && Math.hypot(PD.x - PD_VF_FAR[0], PD.z - PD_VF_FAR[1]) > 2.8;
+  if (!V.str) {
+    if (onB) V.strT -= dt; else V.strT = Math.min(V.strT, 1);
+    if (V.strT <= 0) {
+      // the marks, all at once, then landing from the far end; the next run uses the other places, so there are gaps
+      const alt = (V.strN = (V.strN || 0) + 1) % 2, fr = alt ? [.95, .66, .37, .08] : [.82, .53, .24], tw = pdVfTw(.8);
+      V.str = fr.map((f, i) => ({ x: b.ax + (b.bx - b.ax) * f, z: b.az + (b.bz - b.az) * f, t: tw + i * .18, m: M.marks[i] }));
+      for (const q of V.str) { q.m.visible = true; q.m.position.set(q.x, .1, q.z); q.m.material.opacity = .35; q.m.scale.setScalar(1); }
+      AU.voice(500, tw, 'square', .02, 760); V.atk = 'strafe'; if (!S.vfTold5++) pdBark('He’s strafing it. Stop short, or run through the gaps', 3.2);
+    }
+    return;
+  }
+  let left = 0;
+  for (const q of V.str) {
+    if (q.t == null) continue; q.t -= dt; left++;
+    q.m.material.opacity = q.t > 0 ? .3 + (RM ? .3 : Math.abs(Math.sin(G.time * 10)) * .35) : .9;
+    if (q.t <= 0 && !q.done) { q.done = true; AU.sfx('shot', .35); pdSgShard(q.x, .3, q.z, 3, 0xffb02a); if (Math.hypot(PD.x - q.x, PD.z - q.z) < .55 && !pdVfDodging() && PD.free) { pdSgHurt(8, 'strafe'); if (S.hp > 0) pdVfBack('Knocked off. Back to the start of the bridge'); } }
+    if (q.t < -.25) { q.m.visible = false; q.t = null; }
+  }
+  if (!left) { V.str = null; V.strT = 2.4 / D.vs; V.atk = null; }
+}
+// phase 2: in the air over the far island
+function pdVf2(dt, B, D) {
+  const S = PD.sg, V = S.vf, M = S.vfM; B.t += dt; const [cx, cz] = PD_VF_FAR;
+  if (B.st === 'rise' || B.st === 'stun') { B.st = 'rise'; B.alt = Math.min(PD_VF.alt, B.alt + dt * 4); if (B.alt >= PD_VF.alt) { B.st = 'loop'; B.t = 0; } return; }
+  if (B.st === 'loop' || B.st === 'hover') {
+    B.st = 'loop'; B.la = (B.la || 0) + dt * .7; const tx = cx + Math.cos(B.la) * 2, tz = cz + Math.sin(B.la) * 2; B.yaw = pdYaw(tx - B.x, tz - B.z); B.x += (tx - B.x) * Math.min(1, dt * 3); B.z += (tz - B.z) * Math.min(1, dt * 3);
+    B.alt += (PD_VF.alt - B.alt) * Math.min(1, dt * 2); B.cd -= dt;
+    if (B.cd <= 0) {
+      const opts = [['dive', 2], ['rain', 1.2]]; if (!V.called && B.hp < (PD_VG.half + pdVgP3()) / 2) opts.push(['call', 9]);
+      const k = pdVfPick(B, opts); B.last = k; B.t = 0; V.atk = k;
+      if (k === 'dive') {
+        // the ring where Leo is now, kept on the island
+        let x = PD.x, z = PD.z; const d = Math.hypot(x - cx, z - cz); if (d > 1.4) { x = cx + (x - cx) / d * 1.4; z = cz + (z - cz) / d * 1.4; }
+        B.to = [x, z]; B.st = 'dive'; B.tw = pdVfTw(1.2); B.ring = pdSgTele(x, z, 1.6, B.tw, 0xff8a2a); AU.voice(120, B.tw, 'sawtooth', .04, 60); if (!S.vfTold6++) pdBark('The ring: get out of it. Then he’s stuck', 3);
+      } else if (k === 'rain') {
+        const a = Math.random() * Math.PI, ux = Math.cos(a), uz = Math.sin(a), wx = -uz, wz = ux, tw = pdVfTw(.9);
+        V.rain = M.rows.map((m, i) => { const off = (i - 2) * 1.2; m.visible = true; m.position.set(cx + wx * off, .06, cz + wz * off); m.rotation.set(-Math.PI / 2, 0, -a); m.material.opacity = .3; return { m, off, t: tw + i * .75, wx, wz }; });
+        B.st = 'rain'; AU.voice(700, .6, 'square', .02, 400); if (!S.vfTold7++) pdBark('Rows. Stand in one that’s already come down', 3.2);
+      } else {
+        V.called = 1; B.st = 'call'; for (const a of [0, 180]) { const [x, z] = pdPolar(a + Math.atan2(PD.z - cz, PD.x - cx) * 57.3 + 90, 2.2); pdSgSpawn('reg', cx + x, cz + z); }
+        AU.sfx('whoosh'); pdBark('He’s called two of them', 2.4);
+      }
+    }
+    return;
+  }
+  if (B.st === 'dive') {
+    const [x, z] = B.to; B.x += (x - B.x) * Math.min(1, dt * 4); B.z += (z - B.z) * Math.min(1, dt * 4);
+    if (B.t >= B.tw) { B.alt = Math.max(0, B.alt - dt * 30); if (B.alt <= 0) { B.x = x; B.z = z; AU.sfx('crash', .9); haptic(80); if (!RM) S.kick += .06; pdPuff(x, .3, z); if (Math.hypot(PD.x - x, PD.z - z) < 1.6 && !pdVfDodging()) pdSgHurt(18, 'dive'); B.st = 'ground'; B.t = 0; B.open = 2; V.atk = null; } }
+    return;
+  }
+  if (B.st === 'ground') { if (B.t >= 2) { B.st = 'rise'; B.t = 0; B.cd = (1.4 + Math.random() * .6) / D.vs; } return; }
+  if (B.st === 'rain') {
+    let left = 0;
+    for (const r of V.rain) {
+      if (r.t == null) continue; r.t -= dt;
+      if (r.t > 0) { left++; r.m.material.opacity = .25 + (RM ? .3 : Math.abs(Math.sin(G.time * 9)) * .35); r.m.material.color.setHex(0xffb02a); continue; }
+      if (!r.done) {
+        r.done = true; AU.sfx('crash', .3); r.m.material.color.setHex(0x8a7a60); r.m.material.opacity = .25;
+        const off = (PD.x - cx) * r.wx + (PD.z - cz) * r.wz; if (Math.abs(off - r.off) < .5 && Math.hypot(PD.x - cx, PD.z - cz) < 3 && !pdVfDodging()) pdSgHurt(12, 'rain');
+      }
+      if (r.t < -1.4) { r.m.visible = false; r.t = null; } else left++;
+    }
+    if (!left) { B.st = 'loop'; B.t = 0; B.cd = (1.6 + Math.random() * .8) / D.vs; V.atk = null; V.rain = null; }
+    return;
+  }
+  if (B.st === 'call') { B.alt = Math.min(PD_VF.alt + 1.5, B.alt + dt); if (B.t > 3) { B.st = 'loop'; B.cd = 2.5; V.atk = null; } return; }
+}
+// where stone i is in its 4.2 s cycle: up with a red ring until 1.2, down until 2.6, then up. The wave runs on ahead
+// of Leo (stone 0 first), so each one goes just after he's stepped off it, if he keeps going
+const pdVfStU = i => (((PD.sg.vf.stT || 0) - i * 1.4) % 4.2 + 4.2) % 4.2;
+// the stepping stones to the seam island: each drops in turn, a red ring on it first; he waits over the seam island
+function pdVfStones(dt, B) {
+  const S = PD.sg, V = S.vf, M = S.vfM; V.stT = (V.stT || 0) + dt;
+  const tx = PD_VF_SEAM[0] + Math.cos(-150 * Math.PI / 180) * 3.6, tz = PD_VF_SEAM[1] + Math.sin(-150 * Math.PI / 180) * 3.6; B.x += (tx - B.x) * Math.min(1, dt * 1.2); B.z += (tz - B.z) * Math.min(1, dt * 1.2); B.alt += (2.6 - B.alt) * Math.min(1, dt * 2); B.st = 'hover';
+  for (let i = 0; i < 3; i++) {
+    const p = S.vfSt[i], u = pdVfStU(i), m = M.stones[i];
+    const warn = u < 1.2, down = u >= 1.2 && u < 2.6;
+    if (warn && !p.w) { p.w = 1; pdSgTele(p.x, p.z, .62, 1.2, 0xff4a3a); AU.voice(260, .5, 'triangle', .02, 180); }
+    if (!warn) p.w = 0;
+    if (down && p.up) { p.up = false; AU.sfx('crash', .3); }
+    if (!down && !p.up) p.up = true;
+    m.position.y += ((p.up ? -.25 : -1.6) - m.position.y) * (RM ? 1 : Math.min(1, dt * 7));
+  }
+  // the far island trembling as it goes
+  if (!RM) for (const q of pdIslPieces(-90)) if (!q.st) { q.o.rotation.x = q.rx0 + Math.sin(G.time * 13 + q.y0) * .006; q.o.rotation.z = q.rz0 + Math.cos(G.time * 11) * .006; }
+}
+// phase 3: the anchors, the shield, the beam
+function pdVf3(dt, B, D) {
+  const S = PD.sg, V = S.vf, M = S.vfM, [cx, cz] = PD_VF_SEAM; B.t += dt;
+  if (B.st === 'fall') {
+    // the last anchor's gone: down onto the island
+    const [x, z] = B.to; B.x += (x - B.x) * Math.min(1, dt * 3); B.z += (z - B.z) * Math.min(1, dt * 3); B.alt = Math.max(0, B.alt - dt * 6);
+    if (B.alt <= 0) { B.st = 'down'; AU.sfx('crash', .8); if (!RM) S.kick += .05; pdPuff(x, .3, z); }
+    return;
+  }
+  if (B.st === 'down') return;
+  B.st = 'hover'; B.yaw = pdYaw(cx - B.x, cz - B.z);
+  // the beam round the island, at his waist height for Leo
+  const sp = (.55 + V.broken * .28) * D.vs, a0 = V.bAng; V.bAng += sp * dt; M.beamP.visible = true; M.beamP.position.set(cx, pdMlGround(cx, cz) + 1.0, cz); M.beamP.rotation.y = V.bAng;
+  const dx = PD.x - cx, dz = PD.z - cz, r = Math.hypot(dx, dz), la = pdYaw(dx, dz), ahead = ((la - a0) % 6.2832 + 6.2832) % 6.2832;
+  if (r < 3.4 && ahead <= sp * dt + .02 && V.bIv <= 0 && !pdVfDodging() && PD.free) { V.bIv = .9; pdSgHurt(14, 'beam'); }
+  if (r < 3.4 && ahead < .7 && ahead > sp * dt && (V.beep -= dt) <= 0) { V.beep = .25; AU.voice(440 + (.7 - ahead) * 600, .08, 'sine', .02); }
+  for (const a of V.anc) if (a.on) { a.g.userData.c.rotation.y += RM ? 0 : dt * 1.4; pdBeam(a.g.userData.th, [a.x, 1.35, a.z], [B.x, pdMlGround(B.x, B.z) + B.alt + 1.4, B.z]); }
+}
+// an anchor hit (by a shot, n = 1) or broken outright (by the staff)
+function pdVfAnc(i, n) {
+  const S = PD.sg, V = S.vf, B = S.boss, a = V && V.anc[i]; if (!a || !a.on) return;
+  a.hp -= n; pdSgShard(a.x, 1.35, a.z, 2, 0xbfe6ff); AU.sfx('hit', .4);
+  if (a.hp > 0) return;
+  a.on = false; a.g.visible = false; a.g.userData.th.visible = false; V.broken++; pdPuff(a.x, 1.2, a.z); pdSgShard(a.x, 1.3, a.z, 8, 0xbfe6ff); AU.sfx('crash', .7); haptic(60); if (!RM) pdFlash();
+  B.hp = Math.max(pdVfLast(), B.hp - Math.round((pdVgP3() - pdVfLast()) / 3)); B.flash = .2;
+  if (V.broken < 3) { pdBark(V.broken === 1 ? 'One down. His beam’s quicker' : 'One left', 2.4); return; }
+  // the last one: the seam shuts, his shield goes and so does he
+  B.shield = false; S.vfM.seam.to = 0; B.st = 'fall'; B.t = 0; S.vfM.beamP.visible = false;
+  const d = Math.hypot(B.x - PD_VF_SEAM[0], B.z - PD_VF_SEAM[1]) || 1; B.to = [PD_VF_SEAM[0] + (B.x - PD_VF_SEAM[0]) / d * 1.6, PD_VF_SEAM[1] + (B.z - PD_VF_SEAM[1]) / d * 1.6];
+}
+// Wukong's staff on the seam island: the nearest anchor in front of Leo, out to 7 m
+function pdVfStaff() {
+  const S = PD.sg, V = S.vf, M = PD.ml, fx = -Math.sin(PD.yaw), fz = -Math.cos(PD.yaw); let best = -1, bd = 7;
+  V.anc.forEach((a, i) => { if (!a.on) return; const dx = a.x - PD.x, dz = a.z - PD.z, d = Math.hypot(dx, dz); if (d < bd && (dx * fx + dz * fz) / (d || 1) > .4) { bd = d; best = i; } });
+  if (best < 0) { toast('Face an anchor, closer', 1.6); return false; }
+  const a = V.anc[best]; pdStaffLay(PD.x + fx * .4, 1.1 + pdMlGround(PD.x, PD.z), PD.z + fz * .4, a.x, 1.3, a.z); M.staffTo = 1; S.stfT = .7;
+  bark('wukong', '长！ <i>Cháng!</i>', 1.8); pdVfAnc(best, 99); return true;
+}
+// the anchors round the seam island, and the stones (S.vfSt, walkable while they're up)
+function pdVfAnchors() {
+  const S = PD.sg, V = S.vf, M = S.vfM, [cx, cz] = PD_VF_SEAM;
+  V.anc = [90, 210, 330].map((deg, i) => { const [x, z] = pdPolar(deg + 30, 2), g = M.anc[i]; g.visible = true; g.position.set(cx + x, pdMlGround(cx + x, cz + z), cz + z); g.userData.th.visible = true; return { x: cx + x, z: cz + z, hp: 5, on: true, g }; });
+}
+function pdVfStonesOn(on) {
+  const S = PD.sg, M = pdVfMesh() && S.vfM; S.vfSt = on ? PD_VF_ST.map(p => ({ ...p, up: true, w: 0 })) : null;
+  M.stones.forEach(m => { m.visible = !!on; m.position.y = on ? -.25 : -1.6; });
+}
+// is (x, z) on one of the fight's own pieces of ground (the stones while they're up)?
+const pdVfGround = (x, z) => { const S = PD.sg; return !!(S && S.vfSt && S.vfSt.some(p => p.up && pdOnPlat(x, z, p))); };
+// Leo's shots at the anchors, and the shield in front of him
+function pdVfRay(r, best) {
+  const S = PD.sg, V = S.vf, B = S.boss;
+  if (V && V.anc) V.anc.forEach((a, i) => { if (!a.on) return; const t = pdRaySph(r, [a.x, 1.25, a.z], .42); if (t > 0 && (!best || t < best.t)) best = { t, boss: 1, part: 'anc', i }; });
+  if (B && B.shield) { const t = pdRaySph(r, [B.x, pdMlGround(B.x, B.z) + B.alt + 1.1, B.z], 1.35); if (t > 0 && (!best || t < best.t || best.boss && best.part !== 'anc')) best = { t, boss: 1, part: 'seal' }; }
+  return best;
+}
+// his body, wherever he is (in the air too)
+function pdVfBody(r, B) {
+  const gy = pdMlGround(B.x, B.z) + B.alt; let best = null;
+  for (const [part, hy, rr] of [['head', 1.68, .15], ['body', 1.32, .28], ['body', .98, .26], ['body', .55, .22]]) { const t = pdRaySph(r, [B.x, gy + hy, B.z], rr); if (t > 0 && (!best || t < best.t)) best = { t, boss: 1, part }; }
+  return best;
+}
+// the fight's ground, crates and helpers, set for each phase; Vox stays back on the hub from the bridge on
+function pdVfSet(ph) {
+  const S = PD.sg, F = PD.ruf; for (const b of S.obs) S.root.remove(b.g); S.obs = []; pdVfMesh();
+  const cr = ph === 1 ? PD_VG_CR : ph === 2 ? [[PD_VF_FAR[0] + 1.3, PD_VF_FAR[1] + .9]] : ph === 3 || ph === 4 ? [[PD_VF_SEAM[0] + 1.2, PD_VF_SEAM[1] + .9]] : [];
+  S.crates.forEach((c, i) => { const p = cr[i]; c.g.visible = !!p; if (!p) return; c.x = p[0]; c.z = p[1]; c.g.position.set(c.x, pdMlGround(c.x, c.z), c.z); c.cd = 0; });
+  [30, 150, 270, 90].forEach((deg, i) => pdSgLantern(i, ...pdPolar(deg + 15, 4.4)));
+  S.crHeal = true; S.hzRate = 0; S.hzT = null; S.noVox = ph !== 1;
+  if (S.noVox && F) { F.x = -1.6; F.z = 3.2; F.tgt = null; F.crW = 1; }
+  // the stones on the far island's spoke go when he takes off; the far island itself goes before the seam
+  S.vfTorn = ph === 1 || ph === 4 ? null : -90; S.vfGone = ph === 3 || ph === 4 ? -90 : null; pdIslReset();
+  if (S.vfTorn) pdIslSink(-90, 1, true); if (S.vfGone) pdIslSink(-90, 1);
+  pdSgRenav();
+}
 function pdSgMix(spots, kinds, gap) {
   const L = []; let i = 0; for (const [k, n] of kinds) for (let j = 0; j < pdN(n); j++) { const s = spots[(i++) % spots.length]; L.push([gap, k, s[0] + (Math.random() - .5) * .8, s[1] + (Math.random() - .5) * .8]); }
   for (let j = L.length - 1; j > 0; j--) { const r = Math.random() * (j + 1) | 0; [L[j], L[r]] = [L[r], L[j]]; } L[0][0] = .3; return L;
@@ -4483,19 +4863,19 @@ async function pdChapter5(cp) {
     checkpoint(4); cp = 4;
   }
   if (cp < 5) {
-    // Assessor Vance steps out of a seam on the far side of the hub, and it's a gunfight across it, from cover
-    pdSgReset({ pwN: 5 }); pdVgSet(); pdSgNight(.82); pdSgDecay(2); S.hzRate = 6; S.crHeal = true;
+    // Assessor Vance steps out of a seam on the far side of the hub. No cover now: the barricades are gone, the crates stay
+    pdSgReset({ pwN: 5 }); pdSgNight(.82); pdSgDecay(2);
     PD.x = .4; PD.z = 2.6; F.x = -1.6; F.z = 3.2; W.x = 1.9; W.z = 2.4; fd.classList.remove('on');
-    const V = pdVgStart(0, -4.5); V.st = 'in'; S.ve.o.visible = false;
+    const V = pdVfStart(1, 0, -4.5); pdVfSet(1); V.st = 'in'; S.ve.o.visible = false;
     await pdScene('c5-vance', async () => {
       pdLeoMark('vance in', .4, 3.4, 0, -3);
       pdShot(...pdOts(pdLA(), { x: 0, z: -3.0, h: 1.86 }));
       M.seams.forEach(s => { s.to = 0; }); const big = S.seam[0]; big.m.position.set(0, 1.15 + pdMlGround(0, -4.5), -4.5); big.m.rotation.y = 0; big.to = 1; big.close = null; AU.sfx('whoosh');
       await wait(RM ? .3 : 1.4);
-      // he walks out of it, unhurried, and stops behind his cover
-      S.ve.o.visible = true; V.st = 'move'; V.cv = 2; V.x = 0; V.z = -4.5;
-      for (let i = 0; i < 40 && V.st === 'move'; i++) { pdVgStep(1 / 30, false); await wait(RM ? 0 : 1 / 30); }
-      [V.x, V.z] = pdVgSpot(2); V.st = 'stand'; V.cr = 0; pdVgPose(0); big.to = 0;
+      // he walks out of it, unhurried, onto the rim
+      S.ve.o.visible = true; V.x = 0; V.z = -4.5; V.yaw = pdYaw(0, 1);
+      await pdTween(RM ? .05 : 1.3, k => { V.z = -4.5 + k * .3; V.walk += .25; V.st = 'move'; pdVgPose(0); });
+      [V.x, V.z] = pdPolar(-90, PD_VF.rim); V.ang = -90; V.st = 'stand'; pdVgPose(0); big.to = 0;
       pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.86 }, 3));
       caption('Assessor Vance', 'Registry, retrievals');
       await say('vance', 'Leo. The file with the hole in it.');
@@ -4510,21 +4890,90 @@ async function pdChapter5(cp) {
       pdLeoUnmark();
     });
     if (PD.run !== run) return;
-    V.st = 'hide'; V.t = 0; V.hideT = 2; V.floor = PD_VG.half;
-    pdSgClones(2, 22); fpos(.4, 2.6, 0, -3); G.obj = 'Vance: shoot him when he comes out of cover';
-    pdSgToast('Walk into the blocks to take cover. Aim or fire to come up. When his red line shows, get down', 'Walk into the blocks to take cover. Aim or Fire to come up. Red line: get down');
-    let spT = 6, lt = G.time;
-    await pdGate(() => {
-      spT -= G.time - lt; lt = G.time; if (spT <= 0 && pdSgLive().length < 2) { spT = 12 / pdDiff().n; const s = pdPolar([-150, -90, -30][Math.random() * 3 | 0], 11.5); pdSgSpawn('reg', s[0], s[1]); }
-      return V.hp <= PD_VG.half;
-    }, () => { V.hp = PD_VG.half; });
+    V.st = 'walk'; V.t = 0; V.cd = 1.8; V.floor = PD_VG.half;
+    pdSgClones(2, 22); fpos(.4, 2.6, V.x, V.z); G.obj = 'Vance: dodge, and hit him while his slate’s lit';
+    pdSgToast('No cover. Red line: step out of it. The fan: jump (Space) or slide over the bar. Hit him while he reloads', 'No cover. Red line: step aside. The fan: Dodge over the bar. Hit him while he reloads');
+    await pdGate(() => V.hp <= PD_VG.half, () => { V.hp = PD_VG.half; });
     if (PD.run !== run) return;
-    // Wukong's freeze fails on him; Vance takes the staff, drives him into the plaza, and the Registry drags him off.
-    // Then two more of them come out of the seam on the island next to the hub and take Vox.
-    PD.free = false; for (const a of S.ag) if (a.on) { a.st = 'down'; a.t = .9; }
+    // two thirds of him left: the frame's seams light down his back, he lifts off, and the stones to the far island go
+    // with him
+    PD.free = false; pdVfClear(); for (const a of S.ag) if (a.on) pdAgOff(a);
+    await pdScene('c5-takeoff', async () => {
+      pdLeoMark('takeoff', .4, 2.6, V.x, V.z); V.st = 'lift'; V.cr = 0; pdVgPose(0);
+      pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.6 }, 2.6)); AU.sfx('whoosh'); AU.voice(220, 1.2, 'sine', .04, 660);
+      await pdTween(RM ? .05 : 1.1, k => { V.alt = k * 1.6; });
+      pdShot([2.9, 1.3, 4.4], [PD_VF_FAR[0] * .5, 3.4, PD_VF_FAR[1] * .5]);
+      const x0 = V.x, z0 = V.z, a0 = V.alt;
+      await pdTween(RM ? .05 : 1.6, k => { V.x = x0 + (PD_VF_FAR[0] - x0) * k; V.z = z0 + (PD_VF_FAR[1] - z0) * k; V.alt = a0 + (PD_VF.alt - a0) * k; pdIslSink(-90, k, true); });
+      S.vfTorn = -90; pdIslSink(-90, 1, true); pdSgRenav(); AU.sfx('crash', .5);
+      caption('Assessor Vance', 'The far island');
+      await wait(RM ? .3 : .8);
+      pdLeoUnmark();
+    });
+    if (PD.run !== run) return;
+    // the staff bridge: Wukong's staff across to the far island, and Vance strafing it from the air
+    pdVfSet('br'); S.vf.ph = 'br'; [V.x, V.z] = PD_VF_FAR; V.alt = PD_VF.alt; V.st = 'hover';
+    pdSgBridge({ x: 0, z: -1 }); S.br[0].t = 1e9; bark('wukong', '金箍棒，长！ <i>Jīngū bàng, cháng!</i>', 2.4);
+    fpos(.4, 2.6, 0, -9); G.obj = 'Cross the staff to the far island'; pdSgGoal(PD_VF_FAR[0], PD_VF_FAR[1]);
+    pdSgToast('Amber marks on the bridge: he’s strafing it. Stop short of them, or run through the gaps', 'Amber marks: stop short of them, or run the gaps');
+    await pdGate(() => Math.hypot(PD.x - PD_VF_FAR[0], PD.z - PD_VF_FAR[1]) < 2.6, () => { PD.x = PD_VF_FAR[0]; PD.z = PD_VF_FAR[1] + 1.6; });
+    if (PD.run !== run) return;
+    pdSgGoal(null); pdVfClear(); if (S.br[0]) S.br[0].t = .2;
+    checkpoint(5); cp = 5; cont = true;
+  }
+  if (cp < 6) {
+    // phase 2: in the air over the far island. Wukong's freeze drops him for a moment
+    if (!cont) { pdSgReset({ pwN: 5 }); pdVfStart(2, PD_VF_FAR[0], PD_VF_FAR[1], PD_VG.half); fpos(PD_VF_FAR[0], PD_VF_FAR[1] + 1.8, PD_VF_FAR[0], PD_VF_FAR[1]); W.x = PD_VF_FAR[0] + 1.2; W.z = PD_VF_FAR[1] + 2; }
+    const V = S.boss; fd.classList.remove('on'); pdSgNight(.86); pdVfSet(2); S.vf.ph = 2; V.st = 'rise'; V.alt = Math.max(V.alt || 0, 2); V.floor = pdVgP3(); V.cd = 1.6; V.t = 0;
+    S.hp = S.hpMax; for (const id of PD_GUNS) { S.g[id].mag = PD_GUN[id].cap; S.g[id].res = 240; }
+    G.obj = 'Vance, in the air: hit him when he’s down';
+    pdSgToast('The orange ring: get out of it, then hit him while he’s stuck. Amber rows: stand in one that’s landed', 'Orange ring: get out, then hit him. Rows: stand in one that’s landed');
+    await pdGate(() => V.hp <= V.floor, () => { V.hp = V.floor; });
+    if (PD.run !== run) return;
+    // a third of him left: he tears the far island loose; the stones to the seam island come up and drop in turn
+    pdVfClear(); for (const a of S.ag) if (a.on) pdAgOff(a); V.alt = Math.max(V.alt, 2);
+    AU.sfx('crash', .8); haptic(90); if (!RM) S.kick += .08;
+    pdVfStonesOn(true); S.vf.ph = 'st'; S.vf.stT = 0; V.st = 'hover';
+    pdBark('He’s tearing it loose. The stones: wait for each red ring to pass', 3.6);
+    G.obj = 'Over the stones to the seam island'; pdSgGoal(PD_VF_SEAM[0], PD_VF_SEAM[1]);
+    await pdGate(() => Math.hypot(PD.x - PD_VF_SEAM[0], PD.z - PD_VF_SEAM[1]) < 2.6, () => { PD.x = PD_VF_SEAM[0] + 1.6; PD.z = PD_VF_SEAM[1] + .9; });
+    if (PD.run !== run) return;
+    pdSgGoal(null); S.vfGone = -90; pdSgRenav(); AU.sfx('crash', .6);
+    pdTween(RM ? .05 : 3, k => pdIslSink(-90, k));
+    checkpoint(6); cp = 6; cont = true;
+  }
+  if (cp < 7) {
+    // phase 3: he hangs shielded in front of a huge seam that three anchors hold open, and his beam turns round the island
+    const out = pdPolar(-150, 1), hx = PD_VF_SEAM[0] + out[0] * 3.7, hz = PD_VF_SEAM[1] + out[1] * 3.7;
+    if (!cont) { pdSgReset({ pwN: 5 }); pdVfStart(3, hx, hz, pdVgP3()); }
+    const V = S.boss; pdSgNight(.92); pdVfSet(3); pdVfStonesOn(false); S.vf.ph = 3; S.vf.broken = 0; S.vf.bAng = pdYaw(-out[0], -out[1]) + 2.2;
+    V.x = hx; V.z = hz; V.alt = 2.6; V.shield = true; V.st = 'hover'; V.floor = pdVfLast(); pdVfAnchors();
+    S.hp = S.hpMax; for (const id of PD_GUNS) { S.g[id].mag = PD_GUN[id].cap; S.g[id].res = 240; }
+    const sm = S.vfM.seam; sm.m.position.set(hx + out[0] * .7, 3.4, hz + out[1] * .7); sm.m.rotation.y = Math.atan2(out[0], out[1]) + Math.PI / 2; sm.m.scale.y = 2.8; sm.l.position.set(hx, 3.4, hz); sm.to = 1.6;
+    // beside the island's tablet (it stands just out from the middle), so it's never between him and Leo
+    const lx = PD_VF_SEAM[0] - out[1] * 1.7, lz = PD_VF_SEAM[1] + out[0] * 1.7; W.x = lx - out[0] * 1.1; W.z = lz - out[1] * 1.1;
+    PD.free = false; fd.classList.remove('on');
+    await pdScene('c5-seam', async () => {
+      pdLeoMark('the seam', lx, lz, hx, hz);
+      pdShot(...pdOts(pdLA(), { x: hx, z: hz, h: 4.4 }, 3));
+      caption('The seam', 'Three anchors hold it open');
+      await wait(RM ? .4 : 1.6);
+      pdShot([lx - out[0] * 2.4 + 1.2, 3.2, lz - out[1] * 2.4 - .8], [PD_VF_SEAM[0], .9, PD_VF_SEAM[1]]);
+      await say('leo', 'Three of them. Holding it open.');
+      pdLeoUnmark();
+    });
+    if (PD.run !== run) return;
+    fpos(lx, lz, hx, hz); G.obj = 'Break the three anchors (shoot them, or Wukong’s staff)';
+    pdSgToast('The violet beam: jump (Space) or slide over it. Shoot the anchors, or 2 for Wukong’s staff', 'Violet beam: Dodge over it. Shoot the anchors, or tap 棒');
+    await pdGate(() => V.st === 'down', () => { for (let i = 0; i < 3; i++) pdVfAnc(i, 99); V.alt = 0; [V.x, V.z] = V.to; V.st = 'down'; });
+    if (PD.run !== run) return;
+    // Wukong's freeze fails on him; Vance takes the staff and drives him into the stone, and the Registry drags him off.
+    // Then two more of them come out of the seam on the island next to the hub and take Vox
+    PD.free = false; pdVfClear(); S.vfM.beamP.visible = false; for (const a of S.ag) if (a.on) pdAgOff(a);
     await pdScene('c5-noted', async () => {
-      V.st = 'stand'; V.cr = 0; V.floor = 0; pdVgPose(0); S.ve.beam.visible = false; pdLeoMark('freeze', .4, 3.3, V.x, V.z);
-      W.x = V.x + 2.4; W.z = V.z + 1.4; W.tgt = null; W.face = [V.x, V.z];
+      V.st = 'stand'; V.cr = 0; V.floor = 0; pdVgPose(0); S.ve.beam.visible = false;
+      const d = Math.hypot(lx - V.x, lz - V.z) || 1; pdLeoMark('freeze', V.x + (lx - V.x) / d * 2.6, V.z + (lz - V.z) / d * 2.6, V.x, V.z);
+      W.x = V.x + 1.6; W.z = V.z + 1.2; W.tgt = null; W.face = [V.x, V.z];
       pdShot(...pdOts({ x: W.x, z: W.z, h: 1.5, o: W.o }, { x: V.x, z: V.z, h: 1.86 }));
       await wsay('定！', 'Dìng!', 'Freeze!'); AU.sfx('stamp', .6); pdFlash();
       await wait(RM ? .2 : .8);
@@ -4539,36 +4988,15 @@ async function pdChapter5(cp) {
     });
     if (PD.run !== run) return;
     await pdScene('c5-voxtaken', async () => {
-      pdLeoMark('vox taken', .4, 3.3, PD_VOX_ISL[0], PD_VOX_ISL[1]);
+      pdLeoMark('vox taken', lx, lz, PD_VOX_ISL[0], PD_VOX_ISL[1]);
       await pdVoxTaken(run);
       pdLeoUnmark();
     });
     if (PD.run !== run) return;
-    checkpoint(5); cp = 5; cont = true;
-  }
-  if (cp < 6) {
-    // phase 2: Leo alone against Vance and two agents. His slate marks Leo's cover and the stone under it drops away.
-    // Crates have patch kits now, as well as ammo
-    if (!cont) { pdSgReset({ pwN: 0 }); pdVgSet(); pdVgStart(0, -4.0, PD_VG.half); PD.x = .4; PD.z = 2.6; }
-    const V = S.boss; V.st = 'hide'; V.t = 0; V.hideT = 1.5; V.floor = pdVgP3(); V.cv = 2; V.x = pdVgSpot(2)[0]; V.z = pdVgSpot(2)[1]; V.ph = 2; V.slT = 5;
-    pdSgNight(.88); S.noWk = true; S.pwN = 0; S.kits = 0; S.hp = S.hpMax; S.q = []; S.crHeal = true; for (const a of S.ag) pdAgOff(a);
-    for (const id of PD_GUNS) { S.g[id].mag = PD_GUN[id].cap; S.g[id].res = 240; }
-    pdSgKoWk(); pdSgHoldVox(); fd.classList.remove('on');
-    fpos(PD.x, PD.z, V.x, V.z);
-    G.obj = 'Vance: shoot him when he comes out of cover';
-    pdSgToast('His slate marks a block with a red ring: get off it before the stone goes. Crates: ammo and a patch kit', 'Red ring on your block: move. Crates: ammo and a patch kit');
-    for (const x of [-2.6, 2.6]) pdSgSpawn('reg', x, -4.2);
-    let spT = 10, lt = G.time;
-    await pdGate(() => {
-      spT -= G.time - lt; lt = G.time; if (spT <= 0 && pdSgLive().length < 2) { spT = 14 / pdDiff().n; pdSgSpawn('reg', Math.random() < .5 ? -2.6 : 2.6, -4.2); }
-      return V.hp <= V.floor;
-    }, () => { V.hp = V.floor; });
-    if (PD.run !== run) return;
     // the turn: his slate shows his own file
-    PD.free = false; for (const a of S.ag) if (a.on) { a.st = 'down'; a.t = .9; }
-    if (V.sl) { pdVgRing(0, 0xff4a3a).visible = false; V.sl = null; }
+    pdSgKoWk(); pdSgHoldVox();
     await pdScene('c5-file', async () => {
-      pdLeoMark('his file', .4, 3.3, V.x, V.z); V.st = 'stand'; V.cr = 0; pdVgPose(0); S.ve.beam.visible = false; S.ve.tell.material.opacity = 0;
+      pdLeoMark('his file', lx, lz, V.x, V.z); V.st = 'stand'; V.cr = 0; pdVgPose(0); S.ve.beam.visible = false; S.ve.tell.material.opacity = 0;
       pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.3 }, 2.6));
       AU.sfx('buzz', .4); await wait(RM ? .3 : 1);
       caption('Assessor Vance', 'Balance outstanding');
@@ -4585,27 +5013,16 @@ async function pdChapter5(cp) {
       pdLeoUnmark();
     });
     if (PD.run !== run) return;
-    // phase 3: the lanterns die, his cover goes down the seam, and he stands Sealed in front of it. Wukong's staff,
-    // lying where he fell, is the one thing that shut a seam on the island
-    for (const o of S.obs.slice(3)) { o.hp = 0; o.gone = true; pdSgBarLook(o); S.sinks.push({ g: o.g, y0: o.g.position.y, t: 0 }); }
-    V.ph = 3; V.floor = 0; [V.x, V.z] = pdVgSpot(2); V.st = 'hide'; V.t = 0; V.hideT = 2; V.n = 0; pdVgSealOn(true);
-    pdSgNight(.97); pdSgDecay(3); S.hzRate = 5; S.hzT = 3; S.lantOff = true; S.lan.forEach((l, i) => { l.offAt = G.time + .4 + i * (RM ? 0 : .7); });
-    if (S.wkAt) pdSgGoal(S.wkAt[0], S.wkAt[1]);
-    fpos(PD.x, PD.z, V.x, V.z);
-    G.obj = 'He’s Sealed. Get Wukong’s staff';
-    bark('leo', 'The staff. It shut one on the island.', 3);
-    pdSgToast('Shots stop at the seam’s light. Wukong’s staff is by him, on the stone', 'Shots stop at the light. Get Wukong’s staff');
-    spT = 12; lt = G.time;
-    await pdGate(() => {
-      spT -= G.time - lt; lt = G.time; if (spT <= 0 && pdSgLive().length < 1) { spT = 16 / pdDiff().n; pdSgSpawn('reg', Math.random() < .5 ? -2.6 : 2.6, -4.2); }
-      return V.dead;
-    }, () => { V.dead = true; });
+    // the last of him, on the seam island, and Leo alone
+    S.vf.ph = 4; S.vf.c = PD_VF_SEAM; S.vf.rim = 2; pdVfSet(4); V.st = 'walk'; V.t = 0; V.cd = 1.6; V.floor = 0; V.ang = Math.atan2(V.z - PD_VF_SEAM[1], V.x - PD_VF_SEAM[0]) * 180 / Math.PI;
+    S.noWk = true; S.pwN = 0; S.q = [];
+    fpos(lx, lz, V.x, V.z); G.obj = 'Vance';
+    await pdGate(() => V.dead, () => { V.hp = 0; V.dead = true; });
     if (PD.run !== run) return;
-    PD.free = false; for (const a of S.ag) if (a.on) { a.st = 'down'; a.t = .9; }
-    pdVgSealOn(false); pdSgGoal(null); for (const k of ['vgRing', 'vgRingW']) if (S[k]) S[k].visible = false;
+    PD.free = false; pdVfClear(); for (const a of S.ag) if (a.on) pdAgOff(a); for (const k of ['vgRing', 'vgRingW']) if (S[k]) S[k].visible = false;
     await pdScene('c5-down', async () => {
       // his slate reads zero, and the line he opened with comes back to him
-      pdLeoMark('vance down', .4, 3.3, V.x, V.z); const e = S.ve; V.out = true; e.beam.visible = false; e.tell.material.opacity = 0; e.gun.visible = false; AU.sfx('hit'); haptic(80);
+      pdLeoMark('vance down', lx, lz, V.x, V.z); const e = S.ve; V.out = true; e.beam.visible = false; e.tell.material.opacity = 0; e.gun.visible = false; AU.sfx('hit'); haptic(80);
       e.o.rotation.set(0, e.o.rotation.y, 0); e.body.rotation.z = .55;
       pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.3 }, 2.6));
       caption('Assessor Vance', 'Balance 0');
@@ -4620,7 +5037,7 @@ async function pdChapter5(cp) {
     });
     if (PD.run !== run) return;
     S.lantOff = false;
-    checkpoint(6); cp = 6; cont = true;
+    checkpoint(7); cp = 7; cont = true;
   }
   if (cp < 7) { checkpoint(7); cp = 7; }
   // Vance's end, Vox's fall, Wukong's anger, and the summit
@@ -4979,7 +5396,7 @@ async function pdSiegeEnd(run, cp0) {
     for (let i = 0; i <= 8 && !SKIP.on; i++) { F.hang.fall = .4 + i * i * .02; pdGripArmPut(ctx.sh, hp, 1); await wait(RM ? .02 : .05); }
     S.garm.g.visible = false;
     // out of his eyes: Leo flat on the rim, his arm still down over the edge, and Vox going away under him
-    const L = pdReachRim(M.decoy, at, a30), cl = pdFallCloud(at), vh = () => F.e.o.position.y + 1.1;
+    const L = pdReachRim(M.decoy, at, a30), cl = pdFallCloud(at);
     const below = f => [at[0] + fwd[0] * 1.5 + rt[0] * .9, at[1] - 1.6 - f, at[2] + fwd[1] * 1.5 + rt[1] * .9];
     if (RM) { F.hang.fall = 1.2; pdRufHang(0); pdShot(below(1.2), [at[0], at[1] + .4, at[2]]); await wait(1.6); }
     else await pdTween(2.8, k => { F.hang.fall = 1 + k * k * 9; pdRufHang(0); const c = below(F.hang.fall); pdShot(c, [at[0] - fwd[0] * .2, at[1] + .5, at[2] - fwd[1] * .2]); });
@@ -5055,7 +5472,7 @@ function pdSeatShot(L, a) {
    Prologue, and at the very end a masked man on the summit of the Far Range. His face is never seen and he never says
    his name (Paid in Full 3 is where both come out). His own design: a smooth pale mask with one thin line of gold across
    it, a long dark coat hung with small brass instruments. sil: everything flat black, for the Prologue. */
-LOOK.ranger = { name: 'Ranger', skin: '#a88466', hair: '#141416', top: '#17181c', top2: '#22242b', legs: '#141519', col: '#d8c08a', mask: '#d9d6cc' };
+LOOK.ranger = { name: 'The man in the mask', skin: '#a88466', hair: '#141416', top: '#17181c', top2: '#22242b', legs: '#141519', col: '#d8c08a', mask: '#d9d6cc' };
 // in the Prologue he's only a voice and a shape: the portrait is a silhouette
 LOOK.rangerv = Object.assign({}, LOOK.ranger, { sil: true });
 function pdRanger(par, sil) {
@@ -5085,6 +5502,16 @@ function pdRanger(par, sil) {
   box(.006, .05, .006, brass, .172, 1.3, .07, e.body);
   for (const s of [-1, 1]) { const v = new T.Mesh(new T.CylinderGeometry(.016, .016, .09, 8), brass); v.position.set(.16, .98, s * .14); e.body.add(v); }
   const ring = new T.Mesh(new T.TorusGeometry(.03, .006, 6, 16), brass); ring.position.set(.16, 1.12, -.12); e.body.add(ring);
+  // a long gun slung across his back, brass-bound, and a short sidearm at his hip. He never fires either
+  const steel = pdMat('MeshStandardMaterial', { color: 0x2a2c31, roughness: .45, metalness: .7 }), stockM = pdMat('MeshStandardMaterial', { color: 0x3a2618, roughness: .7 });
+  const gun = new T.Group(); gun.position.set(-.2, 1.18, 0); gun.rotation.x = .62; e.body.add(gun);
+  const bar = new T.Mesh(new T.CylinderGeometry(.015, .019, 1.0, 10), steel); bar.position.y = .32; gun.add(bar);
+  box(.05, .4, .07, stockM, 0, -.34, 0, gun);
+  for (const y of [-.1, .22, .56]) { const b = new T.Mesh(new T.CylinderGeometry(.026, .026, .035, 12), brass); b.position.y = y; gun.add(b); }
+  const sling = box(.02, .78, .035, coat, .02, 0, 0, gun); sling.position.set(.19, .02, 0); sling.rotation.x = 0;
+  box(.075, .16, .055, coat, .02, .9, -.21, e.body);
+  const grip = box(.032, .085, .032, stockM, .045, 1.0, -.21, e.body); grip.rotation.z = -.35;
+  const cap = new T.Mesh(new T.TorusGeometry(.02, .005, 6, 14), brass); cap.position.set(.05, 1.045, -.21); cap.rotation.x = Math.PI / 2; e.body.add(cap);
   if (sil) e.o.traverse(o => { if (o.isMesh) o.material = dark; });
   return { e };
 }
@@ -5268,7 +5695,7 @@ async function pdAfter(run) {
    Leo comes to on the summit, by the flag, alone. Behind him, Bangalore and the water; ahead, for the first time, the
    patchwork of lands beyond the range. A man in a pale mask walks up the ridge and stands beside him. A few lines.
    Black. */
-const PD_PEAK = { R: 1500, low: -430 };
+const PD_PEAK = { R: 1500, low: -430, tu: .53, tv: .59 };   // tu, tv: the red and white tower's top on the band
 function pdPeakSky(w, h) {
   return pdTex(w, h, (g) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d1430'); gr.addColorStop(.45, '#2b3a66'); gr.addColorStop(.62, '#a2675a'); gr.addColorStop(.7, '#e2a06a'); gr.addColorStop(1, '#1a1c2a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -5282,6 +5709,10 @@ function pdPeakBand() {
     const bx = w * .5, bw = w * .3, glow = g.createRadialGradient(bx, hz, 4, bx, hz, bw * .6); glow.addColorStop(0, 'rgba(255,190,120,.55)'); glow.addColorStop(1, 'rgba(255,190,120,0)'); g.fillStyle = glow; g.fillRect(bx - bw, 0, bw * 2, h);
     g.fillStyle = 'rgba(28,30,44,.95)'; for (let x = bx - bw / 2; x < bx + bw / 2; x += 6) { const t = 6 + ((x * 37) % 23) + (Math.abs(x - bx) < 60 ? 26 : 0); g.fillRect(x, hz - t, 5, t + 2); }
     for (let i = 0; i < 520; i++) { const x = bx - bw / 2 + ((i * 97) % bw), y = hz - ((i * 53) % 30); g.fillStyle = i % 5 ? 'rgba(255,214,150,.9)' : 'rgba(255,255,230,.95)'; g.fillRect(x, y, 2, 2); }
+    // the shallows round it, turquoise, with a line of buoys; and a red and white tower that Leo's Bangalore never had
+    const sh = g.createLinearGradient(0, hz, 0, hz + 28); sh.addColorStop(0, 'rgba(70,205,195,.9)'); sh.addColorStop(1, 'rgba(40,120,140,0)'); g.fillStyle = sh; g.fillRect(bx - bw * .62, hz + 1, bw * 1.24, 28);
+    for (let i = 0; i < 22; i++) { const x = bx - bw * .55 + i * bw * 1.1 / 21; g.fillStyle = i % 2 ? '#ff8a3a' : '#ffe6c0'; g.fillRect(x, hz + 13 + Math.sin(i) * 1.5, 3, 3); }
+    const tx = w * PD_PEAK.tu; for (let k = 0; k < 10; k++) { g.fillStyle = k % 2 ? '#f2efe8' : '#c8352c'; g.fillRect(tx - 3, hz - 5 * (k + 1), 6, 5); } g.fillStyle = '#c8352c'; g.fillRect(tx - 5, hz - 54, 10, 4);
     // the patchwork's far lands: terraces, glowing trees, a kite on a cliff, a factory, a hill town, a wheeled town
     const sil = '#20263d', ahead = (u0, u1, f) => { for (let x = w * u0; x < w * u1; x += 4) f(x); };
     g.fillStyle = sil;
@@ -5308,6 +5739,9 @@ function pdPeakLand() {
     for (let k = 0; k < 10; k++) { const a0 = k / 10 * Math.PI * 2, a1 = (k + 1) / 10 * Math.PI * 2; g.fillStyle = cols[k]; g.beginPath(); g.moveTo(hx, hy); g.arc(hx, hy, w * .42, a0, a1); g.closePath(); g.fill(); }
     // rough fields inside each, so it reads as land, not a pie
     for (let i = 0; i < 700; i++) { const a = (i * 2.39996) % (Math.PI * 2), r = 20 + ((i * 53) % 400); const x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r; g.fillStyle = `rgba(${i % 2 ? 255 : 0},${i % 3 ? 255 : 0},${i % 5 ? 255 : 0},.06)`; g.fillRect(x, y, 14 + (i % 4) * 6, 10 + (i % 3) * 5); }
+    // terraces stepping down one sector, and a jungle that glows in another
+    g.strokeStyle = 'rgba(214,232,160,.5)'; g.lineWidth = 3; for (let r = 50; r < 400; r += 13) { g.beginPath(); g.arc(hx, hy, r, Math.PI * .2 + .03, Math.PI * .4 - .03); g.stroke(); }
+    for (let i = 0; i < 260; i++) { const a = Math.PI * .6 + .04 + ((i * 2.39996) % 1) * (Math.PI * .2 - .08), r = 40 + ((i * 53) % 360); g.fillStyle = i % 3 ? 'rgba(110,255,200,.7)' : 'rgba(190,140,255,.7)'; g.beginPath(); g.arc(hx + Math.cos(a) * r, hy + Math.sin(a) * r, 3 + i % 3, 0, 7); g.fill(); }
     g.strokeStyle = 'rgba(230,220,190,.35)'; g.lineWidth = 2; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(a) * w * .42, hy + Math.sin(a) * w * .42); g.stroke(); }
     g.fillStyle = '#d8cfb8'; g.beginPath(); g.arc(hx, hy, 9, 0, 7); g.fill();
     // his kingdom: the nearest walls on the far side, at the foot of the range
@@ -5346,70 +5780,215 @@ function pdPeakBuild() {
   for (let i = 0; i < 5; i++) { const s = new T.Mesh(new T.BoxGeometry(.5 - i * .07, .2, .45 - i * .06), rock); s.position.set(-1.8, .1 + i * .19, -1.4); s.rotation.y = i * .7; sc.add(s); }
   pdBlobs(sc, [[-1.8, -1.4, .9, .8, 1], [1.2, -.6, .35, .35, .8]], 0, .5);   // the cairn and the flag stand on the snow, not over it
   const leo = pdPerson(LOOK.leo, 1.76, sc), rg = pdRanger(sc);
-  PD.peak = { sc, flag, fg, fp: fg.attributes.position.array.slice(), leo, rg, t: 0 };
+  PD.peak = { sc, flag, fg, fp: fg.attributes.position.array.slice(), leo, rg, t: 0, mtn: [m1, m2], band, lg: { e: leo }, wT: 0 };
   return PD.peak;
 }
 function pdPeakStep(dt) {
   const P = PD.peak; if (!P) return; P.t += dt;
-  if (!RM) { const a = P.fg.attributes.position, b = P.fp; for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.setZ(i, Math.sin(x * 6 - P.t * 7) * .07 * x); } a.needsUpdate = true; }
-  pdGait(P.rg, dt);
+  if (!RM && !P.frz) { const a = P.fg.attributes.position, b = P.fp; for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.setZ(i, Math.sin(x * 6 - P.t * 7) * .07 * x); } a.needsUpdate = true; }
+  pdGait(P.rg, dt); pdGait(P.lg, dt);
+  // the wind, in gusts, until it drops
+  if (P.wind && (P.wT -= dt) <= 0) { P.wT = 1.9; AU.noise(3.4, .03, 240, .5, 'lowpass'); }
+  const C = P.climb; if (!C) return;
+  if (C.beam && !RM) C.beam.rotation.y += dt * .9;
+  if (C.fall > 0) { C.fall -= dt; for (const s of C.bits) { const v = s.userData.v; if (!v) continue; v[1] -= 9.8 * dt; s.position.x += v[0] * dt; s.position.y += v[1] * dt; s.position.z += v[2] * dt; s.rotation.x += dt * 4; } if (C.fall <= 0) for (const s of C.bits) s.position.y = -99; }
 }
 function pdPeakDrop() { const P = PD.peak; if (!P) return; P.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); PD.peak = null; }
+// the climb up the face towards Bangalore (Bangalore behind him as he climbs): base camp, the halfway hut and high camp, each a ledge cut
+// into the slope, with the route's cairns glowing between them. Each ledge sits on the mountain's own faces (a ray in
+// to its axis finds them), so nothing floats or sinks
+const PD_CLIMB = { base: [-140, .1], hut: [-72, -.12], high: [-27, .16] };   // the height, and the angle off the face towards Bangalore
+function pdPeakSurf(P, y, a) {
+  const T = R3.T3, rc = P.rc || (P.rc = new T.Raycaster()); P.sc.updateMatrixWorld(true);
+  rc.set(new T.Vector3(Math.sin(a) * 700, y, Math.cos(a) * 700), new T.Vector3(-Math.sin(a), 0, -Math.cos(a)));
+  const h = rc.intersectObjects(P.mtn, false)[0]; return h ? 700 - h.distance : 3.4 + .76 * -y;
+}
+// a spot on a ledge (its own x along the slope, z out from it) in the world
+function pdPeakAt(g, x, z, y) { const v = new R3.T3.Vector3(x, y || 0, z); g.updateMatrixWorld(true); return g.localToWorld(v); }
+function pdPeakClimb(P) {
+  if (P.climb) return P.climb;
+  const T = R3.T3, sc = P.sc, C = P.climb = { cairns: [] }, bq = pdPeakBandAt(P, .5, .4), aB = Math.atan2(bq.x, bq.z);   // the face that looks at Bangalore
+  const snow = pdMat('MeshStandardMaterial', { color: 0xe8edf4, roughness: .8, flatShading: true }), rock = pdMat('MeshStandardMaterial', { color: 0x5a5c66, roughness: .95, flatShading: true });
+  const wood = pdMat('MeshStandardMaterial', { color: 0x5a4030, roughness: .85 }), tin = pdMat('MeshStandardMaterial', { color: 0x7a8088, roughness: .5, metalness: .4 });
+  const lamp = new T.MeshBasicMaterial({ color: 0xffd28a, fog: false }), halo = new T.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+  const box = (w, h, d, m, x, y, z, p) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
+  const cairn = (p, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); p.add(g); for (let i = 0; i < 3; i++) { const s = box(.42 - i * .1, .16, .36 - i * .08, rock, 0, .08 + i * .15, 0, g); s.rotation.y = i * .8; } const l = new T.Mesh(new T.SphereGeometry(.07, 10, 8), lamp); l.position.y = .56; g.add(l); const h = new T.Mesh(new T.SphereGeometry(.42, 12, 8), halo); h.position.y = .56; g.add(h); C.cairns.push(g); return g; };
+  const tent = (p, x, z, col, ry) => { const m = pdMat('MeshStandardMaterial', { color: col, roughness: .8, flatShading: true }), t = new T.Mesh(new T.CylinderGeometry(0, 1.15, 1.3, 4, 1), m); t.rotation.y = Math.PI / 4 + (ry || 0); t.scale.set(1, 1, 1.5); t.position.set(x, .65, z); p.add(t); return t; };
+  // a ledge: flat snow out from the slope, its back cut into the mountain
+  const ledge = (key, w, d) => {
+    const y = PD_CLIMB[key][0], a = aB + PD_CLIMB[key][1], r = pdPeakSurf(P, y, a), g = new T.Group(); g.position.set(Math.sin(a) * r, y, Math.cos(a) * r); g.rotation.y = a; sc.add(g);
+    box(w, 4, d + 12, snow, 0, -2, (d - 12) / 2, g);
+    for (let i = 0; i < 7; i++) { const b = box(.8 + (i % 3) * .4, .5, .7, i % 2 ? snow : rock, -w / 2 + (i + .5) * w / 7, .1, d - .25, g); b.rotation.y = i * .9; }   // a broken lip at the drop
+    return g;
+  };
+  // base camp: two tents, a stove on a crate, and the cairns leading off along the ledge and up the slope
+  const b = C.base = ledge('base', 20, 6);
+  tent(b, -2.5, -1.4, 0xd2642a, .2); tent(b, 1.2, -1.8, 0x2f6fa8, -.15);
+  box(.5, .35, .4, wood, 3.4, .18, -.6, b); box(.18, .16, .18, tin, 3.4, .43, -.6, b);
+  for (const x of [-1, 2.5, 6]) cairn(b, x, 0, 4.9);
+  // on up the face from the far end of the ledge, each on the snow where it is
+  for (let i = 1; i <= 5; i++) { const y = PD_CLIMB.base[0] + i * 9, a = aB + PD_CLIMB.base[1] + .06 + i * .012, r = pdPeakSurf(P, y + .3, a); const g = cairn(sc, Math.sin(a) * (r + .1), y, Math.cos(a) * (r + .1)); g.scale.setScalar(1.6); }
+  // the halfway hut: a little stone hut with a tin roof
+  const h = C.hut = ledge('hut', 12, 5);
+  box(3.2, 2.2, 2.6, rock, 2.6, 1.1, -1.2, h); const roof = box(3.6, .12, 3.1, tin, 2.6, 2.32, -1.2, h); roof.rotation.x = .12;
+  box(.8, 1.5, .06, wood, 2.0, .75, .12, h); cairn(h, -3.6, 0, 3.6);
+  // high camp: one tent, pinned down, and a last cairn
+  const hc = C.high = ledge('high', 9, 4.5);
+  tent(hc, 2.4, -1.1, 0x8a2f2f, .3); cairn(hc, -2.8, 0, 3.4);
+  // his phone, for the map
+  const ph = C.phone = new T.Group(), scr = new T.Mesh(new T.PlaneGeometry(.066, .138), new T.MeshBasicMaterial({ map: pdPeakMap(), fog: false }));
+  box(.074, .152, .009, pdMat('MeshStandardMaterial', { color: 0x1a1c22, roughness: .4, metalness: .3 }), 0, 0, 0, ph); scr.position.z = .0047; ph.add(scr); ph.visible = false; sc.add(ph);
+  // the diagram he draws in the air, and the snow that goes over the edge
+  C.diag = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), new T.MeshBasicMaterial({ map: pdPeakDiag(), transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); C.diag.visible = false; sc.add(C.diag);
+  C.bits = []; for (let i = 0; i < 9; i++) { const s = box(.06 + (i % 3) * .03, .05, .07, snow, 0, -99, 0, sc); C.bits.push(s); }
+  // the tower on the skyline: its beam turns (it sits on the band, so it's out at the band's distance)
+  const tw = pdPeakBandAt(P, PD_PEAK.tu, PD_PEAK.tv), bp = C.beam = new T.Group(); bp.position.copy(tw); sc.add(bp);
+  for (const s of [1, -1]) { const m = new T.Mesh(new T.PlaneGeometry(90, 2.4), new T.MeshBasicMaterial({ color: 0xfff1c0, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); m.position.x = s * 45; bp.add(m); }
+  C.tower = tw;
+  return C;
+}
+// where a point of the band's picture (u across, v up) is in the world
+function pdPeakBandAt(P, u, v) {
+  const T = R3.T3, g = P.band.geometry, uv = g.attributes.uv, pos = g.attributes.position; P.band.updateMatrixWorld(true);
+  let bi = 0, bd = 9; for (let i = 0; i < uv.count; i++) { if (uv.getY(i) < .5) continue; const d = Math.abs(uv.getX(i) - u); if (d < bd) { bd = d; bi = i; } }
+  const p = new T.Vector3().fromBufferAttribute(pos, bi).applyMatrix4(P.band.matrixWorld), L = Math.hypot(p.x, p.z);
+  return new T.Vector3(p.x / L * PD_PEAK.R * .98, P.band.position.y - 130 + v * 260, p.z / L * PD_PEAK.R * .98);
+}
+// the phone's map: a blue dot in the middle of blue water, and no signal
+function pdPeakMap() {
+  return pdTex(256, 512, (g, w, h) => {
+    g.fillStyle = '#9fd0f0'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x, h); g.stroke(); } for (let y = 40; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    const cx = w / 2, cy = h * .55; g.fillStyle = 'rgba(40,120,240,.18)'; g.beginPath(); g.arc(cx, cy, 46, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 13, 0, 7); g.fill(); g.fillStyle = '#1f6fe0'; g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.fill();
+    g.fillStyle = 'rgba(12,16,24,.92)'; g.fillRect(0, 0, w, 40); g.fillStyle = '#e8eef6'; g.font = '600 17px sans-serif'; g.textBaseline = 'middle'; g.fillText('No service', 14, 21);
+    g.fillStyle = '#e8eef6'; g.fillText('5:52', w - 56, 21);
+  });
+}
+// his diagram: rings, ticks and spokes in gold light
+function pdPeakDiag() {
+  return pdTex(512, 512, (g, w) => {
+    const c = w / 2; g.clearRect(0, 0, w, w); g.strokeStyle = 'rgba(255,214,140,.95)'; g.lineWidth = 3; g.shadowColor = 'rgba(255,190,110,.9)'; g.shadowBlur = 14;
+    for (const r of [238, 196, 120, 58]) { g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); }
+    for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, r0 = i % 4 ? 214 : 200; g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * 236, c + Math.sin(a) * 236); g.stroke(); }
+    g.lineWidth = 2; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.beginPath(); g.moveTo(c + Math.cos(a) * 58, c + Math.sin(a) * 58); g.lineTo(c + Math.cos(a) * 196, c + Math.sin(a) * 196); g.stroke(); g.strokeRect(c + Math.cos(a) * 158 - 9, c + Math.sin(a) * 158 - 9, 18, 18); }
+    g.fillStyle = 'rgba(255,230,180,.95)'; g.beginPath(); g.arc(c, c, 10, 0, 7); g.fill();
+  });
+}
+// Leo's walk up from base camp: you steer and push on, and the cairns lead along the ledge. He keeps walking slowly
+// on his own if you don't (reduced motion: a cut to the far end)
+async function pdPeakWalk(P, run) {
+  const C = P.climb, L = P.leo, b = C.base, x1 = 7;
+  let x = -5.2, z = 2.4, t0 = performance.now(), last = t0, stepT = 0;
+  const place = () => { const p = pdPeakAt(b, x, z), q = pdPeakAt(b, x + 1, z); L.o.position.copy(p); L.o.rotation.y = pdYaw(q.x - p.x, q.z - p.z); return [p, q]; };
+  if (RM || SKIP.on) { x = x1; place(); return; }
+  toast(IN.touch ? 'Push the stick to climb. The cairns lead on' : 'W to climb, A and D to steer. The cairns lead on', 4);
+  P.walk = true;
+  await until(() => {
+    const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
+    const fw = Math.max(0, -IN.my), sp = .7 + fw * 1.0; x += sp * dt; z = clamp(z + IN.mx * dt * 1.3, 1.2, 3.6);
+    const [p, q] = place(), dx = q.x - p.x, dz = q.z - p.z, L2 = Math.hypot(dx, dz);
+    // low, behind him, the ledge and the cairns ahead
+    const cb = pdPeakAt(b, x - 2.6, z - .5, .85), la = pdPeakAt(b, x + 4, z - .2, 1.3); pdShot([cb.x, cb.y, cb.z], [la.x, la.y, la.z]); void L2;
+    if ((stepT -= dt * sp) <= 0) { stepT = .55; AU.sfx('step', .35); }
+    return x >= x1 || SKIP.on || PD.run !== run || now - t0 > 30000;
+  });
+  P.walk = false;
+}
+// the snow at his heel going over the edge
+function pdPeakCrumble(P, at) {
+  const C = P.climb; C.bits.forEach((s, i) => { s.position.set(at.x + (i % 3 - 1) * .12, at.y + .02, at.z - .05 - (i / 3 | 0) * .05); s.userData.v = [(Math.random() - .5) * .4, .4 + Math.random() * .4, -.6 - Math.random() * .5]; });
+  C.fall = 2.4; AU.noise(.6, .05, 900, .8, 'highpass');
+}
 async function pdSummit(run) {
-  const fd = $('fade'), P = pdPeakBuild(), L = P.leo, R = P.rg, tall = V.H > V.W;
-  PD.sc = P.sc; PD.where = 'peak'; PD.lock = true; PD.shot = null; PD.cam.near = .05; PD.cam.far = 6000;
-  L.o.position.set(0, 0, -1); L.o.rotation.set(0, pdYaw(0, -1), 0); L.arms.forEach(a => a.a.rotation.set(0, 0, .05));
-  R.e.o.visible = false; R.w = null;
+  const fd = $('fade'), P = pdPeakBuild(), C = pdPeakClimb(P), L = P.leo, R = P.rg, tall = V.H > V.W;
+  PD.sc = P.sc; PD.where = 'peak'; PD.lock = true; PD.shot = null; PD.cam.near = .05; PD.cam.far = 6000; PD.fovK = 1;
+  L.arms.forEach(a => a.a.rotation.set(0, 0, .05)); R.e.o.visible = false; R.w = null; P.frz = false; P.wind = 0; C.phone.visible = false; C.diag.visible = false;
+  const put = (g, x, z, fx, fz) => { const p = pdPeakAt(g, x, z), q = pdPeakAt(g, fx, fz); L.o.position.copy(p); L.o.rotation.set(0, pdYaw(q.x - p.x, q.z - p.z), 0); pdPrFace(P.lg, L.o.rotation.y, true); return p; };
+  const eyeOf = p => [p.x, p.y + 1.62, p.z];
   await pdScene('e-summit', async () => {
-    // from behind him, over his shoulder: the patchwork, far below and all the way out
-    // (on a tall phone screen, closer behind him and looking further out, so less of the summit fills the frame)
-    if (tall) pdShot([.45, 1.9, 1.2], [0, -90, -900], [.35, 1.85, .6], [0, -80, -900], 7); else pdShot([.35, 2.1, 2.4], [0, -150, -900], [.25, 2.0, 1.6], [0, -140, -900], 7);
-    fd.style.transition = 'opacity 2.4s'; fd.classList.remove('on'); AU.amb({}); AU.noise(9, .03, 240, .5, 'lowpass');
+    // 1. dawn at the foot of the range: he comes to on the snow at base camp, where the wind left him
+    const s0 = put(C.base, -5.2, 2.4, -4.2, 2.4); L.o.rotation.x = 0; L.body.rotation.z = 0;
+    const lie = k => { L.o.rotation.z = (1 - k) * 1.45; L.o.position.y = s0.y + (1 - k) * .14; };
+    lie(0); const w0 = pdPeakAt(C.base, -1.2, 6.5, 5.5), w1 = pdPeakAt(C.base, -2.4, 5.2, 4.2);
+    pdShot([w0.x, w0.y, w0.z], [s0.x, s0.y + .3, s0.z], [w1.x, w1.y, w1.z], [s0.x, s0.y + .4, s0.z], 6);
+    fd.style.transition = 'opacity 2.4s'; fd.classList.remove('on'); AU.amb({}); P.wind = 1;
+    caption('The Far Range', 'Base camp, dawn'); await wait(RM ? 1.4 : 3.6); fd.style.transition = ''; fd.style.background = '';
+    // 2. behind him, low: he gets up, and climbs
+    const c2 = pdPeakAt(C.base, -7.6, 3.3, .6); pdShot([c2.x, c2.y, c2.z], [s0.x, s0.y + .8, s0.z]);
+    await pdTween(RM ? .05 : 1.3, k => lie(k)); lie(1);
+    await pdPeakWalk(P, run); if (PD.run !== run) return;
+    // 3. the halfway hut. He turns: over his shoulder, Bangalore across the water
+    const hp = put(C.hut, -1.6, 2.6, -1.6, 9), tw = C.tower, tl = Math.hypot(tw.x - hp.x, tw.z - hp.z), ux = (tw.x - hp.x) / tl, uz = (tw.z - hp.z) / tl;
+    L.o.rotation.y = pdYaw(ux, uz); pdPrFace(P.lg, L.o.rotation.y, true);
+    const o3 = [hp.x - ux * 1.2 - uz * .45, hp.y + 1.78, hp.z - uz * 1.2 + ux * .45]; pdShot(o3, [hp.x + ux * 90, hp.y - 14, hp.z + uz * 90]);
+    caption('The halfway hut', ''); await wait(RM ? 1.2 : 3);
+    // 4. close on him: he frowns at it
+    pdShot([hp.x + ux * 1.1 + uz * .35, hp.y + 1.6, hp.z + uz * 1.1 - ux * .35], eyeOf(hp));
+    L.head.rotation.z = -.08; await say('leo', 'Since when is there a sea?');
+    // 5. a long lens on the skyline: a red and white tower with its beam turning, and nothing where the hills should be
+    PD.fovK = tall ? .1 : .085; const tb = pdPeakBandAt(P, PD_PEAK.tu, .49); pdShot([hp.x + ux * .6, hp.y + 1.62, hp.z + uz * .6], [tb.x, tb.y, tb.z]);
+    await wait(RM ? 1 : 2.4); await say('leo', 'Where’s—'); await wait(RM ? .3 : .8); PD.fovK = 1;
+    // 6. high camp: his phone. A blue dot in the middle of blue water
+    const hc = put(C.high, 0, 2, 0, 9); L.arms[1].a.rotation.z = 1.25; L.head.rotation.z = -.35;
+    const ppos = [hc.x + Math.cos(L.o.rotation.y) * .34, hc.y + 1.22, hc.z - Math.sin(L.o.rotation.y) * .34];   // in front of him (the model faces +x)
+    C.phone.visible = true; C.phone.position.set(...ppos); C.phone.lookAt(hc.x, hc.y + 1.75, hc.z); C.phone.rotateX(-.25);
+    const fx = Math.cos(L.o.rotation.y), fz = -Math.sin(L.o.rotation.y), ov = [hc.x - fx * .1 - fz * .34, hc.y + 1.86, hc.z - fz * .1 + fx * .34];   // over his right shoulder
+    pdShot(ov, ppos, [ov[0] + (ppos[0] - ov[0]) * .62, ov[1] + (ppos[1] - ov[1]) * .62, ov[2] + (ppos[2] - ov[2]) * .62], ppos, 3);
+    caption('High camp', ''); await wait(RM ? 1 : 2.2); await say('leo', 'That’s not right.');
+    C.phone.visible = false; L.arms[1].a.rotation.z = .05; L.head.rotation.z = 0;
+    // 7. the last steps: from behind him, the flag comes into view
+    L.o.position.set(0, 0, 3.2); pdPrFace(P.lg, pdYaw(0, -1), true);
+    pdShot([.5, .9, 6.6], [0, 1.6, -2], [.3, 1.4, 5.4], [.6, 2.2, -1], RM ? 0 : 4.5);
+    if (!RM && !SKIP.on) await pdPrGo(P.lg, 0, -2.3, .85);
+    L.o.position.set(0, 0, -2.3);
     AU.theme('end');   // the theme, from the view on the summit through the end card
-    caption('The Far Range', 'The summit'); await wait(RM ? 1.6 : 4.4); fd.style.transition = ''; fd.style.background = '';
-    // from in front: him, the flag, and Bangalore's lights across the water behind
-    pdShot([.6, 1.5, -4.2], [0, 1.45, -1], [.5, 1.5, -3.8], [0, 1.5, -1], 5);
-    await wait(RM ? 1.2 : 3.4);
-    // wide and high: the whole of it ahead of him for the first time
-    pdShot([-6, 5, 8], [0, -80, -700], [-5, 4.5, 6.5], [0, -60, -700], 6);
-    await wait(RM ? 1.2 : 3.2);
-    // footsteps on the ridge. A man in a pale mask comes up it, unhurried, and stands beside him, looking out
-    R.e.o.visible = true; R.e.o.position.set(-2.5, 0, 2.6); pdPrFace(R, pdYaw(1, -1.4), true);
-    pdShot([2.8, 1.4, .8], [-2.6, 1.3, 2.2]);
-    AU.sfx('step', .6); setTimeout(() => AU.sfx('step', .5), 700); setTimeout(() => AU.sfx('step', .5), 1400);
-    await pdPrGo(R, -1.5, -.8, .9); pdPrFace(R, pdYaw(0, -1));
-    await wait(RM ? .4 : 1.2);
-    // both of them, side by side, from the front and below the lip: they look out past the camera
-    const lp = L.o.position, rp = R.e.o.position, mx = (lp.x + rp.x) / 2, mz = (lp.z + rp.z) / 2;
-    const two = () => pdShot([mx + .6, 1.35, mz - 3.6], [mx, 1.5, mz], [mx + .45, 1.38, mz - 3.3], [mx, 1.5, mz], 4);
-    const one = (q, sd) => pdShot([q.x + sd * .55, 1.62, q.z - 1.5], [q.x, 1.62, q.z], [q.x + sd * .5, 1.62, q.z - 1.35], [q.x, 1.62, q.z], 3);
-    two();
-    await say('ranger', 'Good view.');
-    one(lp, 1);
-    await say('leo', 'That isn’t there. Past Bangalore there’s just more country.');
-    one(rp, -1);
-    await say('ranger', 'Not past your Bangalore.');
-    L.head.rotation.y = .5;
-    one(lp, 1);
-    await say('leo', 'Who are you?');
-    one(rp, -1);
-    await wait(RM ? .6 : 1.4);
-    await say('ranger', 'They’re home. Asleep in their own beds.');
-    one(lp, 1);
-    await say('leo', 'The people on the island.');
-    two();
-    await say('ranger', 'They won’t remember you.');
-    // he turns the mask to him
-    pdPrFace(R, pdYaw(lp.x - rp.x, lp.z - rp.z)); await wait(RM ? .3 : .9);
-    const hd = pdWp(R.e.head), fz = tall ? 1.6 : 1.15, dx = lp.x - rp.x, dz = lp.z - rp.z, dl = Math.hypot(dx, dz);
-    pdShot([hd[0] + dx / dl * fz, hd[1] - .05, hd[2] + dz / dl * fz], hd, [hd[0] + dx / dl * fz * .85, hd[1] - .04, hd[2] + dz / dl * fz * .85], hd, 3);
+    caption('The Far Range', 'The summit'); await wait(RM ? .8 : 1.6);
+    // 8. over his shoulder: the patchwork far below, and all the way out
+    if (tall) pdShot([.45, 1.9, -1.1], [0, -90, -900], [.35, 1.85, -1.6], [0, -80, -900], 6); else pdShot([.35, 2.1, 0], [0, -150, -900], [.25, 2.0, -.7], [0, -140, -900], 6);
+    await wait(RM ? 1.4 : 3.4); await say('leo', 'That isn’t there.');
+    // 9. close on him; the wind drops to nothing. Then a click, right behind him
+    pdShot([.55, 1.62, -3.4], [0, 1.6, -2.3], [.5, 1.62, -3.25], [0, 1.6, -2.3], 3); P.wind = 0;
+    await wait(RM ? 1.2 : 2.6); AU.sfx('click', .7); await wait(RM ? .3 : .8);
+    // 10. the reverse: a man in a pale mask, a step behind him. No footsteps, no snow on his coat; his hand on the sidearm
+    R.e.o.visible = true; R.e.o.position.set(0, 0, -1.3); pdPrFace(R, pdYaw(0, -1), true); R.e.arms[0].a.rotation.z = -.12;
+    L.o.rotation.y = pdYaw(0, 1); pdPrFace(P.lg, L.o.rotation.y, true);
+    pdShot([1.05, 1.78, -3.3], [-.1, 1.66, -1.3], [.95, 1.76, -3.15], [-.1, 1.66, -1.3], 3);
+    await say('ranger', 'It always has been.');
+    pdShot([-.45, 1.66, -1.15], [0, 1.6, -2.3]); await say('leo', 'Who are you?');
+    // no answer. He steps forward, and Leo steps back, his heel at the edge
+    pdShot([1.9, 1.2, -2.0], [0, 1.2, -2.0]);
     await wait(RM ? .4 : 1.1);
-    await say('ranger', 'I will.');
+    if (RM || SKIP.on) { R.e.o.position.z = -1.7; L.o.position.z = -3.35; } else { await Promise.all([pdPrGo(R, 0, -1.7, .7), pdTween(.7, k => { L.o.position.z = -2.3 - k * 1.05; })]); pdPrFace(R, pdYaw(0, -1)); }
+    L.o.rotation.y = pdYaw(0, 1); pdPeakCrumble(P, new R3.T3.Vector3(0, 0, -3.65)); await wait(RM ? .4 : 1.2);
+    // 12. close on the mask, and on him
+    const rp = R.e.o.position, lp = L.o.position;
+    const one = (q, sd, h) => pdShot([q.x + sd * .5, h, q.z + (q === lp ? 1.2 : -1.2)], [q.x, h, q.z], [q.x + sd * .45, h, q.z + (q === lp ? 1.05 : -1.05)], [q.x, h, q.z], 3);
+    one(rp, -1, 1.72); await say('ranger', 'You flew home.');
+    one(lp, 1, 1.6); await say('leo', 'I landed.');
+    one(rp, -1, 1.72); await say('ranger', 'Not where you took off.');
+    one(lp, 1, 1.6); await say('leo', 'There’s no sea in Bangalore.');
+    one(rp, -1, 1.72); await say('ranger', 'Not in yours.');
+    one(lp, 1, 1.6); await say('leo', 'Then where is mine?');
+    // he looks up, past Leo, at the sky
+    one(rp, -1, 1.72); R.e.head.rotation.z = .32; await wait(RM ? .4 : 1);
+    await say('ranger', 'Close.'); await wait(RM ? .3 : .9); await say('ranger', 'Closer every day.'); R.e.head.rotation.z = 0;
+    one(lp, 1, 1.6); await say('leo', 'Send me back.');
+    // 13. two fingers up; a diagram opens in the air between them, and the flag stops mid-flap
+    pdShot([2.2, 1.5, -2.4], [0, 1.45, -2.4]); R.e.arms[1].a.rotation.z = 1.3; await wait(RM ? .3 : .7);
+    const D = C.diag; D.visible = true; D.position.set(0, 1.5, -2.45); D.rotation.set(0, Math.PI / 2, 0); P.frz = true; AU.voice(330, 1.6, 'sine', .03, 495);
+    await pdTween(RM ? .05 : 1, k => { D.scale.setScalar(Math.max(.01, k)); D.rotation.z = (1 - k) * 2; });
+    await say('ranger', 'Get some sleep, Leo.');
+    // 14. it folds in on itself, and he's gone. The flag moves again; Leo, alone, with all of it ahead
+    await pdTween(RM ? .05 : .6, k => { D.scale.set(Math.max(.01, 1 - k), 1 - k * .7, 1); D.rotation.z = k * 3; });
+    D.visible = false; R.e.o.visible = false; R.e.arms[1].a.rotation.z = 0; R.e.arms[0].a.rotation.z = 0; P.frz = false; AU.sfx('whoosh', .4);
+    pdShot([3.2, 2.2, .8], [0, 1.2, -2.6], [3.6, 2.6, 1.6], [0, 1.0, -3], 4);
+    await wait(RM ? 1.2 : 3.2);
     hideDlg();
   });
   // cut to black
   fd.style.transition = 'none'; fd.style.background = ''; fd.classList.add('on'); void fd.offsetWidth; fd.style.transition = '';
-  PD.sc = null; pdPeakDrop();
+  PD.sc = null; PD.fovK = 1; P.wind = 0; pdPeakDrop();
   if (PD.run !== run) return;
   await wait(1.6);
   await pdEnding(run);

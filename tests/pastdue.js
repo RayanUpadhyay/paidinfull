@@ -48,10 +48,10 @@ const BASE = process.env.BASE || 'http://localhost:8000';
     // what to shoot at: the boss's next part (one the shot would really reach), or the nearest agent
     const target = () => {
       const S = PD.sg, V = S.boss;
-      // Vance: only while he's up, and only early in his aim (then it's time to get down)
-      if (V && !V.dead && !V.out && !V.sealed) {
-        const tw = PD_VG.tw * pdDiff().tele / .55, up = V.cr < .6 && (V.st === 'move' || V.st === 'stun' || V.st === 'reseal' || (V.st === 'aim' && V.t < tw * .5));
-        if (up && pdVgRay(clear(new R3.T3.Vector3(V.x, pdMlGround(V.x, V.z) + 1.3, V.z)))) return { p: new R3.T3.Vector3(V.x, pdMlGround(V.x, V.z) - V.cr * .42 + 1.3, V.z), boss: 1, d: 0 };
+      // Vance: his anchors while he's shielded, otherwise him whenever a shot would reach him
+      if (V && !V.dead && !V.out && S.vf) {
+        if (V.shield && S.vf.anc) { let ba = null, bd = 1e9; for (const a of S.vf.anc) { if (!a.on) continue; const p = new R3.T3.Vector3(a.x, 1.25, a.z), d = Math.hypot(a.x - PD.x, a.z - PD.z); if (d < bd && pdVgRay(clear(p))) { bd = d; ba = p; } } if (ba) return { p: ba, boss: 1, d: 0 }; }
+        else { const p = new R3.T3.Vector3(V.x, pdMlGround(V.x, V.z) + (V.alt || 0) + 1.2, V.z); if (!(V.st === 'seam' && V.t > .35) && pdVgRay(clear(p))) return { p, boss: 1, d: 0 }; }
       }
       let best = null;
       for (const a of pdSgLive()) { if (a.st === 'down' || a.st === 'fall') continue; const d = Math.hypot(a.x - PD.x, a.z - PD.z) - (a.far ? 6 : 0); if (!best || d < best.d) best = { a, d }; }
@@ -101,16 +101,50 @@ const BASE = process.env.BASE || 'http://localhost:8000';
       }
       // a patch kit or ammo on the ground nearby, when it's needed: go and get it
       if (!mv) { const ammoLow = S.g.rifle.res + S.g.rifle.mag < 30; for (const o of S.pk) { if (!o.on || !o.land) continue; if (o.k === 'kit' ? S.hp > S.hpMax * .8 : !ammoLow) continue; const dx = o.m.position.x - PD.x, dz = o.m.position.z - PD.z; if (Math.hypot(dx, dz) < 7) { mv = [dx, dz]; break; } } }
-      // against Vance: down behind the nearest of Leo's barricades; to a crate when hurt
-      const V = S.boss;
-      if (V && !V.dead && !V.out && !mv) {
-        // not the one his slate has marked, nor one that's gone
-        const spots = PD_VG_LEO.map(([x, z]) => [x, z + .62]).filter((q, i) => S.obs[i] && !S.obs[i].gone && !(V.sl && V.sl.b === S.obs[i])); let sp = spots[0] || [.4, 2.6], bd = 1e9; for (const q of spots) { const d = Math.hypot(q[0] - PD.x, q[1] - PD.z); if (d < bd) { bd = d; sp = q; } }
-        if (S.hp < S.hpMax * .45) { let cb = null, cd = 1e9; for (const c of S.crates) if (c.g.visible && c.cd <= 0) { const d = Math.hypot(c.x - PD.x, c.z - PD.z); if (d < cd) { cd = d; cb = c; } } if (cb && cd > .8) sp = [cb.x, cb.z]; }
-        // phase 3: fetch Wukong's staff off the stone, then shut the seam with it whenever he's Sealed
-        if (V.ph === 3 && !S.leoStaff && S.wkAt) sp = S.wkAt;
-        if (V.ph === 3 && S.leoStaff && V.sealed && S.pw[1].cd <= 0 && Math.hypot(V.x - PD.x, V.z - PD.z) < 10.5 && now - B.lastPw > .6) { t.pw[1] = 1; B.lastPw = now; B.log.push('staff'); }
-        if (Math.hypot(sp[0] - PD.x, sp[1] - PD.z) > .25) mv = [sp[0] - PD.x, sp[1] - PD.z];
+      // against Vance: read what he's about to do and get out of it (window.__bot.vf keeps a count of what it saw)
+      const V = S.boss, VF = S.vf;
+      if (V && VF && !V.dead && !V.out && PD.free) {
+        const c = B.vfc = B.vfc || {}, see = k => { if (B.vfk !== k) { B.vfk = k; c[k] = (c[k] || 0) + 1; } };
+        const dodge = () => { if (!S.mv && S.rollCd <= 0) t.roll = 1; };
+        const [cx, cz] = VF.c || [0, 0], ph = VF.ph, low = S.hp < S.hpMax * .45;
+        let go = null;
+        if (ph === 1 || ph === 4) {
+          const rim = ph === 4 ? 2.3 : 3.6;
+          if (V.st === 'aim' || V.st === 'fire') {
+            // sideways to his line; round the other way near the edge
+            see('burst'); const dx = PD.x - V.x, dz = PD.z - V.z, L = Math.hypot(dx, dz) || 1; B.sd = B.sd || 1;
+            let px = -dz / L * B.sd, pz = dx / L * B.sd; if (Math.hypot(PD.x + px - cx, PD.z + pz - cz) > rim) { B.sd = -B.sd; px = -px; pz = -pz; }
+            go = [px, pz]; if (V.lock && V.st === 'aim' && V.t > V.tw - .12) dodge();
+          } else if (V.st === 'sweep') { see('fan'); if (V.t < .05) dodge(); }
+          else if (V.st === 'seam') { see('seam'); const d = Math.hypot(PD.x - V.to[0], PD.z - V.to[1]); if (d < 2) { const ux = (PD.x - V.to[0]) / (d || 1), uz = (PD.z - V.to[1]) / (d || 1); go = [ux || 1, uz]; } }
+          else { if (V.st === 'reload') see('reload'); B.vfk = V.st; }
+          if (!go && low) { let cb = null, cd = 1e9; for (const k of S.crates) if (k.g.visible && k.cd <= 0) { const d = Math.hypot(k.x - PD.x, k.z - PD.z); if (d < cd) { cd = d; cb = k; } } if (cb && cd > .8) go = [cb.x - PD.x, cb.z - PD.z]; }
+          if (!go && ph === 4 && Math.hypot(PD.x - cx, PD.z - cz) > 2.2) go = [cx - PD.x, cz - PD.z];
+        } else if (ph === 'br') {
+          // along the staff; stop short of a mark, back off one he's right on, run when there are none
+          const a = [0, -4.3], b = [0, -9.4], end = [PD_VF_FAR[0], PD_VF_FAR[1] + 1.2];
+          if (PD.z > -4.2) go = [a[0] - PD.x, a[1] - PD.z];
+          else if (VF.str) { see('strafe'); const live = VF.str.filter(q => q.t != null && !q.done); const on = live.find(q => Math.hypot(PD.x - q.x, PD.z - q.z) < .95); if (on) { const d = PD.z - on.z; go = [-PD.x * 2, d >= 0 ? 1 : -1]; } else if (!live.some(q => q.z < PD.z && PD.z - q.z < 1.7)) go = [end[0] - PD.x, end[1] - PD.z]; }
+          else go = [end[0] - PD.x, end[1] - PD.z];
+        } else if (ph === 2) {
+          if (V.st === 'dive') { see('dive'); const tx = V.to[0] - cx, tz = V.to[1] - cz, L = Math.hypot(tx, tz); const gx = L > .3 ? cx - tx / L * 2.5 : cx + Math.cos(PD.yaw) * 2.5, gz = L > .3 ? cz - tz / L * 2.5 : cz - Math.sin(PD.yaw) * 2.5; go = [gx - PD.x, gz - PD.z]; if (Math.hypot(PD.x - V.to[0], PD.z - V.to[1]) < 1.7 && V.t > V.tw - .45) dodge(); }
+          else if (V.st === 'rain' && VF.rain) { see('rain'); const r = VF.rain, w = r[3].t != null && r[3].t <= 0 ? r[3] : r[4]; const gx = cx + w.wx * w.off, gz = cz + w.wz * w.off; if (Math.hypot(gx - PD.x, gz - PD.z) > .15) go = [gx - PD.x, gz - PD.z]; }
+          else { B.vfk = V.st; if (low) { const k = S.crates.find(k => k.g.visible && k.cd <= 0); if (k && Math.hypot(k.x - PD.x, k.z - PD.z) > .8) go = [k.x - PD.x, k.z - PD.z]; } }
+        } else if (ph === 'st') {
+          // stone to stone behind the wave: on to the next one while it'll stay up long enough
+          see('stones'); const up = j => { const u = pdVfStU(j); return u >= 2.6 ? 4.2 - u + 1.2 : u < 1.2 ? 1.2 - u : 0; };
+          let on = -1; PD_VF_ST.forEach((q, j) => { if (Math.hypot(PD.x - q.x, PD.z - q.z) < .6) on = j; });
+          const dx = PD_VF_SEAM[0] - PD_VF_FAR[0], dz = PD_VF_SEAM[1] - PD_VF_FAR[1], L = Math.hypot(dx, dz), along = ((PD.x - PD_VF_FAR[0]) * dx + (PD.z - PD_VF_FAR[1]) * dz) / L;
+          const nxt = on >= 0 ? on + 1 : along < 4 ? 0 : 3;
+          if (nxt === 3) go = [PD_VF_FAR[0] + dx / L * 9.8 - PD.x, PD_VF_FAR[1] + dz / L * 9.8 - PD.z];
+          else if (up(nxt) >= .8) go = [PD_VF_ST[nxt].x - PD.x, PD_VF_ST[nxt].z - PD.z];
+          else if (on < 0) { const s0 = [PD_VF_FAR[0] + dx / L * 2.5, PD_VF_FAR[1] + dz / L * 2.5]; if (Math.hypot(s0[0] - PD.x, s0[1] - PD.z) > .2) go = [s0[0] - PD.x, s0[1] - PD.z]; }
+        } else if (ph === 3) {
+          // the beam: jump it as it comes round; the staff on an anchor close in front
+          if (V.shield) { see('beam'); const sp = (.55 + VF.broken * .28) * pdDiff().vs, dx = PD.x - cx, dz = PD.z - cz, la = Math.atan2(-dz, dx), ahead = ((la - VF.bAng) % 6.2832 + 6.2832) % 6.2832; if (Math.hypot(dx, dz) < 3.4 && ahead < sp * .28) dodge();
+            if (S.pw[1].cd <= 0 && now - B.lastPw > .6 && VF.anc.some(a => a.on && Math.hypot(a.x - PD.x, a.z - PD.z) < 6.5)) { const a = VF.anc.find(a => a.on); if (a) { aimAt(a.x, 1.25, a.z); t.pw[1] = 1; B.lastPw = now; B.log.push('staff'); } } }
+        }
+        if (go) mv = go;
       }
       // aim and fire; while walking, only at agents who are close, otherwise look where it goes
       if (tg && (!mv || tg.boss || tg.d < 14)) {
@@ -437,39 +471,41 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await play(() => PIF.G.cp >= 4 && PD.free && PD.sg.on, 600000);
   console.log('the last stand', JSON.stringify(await fight())); await p.waitForTimeout(2500); await shot('47vance');
   }
-  await bot('play'); await p.waitForTimeout(2500); await shot('47vcover');
-  await play(() => (PD.sg.boss && PD.sg.boss.st === 'aim' && PD.sg.boss.t > .5) || PIF.G.cp >= 5, 240000); await shot('47vaim');
-  await play(() => (PD.sg.boss && PD.sg.boss.cr < .3 && PD.sg.boss.flash > 0) || PIF.G.cp >= 5, 240000); await shot('47vhit');
-  await play(() => PD.sg.wkAt || PIF.G.cp >= 5, VT); await line('Wukong\\?'); await p.waitForTimeout(400); await shot('48wkdown');
-  await line('Not him'); await p.waitForTimeout(300); await shot('48staff');
-  await line('stop shooting'); await p.waitForTimeout(400); await shot('49taken');
+  await bot('play'); await p.waitForTimeout(2500); await shot('47vfight');
+  const vph = () => ev(() => PD.sg.vf && PD.sg.vf.ph);
+  // phase 1 on the hub: the red line, the fan, the crack
+  await play(() => (PD.sg.boss && PD.sg.boss.st === 'aim' && PD.sg.boss.t > .5) || !(PD.sg.vf && PD.sg.vf.ph === 1), 240000); await shot('47vaim');
+  await play(() => (PD.sg.boss && PD.sg.boss.st === 'sweep') || !(PD.sg.vf && PD.sg.vf.ph === 1), 240000); await shot('47vfan');
+  // he takes off; the staff bridge, strafed
+  await play(() => PD.sg.vf && PD.sg.vf.ph === 'br' && PD.free, VT); await p.waitForTimeout(1200); await shot('48bridge');
+  await play(() => (PD.sg.vf && PD.sg.vf.str && PD.sg.vf.str.some(q => q.t != null && q.t > 0 && q.t < .4)) || PIF.G.cp >= 5, VT); await shot('48strafe');
   await play(() => PIF.G.cp >= 5 && PD.free && PD.sg.on, VT);
-  console.log('Vance, half', JSON.stringify(await fight())); await p.waitForTimeout(2500); await shot('48alone');
-  { const h = await ev(() => ({ held: PD.sg.voxHeld, vox: [+PD.ruf.x.toFixed(1), +PD.ruf.z.toFixed(1)], wk: PD.ml.wk.o.visible, staff: PD.ml.staff.visible, crack: !!(PD.sg.crack && PD.sg.crack.visible) }));
-    console.log('half: vox held', JSON.stringify(h)); if (!h.held || h.wk || !h.staff) errs.push('HALF Vox not held across the gap, or Wukong still there, or no staff ' + JSON.stringify(h)); }
-  // the map gets smaller as it sinks: nothing out past the radical islands can be stood on by now
-  { const k = await ev(() => ({ spoke: pdOkMl(...pdPolar(30, 22)), north: pdOkMl(0, -31), outer: pdOkMl(...pdPolar(0, 38)), far: pdOkMl(PD_FAR.x, PD_FAR.z), isl: pdOkMl(...pdPolar(-90, 11.5)), hub: pdOkMl(.5, .5) }));
-    console.log('sunk (decay 2)', JSON.stringify(k)); if (k.spoke || k.north || k.outer || k.far || !k.isl || !k.hub) errs.push('SUNK sunk islands still walkable, or the hub not ' + JSON.stringify(k)); }
-  // phase 2: his slate rings one of Leo's blocks and the stone under it drops away
-  await ev(() => { const V = PD.sg.boss; if (V && V.ph === 2) V.slT = Math.min(V.slT, .6); });
-  await play(() => (PD.sg.boss && PD.sg.boss.sl && PD.sg.boss.sl.t > .8) || (PD.sg.boss && PD.sg.boss.ph === 3) || PIF.G.cp >= 6, VT); await shot('49ring');
-  await play(() => (PD.sg.sinks && PD.sg.sinks.length) || (PD.sg.boss && PD.sg.boss.ph === 3) || PIF.G.cp >= 6, VT); await p.waitForTimeout(900); await shot('49drop');
-  { const r = await ev(() => ({ gone: PD.sg.obs.slice(0, 3).filter(o => o.gone).length, sinks: (PD.sg.sinks || []).length })); console.log('phase 2: slate', JSON.stringify(r)); if (!r.gone) errs.push('SLATE no block dropped in phase 2 ' + JSON.stringify(r)); }
-  // the turn: his own file
-  await play(() => (PD.mark && PD.mark.id === 'his file') || (PD.sg.boss && PD.sg.boss.ph === 3) || PIF.G.cp >= 6, VT);
-  { const t = await ev(() => PD.sg.boss && +(G.time - PD.sg.boss.t0).toFixed(0)); console.log('his file at', t, 's into the fight'); }
-  // play() reads on through any line while it waits, so the scene can already be over by now
-  if (await ev(() => !(PD.sg.boss && PD.sg.boss.ph === 3 && PD.free))) { await line('Yours is the last one'); await p.waitForTimeout(400); await shot('50file'); }
-  // phase 3: Sealed; Wukong's staff off the stone shuts the seam
-  await play(() => PD.sg.boss && PD.sg.boss.ph === 3 && PD.free, VT); await p.waitForTimeout(1500); await shot('50sealed');
-  await play(() => PD.sg.leoStaff || PIF.G.cp >= 6, VT); await shot('50staff');
-  await play(() => PD.sg.staffHits > 0 || PIF.G.cp >= 6, VT); await p.waitForTimeout(300); await shot('50shut');
-  { const r = await ev(() => ({ staff: PD.sg.leoStaff, hits: PD.sg.staffHits, lant: PD.sg.lan.filter(l => l.l.intensity > 0).length })); console.log('phase 3', JSON.stringify(r)); if (!r.staff || !r.hits) errs.push('STAFF the staff never shut the seam ' + JSON.stringify(r)); }
+  console.log('the far island', JSON.stringify(await fight())); await p.waitForTimeout(1500); await shot('48far');
+  await until(() => !PD.sg.br.length, 8000);
+  { const k = await ev(() => ({ spoke: pdOkMl(...pdPolar(30, 22)), north: pdOkMl(0, -31), outer: pdOkMl(...pdPolar(0, 38)), far: pdOkMl(PD_FAR.x, PD_FAR.z), isl: pdOkMl(...pdPolar(-90, 11.5)), hub: pdOkMl(.5, .5), torn: pdOkMl(...pdPolar(-90, 6.1)) }));
+    console.log('sunk (decay 2)', JSON.stringify(k)); if (k.spoke || k.north || k.outer || k.far || !k.isl || !k.hub || k.torn) errs.push('SUNK sunk islands still walkable, or the far island not ' + JSON.stringify(k)); }
+  // phase 2 in the air: the dive, the rows
+  await play(() => (PD.sg.boss && PD.sg.boss.st === 'dive' && PD.sg.boss.t > .5) || !(PD.sg.vf && PD.sg.vf.ph === 2), VT); await shot('49dive');
+  await play(() => (PD.sg.boss && PD.sg.boss.st === 'ground') || !(PD.sg.vf && PD.sg.vf.ph === 2), VT); await shot('49ground');
+  // the stones to the seam island, then the seam
+  await play(() => PD.sg.vf && PD.sg.vf.ph === 'st', VT); await p.waitForTimeout(1500); await shot('49stones');
+  await play(() => PIF.G.cp >= 6 && PD.free && PD.sg.on, VT);
+  { const k = await ev(() => ({ far: pdOkMl(...pdPolar(-90, 11.5)), seam: pdOkMl(...PD_VF_SEAM), shield: !!PD.sg.boss.shield, anc: PD.sg.vf.anc.filter(a => a.on).length }));
+    console.log('phase 3', JSON.stringify(k)); if (k.far || !k.seam || !k.shield || k.anc < 2) errs.push('SEAM the far island still there, or no shield and anchors ' + JSON.stringify(k)); }
+  console.log('the seam', JSON.stringify(await fight())); await p.waitForTimeout(1200); await shot('50seam');
+  await play(() => (PD.sg.vf && PD.sg.vf.broken >= 1) || PIF.G.cp >= 7, VT); await p.waitForTimeout(300); await shot('50anchor');
+  await play(() => (PD.sg.boss && PD.sg.boss.st === 'down') || !PD.free || PIF.G.cp >= 7, VT);
+  if (await ev(() => !(PD.sg.vf && PD.sg.vf.ph === 4))) { await line('Noted'); await p.waitForTimeout(300); await shot('50noted'); }
+  if (await ev(() => !(PD.sg.vf && PD.sg.vf.ph === 4))) { await line('Yours is the last one'); await p.waitForTimeout(400); await shot('50file'); }
+  // the last of him, on the seam island, with Wukong out and Vox held
+  await play(() => PD.sg.vf && PD.sg.vf.ph === 4 && PD.free, VT); await p.waitForTimeout(1500); await shot('50last');
+  { const k = await ev(() => ({ held: PD.sg.voxHeld, wk: PD.ml.wk.o.visible, noWk: PD.sg.noWk })); console.log('last round', JSON.stringify(k)); if (!k.held || !k.noWk) errs.push('LAST Vox not held or Wukong still fighting ' + JSON.stringify(k)); }
   await line('Paid isn'); await p.waitForTimeout(300); await shot('50zero');
   await play(() => PIF.G.cp >= 7, VT);
   console.log('Vance down', JSON.stringify(await fight()), 'dry', await ev(() => window.__bot.dry || 0));
   if (await ev(() => window.__bot.dry || 0)) errs.push('AMMO the rifle ran dry in a fight');
   await bot('off');
+  { const c = await ev(() => window.__bot.vfc || {}); console.log('his attacks the bot saw', JSON.stringify(c)); const miss = ['burst', fromW ? '' : 'fan', 'strafe', 'stones', 'beam'].filter(Boolean).filter(k => !c[k]); if (miss.length) errs.push('VANCE never saw ' + miss.join(', ')); }
   { const v = await ev(() => PD.sg.vgLog); console.log('vance lasted', JSON.stringify(v));
     if (VG_FULL && (!v || v.hits < 150 || v.t < 120)) errs.push('VANCE the fight was too short ' + JSON.stringify(v)); }
   await line('File escalated'); await p.waitForTimeout(500); await shot('51shard');
@@ -504,9 +540,12 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await line('They were people'); await p.waitForTimeout(500); await shot('59people');
   await line('Go back'); await p.waitForTimeout(500); await shot('60goback');
   await until(() => PD.where === 'peak', 60000); await p.waitForTimeout(2500); await shot('61summit');
-  await line('Good view'); await p.waitForTimeout(500); await shot('62ranger');
-  await line('I will'); await p.waitForTimeout(500); await shot('63mask');
-  if (await ev(() => !/^Ranger$/.test(document.getElementById('dlgN').textContent))) errs.push('SUMMIT the masked man\'s label should be Ranger');
+  await line('Since when is there a sea'); await p.waitForTimeout(500); await shot('61sea');
+  await line('That isn'); await p.waitForTimeout(500); await shot('62patch');
+  await line('It always has been'); await p.waitForTimeout(500); await shot('62ranger');
+  if (await ev(() => !/^The man in the mask$/.test(document.getElementById('dlgN').textContent))) errs.push('SUMMIT the masked man is labelled ' + await ev(() => document.getElementById('dlgN').textContent) + ', not unnamed');
+  await line('Get some sleep'); await p.waitForTimeout(500); await shot('63mask');
+  if (await ev(() => !PD.peak || !PD.peak.climb || !PD.peak.climb.diag.visible || !PD.peak.frz)) errs.push('SUMMIT no diagram, or the flag not frozen');
   console.log('fails in Chapter 5', fails.length + 1, JSON.stringify(fails));
   // Leo on his mark: in each of Chapter 5's scenes that happen in one place, he's on it and still the whole time
   const ml = await ev(() => (PD.markLog || []).map(r => ({ id: r.id, bad: r.bad, n: r.n })));
