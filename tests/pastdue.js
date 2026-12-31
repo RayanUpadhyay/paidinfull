@@ -115,7 +115,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
             see('burst'); const dx = PD.x - V.x, dz = PD.z - V.z, L = Math.hypot(dx, dz) || 1; B.sd = B.sd || 1;
             let px = -dz / L * B.sd, pz = dx / L * B.sd; if (Math.hypot(PD.x + px - cx, PD.z + pz - cz) > rim) { B.sd = -B.sd; px = -px; pz = -pz; }
             go = [px, pz]; if (V.lock && V.st === 'aim' && V.t > V.tw - .12) dodge();
-          } else if (V.st === 'sweep') { see('fan'); if (V.t < .05) dodge(); }
+          } else if (V.st === 'fan') { see('fan'); if (V.t < .05) dodge(); }
           else if (V.st === 'seam') { see('seam'); const d = Math.hypot(PD.x - V.to[0], PD.z - V.to[1]); if (d < 2) { const ux = (PD.x - V.to[0]) / (d || 1), uz = (PD.z - V.to[1]) / (d || 1); go = [ux || 1, uz]; } }
           else { if (V.st === 'reload') see('reload'); B.vfk = V.st; }
           if (!go && low) { let cb = null, cd = 1e9; for (const k of S.crates) if (k.g.visible && k.cd <= 0) { const d = Math.hypot(k.x - PD.x, k.z - PD.z); if (d < cd) { cd = d; cb = k; } } if (cb && cd > .8) go = [cb.x - PD.x, cb.z - PD.z]; }
@@ -475,7 +475,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   const vph = () => ev(() => PD.sg.vf && PD.sg.vf.ph);
   // phase 1 on the hub: the red line, the fan, the crack
   await play(() => (PD.sg.boss && PD.sg.boss.st === 'aim' && PD.sg.boss.t > .5) || !(PD.sg.vf && PD.sg.vf.ph === 1), 240000); await shot('47vaim');
-  await play(() => (PD.sg.boss && PD.sg.boss.st === 'sweep') || !(PD.sg.vf && PD.sg.vf.ph === 1), 240000); await shot('47vfan');
+  await play(() => (PD.sg.boss && PD.sg.boss.st === 'fan') || !(PD.sg.vf && PD.sg.vf.ph === 1), 240000); await shot('47vfan');
   // he takes off; the staff bridge, strafed
   await play(() => PD.sg.vf && PD.sg.vf.ph === 'br' && PD.free, VT); await p.waitForTimeout(1200); await shot('48bridge');
   await play(() => (PD.sg.vf && PD.sg.vf.str && PD.sg.vf.str.some(q => q.t != null && q.t > 0 && q.t < .4)) || PIF.G.cp >= 5, VT); await shot('48strafe');

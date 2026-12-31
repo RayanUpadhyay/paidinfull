@@ -423,7 +423,7 @@ function pdReset() {
   Object.assign(F, { tgt: null, route: null, face: null, act: null, actT: 0, cr: 0, crW: 0, hold: 0 }); F.e.o.visible = true;
   if (F.e.o.parent !== R.root) R.root.add(F.e.o);
   pdDubaiDrop(); pdHqDrop();
-  PD.sc = R.root; PD.where = 'room'; PD.area = 'room'; PD.still = false; PD.tp = false; PD.duel = null; PD.fovK = 1; PD.roll = 0; PD.shake = 0; pdBlur(false); PD.hid = -1; PD.shot = null; PD.lock = true; PD.free = false; PD.seat = false; if (R.deskOn) pdDeskClear(false); PD.eye = 1.6; PD.gy = 0; PD.hop = null; PD.pitch = 0; IN.sneak = false; PD.autoSn = null;
+  document.body.classList.remove('sgboss'); PD.sc = R.root; PD.where = 'room'; PD.area = 'room'; PD.still = false; PD.tp = false; PD.duel = null; PD.fovK = 1; PD.roll = 0; PD.shake = 0; pdBlur(false); PD.hid = -1; PD.shot = null; PD.lock = true; PD.free = false; PD.seat = false; if (R.deskOn) pdDeskClear(false); PD.eye = 1.6; PD.gy = 0; PD.hop = null; PD.pitch = 0; IN.sneak = false; PD.autoSn = null;
 }
 
 function pdPhaseOf(t) { return t < 5 || t >= 19.5 ? 'night' : t < 7 ? 'dawn' : t < 17 ? 'day' : 'dusk'; }
@@ -3039,6 +3039,8 @@ body.touch #sgAm{bottom:auto;top:calc(54px + var(--st,0px));right:calc(14px + va
 body.touch #sgAm b{font-size:24px}
 body.touch #sgHp{bottom:auto;top:calc(54px + var(--st,0px));width:min(200px,42vw)}
 body.touch #sgBoss{top:calc(104px + var(--st,0px))}
+body.sgboss #toast{top:calc(110px + var(--st,0px))}body.touch.sgboss #toast{top:calc(156px + var(--st,0px))}
+@media (max-width:640px) and (orientation:portrait){body.sgboss #toast{top:calc(178px + var(--st,0px))}}
 body.sg #btns{display:none!important}
 body.sg.touch #pdHint{display:none}
 `;
@@ -3269,6 +3271,7 @@ function pdSgVM() {
 
 /* starting a fight (or a checkpoint of one) */
 function pdSgReset(o) {
+  document.body.classList.remove('sgboss');
   const S = PD.sg, D = pdDiff();
   for (const a of S.ag) pdAgOff(a);
   for (const b of S.bolts) { b.on = false; b.m.visible = false; } for (const t of S.tr) t.m.visible = false; for (const s of S.sh) s.m.visible = false;
@@ -3294,7 +3297,7 @@ function pdSgReset(o) {
 function pdSgShow(on) {
   const S = PD.sg; if (!$('sgHud')) return;
   $('sgHud').classList.toggle('hide', !on); $('sgTb').classList.toggle('hide', !on); document.body.classList.toggle('sg', !!on);
-  if (!on) { S.on = false; $('sgLow').style.opacity = 0; S.vm.G.rifle.visible = false; }
+  if (!on) { S.on = false; document.body.classList.remove('sgboss'); $('sgLow').style.opacity = 0; S.vm.G.rifle.visible = false; }
 }
 function pdAgOff(a) { a.on = false; a.e.o.visible = false; a.shield.visible = false; a.disc.visible = false; a.beam.visible = false; a.ring.visible = false; }
 const pdLeoP = () => [PD.x, (PD.gy || 0) + Math.min(1.35, (PD.sg && PD.sg.eye || 1.6) - .25), PD.z];
@@ -3517,7 +3520,7 @@ function pdSgPower(i) {
   if (i === 1 && S.leoStaff) return pdVgStaff();
   if (i === 1) {
     // a Sealed gap near Leo: the staff bridges it; otherwise it sweeps the lane in front of him
-    const gap = pdSgGapNear();
+    const gap = S.vf ? null : pdSgGapNear();   // not in Vance's fight: the islands it cuts off are meant to stay cut off
     if (gap) { pdSgBridge(gap); wsay('金箍棒，长！', 'Jīngū bàng, cháng!'); return true; }
     if (S.br.length) return false;
     const sx = W.x, sz = W.z, ex = PD.x + fx * 8.5, ez = PD.z + fz * 8.5;
@@ -4055,7 +4058,7 @@ function pdSgHud() {
   document.querySelectorAll('#sgPw .sgp').forEach((b, i) => { const lk = S.pwOnly == null ? i >= S.pwN : i !== S.pwOnly, p = S.pw[i]; b.classList.toggle('hide', lk); b.classList.toggle('off', p.cd > 0); b.classList.toggle('rdy', p.cd <= 0); b.querySelector('i').style.height = (p.cd / PD_PW[i].cd * 100).toFixed(0) + '%'; });
   const x = $('sgX'); x.classList.toggle('hit', S.hitT > 0); x.classList.toggle('ads', S.ads > .5); x.classList.toggle('hide', S.mode !== 'gun');
   $('sgStamp').classList.toggle('hide', !(PD.stampT > 0)); if (PD.stampT > 0) setText('sgStamp', 'Stamped · ' + PD.stampT.toFixed(1));
-  const B = S.boss; $('sgBoss').classList.toggle('hide', !B);
+  const B = S.boss; $('sgBoss').classList.toggle('hide', !B); document.body.classList.toggle('sgboss', !!B);
   if (B) { const v = pdVgBar(); $('sgBossF').style.width = (v.k * 100).toFixed(1) + '%'; setText('sgBossN', v.name); setText('sgBossS', v.sub); }
   // the phone's buttons
   if (IN.touch) {
@@ -4411,7 +4414,11 @@ function pdVfClear() {
   if (V) V.atk = null; if (S.ve) { S.ve.beam.visible = false; S.ve.tell.material.opacity = 0; }
 }
 // the next attack: never the same one twice in a row, except his burst
-function pdVfPick(B, list) { const ok = list.filter(([k]) => k === 'burst' || k !== B.last), W = ok.reduce((s, [, w]) => s + w, 0); let r = Math.random() * W; for (const [k, w] of ok) if ((r -= w) <= 0) return k; return ok[0][0]; }
+// each of a phase's attacks once, in order, so they're all seen; then at random by weight, never the same twice but the burst
+function pdVfPick(B, list) {
+  const u = B.used || (B.used = {}), nw = list.find(([k]) => !u[k]); if (nw) { u[nw[0]] = 1; return nw[0]; }
+  const ok = list.filter(([k]) => k === 'burst' || k !== B.last), W = ok.reduce((s, [, w]) => s + w, 0); let r = Math.random() * W; for (const [k, w] of ok) if ((r -= w) <= 0) return k; return ok[0][0];
+}
 function pdVfStep(dt, busy) {
   const S = PD.sg, B = S.boss, e = S.ve, V = S.vf; if (!B || !e || !V) return;
   const D = pdDiff(); B.flash = Math.max(0, B.flash - dt); B.iv = Math.max(0, (B.iv || 0) - dt); B.open = Math.max(0, B.open - dt); V.bIv -= dt;
@@ -4444,6 +4451,7 @@ function pdVfStep(dt, busy) {
 // Leo off the stones or the bridge: back to where that crossing starts, unhurt
 function pdVfFall() {
   const S = PD.sg, V = S.vf; if (!V || PD.hop || !PD.free || G.scene) return;
+  if (V.ph === 'st' && Math.hypot(PD.x, PD.z) < 6.6 && PD.free) pdVfBack('Back to the stones');
   if ((V.ph === 'st' || V.ph === 'br') && !pdOkBase(PD.x, PD.z)) pdVfBack(V.ph === 'st' ? 'The stone went. Back to the start' : 'Knocked off. Back to the start of the bridge');
 }
 function pdVfBack(msg) {
