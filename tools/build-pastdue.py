@@ -21,7 +21,7 @@ def sub(pat, rep, flags=0):
 # the head
 sub(r'<meta name="pif-site"[^>]*>', '<meta name="pif-app" content="pastdue">')
 sub(r'<title>.*?</title>', '<title>Past Due</title>')
-sub(r'<meta name="description"[^>]*>', '<meta name="description" content="Past Due, a game set in the world of rayanupadhyay.com.">')
+sub(r'<meta name="description"[^>]*>', '<meta name="description" content="Past Due: Leo’s file doesn’t add up, and the Registry wants him back.">')
 sub(r'<meta name="theme-color"[^>]*>', '<meta name="theme-color" content="#0c0e20">')
 sub(r'<meta name="apple-mobile-web-app-title"[^>]*>', '<meta name="apple-mobile-web-app-title" content="Past Due">')
 sub(r'family=Bebas\+Neue&', 'family=Big+Shoulders+Display:wght@800;900&family=Bebas+Neue&')
@@ -30,7 +30,7 @@ sub(r'<canvas id="game" aria-label="[^"]*">', '<canvas id="game" aria-label="Pas
 
 # its look, after the game's own styles
 LOOK = '''
-/* Past Due: night indigo and the yellow of Rayan's door */
+/* Past Due: night indigo and the yellow of the room's door */
 :root{--bg:#0c0e20;--gold:#ffc93c;--dim:#9ea3cc;--panel:rgba(12,14,32,.84);--disp:'Big Shoulders Display','Bebas Neue',Impact,sans-serif}
 #menu{background:radial-gradient(ellipse 70% 90% at 80% 62%,#1d2150 0%,#0f1230 45%,#090a18 100%);overflow:hidden}
 #menu::before{content:'';position:absolute;left:78%;top:16%;width:12px;height:60%;background:linear-gradient(#fff2c2,#ffc93c 70%,#f2a33a);box-shadow:0 0 28px 6px rgba(255,201,60,.45),0 0 120px 30px rgba(255,201,60,.16);border-radius:2px;pointer-events:none}
@@ -82,7 +82,6 @@ MENU = '''<div id="menu" class="hide">
     <button class="mbtn" data-act="pdscenes">Scenes</button>
   </div>
   <div class="mrow"><button class="mbtn" data-act="story">Story</button><button class="mbtn" data-act="controls">Controls</button><button class="mbtn" data-act="settings">Settings</button><button class="mbtn" data-act="install">Install</button></div>
-  <div class="foot">Set in the world of rayanupadhyay.com</div>
 </div>
 '''
 sub(r'<div id="menu" class="hide">.*?\n</div>\n', MENU, re.S)

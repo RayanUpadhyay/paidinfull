@@ -1,5 +1,5 @@
 'use strict';
-/* Past Due: Rayan's room, as it is on rayanupadhyay.com. The room isn't rebuilt by hand: PD_ROOM (js/pdroomdata.js,
+/* Past Due: the room on floor 7. The room isn't rebuilt by hand: PD_ROOM (js/pdroomdata.js,
    made by tools/export-room.js) is the site's own scene, saved from the site with its layout, colours, canvas textures
    and click tags. The site runs Three.js r128 and this game r187, so loading it puts three things back the way r128 drew
    them: colours are used as they are (no sRGB conversion), lights are scaled by π (r128's "legacy" lights), and point

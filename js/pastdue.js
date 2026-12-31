@@ -1,6 +1,6 @@
 'use strict';
-/* Past Due. Chapter 1, A Room to Chill: a taxi from the airport (a cutscene), then Rayan's room, as it is on
-   rayanupadhyay.com, and dinner there until Leo dozes off on the beanbag. Chapter 2, The Knock: the Registry comes for
+/* Past Due. Chapter 1, A Room to Chill: a taxi from the airport (a cutscene), then the room on
+   floor 7, and dinner there until Leo dozes off on the beanbag. Chapter 2, The Knock: the Registry comes for
    Leo's file, and he hides in the room while two of its agents search it.
    It has its own scenes on the 3D renderer and first-person walking in metres. The room itself is the site's own scene (js/pdroomdata.js, loaded only when Past Due starts), drawn the
    way the site draws it (js/pdroom.js). Nothing in the room is clickable: the site's room is for the site. */
@@ -15,7 +15,7 @@ const pdSaveSet = o => { if (!PD.rp) store.set('pd', Object.assign(PD_SAVE(), o)
 LOOK.cabbie = { name: 'Cab driver', skin: '#9c6a46', hair: '#141414', top: '#e9e6dc', top2: '#d6d2c4', legs: '#2c2c34', col: '#ffd23f' };
 LOOK.courier = { name: 'Delivery', skin: '#a8714b', hair: '#141414', top: '#d9832b', top2: '#c4731f', legs: '#2c2c34', cap: '#c4731f', col: '#ffb347' };
 LOOK.saffron = { name: 'Saffron Table', col: '#e9a23b' };
-// Rayan's character is Vox, Rayan's assistant, for the whole of Past Due. Paid in Full keeps its own unnamed 'boss';
+// The companion is Vox for the whole of Past Due. Paid in Full keeps its own unnamed 'boss';
 // Vox is the same figure under his name.
 LOOK.vox = Object.assign({}, LOOK.boss, { name: 'Vox' });
 LOOK.registry = { name: 'Registry', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
@@ -26,9 +26,9 @@ const pdPick1 = a => Array.isArray(a) ? a[Math.random() * a.length | 0] : a;
 const pdEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------- Past Due's own title screen (the app at pastdue/index.html) ---------- */
-// the Android app's file, once it's on rayanupadhyay.com; until then the Install panel only offers the browser's install
+// the Android app's file, once it's published; until then the Install panel only offers the browser's install
 const PD_APK = null;
-const PD_CPNAME = [['The taxi', 'The taxi', 'The lobby', 'The lift', 'Floor 7', 'Home'], ['The knock', 'Hiding'], ['The bookshelf', 'The passage', 'Back to the fork'], ['The moon gate', 'Seams in the sky', 'Getting ready'], ['The barricades', 'Pushed back', 'The lookout', 'The last stand', 'The Assessor', 'Alone', 'The old way', 'Goodbye', 'The aftermath']];
+const PD_CPNAME = [['The taxi', 'The taxi', 'The lobby', 'The lift', 'Floor 7', 'Home'], ['The knock', 'Hiding'], ['The bookshelf', 'The passage', 'Back to the fork'], ['The moon gate', 'Seams in the sky', 'Getting ready'], ['The barricades', 'Pushed back', 'The lookout', 'The last stand', 'The Assessor', 'The far island', 'The seam', 'Goodbye', 'The aftermath']];
 function pdMenu() {
   const d = PD_SAVE(), mid = d.started && !d.done, ch = d.ch || 0;
   $('mCont').classList.toggle('hide', !mid);
@@ -57,8 +57,8 @@ function pdMenuAct(a) {
       `<button class="chb" data-act="pdch5" ${d.ch4 ? '' : 'disabled'}><span>Chapter 5</span><b>${d.ch4 ? 'The Siege' : 'Locked'}</b><small>${d.ch4 ? 'Mandalink world, at night' : 'Play Chapter 4 first'}</small></button></div>` + '<button class="pbtn" data-act="close">Back</button>'); return true;
     case 'pdscenes': panel(pdScenesHTML()); return true;
     case 'pdscall': pdRpGo(PD_SCN.map(r => r[0])); return true;
-    case 'story': panel('<h3>The story</h3><div class="sty"><p>Past Due is set in the world of rayanupadhyay.com. You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Vox lets him stay the night in a quiet room on floor 7.</p><p>By morning the Registry has come for Leo’s file, and the only way out is through the moon gate behind the bookshelf, into Mandalink world, where Sun Wukong lives now.</p><p>Five chapters. Chapter 5, The Siege, is the last.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
-    case 'controls': panel('<h3>Controls</h3><div class="ctl"><div><h4>Keyboard and mouse</h4><p><kbd>WASD</kbd> walk · mouse to look (click to start) · <kbd>Shift</kbd> run<br><kbd>C</kbd> crouch · <kbd>E</kbd> use<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p><p><b>Chapter 5:</b> left click fire · right click aim · <kbd>R</kbd> reload · <kbd>Tab</kbd> or the wheel swaps guns · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> roll (jump if standing) · <kbd>C</kbd> slide while sprinting · <kbd>V</kbd> shove · <kbd>1</kbd>–<kbd>5</kbd> Wukong’s powers. In the fist fight: left click light, right click heavy, hold <kbd>Q</kbd> block, <kbd>Space</kbd> dodge, <kbd>E</kbd> grab.</p></div><div><h4>Touch</h4><p>Drag on the left half to walk and on the right half to look. <b>Sneak</b> crouches, <b>Action</b> uses. Tap to read on.</p><p>In Chapter 5: Fire (drag it to turn), Aim, Reload, Swap, Shove, Roll, Slide and Use on the right, and Wukong’s powers in a ring above them. In the fist fight they become Punch, Heavy, Block, Dodge and Grab.</p></div><div><h4>Controller</h4><p>Left stick walk · right stick look · <b>A</b> use · <b>B</b> crouch · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>'); return true;
+    case 'story': panel('<h3>The story</h3><div class="sty"><p>You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Vox lets him stay the night in a quiet room on floor 7.</p><p>By morning the Registry has come for Leo’s file, and the only way out is through the moon gate behind the bookshelf, into Mandalink world, where Sun Wukong lives now.</p><p>Five chapters. Chapter 5, The Siege, is the last.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
+    case 'controls': panel('<h3>Controls</h3><div class="ctl"><div><h4>Keyboard and mouse</h4><p><kbd>WASD</kbd> walk · mouse to look (click to start) · <kbd>Shift</kbd> run<br><kbd>C</kbd> crouch · <kbd>E</kbd> use<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p><p><b>Chapter 5:</b> left click fire · right click aim · <kbd>R</kbd> reload · <kbd>Tab</kbd> or the wheel swaps guns · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> dodge (a roll, or a jump if standing) · <kbd>C</kbd> slide while sprinting · <kbd>V</kbd> shove · <kbd>1</kbd>–<kbd>5</kbd> Wukong’s powers. In the fist fight: left click light, right click heavy, hold <kbd>Q</kbd> block, <kbd>Space</kbd> dodge, <kbd>E</kbd> grab.</p></div><div><h4>Touch</h4><p>Drag on the left half to walk and on the right half to look. <b>Sneak</b> crouches, <b>Action</b> uses. Tap to read on.</p><p>In Chapter 5: Fire (drag it to turn), Aim, Reload, Swap, Shove, Dodge, Slide and Use on the right, and Wukong’s powers in a ring above them. In the fist fight they become Punch, Heavy, Block, Dodge and Grab.</p></div><div><h4>Controller</h4><p>Left stick walk · right stick look · <b>A</b> use · <b>B</b> crouch · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>'); return true;
     case 'settings': {
       const row = (k, l) => `<label class="tog" tabindex="0"><span>${l}</span><input type="checkbox" data-set="${k}" ${SET[k] ? 'checked' : ''}><i></i></label>`;
       const seg = R3.ok ? ['auto', 'low', 'medium', 'high'].map(k => `<button class="seg ${R3.pref === k ? 'on' : ''}" data-gfx="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('') : '';
@@ -98,11 +98,11 @@ const PD_SCN = [
   ['c1-welcome', 1, 'Home', 0, 5], ['c1-pan', 1, 'A knock', 0, 5],
   ['c2-knock', 2, 'The knock', 1, 0], ['c2-dark', 2, 'The lights go out', 1, 0], ['c2-still', 2, 'Don’t move', 1, 1],
   ['c3-shelf', 3, 'The red book', 2, 0], ['c3-deadend', 3, 'Dead end', 2, 2],
-  ['c4-wake', 4, 'The moon gate wakes', 3, 0], ['c4-stamp', 4, 'The Stamp', 3, 0], ['c4-between', 4, 'Between', 3, 0], ['c4-arm', 4, 'Mandalink world', 3, 0],
+  ['c4-wake', 4, 'The moon gate wakes', 3, 0], ['c4-stamp', 4, 'The Stamp', 3, 0], ['c4-arm', 4, 'Mandalink world', 3, 0],
   ['c4-wukong', 4, 'Sun Wukong', 3, 0], ['c4-tag', 4, 'Caught', 3, 0], ['c4-review', 4, 'Your file is under review', 3, 1], ['c4-freeze', 4, 'The freezing spell', 3, 1],
   ['c4-eyes', 4, 'Fiery golden eyes', 3, 2], ['c4-staff', 4, 'The staff bridge', 3, 2], ['c4-lookout', 4, 'Seventy-two transformations', 3, 2],
   ['c5-dusk', 5, 'The ring road at dusk', 4, 0], ['c5-seams', 5, 'Too many seams', 4, 1], ['c5-far', 5, 'The far island', 4, 2], ['c5-hub', 5, 'The last stand', 4, 3],
-  ['c5-vance', 5, 'Assessor Vance', 4, 4], ['c5-noted', 5, 'Noted', 4, 4], ['c5-voxtaken', 5, 'They take Vox', 4, 4], ['c5-file', 5, 'His file', 4, 5], ['c5-down', 5, 'Zero', 4, 5],
+  ['c5-vance', 5, 'Assessor Vance', 4, 4], ['c5-takeoff', 5, 'He takes off', 4, 4], ['c5-seam', 5, 'The seam', 4, 6], ['c5-noted', 5, 'Noted', 4, 6], ['c5-voxtaken', 5, 'They take Vox', 4, 6], ['c5-file', 5, 'His file', 4, 6], ['c5-down', 5, 'Zero', 4, 6],
   ['c5-badge', 5, 'File escalated', 4, 7], ['c5-run', 5, 'Go, go', 4, 7], ['c5-grip', 5, 'The grip', 4, 7], ['c5-rim', 5, 'At the rim', 4, 7],
   ['e-cell', 6, 'A holding cell', 4, 8], ['e-wake', 6, 'Who they were', 4, 8], ['e-sent', 6, 'Go back', 4, 8], ['e-summit', 6, 'The summit', 4, 8],
   ['p-vox', 7, 'Vox wakes', 4, 20]
@@ -423,7 +423,7 @@ function pdReset() {
   Object.assign(F, { tgt: null, route: null, face: null, act: null, actT: 0, cr: 0, crW: 0, hold: 0 }); F.e.o.visible = true;
   if (F.e.o.parent !== R.root) R.root.add(F.e.o);
   pdDubaiDrop(); pdHqDrop();
-  PD.sc = R.root; PD.where = 'room'; PD.area = 'room'; PD.still = false; PD.tp = false; PD.duel = null; PD.fovK = 1; PD.roll = 0; PD.shake = 0; pdBlur(false); PD.hid = -1; PD.shot = null; PD.lock = true; PD.free = false; PD.seat = false; if (R.deskOn) pdDeskClear(false); PD.eye = 1.6; PD.gy = 0; PD.hop = null; PD.pitch = 0; IN.sneak = false; PD.autoSn = null;
+  document.body.classList.remove('sgboss'); PD.sc = R.root; PD.where = 'room'; PD.area = 'room'; PD.still = false; PD.tp = false; PD.duel = null; PD.fovK = 1; PD.roll = 0; PD.shake = 0; pdBlur(false); PD.hid = -1; PD.shot = null; PD.lock = true; PD.free = false; PD.seat = false; if (R.deskOn) pdDeskClear(false); PD.eye = 1.6; PD.gy = 0; PD.hop = null; PD.pitch = 0; IN.sneak = false; PD.autoSn = null;
 }
 
 function pdPhaseOf(t) { return t < 5 || t >= 19.5 ? 'night' : t < 7 ? 'dawn' : t < 17 ? 'day' : 'dusk'; }
@@ -529,7 +529,7 @@ function pdTaxiBuild() {
   // past as one and jumps back a stretch at a time: nothing on it slides against anything else. Traffic moves on its own.
   const PER = 320, st = new T.Group(); sc.add(st); S.st = st; S.per = PER;
   const roadT = pdTex(128, 512, (g, w, h) => { g.fillStyle = '#2a2a2e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.fillStyle = '#d8d4c4'; for (let y = 0; y < h; y += 128) { g.fillRect(w / 2 - 2, y, 4, 64); } g.fillRect(4, 0, 3, h); g.fillRect(w - 7, 0, 3, h); }, true);
-  roadT.repeat.set(1, 45); const road = new T.Mesh(new T.PlaneGeometry(14, 720), std(0xffffff, { map: roadT, roughness: .9 })); road.rotation.x = -Math.PI / 2; road.position.z = 20 - 360; st.add(road);   // one dash every 16 m, so a stretch of 320 m holds a whole number
+  roadT.repeat.set(1, 45); const road = new T.Mesh(new T.PlaneGeometry(14, 720), R3.ahead(std(0xffffff, { map: roadT, roughness: .9 }), 2)); road.rotation.x = -Math.PI / 2; road.position.z = 20 - 360; st.add(road);   // one dash every 16 m, so a stretch of 320 m holds a whole number
   for (const sx of [-1, 1]) { const pv = new T.Mesh(new T.BoxGeometry(5, .16, 720), std(0x5a5650)); pv.position.set(sx * 9.5, .08, 20 - 360); st.add(pv); }
   const ground = new T.Mesh(new T.PlaneGeometry(400, 760), std(0x3a3a34)); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, 20 - 360); st.add(ground);
   const facade = (lit, base) => pdTex(128, 256, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let y = 8; y < h - 8; y += 22) for (let x = 8; x < w - 8; x += 20) { const on = Math.random() < lit; g.fillStyle = on ? (Math.random() < .7 ? '#ffd79a' : '#cfe6ff') : 'rgba(20,24,36,.85)'; g.fillRect(x, y, 12, 13); } }, true);
@@ -552,7 +552,9 @@ function pdTaxiBuild() {
     if (!auto) { const c = new T.Mesh(new T.BoxGeometry(1.6, .6, 2.2), std(0x1a1e26, { roughness: .2 })); c.position.y = 1.55; g.add(c); }
     const tl = new T.Mesh(new T.BoxGeometry(auto ? 1.2 : 1.6, .15, .05), new T.MeshBasicMaterial({ color: 0xff4030 })); tl.position.set(0, auto ? .7 : .8, (auto ? 1.3 : 2.1) + .03); g.add(tl); return g; };
   S.cars = [];
-  [[-2, -30, 0xcfd2d6, 0, 11], [2, -70, 0x2a3550, 0, 12], [-2, -120, 0x3a8a4a, 1, 9], [3.6, -10, 0xb03030, 0, -12], [3.6, -90, 0x3a8a4a, 1, -10], [-2, -180, 0xe9e6dc, 0, 12]].forEach(([x, z, c, a, v]) => { const g = veh(c, a); if (v < 0) g.rotation.y = Math.PI; g.position.set(x, 0, z); sc.add(g); S.cars.push({ g, v }); });
+  // lanes, so nothing ever overlaps: the taxi keeps x 0 to itself; the lane to its left (x -3.6) and the two oncoming
+  // lanes (x 3.1 and 5.4) are each wide enough for a car, and everything in one lane moves at that lane's one speed
+  [[-3.6, -30, 0xcfd2d6, 0, 11], [-3.6, -95, 0x2a3550, 0, 11], [-3.6, -150, 0x3a8a4a, 1, 11], [3.1, -10, 0xb03030, 0, -12], [5.4, -60, 0x3a8a4a, 1, -10], [-3.6, -210, 0xe9e6dc, 0, 11], [3.1, -140, 0x6a6f78, 0, -12]].forEach(([x, z, c, a, v]) => { const g = veh(c, a); if (v < 0) g.rotation.y = Math.PI; g.position.set(x, 0, z); sc.add(g); S.cars.push({ g, v }); });
   // the taxi's inside: back seat on the left, the driver on the right (right-hand drive)
   const cab = new T.Group(); sc.add(cab); S.cab = cab; const dash = std(0x1c1d22, { roughness: .7 }), trim = std(0x3a3b40), seat = std(0x4a4440, { roughness: .9 });
   const bx = (w, h, d, m, x, y, z, p = cab) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
@@ -577,7 +579,7 @@ function pdTaxiStep(dt) {
   const dz = S.v * dt; S.d += dz;
   S.st.position.z += dz; if (S.st.position.z >= S.per) S.st.position.z -= S.per;   // the whole street, together
   for (const m of S.move) { m.position.z += dz; if (m.position.z > 30) m.position.z -= 330; }   // the red light, once it's behind
-  for (const c of S.cars) { c.g.position.z += dz - c.v * dt * S.v / 14; if (c.g.position.z > 40) c.g.position.z -= 300; if (c.g.position.z < -280) c.g.position.z += 300; }
+  for (const c of S.cars) { if (c.ahead) { c.g.position.z -= (c.v - S.v) * dt; if (c.g.position.z < -120) c.g.visible = false; continue; } c.g.position.z += dz - c.v * dt * S.v / 14; if (c.g.position.z > 40) c.g.position.z -= 300; if (c.g.position.z < -280) c.g.position.z += 300; }
   S.cab.position.y = Math.sin(G.time * 9) * .006 * (S.v / 14);
 }
 
@@ -654,7 +656,7 @@ function pdHomeBuild() {
   const tile = pdTex(256, 256, (g, w, h) => { g.fillStyle = '#d8d2c6'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(80,70,60,.25)'; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(90,80,70,${Math.random() * .06})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, true);
   const steel = std(0x9aa0a8, { roughness: .35, metalness: .7 }), wall = std(0x8e8a84), dark = std(0x24262c), wood = std(0x6e4a32, { roughness: .6 }), sofa = std(0x3c4a5c, { roughness: .95 });
 
-  // the lobby: the tower lobby on rayanupadhyay.com (twrReal, floor G), in its finishes, fittings, colours and light, round
+  // the lobby: the tower lobby (floor G), in its finishes, fittings, colours and light, round
   // this lobby's own layout. Every solid keeps its size and place, so the cover (PD_HM.lobby) is unchanged. It's drawn
   // the way the site draws it (r128): colours used as they are, sRGB textures, the site's lights (pdLegacyLights), no
   // tone mapping. The rest of the beat (the agent, the lift and the hall) is drawn as before.
@@ -806,7 +808,11 @@ function pdTaxiStop() {
   const S = PD.taxi; S.stop = true; S.hm = { t: 0, seen: 0, done: false, warned: false };
   Object.assign(S.ag, { x: -1.7, z: -9, yaw: pdYaw(0, 1) }); S.ag.e.o.visible = true;
   // the traffic stops where it is; the car ahead in his lane, the left lane clear for the man walking the line
-  S.cars.forEach(c => { if (c.g.position.x < 0 && c.g.position.x > -3) c.g.position.x = -3.9; }); if (S.cars[0]) S.cars[0].g.position.set(0, 0, -6.5);
+  // the car ahead in his lane is its own one, which only shows at the light and pulls away faster than the taxi once
+  // it's green, so the taxi never drives into it; the lane to the left stays clear for the man walking the line
+  if (!S.ahead) { const g = S.cars[0].g.clone(); S.sc.add(g); S.ahead = { g, v: 0, ahead: true }; S.cars.push(S.ahead); }
+  S.ahead.v = 0; S.ahead.g.visible = true; S.ahead.g.position.set(0, 0, -6.5);
+  S.cars.forEach(c => { if (!c.ahead && c.v > 0 && c.g.position.z > -12 && c.g.position.z < 6) c.g.position.z = -14; });
   S.rl.position.z = -16; S.rl.visible = true; S.rl.userData.m.color.setHex(0xff3020);
 }
 function pdTaxiDuckStep(dt) {
@@ -826,7 +832,7 @@ function pdTaxiDuckStep(dt) {
   if (lit && !IN.sneak) H.seen += dt; else H.seen = Math.max(0, H.seen - dt * 2);
   pdHmMeter(true, H.seen, .9, Math.abs(A.z - .4) < 3);
   if (H.seen >= .9) { pdHmFail('pdtaxi'); return; }
-  if (A.z > 4.5) { H.done = true; A.e.o.visible = false; A.cone.visible = false; A.beam.visible = false; A.lt.intensity = 0; pdHmMeter(false); S.rl.userData.m.color.setHex(0x30ff70); S.stop = false; if (!S.move.includes(S.rl)) S.move.push(S.rl); }
+  if (A.z > 4.5) { H.done = true; if (S.ahead) S.ahead.v = 17; A.e.o.visible = false; A.cone.visible = false; A.beam.visible = false; A.lt.intensity = 0; pdHmMeter(false); S.rl.userData.m.color.setHex(0x30ff70); S.stop = false; if (!S.move.includes(S.rl)) S.move.push(S.rl); }
 }
 // one step of the way home, by beat
 function pdHomeStep(dt) {
@@ -904,7 +910,7 @@ function pdHomePrompt() {
 // the room's floor, minus the furniture (the site's own boxes, in metres): [x0, z0, x1, z1]
 const PD_BOX = [[-4, -4.8, -2, -3], [-1.45, -4.15, -.35, -3.05], [.85, -4.95, 1.65, -3.95], [2.15, -4.95, 3.85, -4.25], [3.85, -3.75, 4.35, -2.85], [-4.5, -3.1, -4.1, -2.7],
   [4.54, -.63, 4.95, 1.23], [-4.75, 2.85, -4.35, 3.25], [-4.57, 3.58, -3.26, 4.62], [3.35, 3.51, 4.05, 4.25], [2.1, 4.36, 2.7, 4.95]];
-// Leo cooks at Rayan's desk: a hot plate and a chopping board on it, and a mini fridge beside it (PD_KIT.fridge, solid)
+// Leo cooks at the desk: a hot plate and a chopping board on it, and a mini fridge beside it (PD_KIT.fridge, solid)
 // the kitchen is the desk: its right half cleared (pdDeskClear), the hot plate at the back, the board and the plate at the front;
 // Leo cooks sitting in the desk chair, from the seat's view (eye, look)
 const PD_KIT = { top: .8, fridge: [-1.95, -4.92, -1.45, -4.38], hob: [-2.3, -4.3], board: [-2.66, -3.98], plate: [-2.3, -3.97], eye: [-2.85, 1.2, -3.2], look: [-2.45, .78, -4.12] };
@@ -1054,7 +1060,7 @@ function pdRegistryBuild() {
     g.strokeStyle = 'rgba(150,170,200,.85)'; g.lineWidth = 5; g.beginPath(); g.arc(c, c, 84, 0, 7); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(c, c, 66, 0, 7); g.stroke();
     for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.beginPath(); g.moveTo(c + Math.cos(a) * 70, c + Math.sin(a) * 70); g.lineTo(c + Math.cos(a) * 80, c + Math.sin(a) * 80); g.stroke(); }
   });
-  Rg.seal = new T.Mesh(new T.CircleGeometry(.17, 40), new T.MeshBasicMaterial({ map: sealT, transparent: true, depthWrite: false }));
+  Rg.seal = new T.Mesh(new T.CircleGeometry(.17, 40), R3.ahead(new T.MeshBasicMaterial({ map: sealT, transparent: true, depthWrite: false }), 4));
   Rg.seal.position.set((b.min.x + b.max.x) / 2, 1.35, zf - .005); Rg.seal.rotation.y = Math.PI; Rg.seal.visible = false; root.add(Rg.seal);
   // the agents: charcoal suits, grey gloves, blank brass badges, and where they're looking shown on the floor
   const glove = new T.MeshStandardMaterial({ color: 0x8a8d93, roughness: .6 }), brass = new T.MeshStandardMaterial({ color: 0xb8913a, roughness: .3, metalness: .8 });
@@ -1214,7 +1220,7 @@ function pdMood() {
     if (R.reg && R.reg.on) return 2;                                      // the agents in the room
     return PD.ch === 0 ? 1 : 2;                                           // home is quiet in Chapter 1; after the Knock it isn't
   }
-  if (w === 'hq' || w === 'tun') return 2;
+  if (w === 'hq') return 2;
   if (w === 'home') return PD.hb === 'lift' && !(PD.hm && PD.hm.ag) ? 0 : 2;   // the way home; the lift is quiet until the footsteps
   if (w === 'ml') return 1;
   return 0;                                                               // the summit and after the credits: the theme's own
@@ -1227,7 +1233,6 @@ function pdStep(dt) {
   pdBalStep(dt);
   if (PD.where === 'ml' && PD.ml) pdMlStep(dt);
   if (PD.where === 'peak') pdPeakStep(dt);
-  if (PD.where === 'tun') pdTunStep(dt);
   if (PD.where === 'hq') pdHqStep(dt);
   if (PD.where === 'dxb') pdDubaiStep(dt);
   if (PD.where === 'post') { pdPostDxbStep(dt); pdPostCellStep(dt); if (PD.dxb) pdDubaiStep(dt); }
@@ -1279,9 +1284,30 @@ function pdHud() {
   if (sg) { pdSgHud(); setCls('bAct', 'hide', true); setCls('lookpad', 'hide', !live || !IN.touch); }
   const hint = $('pdHint'); hint.textContent = sg ? (!locked() && !PD.noLock ? 'Click to aim · Esc to pause' : 'WASD · Shift run · LMB fire · RMB aim · R reload · walk into blocks for cover · Space roll · C slide · V shove · 1–5 powers') : !locked() && !PD.noLock ? 'Click to look around · Esc to pause' : PD.ch === 1 ? 'WASD walk · C crouch · E use · Esc pause' : 'WASD walk · E use · Esc pause'; hint.classList.toggle('hide', !PD.free);
 }
+// layering: every flat thing laid on another one (a disc on an island's top, a door in its frame, a plate on a wall,
+// a road's markings) is drawn a few small steps towards the camera (R3.ahead), so it never fights what it's laid on;
+// the big ground planes are left alone. Run on each scene now and then, since things are added as the story goes.
+function pdDecals(sc) {
+  const T = R3.T3, bb = new T.Box3(), sz = new T.Vector3(); let n = 0;
+  sc.traverse(o => {
+    if (!o.isMesh || o.userData.noAhead || o.userData.r3d) return; o.userData.r3d = 1;
+    const ms = [].concat(o.material || []); if (!ms.length || ms.every(m => m.userData.r3a != null)) return;
+    const g = o.geometry, t = g && g.type; if (!g) return;
+    if (!g.boundingBox) g.computeBoundingBox(); bb.copy(g.boundingBox); bb.getSize(sz); sz.multiply(o.scale);
+    const d = [sz.x, sz.y, sz.z].sort((a, b) => a - b), P = g.parameters || {}, sk = Math.max(o.scale.x, o.scale.z);
+    // a ring's or a disc's own area, not its box's: a thin ring round an island is a small thing laid on it
+    const area = t === 'RingGeometry' ? Math.PI * ((P.outerRadius || 0) ** 2 - (P.innerRadius || 0) ** 2) * sk * sk : t === 'CircleGeometry' ? Math.PI * (P.radius || 0) ** 2 * sk * sk : d[1] * d[2];
+    const flat = t === 'CircleGeometry' || t === 'RingGeometry' || t === 'PlaneGeometry' || d[0] <= .06;
+    if (!flat || area > (t === 'CircleGeometry' || t === 'RingGeometry' ? 2500 : 600)) return;
+    // the smaller it is, the further forward, so a small disc on a bigger one still wins: 2 steps for the biggest, up to 6
+    R3.ahead(ms.filter(m => m.userData.r3a == null), Math.max(2, Math.min(6, 2 + Math.round(Math.log2(600 / Math.max(area, .01)) / 3)))); n++;
+  });
+  sc.userData.zd = performance.now(); return n;
+}
 function pdRender() {
   const r = R3.rnd, T = R3.T3, sc = PD.sc;
   if (!sc || !PD.cam) { R3.show(false); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
+  if (!sc.userData.zd || performance.now() - sc.userData.zd > 2000) pdDecals(sc);
   if (!R3.shown) { R3.show(true); R3.octx.setTransform(1, 0, 0, 1, 0, 0); R3.octx.clearRect(0, 0, R3.ov.width, R3.ov.height); }
   const c = PD.cam, sg = PD.sg && PD.sg.on ? PD.sg : null; c.aspect = V.W / V.H; c.fov = (V.H > V.W ? 82 : 68) * (sg && !PD.lock ? 1 - .3 * sg.ads : 1) * (PD.fovK || 1); c.updateProjectionMatrix();
   if (!PD.lock && PD.tp) pdTpCam(c);
@@ -1330,8 +1356,29 @@ function pdFree(x, z, yaw) { Object.assign(PD, { x, z, yaw, pitch: 0, lock: fals
    just aren't there any more. Then the order about Leo, and the title. All built here from boxes and canvases. */
 LOOK.clerk = { name: 'Registry clerk', skin: '#9c9a96', hair: '#2a2a2a', top: '#3a3d44', top2: '#33363c', legs: '#2b2d31', col: '#dfe6ee' };
 LOOK.official = { name: 'Registry official', skin: '#b08766', hair: '#3b3b3e', top: '#1f2126', top2: '#7c1414', legs: '#1f2126', col: '#dfe6ee' };
+// the other universes on the Registry's screens: paintings and pixel art released into the public domain (CC0) on
+// OpenGameArt.org, credited in MUSIC.md (Two Suns and Winter Line: "Oil painting landscapes" by jap; Tide Line: the
+// beach background by bevouliin.com; Night Market: "Warped City" by ansimuz; Ember: "2D Platformer Volcano Pack" by
+// Tio Aimar). Earth is drawn. Each is cropped to the screen and kept small, inline, so the one-file download has them.
+const PD_UNI = {
+  a: 'data:image/jpeg;base64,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',
+  b: 'data:image/jpeg;base64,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',
+  c: 'data:image/jpeg;base64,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',
+  d: 'data:image/jpeg;base64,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',
+  e: 'data:image/jpeg;base64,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'
+};
+const PD_UNI_CAP = { a: 'UNIVERSE 4-417 · TWO SUNS · CLOSED', b: 'UNIVERSE 88-B · TIDE LINE · CLOSED', c: 'UNIVERSE 12-F · WINTER LINE · CLOSED', d: 'UNIVERSE 301 · NIGHT MARKET · CLOSED', e: 'UNIVERSE 9-9 · EMBER · CLOSED', f: 'EARTH · DUBAI · DISCREPANCY' };
+// the caption: a band big enough to read from the floor of the hall and from the cutscenes' cameras
+function pdHqCap(g, w, h, kind) {
+  const bh = Math.round(h * .17); g.fillStyle = 'rgba(6,8,12,.82)'; g.fillRect(0, h - bh, w, bh);
+  g.fillStyle = kind === 'f' ? '#ffcf7a' : '#e8eef6'; g.font = `700 ${Math.round(bh * .5)}px Barlow, sans-serif`; g.textBaseline = 'middle';
+  const t = PD_UNI_CAP[kind]; let fs = Math.round(bh * .5); while (fs > 12 && g.measureText(t).width > w - 36) { fs--; g.font = `700 ${fs}px Barlow, sans-serif`; }
+  g.fillText(t, 18, h - bh / 2); g.textBaseline = 'alphabetic';
+  g.strokeStyle = 'rgba(223,230,238,.6)'; g.lineWidth = 5; g.strokeRect(2.5, 2.5, w - 5, h - 5);
+}
 function pdHqScreen(kind) {
-  return pdTex(320, 200, (g, w, h) => {
+  const W = 640, H = 400;
+  const draw0 = (g, w, h) => { g.save(); g.scale(w / 320, h / 200); { const g2 = g; ((g, w, h) => {
     const sky = { a: ['#f3b46a', '#7a3d1d'], b: ['#0b2a4a', '#1aa3c9'], c: ['#cfe6f7', '#5f7f99'], d: ['#12051f', '#e0359b'], e: ['#3a0b07', '#e0582b'], f: ['#ffd9a0', '#7fb4e0'] }[kind];
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, sky[0]); gr.addColorStop(1, sky[1]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(0,0,0,.55)';
@@ -1341,10 +1388,15 @@ function pdHqScreen(kind) {
     if (kind === 'd') { g.fillStyle = '#05010a'; for (let x = 0; x < w; x += 26) { const bh = 60 + (x * 11 % 90); g.fillRect(x, h - bh, 22, bh); } g.fillStyle = '#39f0ff'; for (let i = 0; i < 60; i++) g.fillRect((i * 53) % w, h - 20 - (i * 37) % 130, 3, 2); }
     if (kind === 'e') { g.fillStyle = '#ffcf9a'; g.beginPath(); g.arc(240, 60, 26, 0, 7); g.fill(); g.fillStyle = '#5c1a0c'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 16) g.lineTo(x, 130 + (x * 17 % 40)); g.lineTo(w, h); g.fill(); }
     if (kind === 'f') { g.fillStyle = '#26303d'; g.fillRect(150, 30, 10, 130); g.fillRect(146, 70, 18, 90); for (let x = 10; x < w; x += 28) { if (x > 120 && x < 190) continue; const bh = 30 + (x * 9 % 60); g.fillRect(x, 160 - bh, 18, bh); } g.fillStyle = '#e3c18f'; g.fillRect(0, 160, w, 40); }
-    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, h - 22, w, 22); g.fillStyle = '#dfe6ee'; g.font = '600 13px Barlow, sans-serif';
-    g.fillText({ a: 'UNIVERSE 4-417 · TWO SUNS · CLOSED', b: 'UNIVERSE 88-B · TIDE CITY · CLOSED', c: 'UNIVERSE 12-F · WINTER LINE · CLOSED', d: 'UNIVERSE 301 · NIGHT MARKET · CLOSED', e: 'UNIVERSE 9-9 · EMBER · CLOSED', f: 'EARTH · DUBAI · DISCREPANCY' }[kind], 10, h - 7);
-    g.strokeStyle = 'rgba(223,230,238,.5)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
-  });
+  })(g2, 320, 200); } g.restore(); };
+  const tex = pdTex(W, H, (g, w, h) => { draw0(g, w, h); pdHqCap(g, w, h, kind); });
+  const src = PD_UNI[kind]; if (!src) return tex;
+  const im = new Image(); im.onload = () => {
+    const g = tex.userData.cv.getContext('2d'), w = W, h = H; g.drawImage(im, 0, 0, w, h);
+    if (kind === 'a') { for (const [x, y, r] of [[.62, .2, .07], [.78, .3, .04]]) { const gr = g.createRadialGradient(x * w, y * h, 0, x * w, y * h, r * w * 2.4); gr.addColorStop(0, 'rgba(255,248,220,1)'); gr.addColorStop(.35, 'rgba(255,220,150,.55)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(x * w, y * h, r * w, 0, 7); g.fill(); } }
+    if (kind === 'e') { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ff8a50'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; const gr = g.createLinearGradient(0, h * .75, 0, h); gr.addColorStop(0, 'rgba(255,90,20,0)'); gr.addColorStop(1, 'rgba(255,110,30,.85)'); g.fillStyle = gr; g.fillRect(0, h * .75, w, h * .25); }
+    pdHqCap(g, w, h, kind); tex.needsUpdate = true; };
+  im.src = src; return tex;
 }
 function pdHqBuild() {
   if (PD.hq) return PD.hq; const T = R3.T3, sc = new T.Scene(); sc.background = new T.Color(0x0b0d12); sc.fog = new T.Fog(0x0b0d12, 30, 230); sc.userData.tm = T.NoToneMapping; sc.userData.bloom = .35;
@@ -1378,7 +1430,7 @@ function pdHqBuild() {
   const plM = new T.MeshStandardMaterial({ color: 0x262a32, roughness: .5, metalness: .2 }), pl = new T.InstancedMesh(new T.BoxGeometry(3.4, 1.2, 3.4), plM, 88); k = 0;
   for (let i = 0; i < 22; i++) for (const x of [-30, 30]) { m4.makeTranslation(x, .6, -i * 24); pl.setMatrixAt(k++, m4); m4.makeScale(1, .5, 1).setPosition(x, 14, -i * 24); pl.setMatrixAt(k++, m4); } sc.add(pl);
   const desks = [], deskG = new T.BoxGeometry(3.2, .9, 1.2), deskM = new T.MeshStandardMaterial({ color: 0x2a2d34, roughness: .6 }), lampM = new T.MeshBasicMaterial({ color: 0xdbe9ff });
-  for (let z = -6; z > -400; z -= 3.4) for (let x = -62; x <= 62; x += 4.4) if (Math.abs(x) > 5) desks.push([x, z]);
+  for (let z = -6; z > -400; z -= 3.4) for (let x = -62; x <= 62; x += 4.4) { const pz = Math.abs(z / 24 - Math.round(z / 24)) * 24; if (Math.abs(x) > 5 && !(Math.abs(Math.abs(x) - 30) < 3.1 && pz < 1.9)) desks.push([x, z]); }   // none through a pillar
   const dI = new T.InstancedMesh(deskG, deskM, desks.length), lI = new T.InstancedMesh(new T.BoxGeometry(.5, .04, .3), lampM, desks.length);
   const wI = new T.InstancedMesh(new T.BoxGeometry(.5, 1.5, .4), new T.MeshStandardMaterial({ color: 0x2b2d31, roughness: .7 }), desks.length), hI = new T.InstancedMesh(new T.BoxGeometry(.34, .36, .34), new T.MeshBasicMaterial({ color: 0x2f3238 }), desks.length);
   desks.forEach(([x, z], i) => { m4.makeTranslation(x, .45, z); dI.setMatrixAt(i, m4); m4.makeTranslation(x + .6, .93, z); lI.setMatrixAt(i, m4); const tall = i % 7 === 3 ? 1.9 : 1; m4.makeScale(1, tall, 1).setPosition(x, .75 * tall + .2, z + .95); wI.setMatrixAt(i, m4); m4.makeTranslation(x, 1.5 * tall + .4, z + .95); hI.setMatrixAt(i, m4); });
@@ -1390,7 +1442,7 @@ function pdHqBuild() {
   const kinds = ['a', 'b', 'c', 'd', 'e', 'f'];
   for (let i = 0; i < 14; i++) {
     const kind = kinds[i % 6], tex = pdHqScreen(kind), m = new T.Mesh(new T.PlaneGeometry(14, 8.75), new T.MeshBasicMaterial({ map: tex }));
-    const side = i % 2 ? 1 : -1; m.position.set(side * 29, 18 + (i % 3) * 3, -20 - i * 26); m.rotation.y = -side * Math.PI / 2 + side * .25; sc.add(m); H.screens.push({ m, kind });
+    const side = i % 2 ? 1 : -1; m.position.set(side * 26.5, 18 + (i % 3) * 3, -20 - i * 26); m.rotation.y = -side * Math.PI / 2 + side * .25; sc.add(m); H.screens.push({ m, kind });
     const fr = new T.Mesh(new T.BoxGeometry(14.6, 9.3, .3), wallM); fr.position.copy(m.position); fr.rotation.copy(m.rotation); fr.translateZ(-.2); sc.add(fr);
     // the screen's own light on the haze round it
     const hc = { a: '#f3a060', b: '#2ab0d8', c: '#bcd6ea', d: '#e0359b', e: '#e0582b', f: '#ffd9a0' }[kind];
@@ -1539,7 +1591,7 @@ async function pdPrologue(run) {
     pdShot(o(-1.6, 6.0, 4.2), o(-.6, 5.8, 1.6));
     await say('vance', 'Understood.');
     // the Registry mobilises: every screen shows the same file, and the agents turn as one
-    for (const sc2 of H.screens) { sc2.m.material.map = pdTex(320, 200, (g, w, h) => { g.fillStyle = '#0b0d12'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff5d4d'; g.font = '700 30px Barlow, sans-serif'; g.fillText('FILE: LEO', 20, 70); g.fillStyle = '#dfe6ee'; g.font = '500 18px Barlow, sans-serif'; g.fillText('BALANCE  0', 20, 110); g.fillText('STATUS   PAST DUE', 20, 140); g.fillText('ASSIGNED  ASSESSOR VANCE', 20, 170); }); }
+    for (const sc2 of H.screens) { sc2.m.material.map = pdTex(640, 400, (g, w, h) => { g.fillStyle = '#0b0d12'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff5d4d'; g.font = '700 84px Barlow, sans-serif'; g.fillText('FILE: LEO', 34, 120); g.fillStyle = '#e8eef6'; g.font = '700 44px Barlow, sans-serif'; g.fillText('BALANCE  0', 34, 210); g.fillText('STATUS  PAST DUE', 34, 280); g.font = '600 38px Barlow, sans-serif'; g.fillText('ASSIGNED  ASSESSOR VANCE', 34, 350); g.strokeStyle = 'rgba(255,93,77,.7)'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); }); }
     pdShot([0, 12, -150], [0, 2, -60], [0, 6, -110], [0, 2, -40], 4); AU.sfx('alert'); await wait(RM ? 1 : 3.5);
     fd.style.transition = 'opacity .5s'; fd.classList.add('on'); await wait(.6);
   });
@@ -1941,10 +1993,10 @@ function pdHelm(e, kind) {
   const jaw = new T.Mesh(new T.CapsuleGeometry(.045, .2, 3, 12).rotateX(Math.PI / 2), M.trim); jaw.position.set(.1, -.15, 0); jaw.scale.set(1.3, 1, 1); g.add(jaw);
   const neck = new T.Mesh(new T.CylinderGeometry(.1, .11, .1, sg), M.shell); neck.position.set(-.04, -.15, 0); g.add(neck);
   // the light: one material per helmet, so a class can change its colour
-  const glow = new T.MeshBasicMaterial({ color: PD_HELM.reg, fog: false }), slits = new T.Group(); g.add(slits);
+  const glow = R3.ahead(new T.MeshBasicMaterial({ color: PD_HELM.reg, fog: false }), 2), slits = new T.Group(); g.add(slits);
   // a lit band round the base of the shell, so an agent reads from any side and across the island's haze
   const band = new T.Mesh(new T.CylinderGeometry(.183, .183, .02, sg, 1, true), glow); band.position.y = -.1; g.add(band);
-  const mark = new T.MeshBasicMaterial({ map: pdHelmMark(), color: PD_HELM.reg, transparent: true, depthWrite: false, opacity: .85 });
+  const mark = R3.ahead(new T.MeshBasicMaterial({ map: pdHelmMark(), color: PD_HELM.reg, transparent: true, depthWrite: false, opacity: .85 }), 3);
   const brow = new T.Mesh(new T.PlaneGeometry(.075, .075), mark); brow.position.set(.2, .135, 0); brow.rotation.y = Math.PI / 2; brow.rotation.x = 0; g.add(brow);
   for (const sd of [-1, 1]) {
     const d = new T.Mesh(new T.CylinderGeometry(.06, .06, .04, lite ? 10 : 18).rotateX(Math.PI / 2), M.trim); d.position.set(0, .02, sd * .2); g.add(d);
@@ -2080,7 +2132,7 @@ async function pdChapter3(cp) {
   const stand = (e, x, z, yaw) => { e.o.visible = true; e.o.position.set(x, 0, z); e.o.rotation.y = yaw; e.legs.forEach(l => l.rotation.z = 0); e.arms[0].a.rotation.z = 0; e.arms[1].a.rotation.z = 1.35; };
   if (cp < 1) {
     fd.classList.add('on');
-    await chapterCard(3, 'Behind the Bookshelf', 'Rayan’s room');
+    await chapterCard(3, 'Behind the Bookshelf', 'The guest room');
     // where Chapter 2 left them: the door sealed, two agents, Leo backing towards the bookshelf
     Rg.seal.visible = true; Rg.doorW = .35; R.door.rotation.y = 0;
     stand(A, -.7, -.5, pdYaw(1, .3)); stand(B, .1, 2.0, pdYaw(1, -.5));
@@ -2099,7 +2151,7 @@ async function pdChapter3(cp) {
       pdRufGo(4.35, 1.45, 5.3, .3);
       await wait(RM ? .3 : 1.9); R.passTo = 1;
       pdShot([1.5, 1.65, 2.0], [5.4, 1.35, .2], [1.9, 1.6, 1.7], [6.4, 1.35, .3], 5);
-      await say('vox', 'The red book opens Rayan’s bookshelf. Through here');
+      await say('vox', 'The red book opens the bookshelf. Through here');
       await say('leo', 'They’ll find me anywhere.');
       await say('vox', 'Then don’t be here when they do');
       fd.style.transition = 'opacity .6s'; fd.classList.add('on'); await wait(.7);
@@ -2377,48 +2429,6 @@ function pdArmDrop(par) {
   };
   requestAnimationFrame(step);
   return A;
-}
-// the way between worlds: a few seconds falling through somewhere that isn't anywhere, glimpses of other places going
-// past, the colours turning over, then white. Its own little scene; with reduced motion, three still frames.
-function pdTunBuild() {
-  if (PD.tun) return PD.tun; const T = R3.T3, sc = new T.Scene(); sc.background = new T.Color(0x05030c); sc.fog = new T.Fog(0x05030c, 6, 60); sc.userData.tm = T.NoToneMapping; sc.userData.bloom = .35;
-  const rings = [], N = 40;
-  for (let i = 0; i < N; i++) { const m = new T.Mesh(new T.TorusGeometry(3.2 + Math.sin(i * .7) * .6, .05 + (i % 3) * .02, 6, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false })); m.position.z = -i * 4; sc.add(m); rings.push(m); }
-  // glimpses: a skyline, dunes, a flat sea, a field of stars, a street grid, a forest; flat silhouettes on cards
-  const draw = [
-    (g, w, h) => { g.fillStyle = '#ffd08a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1420'; for (let x = 0; x < w; x += 14) { const bh = 30 + Math.random() * 90; g.fillRect(x, h - bh, 12, bh); } },
-    (g, w, h) => { g.fillStyle = '#f3b46a'; g.fillRect(0, 0, w, h); g.fillStyle = '#b5652a'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * .6 + Math.sin(x * .03) * 18); g.lineTo(w, h); g.fill(); },
-    (g, w, h) => { g.fillStyle = '#9fd0ff'; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#1d5a8c'; g.fillRect(0, h / 2, w, h / 2); },
-    (g, w, h) => { g.fillStyle = '#05060f'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let i = 0; i < 160; i++) g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); },
-    (g, w, h) => { g.fillStyle = '#20232b'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffcc66'; g.lineWidth = 2; for (let x = 8; x < w; x += 22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 8; y < h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } },
-    (g, w, h) => { g.fillStyle = '#bfe6b0'; g.fillRect(0, 0, w, h); g.fillStyle = '#204a26'; for (let x = 0; x < w; x += 10) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 5, h - 40 - Math.random() * 50); g.lineTo(x + 10, h); g.fill(); } }
-  ];
-  const cards = draw.map((f, i) => { const m = new T.Mesh(new T.PlaneGeometry(5, 3), new T.MeshBasicMaterial({ map: pdTex(256, 150, f), transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); const a = i / draw.length * 6.283; m.position.set(Math.cos(a) * 2.4, Math.sin(a) * 1.6, -20 - i * 22); m.lookAt(0, 0, m.position.z + 8); sc.add(m); return m; });
-  const pg = new T.BufferGeometry(), pp = new Float32Array(900 * 3); for (let i = 0; i < 900; i++) { const a = Math.random() * 6.283, r = 1 + Math.random() * 3; pp[i * 3] = Math.cos(a) * r; pp[i * 3 + 1] = Math.sin(a) * r; pp[i * 3 + 2] = -Math.random() * 170; }
-  pg.setAttribute('position', new T.BufferAttribute(pp, 3)); const pts = new T.Points(pg, new T.PointsMaterial({ color: 0xffffff, size: .06, transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false })); sc.add(pts);
-  return PD.tun = { sc, rings, cards, pts, t: 0, d: 7.5 };
-}
-function pdTunStep(dt) {
-  const U = PD.tun; if (!U || PD.where !== 'tun') return; const c = PD.cam;
-  U.t += dt; const f = Math.min(1, U.t / U.d), z = -f * 150;
-  if (!RM) {
-    c.position.set(Math.sin(U.t * 1.7) * .35, Math.cos(U.t * 1.3) * .25, z); c.rotation.set(Math.sin(U.t * .9) * .05, 0, Math.sin(U.t * .6) * .5 + U.t * .15);
-    PD.fovK = 1 + Math.sin(U.t * 3.1) * .12 + f * .25;
-  }
-  U.rings.forEach((m, i) => { m.material.color.setHSL((i * .035 + U.t * .18) % 1, .8, .6); if (!RM) m.rotation.z += dt * (i % 2 ? .6 : -.4); m.scale.setScalar(1 + Math.sin(U.t * 4 + i) * .06); });
-  U.cards.forEach(m => { const dz = m.position.z - c.position.z; m.material.opacity = dz < 0 && dz > -26 ? Math.min(.85, (26 + dz) / 10) * (RM ? 1 : .6 + Math.random() * .4) : 0; });
-  U.sc.fog.color.setHSL((.72 + U.t * .05) % 1, .6, .04 + f * .06); U.sc.background.copy(U.sc.fog.color);
-  if ((U.bt = (U.bt || 0) - dt) <= 0) { U.bt = .9 + Math.random() * .8; AU.sfx('whoosh', .3 + Math.random() * .3); }
-}
-async function pdTunnel(run) {
-  const U = pdTunBuild(), c = PD.cam, fd = $('fade'), f = $('pdFlash');
-  PD.sc = U.sc; PD.where = 'tun'; PD.lock = true; PD.shot = null; U.t = 0; c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); PD.fovK = 1;
-  fd.style.transition = 'none'; fd.classList.remove('on');
-  AU.voice(60, 3, 'sawtooth', .05, 300); AU.voice(90, 3.5, 'triangle', .04, 30);
-  if (RM) { for (const z of [-10, -60, -120]) { c.position.set(0, 0, z); c.rotation.set(0, 0, 0); U.t = -z / 20; pdTunStep(0); await wait(.8); if (PD.run !== run) return; } }
-  else { caption('Between', ''); await wait(U.d); }
-  f.style.transition = 'opacity .5s'; f.classList.add('on'); await wait(.55);
-  PD.fovK = 1; c.rotation.set(0, 0, 0); f.style.transition = '';
 }
 
 /* ---------- Chapter 4: Mandalink Island ---------- */
@@ -2749,12 +2759,11 @@ async function pdChapter4(cp) {
   M.root.add(F.e.o); F.gy = 0; F.hold = 0;
   const wsay = (zh, py, en) => say('wukong', pdWk(zh, py, en));
   if (cp < 1) {
-    // the moon gate (the fight there, the Stamp, the fall), then the way between worlds
+    // the moon gate (the fight there, the Stamp, the fall), and straight out over the island
     await pdGateFight(run); if (PD.run !== run) return;
-    await pdSeg('c4-between', () => pdTunnel(run)); if (PD.run !== run) return;
     PD.sc = M.root; PD.where = 'ml'; PD.area = 'ml'; M.root.add(F.e.o); F.gy = 0; F.hold = 0; F.act = null;
     // out of the white, high over the island, in cloud that thins as they come down: the island shows itself slowly
-    W.o.visible = false; F.x = 1.55; F.z = -.15; F.face = [0, 1.6]; F.yaw = F.want = pdYaw(-1.55, 1.75);
+    W.o.visible = false; F.tgt = null; F.x = 1.55; F.z = -.15; F.face = [0, .9]; F.yaw = F.want = pdYaw(-1.55, 1.05);   // (the moon gate left him a spot to walk to)
     const fog = M.root.fog, f0 = fog ? [fog.near, fog.far] : null;
     const f = $('pdFlash'); f.style.transition = 'none'; f.classList.add('on'); fd.classList.remove('on'); await wait(.05);
     await pdScene('c4-arm', async () => {
@@ -2763,9 +2772,14 @@ async function pdChapter4(cp) {
       f.style.transition = 'opacity 2.4s'; f.classList.remove('on'); AU.voice(220, 4, 'triangle', .03, 440);
       for (let i = 1; i <= 40; i++) { if (fog) { const k = RM ? 1 : i / 40; fog.near = .5 + (f0[0] - .5) * k * k; fog.far = 6 + (f0[1] - 6) * k * k; } await wait(RM ? 0 : .17); }
       if (fog) { fog.near = f0[0]; fog.far = f0[1]; }
-      caption('Mandalink world', 'The island Rayan made');
-      pdShot([2, 12, 13], [0, .6, 0], [0, 1.6, 2.6], [0, 1.2, -2.2], 4);
-      await wait(RM ? .6 : 4); f.style.transition = '';
+      caption('Mandalink world', '');
+      // and they come down into it: Leo and Vox drop the last few metres onto the hub, in shot the whole time
+      F.e.o.visible = true; const L = pdLeoBody(true, 0, .9, pdYaw(1.55, -1.05)), ly = L.o.position.y;
+      pdShot([2, 12, 13], [0, .6, 0], [2.4, 2.2, 4.4], [.5, 1, .2], 4);
+      if (RM) { L.o.position.y = ly; F.jy = 0; }
+      else { for (let i = 0; i <= 24; i++) { const k = 1 - i / 24, h = 7 * k * k; L.o.position.y = ly + h; F.jy = h; L.arms.forEach(a => a.a.rotation.z = 2.6 * k); await wait(.05); }
+        F.jy = 0; L.o.position.y = ly; pdPuff(0, .1, .9); pdPuff(1.55, .1, -.15); AU.sfx('hit', .5); L.arms.forEach(a => a.a.rotation.z = .1); }
+      await wait(RM ? .6 : 2.8); f.style.transition = '';
       // something else came through behind them
       const arm = pdArmDrop(M.root);
       pdShot([.6, 1.5, 2.8], [.4, 2.4, -1], [.6, 1.4, 2.8], [.5, .3, .5], 2.2);
@@ -2776,10 +2790,10 @@ async function pdChapter4(cp) {
       await say('leo', 'They’ll want it back.');
       await say('leo', 'I can move again.');
       await say('vox', 'The Stamp wore off on the way through. This is Mandalink world');
-      pdShot([0, 1.6, 2.6], [0, 1.25, -.6]);
-      await say('vox', 'You collect radicals here and combine them at the shrine. Rayan made it');
+      pdShot([2.6, 1.5, 2.2], [.7, 1.1, .3]);
       await say('leo', 'Then let’s go back before they follow us.');
     });
+    pdLeoBody(false);
     if (PD.run !== run) return;
     pdFree(0, .9, Math.PI); PD.task = 'portal'; G.obj = 'Try the portal home';
     toast(IN.touch ? 'Drag on the left to walk. Walk off an edge towards a stone to hop across.' : 'WASD to walk. Walk off an edge towards a stone to hop across.', 4.5);
@@ -2811,7 +2825,7 @@ async function pdChapter4(cp) {
       pdShot([mx - dz / dl * 2.6, 1.7 + PD.gy, mz + dx / dl * 2.6], [mx, 1.0 + PD.gy, mz]);
       F.tgt = null; F.x = PD.x + dz / dl * 1.1 - dx / dl * .5; F.z = PD.z - dx / dl * 1.1 - dz / dl * .5;
       await wsay('哈哈！你好快！', 'Hāhā! Nǐ hǎo kuài!', 'Haha! You’re fast!');
-      await say('vox', 'This is Leo. He’s Rayan’s guest');
+      await say('vox', 'This is Leo. He’s my guest');
     });
     if (PD.run !== run) return;
     checkpoint(1); cp = 1;
@@ -2935,7 +2949,7 @@ async function pdChapter4(cp) {
     await say('vance', 'Reconciling file.');
     await say('leo', 'Here they come.');
     await wsay('来吧！好玩了！', 'Lái ba! Hǎo wán le!', 'Bring it on! Now it’s fun!');
-    await say('vox', 'Mandalink world is Rayan’s. They’ll have to get through all of it');
+    await say('vox', 'They’ll have to get through all of it');
   });
   if (PD.run !== run) return;
   pdSaveSet({ ch: 4, cp: 0, ch4: true });
@@ -2946,7 +2960,7 @@ async function pdChapter4(cp) {
 /* ---------- Chapter 5: The Siege ---------- */
 /* The last chapter. Dusk to night on Mandalink world: Leo with the rifle Wukong copies from his pistol, Wukong's powers on cooldowns, Vox with blocks, ammo and patch kits, and the Registry's agents; then Assessor
    Vance in the Assessor frame, and the fist fight. Ids and file names stay neutral (the downloads are linked from
-   rayanupadhyay.com): fx_red, down, gone. */
+   the site): fx_red, down, gone. */
 const PD_DIFF = {
   story: { name: 'Story', n: .55, stamp: 1.9, kits: 9, dmg: .4, bolt: 1.7, vs: .75, tele: .8, hp: 160 },
   normal: { name: 'Normal', n: .75, stamp: 1.4, kits: 6, dmg: .7, bolt: 1.25, vs: .9, tele: .62, hp: 130 },
@@ -3025,6 +3039,8 @@ body.touch #sgAm{bottom:auto;top:calc(54px + var(--st,0px));right:calc(14px + va
 body.touch #sgAm b{font-size:24px}
 body.touch #sgHp{bottom:auto;top:calc(54px + var(--st,0px));width:min(200px,42vw)}
 body.touch #sgBoss{top:calc(104px + var(--st,0px))}
+body.sgboss #toast{top:calc(110px + var(--st,0px))}body.touch.sgboss #toast{top:calc(156px + var(--st,0px))}
+@media (max-width:640px) and (orientation:portrait){body.sgboss #toast{top:calc(178px + var(--st,0px))}}
 body.sg #btns{display:none!important}
 body.sg.touch #pdHint{display:none}
 `;
@@ -3037,7 +3053,7 @@ body.sg.touch #pdHint{display:none}
   for (const id of ['sgLow', 'sgHurt']) { const d = document.createElement('div'); d.id = id; document.body.appendChild(d); }
   // the phone's buttons: Fire, Aim, Reload, Shove, Roll, Slide and Use (cover is just walking into the blocks)
   const tb = document.createElement('div'); tb.id = 'sgTb'; tb.className = 'hide';
-  const B = [['fire', 'Fire', 78, 14, 18], ['aim', 'Aim', 58, 100, 20], ['shove', 'Shove', 54, 164, 22], ['reload', 'Reload', 56, 20, 104], ['roll', 'Roll', 54, 84, 92], ['slide', 'Slide', 48, 22, 168], ['use', 'Use', 48, 78, 156], ['hol', 'Holster', 48, 134, 214]];
+  const B = [['fire', 'Fire', 78, 14, 18], ['aim', 'Aim', 58, 100, 20], ['shove', 'Shove', 54, 164, 22], ['reload', 'Reload', 56, 20, 104], ['roll', 'Dodge', 54, 84, 92], ['slide', 'Slide', 48, 22, 168], ['use', 'Use', 48, 78, 156], ['hol', 'Holster', 48, 134, 214]];
   tb.innerHTML = B.map(([k, l, s, r, b]) => `<button data-sg="${k}" class="${k === 'fire' ? 'fire' : ''}" style="width:${s}px;height:${s}px;right:calc(${r}px + var(--sr,0px));bottom:calc(${b}px + var(--sb,0px))"><span>${l}</span></button>`).join('');
   document.body.appendChild(tb);
   const S = PD.sg, LK = new Map();
@@ -3165,6 +3181,7 @@ function pdSgStaffSet(g, ax, ay, az, bx, by, bz, k) {
 function pdPlatSunk(p) {
   const S = PD.sg; if (!S || !S.on) return false;
   if (p.deg === 30 && S.voxSunk) return true;
+  if (p.deg != null && (p.deg === S.vfGone || (p.deg === S.vfTorn && p.r < 1))) return true;
   const lv = S.decay || 0; if (!lv || p.hole) return false;
   const r = p.ax !== undefined ? Math.hypot((p.ax + p.bx) / 2, (p.az + p.bz) / 2) : Math.hypot(p.x, p.z);
   return r > 27 || (lv >= 2 && r >= 14.5);
@@ -3172,7 +3189,7 @@ function pdPlatSunk(p) {
 function pdOkBase(x, z) {
   if (PD_MLP.some(p => pdOnPlat(x, z, p) && !pdPlatSunk(p)) || (pdOnPlat(x, z, PD_FAR) && !pdPlatSunk(PD_FAR))) return true;
   if (PD.ml && PD.ml.staffK > .99 && pdOnPlat(x, z, PD_STAFF)) return true;
-  const S = PD.sg; return !!(S && S.br.some(b => pdOnPlat(x, z, b)));
+  const S = PD.sg; return !!(S && (S.br.some(b => pdOnPlat(x, z, b)) || pdVfGround(x, z)));
 }
 function pdSgCan(ax, az, bx, bz) {
   const d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / .2)); let gap = 0;
@@ -3221,6 +3238,7 @@ function pdSgRoute(ax, az, tx, tz) {
 function pdSgBlocked(x, z) {
   const S = PD.sg; if (!S || !S.on) return false;
   for (const s of S.sealed) if (Math.hypot(x - s.x, z - s.z) < .62) return true;
+  if (S.vf && S.vf.anc) for (const a of S.vf.anc) if (a.on && Math.hypot(x - a.x, z - a.z) < .4) return true;
   for (const w of S.walls) if (w.on && pdSegD(x, z, w) < .35) return true;
   return false;
 }
@@ -3253,6 +3271,7 @@ function pdSgVM() {
 
 /* starting a fight (or a checkpoint of one) */
 function pdSgReset(o) {
+  document.body.classList.remove('sgboss');
   const S = PD.sg, D = pdDiff();
   for (const a of S.ag) pdAgOff(a);
   for (const b of S.bolts) { b.on = false; b.m.visible = false; } for (const t of S.tr) t.m.visible = false; for (const s of S.sh) s.m.visible = false;
@@ -3269,6 +3288,8 @@ function pdSgReset(o) {
   }, o || {});
   for (const k of ['vgWall', 'vgRing', 'vgRingW']) if (S[k]) S[k].visible = false;
   for (const q of S.sinks || []) q.g.visible = false; S.sinks = [];
+  S.vf = null; S.vfTorn = S.vfGone = null; S.vfSt = null; pdIslReset(); if (S.vfG) { S.vfG.traverse(o => { if (o !== S.vfG && o.parent === S.vfG) o.visible = false; }); S.vfM.seam.to = S.vfM.seam.k = 0; S.vfM.seam.l.intensity = 0; }
+  S.vfTold1 = S.vfTold2 = S.vfTold3 = S.vfTold4 = S.vfTold5 = S.vfTold6 = S.vfTold7 = 0;
   S.g = { rifle: { mag: 40, res: 240 } }; S.topT = 0;
   PD.stampT = 0; PD.hop = null; S.firePrev = true;
   pdSgShow(true);
@@ -3276,7 +3297,7 @@ function pdSgReset(o) {
 function pdSgShow(on) {
   const S = PD.sg; if (!$('sgHud')) return;
   $('sgHud').classList.toggle('hide', !on); $('sgTb').classList.toggle('hide', !on); document.body.classList.toggle('sg', !!on);
-  if (!on) { S.on = false; $('sgLow').style.opacity = 0; S.vm.G.rifle.visible = false; }
+  if (!on) { S.on = false; document.body.classList.remove('sgboss'); $('sgLow').style.opacity = 0; S.vm.G.rifle.visible = false; }
 }
 function pdAgOff(a) { a.on = false; a.e.o.visible = false; a.shield.visible = false; a.disc.visible = false; a.beam.visible = false; a.ring.visible = false; }
 const pdLeoP = () => [PD.x, (PD.gy || 0) + Math.min(1.35, (PD.sg && PD.sg.eye || 1.6) - .25), PD.z];
@@ -3326,7 +3347,7 @@ function pdSgStep(dt) {
   }
   pdSgAgents(dt, busy);
   if (S.mode === 'gun') { pdSgWukong(dt, busy); pdSgVox(dt, busy); }
-  if (S.boss) pdVgStep(dt, busy);
+  if (S.boss) (S.boss.vf ? pdVfStep : pdVgStep)(dt, busy);
   pdSgHz(dt, busy);
   pdSgFx(dt);
   pdSgVMStep(dt);
@@ -3495,10 +3516,11 @@ function pdSgPower(i) {
     if (S.boss && !S.boss.out) { const B = S.boss, d = Math.hypot(B.x - PD.x, B.z - PD.z); if (d < 13) { B.frz = 2.2; n++; } }
     wsay('定！', 'Dìng!'); AU.sfx('stamp', .6); pdFlash(); if (!n) toast('Nobody in front of you to freeze', 1.6); return true;
   }
+  if (i === 1 && S.vf && S.vf.ph === 3 && S.boss && S.boss.shield) return pdVfStaff();
   if (i === 1 && S.leoStaff) return pdVgStaff();
   if (i === 1) {
     // a Sealed gap near Leo: the staff bridges it; otherwise it sweeps the lane in front of him
-    const gap = pdSgGapNear();
+    const gap = S.vf ? null : pdSgGapNear();   // not in Vance's fight: the islands it cuts off are meant to stay cut off
     if (gap) { pdSgBridge(gap); wsay('金箍棒，长！', 'Jīngū bàng, cháng!'); return true; }
     if (S.br.length) return false;
     const sx = W.x, sz = W.z, ex = PD.x + fx * 8.5, ez = PD.z + fz * 8.5;
@@ -3783,7 +3805,7 @@ function pdSgWukong(dt, busy) {
   if (S.wk.mode === 'follow') {
     const tx = PD.x - fz * 1.7 - fx * .4, tz = PD.z + fx * 1.7 - fz * .4;
     if (Math.hypot(W.x - tx, W.z - tz) > 1.4) { W.tgt = [tx, tz]; W.sp = 7; } W.face = null;
-    if (S.wkT <= 0 && S.boss && !S.boss.out && !S.boss.dead) { S.wk.mode = 'boss'; S.wkT = 4.4; }
+    if (S.wkT <= 0 && S.boss && !S.boss.out && !S.boss.dead && !S.boss.shield && !(S.boss.alt > 1)) { S.wk.mode = 'boss'; S.wkT = 4.4; }
     else if (S.wkT <= 0 && !S.boss) {
       let best = null, bd = 8; for (const a of pdSgLive()) { if (a.st !== 'go' || a.far) continue; const d = Math.hypot(a.x - PD.x, a.z - PD.z); if (d < bd) { bd = d; best = a; } }
       if (best) { S.wk.mode = 'strike'; S.wk.a = best; } else S.wkT = .5;
@@ -4036,7 +4058,7 @@ function pdSgHud() {
   document.querySelectorAll('#sgPw .sgp').forEach((b, i) => { const lk = S.pwOnly == null ? i >= S.pwN : i !== S.pwOnly, p = S.pw[i]; b.classList.toggle('hide', lk); b.classList.toggle('off', p.cd > 0); b.classList.toggle('rdy', p.cd <= 0); b.querySelector('i').style.height = (p.cd / PD_PW[i].cd * 100).toFixed(0) + '%'; });
   const x = $('sgX'); x.classList.toggle('hit', S.hitT > 0); x.classList.toggle('ads', S.ads > .5); x.classList.toggle('hide', S.mode !== 'gun');
   $('sgStamp').classList.toggle('hide', !(PD.stampT > 0)); if (PD.stampT > 0) setText('sgStamp', 'Stamped · ' + PD.stampT.toFixed(1));
-  const B = S.boss; $('sgBoss').classList.toggle('hide', !B);
+  const B = S.boss; $('sgBoss').classList.toggle('hide', !B); document.body.classList.toggle('sgboss', !!B);
   if (B) { const v = pdVgBar(); $('sgBossF').style.width = (v.k * 100).toFixed(1) + '%'; setText('sgBossN', v.name); setText('sgBossS', v.sub); }
   // the phone's buttons
   if (IN.touch) {
@@ -4169,7 +4191,8 @@ function pdVgPose(dt) {
 }
 // Leo's shots: while he's down behind cover, they hit the cover
 function pdVgRay(r) {
-  const S = PD.sg, B = S.boss; if (!B || B.out || B.dead || B.cr > .6) return null;
+  const S = PD.sg, B = S.boss; if (B && B.vf) return pdVfRay(r, B.out || B.dead || B.shield || (B.st === 'seam' && B.t > .35) ? null : pdVfBody(r, B));
+  if (!B || B.out || B.dead || B.cr > .6) return null;
   if (B.sealed && S.vgWall && r.d[2] < -.05) { const t = (S.vgWall.position.z - r.o[2]) / r.d[2], x = r.o[0] + r.d[0] * t, y = r.o[1] + r.d[1] * t; if (t > 0 && Math.abs(x - S.vgWall.position.x) < 1.5 && y < 2.7) return { t, boss: 1, part: 'seal' }; return null; }
   const gy = pdMlGround(B.x, B.z) - B.cr * .42; let best = null;
   for (const [part, hy, rr] of [['head', 1.68, .15], ['body', 1.32, .28], ['body', .98, .26], ['body', .55, .22]]) { const t = pdRaySph(r, [B.x, gy + hy, B.z], rr); if (t > 0 && (!best || t < best.t)) best = { t, boss: 1, part }; }
@@ -4177,12 +4200,15 @@ function pdVgRay(r) {
 }
 function pdVgHit(h, dmg, r) {
   const S = PD.sg, B = S.boss, p = [r.o[0] + r.d[0] * h.t, r.o[1] + r.d[1] * h.t, r.o[2] + r.d[2] * h.t];
+  if (h.part === 'anc') { pdVfAnc(h.i, 1); return; }
   if (h.part === 'seal') { pdSgShard(p[0], p[1], p[2], 2, 0xdfeaff); AU.sfx('buzz', .2); if (!S.sealTold) { S.sealTold = 1; bark('leo', 'Nothing gets through that.', 2.6); } return; }
   pdVgDmg(dmg * (h.part === 'head' ? 1.4 : 1)); pdSgShard(p[0], p[1], p[2], 3, 0xfff1d6);
 }
-function pdVgDmg(d) { const B = PD.sg.boss; if (!B || B.out || B.dead || B.iv > 0) return; B.hp = Math.max(B.floor || 0, B.hp - Math.min(PD_VG.cap, d * PD_VG.hk)); B.iv = PD_VG.iv; B.hits = (B.hits || 0) + 1; B.flash = .12; AU.sfx('hit', .5); if (B.hp <= 0) B.dead = true; }
+function pdVgDmg(d) { const B = PD.sg.boss; if (!B || B.out || B.dead || B.iv > 0 || B.shield) return; const mul = B.vf ? pdVfMul(B) : 1; B.hp = Math.max(B.floor || 0, B.hp - Math.min(PD_VG.cap * mul, d * PD_VG.hk * mul)); B.iv = PD_VG.iv; B.hits = (B.hits || 0) + 1; B.flash = .12; AU.sfx('hit', .5); if (B.hp <= 0) B.dead = true; }
+const PD_VF_SUB = { aim: 'Red line: step out of it', fire: 'Red line: step out of it', reload: 'Reloading: hit him now', fan: 'The fan: jump or slide over the bar', sweep: 'The fan: jump or slide over the bar', seam: 'White crack: he comes out there', dive: 'The ring: get out of it', ground: 'Stuck: hit him now', rain: 'Rows: stand in one that’s landed', call: 'Two agents', stun: 'Frozen: hit him now', fall: 'Down', down: 'Down' };
 function pdVgBar() {
   const S = PD.sg, B = S.boss;
+  if (B.vf) { const V = S.vf, sub = V.ph === 3 && B.shield ? 'Shielded: ' + (3 - V.broken) + (3 - V.broken === 1 ? ' anchor left' : ' anchors left') : V.ph === 'br' ? (V.str ? 'Strafing the bridge' : 'Over the far island') : V.ph === 'st' ? 'The stones: wait for each ring' : PD_VF_SUB[B.st] || ''; return { k: B.hp / B.max, name: 'Assessor Vance', sub }; }
   const sub = B.st === 'pulse' ? 'The seam’s flaring: get behind a block' : B.sl ? 'The ring: off that block' : B.st === 'aim' ? 'Aiming: get down' : B.sealed ? (S.leoStaff ? 'Sealed: shut the seam with the staff' : 'Sealed') : B.st === 'stun' || B.st === 'reseal' ? 'Open: now' : B.cr > .6 ? 'In cover' : 'Out of cover: now';
   return { k: B.hp / B.max, name: 'Assessor Vance', sub };
 }
@@ -4290,6 +4316,382 @@ function pdSgWallStep(dt) { for (const w of PD.sg.walls) if (w.on) { w.t -= dt; 
 /* ---------- Chapter 5: the script ---------- */
 const pdN = n => Math.max(1, Math.round(n * pdDiff().n));
 // a queue of agents from a few seams: count of each kind, spread over the spots, a gap apart
+/* ---------- Assessor Vance: three islands, three phases ----------
+   No cover and no ducking: Leo dodges (a sidestep, a slide, a jump) and hits back while Vance is open. One attack at a
+   time, each with its own colour, sound and shape, and always a warning first:
+   - the hub, on foot: his burst (a red line that follows Leo, then locks for a moment before three shots: step out of
+     it), his sweep (an orange fan on the ground that turns towards Leo, then a bar runs across it: jump or slide over
+     it) and his seam step (a white crack where he'll come out). After a burst he reloads and the slate on his arm
+     flashes: that's when hits count most (B.open);
+   - the staff bridge: Wukong's staff across to the far island, and Vance strafing it from the air (amber marks along it,
+     landing one after another from the far end; there are gaps between them). A hit knocks Leo off, and he's put back
+     at the start of the bridge;
+   - the far island, in the air: a dive (an orange ring that grows, then he slams down and is stuck for 2 s), rain (amber
+     rows crossing the island one at a time: stand in one that's landed) and, once, two agents. Wukong's freeze drops him;
+   - the stepping stones to the seam island, each dropping in turn after a red ring;
+   - the seam island: he hangs shielded in front of a huge seam that three anchors hold open, and his violet beam turns
+     round the island at waist height (jump or slide over it), a little faster for each anchor Leo breaks (shoot them,
+     or Wukong's staff, 2). The last one drops his shield and him;
+   - after Noted and his file, the last of him on the hub, alone, as on foot before.
+   Falling never fails you, and losing goes back to the start of the phase (its checkpoint). Reduced motion keeps every
+   warning; it only drops the shake and the flashes. */
+const PD_VF = { rim: 4.2, open: 1.5, hiK: 2, loK: .55, alt: 4.6, last: .1 };
+const PD_VF_FAR = pdPolar(-90, 11.5), PD_VF_SEAM = pdPolar(-150, 11.5);
+// the stepping stones from the far island to the seam island (centres along the line between them)
+const PD_VF_ST = [4, 5.75, 7.5].map(t => { const dx = PD_VF_SEAM[0] - PD_VF_FAR[0], dz = PD_VF_SEAM[1] - PD_VF_FAR[1], L = Math.hypot(dx, dz); return { x: PD_VF_FAR[0] + dx / L * t, z: PD_VF_FAR[1] + dz / L * t, r: .55 }; });
+const pdVfLast = () => Math.round(PD_VG.hp * PD_VF.last);
+const pdVfDodging = () => { const v = PD.sg.mv; return !!(v && (v.k === 'roll' || v.k === 'jump' || v.k === 'slide')); };
+// how long his warnings last: never under 0.8 s, longer on the easier settings
+const pdVfTw = (base) => Math.max(.8, base * pdDiff().tele / .55);
+// the pieces of a radical island (and of the stones on its spoke) from the exported scene, to sink it
+function pdIslPieces(deg) {
+  const S = PD.sg, M = PD.ml, F = PD.ruf, T = R3.T3; S.isk = S.isk || {}; if (S.isk[deg]) return S.isk[deg];
+  const skip = new Set([F && F.e && F.e.o, M.decoy && M.decoy.o, M.wk.o, S.ve && S.ve.o, S.crack, S.vfG, ...(S.ag || []).map(a => a.e.o), ...(S.grab || []).map(g => g.e.o), ...(S.crates || []).map(c => c.g)].filter(Boolean));
+  const ic = pdPolar(deg, 11.5), st = [pdPolar(deg, 6.1), pdPolar(deg, 7.5)], bb = new T.Box3(), c = new T.Vector3(), sz = new T.Vector3(), L = S.isk[deg] = [];
+  M.root.updateMatrixWorld(true);
+  // the exported island (the fight's own things in S.root come and go by themselves; its fires are handled below)
+  for (const o of M.root.children) {
+    if (skip.has(o) || o === S.root || !(o.isMesh || o.isGroup || o.isSprite) || o.isInstancedMesh) continue; const u = o.userData || {}; if (u.home || u.mldoor || u.mk) continue;
+    bb.setFromObject(o); if (bb.isEmpty()) continue; bb.getCenter(c); bb.getSize(sz); if (Math.max(sz.x, sz.z) > 8) continue;
+    const isSt = st.some(p => Math.hypot(c.x - p[0], c.z - p[1]) < .9);
+    if (Math.hypot(c.x - ic[0], c.z - ic[1]) < 3.7 || isSt) L.push({ o, y0: o.position.y, rx0: o.rotation.x, rz0: o.rotation.z, v0: o.visible, st: isSt });
+  }
+  return L;
+}
+// k: 0 where it was, 1 gone under; only the stones on its spoke with `st`
+function pdIslSink(deg, k, st) {
+  const S = PD.sg, ic = pdPolar(deg, 11.5);
+  if (!st && S.burn && k > .02) for (const it of S.burn.items) if (it.vf == null && Math.hypot(it.o.position.x - ic[0], it.o.position.z - ic[1]) < 3.7) { it.vf = it.lv; it.lv = 99; it.o.visible = false; }
+  for (const q of pdIslPieces(deg)) { if (st && !q.st) continue; const d = k * k * 30; q.o.position.y = q.y0 - d; q.o.rotation.x = q.rx0 + k * .12; q.o.rotation.z = q.rz0 - k * .08; q.o.visible = k < 1 && q.v0; }
+}
+function pdIslReset() { const S = PD.sg; if (!S) return; if (S.burn) for (const it of S.burn.items) if (it.vf != null) { it.lv = it.vf; it.vf = null; } if (!S.isk) return; for (const L of Object.values(S.isk)) for (const q of L) { q.o.position.y = q.y0; q.o.rotation.x = q.rx0; q.o.rotation.z = q.rz0; q.o.visible = q.v0; } }
+// everything the fight draws: the fan, the crack, the slate, the rows, the strafe marks, the stones, the anchors, his
+// shield, the beam, the big seam and the light down his back
+function pdVfMesh() {
+  const S = PD.sg, T = R3.T3; if (S.vfG) return S.vfG;
+  const g = S.vfG = new T.Group(); S.root.add(g);
+  const flat = (geo, col, op) => { const m = new T.Mesh(geo, pdMat('MeshBasicMaterial', { color: col, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; R3.ahead(m.material, 4); return m; };
+  const glow = (col, op) => pdMat('MeshBasicMaterial', { color: col, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending });
+  // the fan: 6.5 m, 63°, pointing along +x of its group; the bar that runs across it
+  const fan = new T.Group(); fan.add(flat(new T.CircleGeometry(6.5, 28, -.55, 1.1), 0xff7a2a, .3));
+  const barP = new T.Group(), bar = new T.Mesh(new T.BoxGeometry(6.5, .1, .14), glow(0xffa05a, .95)); bar.position.set(3.25, .08, 0); barP.add(bar); fan.add(barP); fan.visible = false; g.add(fan);
+  // the crack: a jagged white line on the ground and a ring round it
+  const crack = new T.Group(), cm = glow(0xeef4ff, .9);
+  [[-.9, .1, .5, .5], [-.45, -.1, .55, -.6], [0, .05, .5, .7], [.45, -.05, .55, -.5], [.9, .1, .45, .4]].forEach(([x, z, l, a]) => { const s = new T.Mesh(new T.BoxGeometry(l, .03, .06), cm); s.position.set(x, .04, z); s.rotation.y = a; crack.add(s); });
+  const cr = flat(new T.RingGeometry(1.15, 1.25, 40), 0xeef4ff, .7); cr.position.y = .03; crack.add(cr); crack.visible = false; g.add(crack);
+  // rows of rain: five strips across the far island
+  const rows = []; for (let i = 0; i < 5; i++) { const m = flat(new T.PlaneGeometry(6.2, .95), 0xffb02a, 0); m.visible = false; g.add(m); rows.push(m); }
+  // strafe marks on the bridge
+  const marks = []; for (let i = 0; i < 4; i++) { const m = flat(new T.CircleGeometry(.42, 24), 0xffb02a, 0); m.visible = false; g.add(m); marks.push(m); }
+  // the stones: plain stone like the island's own, their tops at the ground
+  const sm = pdMat('MeshStandardMaterial', { color: 0x9a9182, roughness: .95 }), stones = PD_VF_ST.map(p => { const m = new T.Mesh(new T.CylinderGeometry(.55, .42, .5, 18), sm); m.position.set(p.x, -.25, p.z); m.visible = false; g.add(m); return m; });
+  // the anchors: a dark post with a glowing crystal, and a thread of light from it to the seam
+  const am = pdMat('MeshStandardMaterial', { color: 0x2b2d31, roughness: .5, metalness: .6 }), cm2 = glow(0xbfe6ff, .95);
+  const anc = [0, 1, 2].map(() => { const a = new T.Group(); const p = new T.Mesh(new T.CylinderGeometry(.16, .24, 1.1, 10), am); p.position.y = .55; a.add(p); const c = new T.Mesh(new T.OctahedronGeometry(.3, 0), cm2); c.position.y = 1.35; a.add(c); a.userData.c = c; a.visible = false; g.add(a); const th = new T.Mesh(new T.CylinderGeometry(.02, .02, 1, 5, 1, true), glow(0xbfe6ff, .45)); th.visible = false; g.add(th); a.userData.th = th; return a; });
+  const shield = new T.Mesh(new T.SphereGeometry(1.35, 24, 16), glow(0xdfeaff, .2)); shield.visible = false; g.add(shield);
+  const beamP = new T.Group(), beam = new T.Mesh(new T.BoxGeometry(3.4, .09, .09), glow(0xb48cff, .95)); beam.position.x = 1.7; beamP.add(beam); beamP.visible = false; g.add(beamP);
+  const seam = pdSeam(0, 0, 0, 3.4, g);
+  Object.assign(S, { vfM: { fan, barP, crack, rows, marks, stones, anc, shield, beamP, seam } });
+  return g;
+}
+// the light down his back while he flies, and the slate on his left arm
+function pdVfGear(e) {
+  if (e.vfBack) return; const T = R3.T3, gl = pdMat('MeshBasicMaterial', { color: 0xdfeaff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending });
+  e.vfBack = []; for (const z of [-.09, .09]) { const s = new T.Mesh(new T.BoxGeometry(.012, .46, .03), gl); s.position.set(-.17, 1.32, z); e.body.add(s); e.vfBack.push(s); }
+  const sl = new T.Mesh(new T.BoxGeometry(.13, .02, .09), pdMat('MeshBasicMaterial', { color: 0x3a3a3a })); sl.position.set(0, .02, 0); sl.scale.setScalar(1 / (M8 * e.o.scale.x)); e.arms[0].hd.add(sl); e.vfSlate = sl;
+}
+function pdVfStart(ph, x, z, hp) {
+  const S = PD.sg, B = pdVgStart(x, z, hp); B.vf = 1; B.cr = 0; B.st = 'walk'; B.t = 0; B.cd = 1.6; B.alt = 0; B.ang = Math.atan2(z, x) * 180 / Math.PI; B.open = 0; B.last = '';
+  pdVfMesh(); pdVfGear(S.ve);
+  S.vf = { ph, atk: null, called: 0, broken: 0, bAng: 0, bIv: 0, strT: 1, beep: 0, c: ph === 4 ? PD_VF_SEAM : [0, 0], rim: ph === 4 ? 2 : PD_VF.rim };
+  return B;
+}
+// a hit counts more while he's open (reloading, stuck after a dive, frozen), less otherwise; nothing through his shield
+function pdVfMul(B) { return B.open > 0 ? PD_VF.hiK : PD_VF.loK; }
+function pdVfClear() {
+  const S = PD.sg, M = S.vfM, V = S.vf; if (!M) return;
+  M.fan.visible = false; M.crack.visible = false; M.rows.forEach(r => { r.visible = false; }); M.marks.forEach(m => { m.visible = false; });
+  if (V) V.atk = null; if (S.ve) { S.ve.beam.visible = false; S.ve.tell.material.opacity = 0; }
+}
+// the next attack: never the same one twice in a row, except his burst
+// each of a phase's attacks once, in order, so they're all seen; then at random by weight, never the same twice but the burst
+function pdVfPick(B, list) {
+  const u = B.used || (B.used = {}), nw = list.find(([k]) => !u[k]); if (nw) { u[nw[0]] = 1; return nw[0]; }
+  const ok = list.filter(([k]) => k === 'burst' || k !== B.last), W = ok.reduce((s, [, w]) => s + w, 0); let r = Math.random() * W; for (const [k, w] of ok) if ((r -= w) <= 0) return k; return ok[0][0];
+}
+function pdVfStep(dt, busy) {
+  const S = PD.sg, B = S.boss, e = S.ve, V = S.vf; if (!B || !e || !V) return;
+  const D = pdDiff(); B.flash = Math.max(0, B.flash - dt); B.iv = Math.max(0, (B.iv || 0) - dt); B.open = Math.max(0, B.open - dt); V.bIv -= dt;
+  if (!busy && !B.out && !B.dead) {
+    if (B.frz > 0) {
+      // Wukong's freeze: whatever he was doing stops, and in the air he drops to the ground for a moment
+      B.frz -= dt; if (V.atk) pdVfClear(); B.st = 'stun'; B.open = Math.max(B.open, .3);
+      if (B.alt > 0) B.alt = Math.max(0, B.alt - dt * 9);
+      if (B.frz <= 0) { B.st = V.ph === 2 ? 'rise' : 'walk'; B.t = 0; B.cd = 1.2; }
+    } else if (V.ph === 1 || V.ph === 4) pdVf1(dt, B, D);
+    else if (V.ph === 'br') pdVfBridge(dt, B, D);
+    else if (V.ph === 2) pdVf2(dt, B, D);
+    else if (V.ph === 'st') pdVfStones(dt, B, D);
+    else if (V.ph === 3) pdVf3(dt, B, D);
+    if (V.ph === 4 && B.hp <= 0) B.dead = true;
+  }
+  pdVfFall();
+  pdVgFx(dt, busy);
+  if (B.out) { pdSeamStep(S.vfM.seam, dt); return; }
+  pdVgPose(dt);
+  // in the air: legs together, arms out, and the frame's seams lit down his back
+  const fly = Math.min(1, B.alt / 1.2), sk = (V.ph === 1 || V.ph === 4) && B.st === 'seam' ? Math.max(.001, 1 - Math.min(1, B.t / .35)) : 1;
+  e.o.position.y += B.alt + (fly > 0 && !RM ? Math.sin(G.time * 2) * .12 * fly : 0); e.o.scale.setScalar((e.o.userData.s0 || (e.o.userData.s0 = e.o.scale.x)) * sk); e.o.visible = sk > .01 && !(B.st === 'seam' && B.t > .35 && B.t < B.tw);
+  if (fly > 0) { e.legs[0].rotation.z = e.legs[1].rotation.z = -.15 * fly; if (B.st !== 'stun') { e.arms[0].a.rotation.z = .9; } e.body.rotation.z = .15 * fly; }
+  for (const s of e.vfBack) s.material.opacity = Math.max(fly, B.st === 'lift' ? 1 : 0) * (RM ? .9 : .7 + Math.sin(G.time * 9) * .2);
+  e.vfSlate.material.color.setHex(B.open > 0 && (RM || Math.sin(G.time * 18) > -.3) ? 0xffd36a : 0x3a3a3a);
+  const M = S.vfM; M.shield.visible = !!B.shield && !B.out; if (B.shield) { M.shield.position.set(B.x, pdMlGround(B.x, B.z) + B.alt + 1.1, B.z); M.shield.material.opacity = RM ? .22 : .18 + Math.sin(G.time * 3) * .05; }
+  pdSeamStep(M.seam, dt);
+}
+// Leo off the stones or the bridge: back to where that crossing starts, unhurt
+function pdVfFall() {
+  const S = PD.sg, V = S.vf; if (!V || PD.hop || !PD.free || G.scene) return;
+  if (V.ph === 'st' && Math.hypot(PD.x, PD.z) < 6.6 && PD.free) pdVfBack('Back to the stones');
+  if ((V.ph === 'st' || V.ph === 'br') && !pdOkBase(PD.x, PD.z)) pdVfBack(V.ph === 'st' ? 'The stone went. Back to the start' : 'Knocked off. Back to the start of the bridge');
+}
+function pdVfBack(msg) {
+  const S = PD.sg, V = S.vf, fd = $('fade'); S.mv = null; PD.hop = null; AU.sfx('whoosh', .5);
+  const [x, z, tx, tz] = V.ph === 'st' ? [...pdVfStStart(), PD_VF_SEAM[0], PD_VF_SEAM[1]] : [...pdPolar(-90, 4.1), PD_VF_FAR[0], PD_VF_FAR[1]];
+  if (!RM) { fd.classList.add('on'); setTimeout(() => fd.classList.remove('on'), 350); }
+  pdFree(x, z, Math.atan2(-(tx - x), -(tz - z))); toast(msg, 2.2);
+}
+const pdVfStStart = () => { const dx = PD_VF_SEAM[0] - PD_VF_FAR[0], dz = PD_VF_SEAM[1] - PD_VF_FAR[1], L = Math.hypot(dx, dz); return [PD_VF_FAR[0] + dx / L * 2.4, PD_VF_FAR[1] + dz / L * 2.4]; };
+// phase 1 (and the last of him, phase 4): on foot round the hub's rim
+function pdVf1(dt, B, D) {
+  const S = PD.sg, V = S.vf, M = S.vfM, e = S.ve, hand = () => pdWp(e.arms[1].hd), [cx, cz] = V.c, rim = V.rim; B.t += dt;
+  if (B.st === 'walk' || B.st === 'stun') {
+    // he keeps to the rim, round towards the far side of the hub from Leo (on the seam island, to Leo's side instead,
+    // so the island's tablet in the middle isn't between them)
+    B.st = 'walk'; const lp = Math.atan2(PD.z - cz, PD.x - cx) * 180 / Math.PI, la = V.ph === 4 ? lp + (((B.ang - lp + 540) % 360) - 180 >= 0 ? 95 : -95) : lp + 180, d = ((la - B.ang + 540) % 360) - 180, step = Math.sign(d) * Math.min(Math.abs(d), PD_VG.sp * D.vs * dt / rim * 57.3);
+    if (Math.abs(d) > 25) { B.ang += step; B.walk += dt * 8; const [px, pz] = pdPolar(B.ang, rim), nx = cx + px, nz = cz + pz; B.yaw = pdYaw(nx - B.x, nz - B.z); B.x = nx; B.z = nz; B.st = 'move'; }
+    B.cd -= dt;
+    if (B.cd <= 0) {
+      const k = pdVfPick(B, [['burst', 3], ['sweep', 1.5], ['seam', 1.2]]); B.last = k; B.t = 0; V.atk = k;
+      if (k === 'burst') { B.st = 'aim'; B.tw = pdVfTw(1.3); B.lock = null; AU.voice(330, B.tw, 'triangle', .035, 660); if (!S.vfTold1++) pdBark('Red line: step out of it before it fires', 3.2); }
+      else if (k === 'sweep') { B.st = 'fan'; B.tw = pdVfTw(1.1); M.fan.visible = true; M.barP.visible = false; M.fan.position.set(B.x, pdMlGround(B.x, B.z) + .05, B.z); M.fan.rotation.y = pdYaw(PD.x - B.x, PD.z - B.z); AU.voice(150, B.tw, 'sawtooth', .03, 300); if (!S.vfTold2++) pdBark('The fan: jump or slide over the bar', 3.2); }
+      else {
+        // his seam step: the crack shows where he'll come out, on the rim, to one side of Leo
+        const la2 = Math.atan2(PD.z - cz, PD.x - cx) * 180 / Math.PI + (Math.random() < .5 ? 70 : -70), q = pdPolar(la2, rim); B.to = [cx + q[0], cz + q[1]]; B.st = 'seam'; B.tw = pdVfTw(1.2);
+        M.crack.visible = true; M.crack.position.set(B.to[0], pdMlGround(B.to[0], B.to[1]), B.to[1]); M.crack.rotation.y = Math.random() * 3;
+        const s = M.seam; s.m.position.set(B.x, 1.15 + pdMlGround(B.x, B.z), B.z); s.m.scale.y = 1; s.to = .6; s.l.position.set(B.x, 1.5, B.z); AU.voice(900, B.tw, 'sine', .03, 1300); if (!S.vfTold3++) pdBark('White crack: that’s where he comes out', 3);
+      }
+    } else if (B.st !== 'move') B.st = 'walk';
+    if (B.st === 'move' && B.cd > 0) B.st = 'walk';
+    return;
+  }
+  if (B.st === 'aim') {
+    // the red line follows Leo, then holds still for the last moment before he fires
+    const hold = Math.min(.4, B.tw * .3);
+    if (B.t >= B.tw - hold && !B.lock) { B.lock = pdLeoP(); AU.sfx('swap', .5); }
+    e.beam.visible = true; e.beam.material.opacity = B.lock ? .95 : .3 + Math.min(1, B.t / B.tw) * .4; pdBeam(e.beam, hand(), B.lock || pdLeoP());
+    e.tell.material.opacity = .25 + Math.min(1, B.t / B.tw) * .6; e.tell.position.set(B.x, pdMlGround(B.x, B.z) + .03, B.z);
+    if (B.t >= B.tw) { B.st = 'fire'; B.t = 0; B.k = 0; e.beam.visible = false; }
+    return;
+  }
+  if (B.st === 'fire') {
+    if (B.t >= B.k * .16) { const h = hand(), L = B.lock, dx = L[0] - h[0], dy = L[1] - h[1], dz = L[2] - h[2], n = Math.hypot(dx, dy, dz) || 1; pdSgBolt(h, [h[0] + dx / n * 30, h[1] + dy / n * 30, h[2] + dz / n * 30], { far: true, sp: 24, vg: 1 }); AU.sfx('shot', .5); B.k++; }
+    if (B.k >= 3) { B.st = 'reload'; B.t = 0; B.open = PD_VF.open; e.tell.material.opacity = 0; AU.sfx('swap', .6); if (!S.vfTold4++) pdBark('He’s reloading. His slate’s lit: now', 2.6); }
+    return;
+  }
+  if (B.st === 'reload') { if (B.t >= PD_VF.open) { B.st = 'walk'; B.t = 0; B.cd = (1.4 + Math.random()) / D.vs; V.atk = null; } return; }
+  if (B.st === 'fan') {
+    // the fan turns towards Leo (slowly), then the bar runs across it
+    const want = pdYaw(PD.x - B.x, PD.z - B.z); M.fan.rotation.y += angDiff(M.fan.rotation.y, want) * Math.min(1, dt * 1.6); B.yaw = M.fan.rotation.y;
+    M.fan.children[0].material.opacity = .18 + Math.min(1, B.t / B.tw) * .3;
+    if (B.t >= B.tw) { B.st = 'sweep'; B.t = 0; B.hit = false; M.barP.visible = true; AU.sfx('whoosh', .8); }
+    return;
+  }
+  if (B.st === 'sweep') {
+    const k = Math.min(1, B.t / .45), a = -.55 + k * 1.1; M.barP.rotation.y = a;
+    // where Leo is in the fan, and whether the bar's on him (and he isn't over it)
+    const dx = PD.x - B.x, dz = PD.z - B.z, d = Math.hypot(dx, dz), la = angDiff(M.fan.rotation.y, pdYaw(dx, dz));
+    if (!B.hit && d < 6.5 && Math.abs(la - a) < .14 && !pdVfDodging()) { B.hit = true; pdSgHurt(12, 'sweep'); }
+    if (k >= 1) { M.fan.visible = false; B.st = 'walk'; B.t = 0; B.cd = (1.1 + Math.random() * .8) / D.vs; V.atk = null; }
+    return;
+  }
+  if (B.st === 'seam') {
+    if (B.t >= B.tw) {
+      // out of the crack: anyone standing on it is knocked back
+      M.crack.visible = false; const [x, z] = B.to; B.x = x; B.z = z; B.ang = Math.atan2(z - cz, x - cx) * 180 / Math.PI; M.seam.to = 0; AU.sfx('stamp', .6);
+      const s = M.seam; s.m.position.set(x, 1.15 + pdMlGround(x, z), z); s.k = .6; s.to = 0;
+      if (Math.hypot(PD.x - x, PD.z - z) < 1.25 && !pdVfDodging()) { pdSgHurt(10, 'seam'); const d = Math.hypot(PD.x - x, PD.z - z) || 1, nx = PD.x + (PD.x - x) / d * .9, nz = PD.z + (PD.z - z) / d * .9; if (pdOkMl(nx, nz)) { PD.x = nx; PD.z = nz; } }
+      B.st = 'walk'; B.t = 0; B.cd = .6; B.last = 'seam'; V.atk = null;
+    } else if (B.t > .35) M.seam.to = 0;
+    return;
+  }
+}
+// the staff bridge: he hovers over the far island and strafes the bridge
+function pdVfBridge(dt, B, D) {
+  const S = PD.sg, V = S.vf, M = S.vfM, b = S.br[0]; B.t += dt;
+  B.la = (B.la || 0) + dt * .6; B.x = PD_VF_FAR[0] + Math.cos(B.la) * 1.6; B.z = PD_VF_FAR[1] + Math.sin(B.la) * 1.6; B.alt += (PD_VF.alt - B.alt) * Math.min(1, dt * 2); B.st = 'hover';
+  if (!b) return;
+  const onB = pdOnPlat(PD.x, PD.z, b) || Math.hypot(PD.x, PD.z) > 3.4 && Math.hypot(PD.x - PD_VF_FAR[0], PD.z - PD_VF_FAR[1]) > 2.8;
+  if (!V.str) {
+    if (onB) V.strT -= dt; else V.strT = Math.min(V.strT, 1);
+    if (V.strT <= 0) {
+      // the marks, all at once, then landing from the far end; the next run uses the other places, so there are gaps
+      const alt = (V.strN = (V.strN || 0) + 1) % 2, fr = alt ? [.95, .66, .37, .08] : [.82, .53, .24], tw = pdVfTw(.8);
+      V.str = fr.map((f, i) => ({ x: b.ax + (b.bx - b.ax) * f, z: b.az + (b.bz - b.az) * f, t: tw + i * .18, m: M.marks[i] }));
+      for (const q of V.str) { q.m.visible = true; q.m.position.set(q.x, .1, q.z); q.m.material.opacity = .35; q.m.scale.setScalar(1); }
+      AU.voice(500, tw, 'square', .02, 760); V.atk = 'strafe'; if (!S.vfTold5++) pdBark('He’s strafing it. Stop short, or run through the gaps', 3.2);
+    }
+    return;
+  }
+  let left = 0;
+  for (const q of V.str) {
+    if (q.t == null) continue; q.t -= dt; left++;
+    q.m.material.opacity = q.t > 0 ? .3 + (RM ? .3 : Math.abs(Math.sin(G.time * 10)) * .35) : .9;
+    if (q.t <= 0 && !q.done) { q.done = true; AU.sfx('shot', .35); pdSgShard(q.x, .3, q.z, 3, 0xffb02a); if (Math.hypot(PD.x - q.x, PD.z - q.z) < .55 && !pdVfDodging() && PD.free) { pdSgHurt(8, 'strafe'); if (S.hp > 0) pdVfBack('Knocked off. Back to the start of the bridge'); } }
+    if (q.t < -.25) { q.m.visible = false; q.t = null; }
+  }
+  if (!left) { V.str = null; V.strT = 2.4 / D.vs; V.atk = null; }
+}
+// phase 2: in the air over the far island
+function pdVf2(dt, B, D) {
+  const S = PD.sg, V = S.vf, M = S.vfM; B.t += dt; const [cx, cz] = PD_VF_FAR;
+  if (B.st === 'rise' || B.st === 'stun') { B.st = 'rise'; B.alt = Math.min(PD_VF.alt, B.alt + dt * 4); if (B.alt >= PD_VF.alt) { B.st = 'loop'; B.t = 0; } return; }
+  if (B.st === 'loop' || B.st === 'hover') {
+    B.st = 'loop'; B.la = (B.la || 0) + dt * .7; const tx = cx + Math.cos(B.la) * 2, tz = cz + Math.sin(B.la) * 2; B.yaw = pdYaw(tx - B.x, tz - B.z); B.x += (tx - B.x) * Math.min(1, dt * 3); B.z += (tz - B.z) * Math.min(1, dt * 3);
+    B.alt += (PD_VF.alt - B.alt) * Math.min(1, dt * 2); B.cd -= dt;
+    if (B.cd <= 0) {
+      const opts = [['dive', 2], ['rain', 1.2]]; if (!V.called && B.hp < (PD_VG.half + pdVgP3()) / 2) opts.push(['call', 9]);
+      const k = pdVfPick(B, opts); B.last = k; B.t = 0; V.atk = k;
+      if (k === 'dive') {
+        // the ring where Leo is now, kept on the island
+        let x = PD.x, z = PD.z; const d = Math.hypot(x - cx, z - cz); if (d > 1.4) { x = cx + (x - cx) / d * 1.4; z = cz + (z - cz) / d * 1.4; }
+        B.to = [x, z]; B.st = 'dive'; B.tw = pdVfTw(1.2); B.ring = pdSgTele(x, z, 1.6, B.tw, 0xff8a2a); AU.voice(120, B.tw, 'sawtooth', .04, 60); if (!S.vfTold6++) pdBark('The ring: get out of it. Then he’s stuck', 3);
+      } else if (k === 'rain') {
+        const a = Math.random() * Math.PI, ux = Math.cos(a), uz = Math.sin(a), wx = -uz, wz = ux, tw = pdVfTw(.9);
+        V.rain = M.rows.map((m, i) => { const off = (i - 2) * 1.2; m.visible = true; m.position.set(cx + wx * off, .06, cz + wz * off); m.rotation.set(-Math.PI / 2, 0, -a); m.material.opacity = .3; return { m, off, t: tw + i * .75, wx, wz }; });
+        B.st = 'rain'; AU.voice(700, .6, 'square', .02, 400); if (!S.vfTold7++) pdBark('Rows. Stand in one that’s already come down', 3.2);
+      } else {
+        V.called = 1; B.st = 'call'; for (const a of [0, 180]) { const [x, z] = pdPolar(a + Math.atan2(PD.z - cz, PD.x - cx) * 57.3 + 90, 2.2); pdSgSpawn('reg', cx + x, cz + z); }
+        AU.sfx('whoosh'); pdBark('He’s called two of them', 2.4);
+      }
+    }
+    return;
+  }
+  if (B.st === 'dive') {
+    const [x, z] = B.to; B.x += (x - B.x) * Math.min(1, dt * 4); B.z += (z - B.z) * Math.min(1, dt * 4);
+    if (B.t >= B.tw) { B.alt = Math.max(0, B.alt - dt * 30); if (B.alt <= 0) { B.x = x; B.z = z; AU.sfx('crash', .9); haptic(80); if (!RM) S.kick += .06; pdPuff(x, .3, z); if (Math.hypot(PD.x - x, PD.z - z) < 1.6 && !pdVfDodging()) pdSgHurt(18, 'dive'); B.st = 'ground'; B.t = 0; B.open = 2; V.atk = null; } }
+    return;
+  }
+  if (B.st === 'ground') { if (B.t >= 2) { B.st = 'rise'; B.t = 0; B.cd = (1.4 + Math.random() * .6) / D.vs; } return; }
+  if (B.st === 'rain') {
+    let left = 0;
+    for (const r of V.rain) {
+      if (r.t == null) continue; r.t -= dt;
+      if (r.t > 0) { left++; r.m.material.opacity = .25 + (RM ? .3 : Math.abs(Math.sin(G.time * 9)) * .35); r.m.material.color.setHex(0xffb02a); continue; }
+      if (!r.done) {
+        r.done = true; AU.sfx('crash', .3); r.m.material.color.setHex(0x8a7a60); r.m.material.opacity = .25;
+        const off = (PD.x - cx) * r.wx + (PD.z - cz) * r.wz; if (Math.abs(off - r.off) < .5 && Math.hypot(PD.x - cx, PD.z - cz) < 3 && !pdVfDodging()) pdSgHurt(12, 'rain');
+      }
+      if (r.t < -1.4) { r.m.visible = false; r.t = null; } else left++;
+    }
+    if (!left) { B.st = 'loop'; B.t = 0; B.cd = (1.6 + Math.random() * .8) / D.vs; V.atk = null; V.rain = null; }
+    return;
+  }
+  if (B.st === 'call') { B.alt = Math.min(PD_VF.alt + 1.5, B.alt + dt); if (B.t > 3) { B.st = 'loop'; B.cd = 2.5; V.atk = null; } return; }
+}
+// where stone i is in its 4.2 s cycle: up with a red ring until 1.2, down until 2.6, then up. The wave runs on ahead
+// of Leo (stone 0 first), so each one goes just after he's stepped off it, if he keeps going
+const pdVfStU = i => (((PD.sg.vf.stT || 0) - i * 1.4) % 4.2 + 4.2) % 4.2;
+// the stepping stones to the seam island: each drops in turn, a red ring on it first; he waits over the seam island
+function pdVfStones(dt, B) {
+  const S = PD.sg, V = S.vf, M = S.vfM; V.stT = (V.stT || 0) + dt;
+  const tx = PD_VF_SEAM[0] + Math.cos(-150 * Math.PI / 180) * 3.6, tz = PD_VF_SEAM[1] + Math.sin(-150 * Math.PI / 180) * 3.6; B.x += (tx - B.x) * Math.min(1, dt * 1.2); B.z += (tz - B.z) * Math.min(1, dt * 1.2); B.alt += (2.6 - B.alt) * Math.min(1, dt * 2); B.st = 'hover';
+  for (let i = 0; i < 3; i++) {
+    const p = S.vfSt[i], u = pdVfStU(i), m = M.stones[i];
+    const warn = u < 1.2, down = u >= 1.2 && u < 2.6;
+    if (warn && !p.w) { p.w = 1; pdSgTele(p.x, p.z, .62, 1.2, 0xff4a3a); AU.voice(260, .5, 'triangle', .02, 180); }
+    if (!warn) p.w = 0;
+    if (down && p.up) { p.up = false; AU.sfx('crash', .3); }
+    if (!down && !p.up) p.up = true;
+    m.position.y += ((p.up ? -.25 : -1.6) - m.position.y) * (RM ? 1 : Math.min(1, dt * 7));
+  }
+  // the far island trembling as it goes
+  if (!RM) for (const q of pdIslPieces(-90)) if (!q.st) { q.o.rotation.x = q.rx0 + Math.sin(G.time * 13 + q.y0) * .006; q.o.rotation.z = q.rz0 + Math.cos(G.time * 11) * .006; }
+}
+// phase 3: the anchors, the shield, the beam
+function pdVf3(dt, B, D) {
+  const S = PD.sg, V = S.vf, M = S.vfM, [cx, cz] = PD_VF_SEAM; B.t += dt;
+  if (B.st === 'fall') {
+    // the last anchor's gone: down onto the island
+    const [x, z] = B.to; B.x += (x - B.x) * Math.min(1, dt * 3); B.z += (z - B.z) * Math.min(1, dt * 3); B.alt = Math.max(0, B.alt - dt * 6);
+    if (B.alt <= 0) { B.st = 'down'; AU.sfx('crash', .8); if (!RM) S.kick += .05; pdPuff(x, .3, z); }
+    return;
+  }
+  if (B.st === 'down') return;
+  B.st = 'hover'; B.yaw = pdYaw(cx - B.x, cz - B.z);
+  // the beam round the island, at his waist height for Leo
+  const sp = (.55 + V.broken * .28) * D.vs, a0 = V.bAng; V.bAng += sp * dt; M.beamP.visible = true; M.beamP.position.set(cx, pdMlGround(cx, cz) + 1.0, cz); M.beamP.rotation.y = V.bAng;
+  const dx = PD.x - cx, dz = PD.z - cz, r = Math.hypot(dx, dz), la = pdYaw(dx, dz), ahead = ((la - a0) % 6.2832 + 6.2832) % 6.2832;
+  if (r < 3.4 && ahead <= sp * dt + .02 && V.bIv <= 0 && !pdVfDodging() && PD.free) { V.bIv = .9; pdSgHurt(14, 'beam'); }
+  if (r < 3.4 && ahead < .7 && ahead > sp * dt && (V.beep -= dt) <= 0) { V.beep = .25; AU.voice(440 + (.7 - ahead) * 600, .08, 'sine', .02); }
+  for (const a of V.anc) if (a.on) { a.g.userData.c.rotation.y += RM ? 0 : dt * 1.4; pdBeam(a.g.userData.th, [a.x, 1.35, a.z], [B.x, pdMlGround(B.x, B.z) + B.alt + 1.4, B.z]); }
+}
+// an anchor hit (by a shot, n = 1) or broken outright (by the staff)
+function pdVfAnc(i, n) {
+  const S = PD.sg, V = S.vf, B = S.boss, a = V && V.anc[i]; if (!a || !a.on) return;
+  a.hp -= n; pdSgShard(a.x, 1.35, a.z, 2, 0xbfe6ff); AU.sfx('hit', .4);
+  if (a.hp > 0) return;
+  a.on = false; a.g.visible = false; a.g.userData.th.visible = false; V.broken++; pdPuff(a.x, 1.2, a.z); pdSgShard(a.x, 1.3, a.z, 8, 0xbfe6ff); AU.sfx('crash', .7); haptic(60); if (!RM) pdFlash();
+  B.hp = Math.max(pdVfLast(), B.hp - Math.round((pdVgP3() - pdVfLast()) / 3)); B.flash = .2;
+  if (V.broken < 3) { pdBark(V.broken === 1 ? 'One down. His beam’s quicker' : 'One left', 2.4); return; }
+  // the last one: the seam shuts, his shield goes and so does he
+  B.shield = false; S.vfM.seam.to = 0; B.st = 'fall'; B.t = 0; S.vfM.beamP.visible = false;
+  const d = Math.hypot(B.x - PD_VF_SEAM[0], B.z - PD_VF_SEAM[1]) || 1; B.to = [PD_VF_SEAM[0] + (B.x - PD_VF_SEAM[0]) / d * 1.6, PD_VF_SEAM[1] + (B.z - PD_VF_SEAM[1]) / d * 1.6];
+}
+// Wukong's staff on the seam island: the nearest anchor in front of Leo, out to 7 m
+function pdVfStaff() {
+  const S = PD.sg, V = S.vf, M = PD.ml, fx = -Math.sin(PD.yaw), fz = -Math.cos(PD.yaw); let best = -1, bd = 7;
+  V.anc.forEach((a, i) => { if (!a.on) return; const dx = a.x - PD.x, dz = a.z - PD.z, d = Math.hypot(dx, dz); if (d < bd && (dx * fx + dz * fz) / (d || 1) > .4) { bd = d; best = i; } });
+  if (best < 0) { toast('Face an anchor, closer', 1.6); return false; }
+  const a = V.anc[best]; pdStaffLay(PD.x + fx * .4, 1.1 + pdMlGround(PD.x, PD.z), PD.z + fz * .4, a.x, 1.3, a.z); M.staffTo = 1; S.stfT = .7;
+  bark('wukong', '长！ <i>Cháng!</i>', 1.8); pdVfAnc(best, 99); return true;
+}
+// the anchors round the seam island, and the stones (S.vfSt, walkable while they're up)
+function pdVfAnchors() {
+  const S = PD.sg, V = S.vf, M = S.vfM, [cx, cz] = PD_VF_SEAM;
+  V.anc = [90, 210, 330].map((deg, i) => { const [x, z] = pdPolar(deg + 30, 2), g = M.anc[i]; g.visible = true; g.position.set(cx + x, pdMlGround(cx + x, cz + z), cz + z); g.userData.th.visible = true; return { x: cx + x, z: cz + z, hp: 5, on: true, g }; });
+}
+function pdVfStonesOn(on) {
+  const S = PD.sg, M = pdVfMesh() && S.vfM; S.vfSt = on ? PD_VF_ST.map(p => ({ ...p, up: true, w: 0 })) : null;
+  M.stones.forEach(m => { m.visible = !!on; m.position.y = on ? -.25 : -1.6; });
+}
+// is (x, z) on one of the fight's own pieces of ground (the stones while they're up)?
+const pdVfGround = (x, z) => { const S = PD.sg; return !!(S && S.vfSt && S.vfSt.some(p => p.up && pdOnPlat(x, z, p))); };
+// Leo's shots at the anchors, and the shield in front of him
+function pdVfRay(r, best) {
+  const S = PD.sg, V = S.vf, B = S.boss;
+  if (V && V.anc) V.anc.forEach((a, i) => { if (!a.on) return; const t = pdRaySph(r, [a.x, 1.25, a.z], .42); if (t > 0 && (!best || t < best.t)) best = { t, boss: 1, part: 'anc', i }; });
+  if (B && B.shield) { const t = pdRaySph(r, [B.x, pdMlGround(B.x, B.z) + B.alt + 1.1, B.z], 1.35); if (t > 0 && (!best || t < best.t || best.boss && best.part !== 'anc')) best = { t, boss: 1, part: 'seal' }; }
+  return best;
+}
+// his body, wherever he is (in the air too)
+function pdVfBody(r, B) {
+  const gy = pdMlGround(B.x, B.z) + B.alt; let best = null;
+  for (const [part, hy, rr] of [['head', 1.68, .15], ['body', 1.32, .28], ['body', .98, .26], ['body', .55, .22]]) { const t = pdRaySph(r, [B.x, gy + hy, B.z], rr); if (t > 0 && (!best || t < best.t)) best = { t, boss: 1, part }; }
+  return best;
+}
+// the fight's ground, crates and helpers, set for each phase; Vox stays back on the hub from the bridge on
+function pdVfSet(ph) {
+  const S = PD.sg, F = PD.ruf; for (const b of S.obs) S.root.remove(b.g); S.obs = []; pdVfMesh();
+  const cr = ph === 1 ? PD_VG_CR : ph === 2 ? [[PD_VF_FAR[0] + 1.3, PD_VF_FAR[1] + .9]] : ph === 3 || ph === 4 ? [[PD_VF_SEAM[0] + 1.2, PD_VF_SEAM[1] + .9]] : [];
+  S.crates.forEach((c, i) => { const p = cr[i]; c.g.visible = !!p; if (!p) return; c.x = p[0]; c.z = p[1]; c.g.position.set(c.x, pdMlGround(c.x, c.z), c.z); c.cd = 0; });
+  [30, 150, 270, 90].forEach((deg, i) => pdSgLantern(i, ...pdPolar(deg + 15, 4.4)));
+  S.crHeal = true; S.hzRate = 0; S.hzT = null; S.noVox = ph !== 1;
+  if (S.noVox && F) { F.x = -1.6; F.z = 3.2; F.tgt = null; F.crW = 1; }
+  // the stones on the far island's spoke go when he takes off; the far island itself goes before the seam
+  S.vfTorn = ph === 1 || ph === 4 ? null : -90; S.vfGone = ph === 3 || ph === 4 ? -90 : null; pdIslReset();
+  if (S.vfTorn) pdIslSink(-90, 1, true); if (S.vfGone) pdIslSink(-90, 1);
+  pdSgRenav();
+}
 function pdSgMix(spots, kinds, gap) {
   const L = []; let i = 0; for (const [k, n] of kinds) for (let j = 0; j < pdN(n); j++) { const s = spots[(i++) % spots.length]; L.push([gap, k, s[0] + (Math.random() - .5) * .8, s[1] + (Math.random() - .5) * .8]); }
   for (let j = L.length - 1; j > 0; j--) { const r = Math.random() * (j + 1) | 0; [L[j], L[r]] = [L[r], L[j]]; } L[0][0] = .3; return L;
@@ -4469,19 +4871,19 @@ async function pdChapter5(cp) {
     checkpoint(4); cp = 4;
   }
   if (cp < 5) {
-    // Assessor Vance steps out of a seam on the far side of the hub, and it's a gunfight across it, from cover
-    pdSgReset({ pwN: 5 }); pdVgSet(); pdSgNight(.82); pdSgDecay(2); S.hzRate = 6; S.crHeal = true;
+    // Assessor Vance steps out of a seam on the far side of the hub. No cover now: the barricades are gone, the crates stay
+    pdSgReset({ pwN: 5 }); pdSgNight(.82); pdSgDecay(2);
     PD.x = .4; PD.z = 2.6; F.x = -1.6; F.z = 3.2; W.x = 1.9; W.z = 2.4; fd.classList.remove('on');
-    const V = pdVgStart(0, -4.5); V.st = 'in'; S.ve.o.visible = false;
+    const V = pdVfStart(1, 0, -4.5); pdVfSet(1); V.st = 'in'; S.ve.o.visible = false;
     await pdScene('c5-vance', async () => {
       pdLeoMark('vance in', .4, 3.4, 0, -3);
       pdShot(...pdOts(pdLA(), { x: 0, z: -3.0, h: 1.86 }));
       M.seams.forEach(s => { s.to = 0; }); const big = S.seam[0]; big.m.position.set(0, 1.15 + pdMlGround(0, -4.5), -4.5); big.m.rotation.y = 0; big.to = 1; big.close = null; AU.sfx('whoosh');
       await wait(RM ? .3 : 1.4);
-      // he walks out of it, unhurried, and stops behind his cover
-      S.ve.o.visible = true; V.st = 'move'; V.cv = 2; V.x = 0; V.z = -4.5;
-      for (let i = 0; i < 40 && V.st === 'move'; i++) { pdVgStep(1 / 30, false); await wait(RM ? 0 : 1 / 30); }
-      [V.x, V.z] = pdVgSpot(2); V.st = 'stand'; V.cr = 0; pdVgPose(0); big.to = 0;
+      // he walks out of it, unhurried, onto the rim
+      S.ve.o.visible = true; V.x = 0; V.z = -4.5; V.yaw = pdYaw(0, 1);
+      await pdTween(RM ? .05 : 1.3, k => { V.z = -4.5 + k * .3; V.walk += .25; V.st = 'move'; pdVgPose(0); });
+      [V.x, V.z] = pdPolar(-90, PD_VF.rim); V.ang = -90; V.st = 'stand'; pdVgPose(0); big.to = 0;
       pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.86 }, 3));
       caption('Assessor Vance', 'Registry, retrievals');
       await say('vance', 'Leo. The file with the hole in it.');
@@ -4496,21 +4898,90 @@ async function pdChapter5(cp) {
       pdLeoUnmark();
     });
     if (PD.run !== run) return;
-    V.st = 'hide'; V.t = 0; V.hideT = 2; V.floor = PD_VG.half;
-    pdSgClones(2, 22); fpos(.4, 2.6, 0, -3); G.obj = 'Vance: shoot him when he comes out of cover';
-    pdSgToast('Walk into the blocks to take cover. Aim or fire to come up. When his red line shows, get down', 'Walk into the blocks to take cover. Aim or Fire to come up. Red line: get down');
-    let spT = 6, lt = G.time;
-    await pdGate(() => {
-      spT -= G.time - lt; lt = G.time; if (spT <= 0 && pdSgLive().length < 2) { spT = 12 / pdDiff().n; const s = pdPolar([-150, -90, -30][Math.random() * 3 | 0], 11.5); pdSgSpawn('reg', s[0], s[1]); }
-      return V.hp <= PD_VG.half;
-    }, () => { V.hp = PD_VG.half; });
+    V.st = 'walk'; V.t = 0; V.cd = 1.8; V.floor = PD_VG.half;
+    pdSgClones(2, 22); fpos(.4, 2.6, V.x, V.z); G.obj = 'Vance: dodge, and hit him while his slate’s lit';
+    pdSgToast('No cover. Red line: step out of it. The fan: jump (Space) or slide over the bar. Hit him while he reloads', 'No cover. Red line: step aside. The fan: Dodge over the bar. Hit him while he reloads');
+    await pdGate(() => V.hp <= PD_VG.half, () => { V.hp = PD_VG.half; });
     if (PD.run !== run) return;
-    // Wukong's freeze fails on him; Vance takes the staff, drives him into the plaza, and the Registry drags him off.
-    // Then two more of them come out of the seam on the island next to the hub and take Vox.
-    PD.free = false; for (const a of S.ag) if (a.on) { a.st = 'down'; a.t = .9; }
+    // two thirds of him left: the frame's seams light down his back, he lifts off, and the stones to the far island go
+    // with him
+    PD.free = false; pdVfClear(); for (const a of S.ag) if (a.on) pdAgOff(a);
+    await pdScene('c5-takeoff', async () => {
+      pdLeoMark('takeoff', .4, 2.6, V.x, V.z); V.st = 'lift'; V.cr = 0; pdVgPose(0);
+      pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.6 }, 2.6)); AU.sfx('whoosh'); AU.voice(220, 1.2, 'sine', .04, 660);
+      await pdTween(RM ? .05 : 1.1, k => { V.alt = k * 1.6; });
+      pdShot([2.9, 1.3, 4.4], [PD_VF_FAR[0] * .5, 3.4, PD_VF_FAR[1] * .5]);
+      const x0 = V.x, z0 = V.z, a0 = V.alt;
+      await pdTween(RM ? .05 : 1.6, k => { V.x = x0 + (PD_VF_FAR[0] - x0) * k; V.z = z0 + (PD_VF_FAR[1] - z0) * k; V.alt = a0 + (PD_VF.alt - a0) * k; pdIslSink(-90, k, true); });
+      S.vfTorn = -90; pdIslSink(-90, 1, true); pdSgRenav(); AU.sfx('crash', .5);
+      caption('Assessor Vance', 'The far island');
+      await wait(RM ? .3 : .8);
+      pdLeoUnmark();
+    });
+    if (PD.run !== run) return;
+    // the staff bridge: Wukong's staff across to the far island, and Vance strafing it from the air
+    pdVfSet('br'); S.vf.ph = 'br'; [V.x, V.z] = PD_VF_FAR; V.alt = PD_VF.alt; V.st = 'hover';
+    pdSgBridge({ x: 0, z: -1 }); S.br[0].t = 1e9; bark('wukong', '金箍棒，长！ <i>Jīngū bàng, cháng!</i>', 2.4);
+    fpos(.4, 2.6, 0, -9); G.obj = 'Cross the staff to the far island'; pdSgGoal(PD_VF_FAR[0], PD_VF_FAR[1]);
+    pdSgToast('Amber marks on the bridge: he’s strafing it. Stop short of them, or run through the gaps', 'Amber marks: stop short of them, or run the gaps');
+    await pdGate(() => Math.hypot(PD.x - PD_VF_FAR[0], PD.z - PD_VF_FAR[1]) < 2.6, () => { PD.x = PD_VF_FAR[0]; PD.z = PD_VF_FAR[1] + 1.6; });
+    if (PD.run !== run) return;
+    pdSgGoal(null); pdVfClear(); if (S.br[0]) S.br[0].t = .2;
+    checkpoint(5); cp = 5; cont = true;
+  }
+  if (cp < 6) {
+    // phase 2: in the air over the far island. Wukong's freeze drops him for a moment
+    if (!cont) { pdSgReset({ pwN: 5 }); pdVfStart(2, PD_VF_FAR[0], PD_VF_FAR[1], PD_VG.half); fpos(PD_VF_FAR[0], PD_VF_FAR[1] + 1.8, PD_VF_FAR[0], PD_VF_FAR[1]); W.x = PD_VF_FAR[0] + 1.2; W.z = PD_VF_FAR[1] + 2; }
+    const V = S.boss; fd.classList.remove('on'); pdSgNight(.86); pdVfSet(2); S.vf.ph = 2; V.st = 'rise'; V.alt = Math.max(V.alt || 0, 2); V.floor = pdVgP3(); V.cd = 1.6; V.t = 0;
+    S.hp = S.hpMax; for (const id of PD_GUNS) { S.g[id].mag = PD_GUN[id].cap; S.g[id].res = 240; }
+    G.obj = 'Vance, in the air: hit him when he’s down';
+    pdSgToast('The orange ring: get out of it, then hit him while he’s stuck. Amber rows: stand in one that’s landed', 'Orange ring: get out, then hit him. Rows: stand in one that’s landed');
+    await pdGate(() => V.hp <= V.floor, () => { V.hp = V.floor; });
+    if (PD.run !== run) return;
+    // a third of him left: he tears the far island loose; the stones to the seam island come up and drop in turn
+    pdVfClear(); for (const a of S.ag) if (a.on) pdAgOff(a); V.alt = Math.max(V.alt, 2);
+    AU.sfx('crash', .8); haptic(90); if (!RM) S.kick += .08;
+    pdVfStonesOn(true); S.vf.ph = 'st'; S.vf.stT = 0; V.st = 'hover';
+    pdBark('He’s tearing it loose. The stones: wait for each red ring to pass', 3.6);
+    G.obj = 'Over the stones to the seam island'; pdSgGoal(PD_VF_SEAM[0], PD_VF_SEAM[1]);
+    await pdGate(() => Math.hypot(PD.x - PD_VF_SEAM[0], PD.z - PD_VF_SEAM[1]) < 2.6, () => { PD.x = PD_VF_SEAM[0] + 1.6; PD.z = PD_VF_SEAM[1] + .9; });
+    if (PD.run !== run) return;
+    pdSgGoal(null); S.vfGone = -90; pdSgRenav(); AU.sfx('crash', .6);
+    pdTween(RM ? .05 : 3, k => pdIslSink(-90, k));
+    checkpoint(6); cp = 6; cont = true;
+  }
+  if (cp < 7) {
+    // phase 3: he hangs shielded in front of a huge seam that three anchors hold open, and his beam turns round the island
+    const out = pdPolar(-150, 1), hx = PD_VF_SEAM[0] + out[0] * 3.7, hz = PD_VF_SEAM[1] + out[1] * 3.7;
+    if (!cont) { pdSgReset({ pwN: 5 }); pdVfStart(3, hx, hz, pdVgP3()); }
+    const V = S.boss; pdSgNight(.92); pdVfSet(3); pdVfStonesOn(false); S.vf.ph = 3; S.vf.broken = 0; S.vf.bAng = pdYaw(-out[0], -out[1]) + 2.2;
+    V.x = hx; V.z = hz; V.alt = 2.6; V.shield = true; V.st = 'hover'; V.floor = pdVfLast(); pdVfAnchors();
+    S.hp = S.hpMax; for (const id of PD_GUNS) { S.g[id].mag = PD_GUN[id].cap; S.g[id].res = 240; }
+    const sm = S.vfM.seam; sm.m.position.set(hx + out[0] * .7, 3.4, hz + out[1] * .7); sm.m.rotation.y = Math.atan2(out[0], out[1]) + Math.PI / 2; sm.m.scale.y = 2.8; sm.l.position.set(hx, 3.4, hz); sm.to = 1.6;
+    // beside the island's tablet (it stands just out from the middle), so it's never between him and Leo
+    const lx = PD_VF_SEAM[0] - out[1] * 1.7, lz = PD_VF_SEAM[1] + out[0] * 1.7; W.x = lx - out[0] * 1.1; W.z = lz - out[1] * 1.1;
+    PD.free = false; fd.classList.remove('on');
+    await pdScene('c5-seam', async () => {
+      pdLeoMark('the seam', lx, lz, hx, hz);
+      pdShot(...pdOts(pdLA(), { x: hx, z: hz, h: 4.4 }, 3));
+      caption('The seam', 'Three anchors hold it open');
+      await wait(RM ? .4 : 1.6);
+      pdShot([lx - out[0] * 2.4 + 1.2, 3.2, lz - out[1] * 2.4 - .8], [PD_VF_SEAM[0], .9, PD_VF_SEAM[1]]);
+      await say('leo', 'Three of them. Holding it open.');
+      pdLeoUnmark();
+    });
+    if (PD.run !== run) return;
+    fpos(lx, lz, hx, hz); G.obj = 'Break the three anchors (shoot them, or Wukong’s staff)';
+    pdSgToast('The violet beam: jump (Space) or slide over it. Shoot the anchors, or 2 for Wukong’s staff', 'Violet beam: Dodge over it. Shoot the anchors, or tap 棒');
+    await pdGate(() => V.st === 'down', () => { for (let i = 0; i < 3; i++) pdVfAnc(i, 99); V.alt = 0; [V.x, V.z] = V.to; V.st = 'down'; });
+    if (PD.run !== run) return;
+    // Wukong's freeze fails on him; Vance takes the staff and drives him into the stone, and the Registry drags him off.
+    // Then two more of them come out of the seam on the island next to the hub and take Vox
+    PD.free = false; pdVfClear(); S.vfM.beamP.visible = false; for (const a of S.ag) if (a.on) pdAgOff(a);
     await pdScene('c5-noted', async () => {
-      V.st = 'stand'; V.cr = 0; V.floor = 0; pdVgPose(0); S.ve.beam.visible = false; pdLeoMark('freeze', .4, 3.3, V.x, V.z);
-      W.x = V.x + 2.4; W.z = V.z + 1.4; W.tgt = null; W.face = [V.x, V.z];
+      V.st = 'stand'; V.cr = 0; V.floor = 0; pdVgPose(0); S.ve.beam.visible = false;
+      const d = Math.hypot(lx - V.x, lz - V.z) || 1; pdLeoMark('freeze', V.x + (lx - V.x) / d * 2.6, V.z + (lz - V.z) / d * 2.6, V.x, V.z);
+      W.x = V.x + 1.6; W.z = V.z + 1.2; W.tgt = null; W.face = [V.x, V.z];
       pdShot(...pdOts({ x: W.x, z: W.z, h: 1.5, o: W.o }, { x: V.x, z: V.z, h: 1.86 }));
       await wsay('定！', 'Dìng!', 'Freeze!'); AU.sfx('stamp', .6); pdFlash();
       await wait(RM ? .2 : .8);
@@ -4525,36 +4996,15 @@ async function pdChapter5(cp) {
     });
     if (PD.run !== run) return;
     await pdScene('c5-voxtaken', async () => {
-      pdLeoMark('vox taken', .4, 3.3, PD_VOX_ISL[0], PD_VOX_ISL[1]);
+      pdLeoMark('vox taken', lx, lz, PD_VOX_ISL[0], PD_VOX_ISL[1]);
       await pdVoxTaken(run);
       pdLeoUnmark();
     });
     if (PD.run !== run) return;
-    checkpoint(5); cp = 5; cont = true;
-  }
-  if (cp < 6) {
-    // phase 2: Leo alone against Vance and two agents. His slate marks Leo's cover and the stone under it drops away.
-    // Crates have patch kits now, as well as ammo
-    if (!cont) { pdSgReset({ pwN: 0 }); pdVgSet(); pdVgStart(0, -4.0, PD_VG.half); PD.x = .4; PD.z = 2.6; }
-    const V = S.boss; V.st = 'hide'; V.t = 0; V.hideT = 1.5; V.floor = pdVgP3(); V.cv = 2; V.x = pdVgSpot(2)[0]; V.z = pdVgSpot(2)[1]; V.ph = 2; V.slT = 5;
-    pdSgNight(.88); S.noWk = true; S.pwN = 0; S.kits = 0; S.hp = S.hpMax; S.q = []; S.crHeal = true; for (const a of S.ag) pdAgOff(a);
-    for (const id of PD_GUNS) { S.g[id].mag = PD_GUN[id].cap; S.g[id].res = 240; }
-    pdSgKoWk(); pdSgHoldVox(); fd.classList.remove('on');
-    fpos(PD.x, PD.z, V.x, V.z);
-    G.obj = 'Vance: shoot him when he comes out of cover';
-    pdSgToast('His slate marks a block with a red ring: get off it before the stone goes. Crates: ammo and a patch kit', 'Red ring on your block: move. Crates: ammo and a patch kit');
-    for (const x of [-2.6, 2.6]) pdSgSpawn('reg', x, -4.2);
-    let spT = 10, lt = G.time;
-    await pdGate(() => {
-      spT -= G.time - lt; lt = G.time; if (spT <= 0 && pdSgLive().length < 2) { spT = 14 / pdDiff().n; pdSgSpawn('reg', Math.random() < .5 ? -2.6 : 2.6, -4.2); }
-      return V.hp <= V.floor;
-    }, () => { V.hp = V.floor; });
-    if (PD.run !== run) return;
     // the turn: his slate shows his own file
-    PD.free = false; for (const a of S.ag) if (a.on) { a.st = 'down'; a.t = .9; }
-    if (V.sl) { pdVgRing(0, 0xff4a3a).visible = false; V.sl = null; }
+    pdSgKoWk(); pdSgHoldVox();
     await pdScene('c5-file', async () => {
-      pdLeoMark('his file', .4, 3.3, V.x, V.z); V.st = 'stand'; V.cr = 0; pdVgPose(0); S.ve.beam.visible = false; S.ve.tell.material.opacity = 0;
+      pdLeoMark('his file', lx, lz, V.x, V.z); V.st = 'stand'; V.cr = 0; pdVgPose(0); S.ve.beam.visible = false; S.ve.tell.material.opacity = 0;
       pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.3 }, 2.6));
       AU.sfx('buzz', .4); await wait(RM ? .3 : 1);
       caption('Assessor Vance', 'Balance outstanding');
@@ -4571,27 +5021,16 @@ async function pdChapter5(cp) {
       pdLeoUnmark();
     });
     if (PD.run !== run) return;
-    // phase 3: the lanterns die, his cover goes down the seam, and he stands Sealed in front of it. Wukong's staff,
-    // lying where he fell, is the one thing that shut a seam on the island
-    for (const o of S.obs.slice(3)) { o.hp = 0; o.gone = true; pdSgBarLook(o); S.sinks.push({ g: o.g, y0: o.g.position.y, t: 0 }); }
-    V.ph = 3; V.floor = 0; [V.x, V.z] = pdVgSpot(2); V.st = 'hide'; V.t = 0; V.hideT = 2; V.n = 0; pdVgSealOn(true);
-    pdSgNight(.97); pdSgDecay(3); S.hzRate = 5; S.hzT = 3; S.lantOff = true; S.lan.forEach((l, i) => { l.offAt = G.time + .4 + i * (RM ? 0 : .7); });
-    if (S.wkAt) pdSgGoal(S.wkAt[0], S.wkAt[1]);
-    fpos(PD.x, PD.z, V.x, V.z);
-    G.obj = 'He’s Sealed. Get Wukong’s staff';
-    bark('leo', 'The staff. It shut one on the island.', 3);
-    pdSgToast('Shots stop at the seam’s light. Wukong’s staff is by him, on the stone', 'Shots stop at the light. Get Wukong’s staff');
-    spT = 12; lt = G.time;
-    await pdGate(() => {
-      spT -= G.time - lt; lt = G.time; if (spT <= 0 && pdSgLive().length < 1) { spT = 16 / pdDiff().n; pdSgSpawn('reg', Math.random() < .5 ? -2.6 : 2.6, -4.2); }
-      return V.dead;
-    }, () => { V.dead = true; });
+    // the last of him, on the seam island, and Leo alone
+    S.vf.ph = 4; S.vf.c = PD_VF_SEAM; S.vf.rim = 2; pdVfSet(4); V.st = 'walk'; V.t = 0; V.cd = 1.6; V.floor = 0; V.ang = Math.atan2(V.z - PD_VF_SEAM[1], V.x - PD_VF_SEAM[0]) * 180 / Math.PI;
+    S.noWk = true; S.pwN = 0; S.q = [];
+    fpos(lx, lz, V.x, V.z); G.obj = 'Vance';
+    await pdGate(() => V.dead, () => { V.hp = 0; V.dead = true; });
     if (PD.run !== run) return;
-    PD.free = false; for (const a of S.ag) if (a.on) { a.st = 'down'; a.t = .9; }
-    pdVgSealOn(false); pdSgGoal(null); for (const k of ['vgRing', 'vgRingW']) if (S[k]) S[k].visible = false;
+    PD.free = false; pdVfClear(); for (const a of S.ag) if (a.on) pdAgOff(a); for (const k of ['vgRing', 'vgRingW']) if (S[k]) S[k].visible = false;
     await pdScene('c5-down', async () => {
       // his slate reads zero, and the line he opened with comes back to him
-      pdLeoMark('vance down', .4, 3.3, V.x, V.z); const e = S.ve; V.out = true; e.beam.visible = false; e.tell.material.opacity = 0; e.gun.visible = false; AU.sfx('hit'); haptic(80);
+      pdLeoMark('vance down', lx, lz, V.x, V.z); const e = S.ve; V.out = true; e.beam.visible = false; e.tell.material.opacity = 0; e.gun.visible = false; AU.sfx('hit'); haptic(80);
       e.o.rotation.set(0, e.o.rotation.y, 0); e.body.rotation.z = .55;
       pdShot(...pdOts(pdLA(), { x: V.x, z: V.z, h: 1.3 }, 2.6));
       caption('Assessor Vance', 'Balance 0');
@@ -4606,7 +5045,7 @@ async function pdChapter5(cp) {
     });
     if (PD.run !== run) return;
     S.lantOff = false;
-    checkpoint(6); cp = 6; cont = true;
+    checkpoint(7); cp = 7; cont = true;
   }
   if (cp < 7) { checkpoint(7); cp = 7; }
   // Vance's end, Vox's fall, Wukong's anger, and the summit
@@ -4936,9 +5375,12 @@ async function pdSiegeEnd(run, cp0) {
     const [jx, jz] = pdPolar(30, 6.6), H = F.hang = { at, a: a30, yaw: pdYaw(-Math.cos(a30), -Math.sin(a30)), slide: 0, fall: 0, t: 0 };
     F.hang = null;
     const low = [lm[0] - Math.cos(a30) * 1.1 - Math.sin(a30) * .7, 1.95, lm[1] - Math.sin(a30) * 1.1 + Math.cos(a30) * .7];
-    pdShot(low, [at[0] * 1.06, -.3, at[2] * 1.06]);
-    await pdTween(.55, k => { F.x = jx + (at[0] * 1.02 - jx) * k; F.z = jz + (at[2] * 1.02 - jz) * k; F.jy = Math.sin(k * Math.PI) * .7 - k * 1.1; });
-    F.jy = 0; F.hang = H; AU.sfx('hit', .5); haptic(60);
+    // side-on and close, outside the rim: the jump, short, and his hand on the stone
+    { const tx = -Math.sin(a30), tz = Math.cos(a30), mx = (jx + at[0]) / 2, mz = (jz + at[2]) / 2;
+      pdShot([mx + tx * 3.1 + Math.cos(a30) * .4, .5, mz + tz * 3.1 + Math.sin(a30) * .4], [mx, -.1, mz]); }
+    await pdTween(RM ? .05 : .8, k => { F.x = jx + (at[0] * 1.02 - jx) * k; F.z = jz + (at[2] * 1.02 - jz) * k; F.jy = Math.sin(k * Math.PI) * .7 - k * 1.1; });
+    F.jy = 0; F.hang = H; AU.sfx('hit', .5); haptic(60); if (!RM) S.kick += .05;
+    await wait(RM ? .4 : 1);
     // low, over Leo's shoulder: one hand on the rim
     pdShot(low, [at[0] * 1.06, -.5, at[2] * 1.06]);
     await wait(RM ? .4 : 1.1);
@@ -4959,22 +5401,28 @@ async function pdSiegeEnd(run, cp0) {
     F.hang.fall = .4;
     const hp = [at[0] + fwd[0] * .05, at[1] + .02, at[2] + fwd[1] * .05];
     pdShot([eye[0] - rt[0] * .05, eye[1] - .2, eye[2] - rt[1] * .05], hp);
-    for (let i = 0; i <= 14 && !SKIP.on; i++) { F.hang.fall = .4 + i * i * .05; pdGripArmPut(ctx.sh, hp, 1); await wait(RM ? .02 : .05); }
-    await wait(RM ? .6 : 1.6);
-    // from above: he shrinks into the cloud below, and it closes over him. No sound.
-    S.garm.g.visible = false; ctx.bits.kill();
-    const cl = pdFallCloud(at), top = [at[0] + fwd[0] * .4, 7, at[2] + fwd[1] * .4];
-    pdShot(top, [at[0] + fwd[0] * .4, -40, at[2] + fwd[1] * .4 + .01]);
-    await pdTween(RM ? .1 : 4.5, k => { F.hang.fall = 3.4 + k * k * 36; cl.close(k); });
+    for (let i = 0; i <= 8 && !SKIP.on; i++) { F.hang.fall = .4 + i * i * .02; pdGripArmPut(ctx.sh, hp, 1); await wait(RM ? .02 : .05); }
+    S.garm.g.visible = false;
+    // out of his eyes: Leo flat on the rim, his arm still down over the edge, and Vox going away under him
+    const L = pdReachRim(M.decoy, at, a30), cl = pdFallCloud(at);
+    const below = f => [at[0] + fwd[0] * 1.5 + rt[0] * .9, at[1] - 1.6 - f, at[2] + fwd[1] * 1.5 + rt[1] * .9];
+    if (RM) { F.hang.fall = 1.2; pdRufHang(0); pdShot(below(1.2), [at[0], at[1] + .4, at[2]]); await wait(1.6); }
+    else await pdTween(2.8, k => { F.hang.fall = 1 + k * k * 9; pdRufHang(0); const c = below(F.hang.fall); pdShot(c, [at[0] - fwd[0] * .2, at[1] + .5, at[2] - fwd[1] * .2]); });
+    await wait(RM ? .3 : .5);
+    // from over his shoulder: Vox, small now, into the cloud, and it closes over him. No sound.
+    ctx.bits.kill();
+    const top = [at[0] + fwd[0] * 1.6 + rt[0] * .5, at[1] + 1.9, at[2] + fwd[1] * 1.6 + rt[1] * .5];
+    pdShot(top, [at[0] + fwd[0] * 1.9, -24, at[2] + fwd[1] * 1.9]);
+    await pdTween(RM ? .1 : 4.5, k => { F.hang.fall = 10 + k * k * 28; cl.close(k); });
     if (RM) { F.hang.fall = 40; cl.close(1); await wait(1.2); }
     F.e.o.visible = false; F.hang = null;
-    await wait(RM ? .4 : 1.2);
-    // the island goes under
+    await wait(RM ? .4 : 1.4);
+    // the island goes under, and Leo is still lying there
     pdShot([Math.cos(a30) * 3 - Math.sin(a30) * 3.5, 1.4, Math.sin(a30) * 3 + Math.cos(a30) * 3.5], [ix, -1, iz]);
     await pdTween(RM ? .1 : 3.2, k => { pdVoxIslSink(.6 + k * .4); });
     pdVoxIslSink(1); S.voxSunk = true; pdSgRenav();
     await wait(RM ? .5 : 1);
-    cl.kill();
+    cl.kill(); pdLeoUnmark(false);
   });
   if (PD.run !== run) return;
   // 5. Leo sits at the rim where he went over, his legs over the edge. He says nothing.
@@ -4988,6 +5436,16 @@ async function pdSiegeEnd(run, cp0) {
   if (PD.run !== run) return;
   S.grip = S.grip || R; W.o.visible = false; W.tgt = null; checkpoint(8);
   await pdAfter(run);
+}
+// Leo flat on his front at the rim where Vox went over, facing out, one arm still down over the edge. He's put on a
+// mark at his feet (so the mark check holds); sh is where his shoulders are, for the shot over them
+function pdReachRim(L, at, a) {
+  const c = Math.cos(a), s = Math.sin(a), len = 1.45, fx = at[0] - c * len, fz = at[2] - s * len;   // (in metres: the body's scale is in px)
+  pdLeoMark('reaching', fx, fz, at[0], at[2]);
+  L.o.position.set(fx, pdMlGround(fx, fz) + .14, fz); L.o.rotation.set(0, pdYaw(c, s), -1.5);
+  L.arms[1].a.rotation.set(0, 0, 1.2); L.arms[0].a.rotation.set(0, 0, 2.4); L.legs[0].rotation.set(0, 0, .05); L.legs[1].rotation.set(0, 0, -.08);
+  if (L.head) L.head.rotation.set(0, 0, -.55);
+  return { o: L.o, sh: [at[0] - c * .25, at[2] - s * .25] };
 }
 // the cloud below the islands, and the part of it that closes over where he fell
 function pdFallCloud(at) {
@@ -5022,7 +5480,7 @@ function pdSeatShot(L, a) {
    Prologue, and at the very end a masked man on the summit of the Far Range. His face is never seen and he never says
    his name (Paid in Full 3 is where both come out). His own design: a smooth pale mask with one thin line of gold across
    it, a long dark coat hung with small brass instruments. sil: everything flat black, for the Prologue. */
-LOOK.ranger = { name: 'Ranger', skin: '#a88466', hair: '#141416', top: '#17181c', top2: '#22242b', legs: '#141519', col: '#d8c08a', mask: '#d9d6cc' };
+LOOK.ranger = { name: 'The man in the mask', skin: '#a88466', hair: '#141416', top: '#17181c', top2: '#22242b', legs: '#141519', col: '#d8c08a', mask: '#d9d6cc' };
 // in the Prologue he's only a voice and a shape: the portrait is a silhouette
 LOOK.rangerv = Object.assign({}, LOOK.ranger, { sil: true });
 function pdRanger(par, sil) {
@@ -5052,6 +5510,16 @@ function pdRanger(par, sil) {
   box(.006, .05, .006, brass, .172, 1.3, .07, e.body);
   for (const s of [-1, 1]) { const v = new T.Mesh(new T.CylinderGeometry(.016, .016, .09, 8), brass); v.position.set(.16, .98, s * .14); e.body.add(v); }
   const ring = new T.Mesh(new T.TorusGeometry(.03, .006, 6, 16), brass); ring.position.set(.16, 1.12, -.12); e.body.add(ring);
+  // a long gun slung across his back, brass-bound, and a short sidearm at his hip. He never fires either
+  const steel = pdMat('MeshStandardMaterial', { color: 0x2a2c31, roughness: .45, metalness: .7 }), stockM = pdMat('MeshStandardMaterial', { color: 0x3a2618, roughness: .7 });
+  const gun = new T.Group(); gun.position.set(-.2, 1.18, 0); gun.rotation.x = .62; e.body.add(gun);
+  const bar = new T.Mesh(new T.CylinderGeometry(.015, .019, 1.0, 10), steel); bar.position.y = .32; gun.add(bar);
+  box(.05, .4, .07, stockM, 0, -.34, 0, gun);
+  for (const y of [-.1, .22, .56]) { const b = new T.Mesh(new T.CylinderGeometry(.026, .026, .035, 12), brass); b.position.y = y; gun.add(b); }
+  const sling = box(.02, .78, .035, coat, .02, 0, 0, gun); sling.position.set(.19, .02, 0); sling.rotation.x = 0;
+  box(.075, .16, .055, coat, .02, .9, -.21, e.body);
+  const grip = box(.032, .085, .032, stockM, .045, 1.0, -.21, e.body); grip.rotation.z = -.35;
+  const cap = new T.Mesh(new T.TorusGeometry(.02, .005, 6, 14), brass); cap.position.set(.05, 1.045, -.21); cap.rotation.x = Math.PI / 2; e.body.add(cap);
   if (sil) e.o.traverse(o => { if (o.isMesh) o.material = dark; });
   return { e };
 }
@@ -5120,6 +5588,25 @@ function pdAftSet() {
   M.decoy.o.visible = false; pdSgDecay(3, true); S.hzRate = 0; S.hzT = null; S.warm = true; pdSgNight(.62, true);
   S.boss = null; pdCivs();
 }
+// his giant form on the hub, as the cell left him (pdWkFig at stage 2, with the cap, the chain mail and the boots):
+// built once, a child of his own figure, so everything that moves him moves it. on: show it, the chibi figure hidden
+function pdWkGiant(on) {
+  const M = PD.ml, W = M.wk, T = R3.T3;
+  if (on && !W.giant) {
+    const mats = {}; const mm = c => mats[c] || (mats[c] = pdMat('MeshStandardMaterial', { color: c, roughness: .8 }));
+    const F = pdWkFig(mm); pdWkGear(F); pdWkFigPose(F, 2); F.arms.forEach(L => { L.p.rotation.z = L.s * .12; });
+    const o = new T.Group(); o.add(F.o); o.userData.wkg = 1; W.giant = { o, F };
+    const st = new T.Group(); const rod = new T.Mesh(new T.CylinderGeometry(.05, .05, 3.9, 12), pdMat('MeshStandardMaterial', { color: 0xC0271C, roughness: .5 })); st.add(rod);
+    [-1, 1].forEach(k => { const c = new T.Mesh(new T.CylinderGeometry(.065, .065, .16, 12), pdMat('MeshStandardMaterial', { color: 0xE8B930, roughness: .35, metalness: .6, emissive: 0x3a2500 })); c.position.y = k * 1.95; st.add(c); });
+    F.hands[1].add(st); st.scale.setScalar(1 / (F.q.sc || 1)); W.giant.st = st;
+    // the figure is built facing +z; his own figure turns by rotation.y towards what he faces, the same way
+    W.o.add(o);
+  }
+  if (!W.giant) return;
+  const sc = W.o.scale.x || 1; W.giant.o.scale.setScalar(1 / sc);
+  W.giant.o.visible = on; W.o.children.forEach(c => { if (c !== W.giant.o) c.visible = !on; });
+  W.big = on;
+}
 const pdWsay = (zh, py, en) => say('wukong', pdWk(zh, py, en));
 async function pdAfter(run) {
   const S = PD.sg, M = PD.ml, W = M.wk, fd = $('fade'), L = M.decoy;
@@ -5148,10 +5635,12 @@ async function pdAfter(run) {
   W.ko = false; W.koZ = null; W.lift = 0; M.staff.visible = false; if (W.hand) W.hand.visible = true; pdWkCloud(true);
   await pdScene('e-wake', async () => {
     pdLeoMark('wake', lx, lz, 0, 0);
-    W.o.visible = true; W.x = -9; W.z = -7; W.lift = 4; W.face = null; pdWkGo(-.4, .1, 8);
-    pdShot([lx + .5, 1.7, lz + 1.4], [-6, 3.5, -5], [lx + .5, 1.7, lz + 1.4], [-.4, 1.2, .1], 2.2);
+    // he comes back as the cell left him: the giant, in the cap, the chain mail and the boots, the staff in his hand
+    W.o.visible = true; pdWkGiant(true); W.x = -9; W.z = -7; W.lift = 6; W.face = null; pdWkGo(-2.4, -2, 8);
+    pdShot([lx + 3.4, 1.1, lz - .2], [-6, 6, -5], [lx + 3.8, 1, lz - .4], [-2.4, 3, -2], 2.2);
     fd.style.transition = 'opacity .8s'; fd.classList.remove('on'); AU.sfx('whoosh');
-    for (let i = 0; i < 30 && W.lift > 0; i++) { W.lift = Math.max(0, W.lift - .15); await wait(.05); } W.lift = 0; fd.style.transition = '';
+    for (let i = 0; i < 30 && W.lift > 0; i++) { W.lift = Math.max(0, W.lift - .2); await wait(.05); } W.lift = 0; fd.style.transition = '';
+    AU.sfx('crash', .6); haptic(90); if (!RM) PD.shake = .5; pdSgCrack(W.x, W.z); await wait(RM ? .2 : .5); PD.shake = 0;
     await pdWsay('人呢？', 'Rén ne?', 'Where are they?');
     // the first one stirs, sits up, and pulls the helmet off
     const a = C[0]; W.face = [a.x, a.z];
@@ -5175,7 +5664,7 @@ async function pdAfter(run) {
     await say(C[2].look, 'Who are you people?');
     // Wukong looks from them to Leo
     W.face = [C[3].x, C[3].z];
-    pdShot(...pdOts(pdLA(), { x: W.x, z: W.z, h: 1.5, o: W.o }, 3));
+    pdShot(...pdOts(pdLA(), { x: W.x, z: W.z, h: 4.6, o: W.o }, 3));
     await wait(RM ? .8 : 2.2);
     W.face = [lx, lz];
     pdLeoUnmark(false);
@@ -5184,11 +5673,11 @@ async function pdAfter(run) {
   // 4. he turns on Leo, and sends him away
   await pdScene('e-sent', async () => {
     pdLeoMark('sent', lx, lz, W.x, W.z);
-    pdShot(...pdOts(pdLA(), { x: W.x, z: W.z, h: 1.5, o: W.o }, 3));
+    pdShot(...pdOts(pdLA(), { x: W.x, z: W.z, h: 4.6, o: W.o }, 3));
     await pdWsay('他们是人。', 'Tāmen shì rén.', 'They were people.');
-    pdShot(...pdOts({ x: W.x, z: W.z, h: 1.5, o: W.o }, pdLA(), 3));
+    pdShot(...pdOts({ x: W.x, z: W.z, h: 4.6, o: W.o }, pdLA(), 3));
     await say('leo', 'I didn’t know.');
-    pdShot(...pdOts(pdLA(), { x: W.x, z: W.z, h: 1.5, o: W.o }, 3));
+    pdShot(...pdOts(pdLA(), { x: W.x, z: W.z, h: 4.6, o: W.o }, 3));
     await pdWsay('你没问。', 'Nǐ méi wèn.', 'You didn’t ask.');
     pdWkGo(lx - (lx - W.x) * .35, lz - (lz - W.z) * .35, 3);
     await wait(RM ? .3 : 1);
@@ -5206,7 +5695,7 @@ async function pdAfter(run) {
   if (PD.run !== run) return;
   // the hub left as it was: no one on it
   for (const c of S.civ || []) c.e.o.visible = false; if (S.civBeads && S.civBeads.parent) S.civBeads.parent.remove(S.civBeads);
-  W.o.visible = false; pdWkCloud(false);
+  pdWkGiant(false); W.o.visible = false; pdWkCloud(false);
   await pdSummit(run);
 }
 
@@ -5214,7 +5703,7 @@ async function pdAfter(run) {
    Leo comes to on the summit, by the flag, alone. Behind him, Bangalore and the water; ahead, for the first time, the
    patchwork of lands beyond the range. A man in a pale mask walks up the ridge and stands beside him. A few lines.
    Black. */
-const PD_PEAK = { R: 1500, low: -430 };
+const PD_PEAK = { R: 1500, low: -430, tu: .53, tv: .59 };   // tu, tv: the red and white tower's top on the band
 function pdPeakSky(w, h) {
   return pdTex(w, h, (g) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d1430'); gr.addColorStop(.45, '#2b3a66'); gr.addColorStop(.62, '#a2675a'); gr.addColorStop(.7, '#e2a06a'); gr.addColorStop(1, '#1a1c2a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -5228,6 +5717,10 @@ function pdPeakBand() {
     const bx = w * .5, bw = w * .3, glow = g.createRadialGradient(bx, hz, 4, bx, hz, bw * .6); glow.addColorStop(0, 'rgba(255,190,120,.55)'); glow.addColorStop(1, 'rgba(255,190,120,0)'); g.fillStyle = glow; g.fillRect(bx - bw, 0, bw * 2, h);
     g.fillStyle = 'rgba(28,30,44,.95)'; for (let x = bx - bw / 2; x < bx + bw / 2; x += 6) { const t = 6 + ((x * 37) % 23) + (Math.abs(x - bx) < 60 ? 26 : 0); g.fillRect(x, hz - t, 5, t + 2); }
     for (let i = 0; i < 520; i++) { const x = bx - bw / 2 + ((i * 97) % bw), y = hz - ((i * 53) % 30); g.fillStyle = i % 5 ? 'rgba(255,214,150,.9)' : 'rgba(255,255,230,.95)'; g.fillRect(x, y, 2, 2); }
+    // the shallows round it, turquoise, with a line of buoys; and a red and white tower that Leo's Bangalore never had
+    const sh = g.createLinearGradient(0, hz, 0, hz + 28); sh.addColorStop(0, 'rgba(70,205,195,.9)'); sh.addColorStop(1, 'rgba(40,120,140,0)'); g.fillStyle = sh; g.fillRect(bx - bw * .62, hz + 1, bw * 1.24, 28);
+    for (let i = 0; i < 22; i++) { const x = bx - bw * .55 + i * bw * 1.1 / 21; g.fillStyle = i % 2 ? '#ff8a3a' : '#ffe6c0'; g.fillRect(x, hz + 13 + Math.sin(i) * 1.5, 3, 3); }
+    const tx = w * PD_PEAK.tu; for (let k = 0; k < 10; k++) { g.fillStyle = k % 2 ? '#f2efe8' : '#c8352c'; g.fillRect(tx - 3, hz - 5 * (k + 1), 6, 5); } g.fillStyle = '#c8352c'; g.fillRect(tx - 5, hz - 54, 10, 4);
     // the patchwork's far lands: terraces, glowing trees, a kite on a cliff, a factory, a hill town, a wheeled town
     const sil = '#20263d', ahead = (u0, u1, f) => { for (let x = w * u0; x < w * u1; x += 4) f(x); };
     g.fillStyle = sil;
@@ -5254,6 +5747,9 @@ function pdPeakLand() {
     for (let k = 0; k < 10; k++) { const a0 = k / 10 * Math.PI * 2, a1 = (k + 1) / 10 * Math.PI * 2; g.fillStyle = cols[k]; g.beginPath(); g.moveTo(hx, hy); g.arc(hx, hy, w * .42, a0, a1); g.closePath(); g.fill(); }
     // rough fields inside each, so it reads as land, not a pie
     for (let i = 0; i < 700; i++) { const a = (i * 2.39996) % (Math.PI * 2), r = 20 + ((i * 53) % 400); const x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r; g.fillStyle = `rgba(${i % 2 ? 255 : 0},${i % 3 ? 255 : 0},${i % 5 ? 255 : 0},.06)`; g.fillRect(x, y, 14 + (i % 4) * 6, 10 + (i % 3) * 5); }
+    // terraces stepping down one sector, and a jungle that glows in another
+    g.strokeStyle = 'rgba(214,232,160,.5)'; g.lineWidth = 3; for (let r = 50; r < 400; r += 13) { g.beginPath(); g.arc(hx, hy, r, Math.PI * .2 + .03, Math.PI * .4 - .03); g.stroke(); }
+    for (let i = 0; i < 260; i++) { const a = Math.PI * .6 + .04 + ((i * 2.39996) % 1) * (Math.PI * .2 - .08), r = 40 + ((i * 53) % 360); g.fillStyle = i % 3 ? 'rgba(110,255,200,.7)' : 'rgba(190,140,255,.7)'; g.beginPath(); g.arc(hx + Math.cos(a) * r, hy + Math.sin(a) * r, 3 + i % 3, 0, 7); g.fill(); }
     g.strokeStyle = 'rgba(230,220,190,.35)'; g.lineWidth = 2; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(a) * w * .42, hy + Math.sin(a) * w * .42); g.stroke(); }
     g.fillStyle = '#d8cfb8'; g.beginPath(); g.arc(hx, hy, 9, 0, 7); g.fill();
     // his kingdom: the nearest walls on the far side, at the foot of the range
@@ -5292,70 +5788,215 @@ function pdPeakBuild() {
   for (let i = 0; i < 5; i++) { const s = new T.Mesh(new T.BoxGeometry(.5 - i * .07, .2, .45 - i * .06), rock); s.position.set(-1.8, .1 + i * .19, -1.4); s.rotation.y = i * .7; sc.add(s); }
   pdBlobs(sc, [[-1.8, -1.4, .9, .8, 1], [1.2, -.6, .35, .35, .8]], 0, .5);   // the cairn and the flag stand on the snow, not over it
   const leo = pdPerson(LOOK.leo, 1.76, sc), rg = pdRanger(sc);
-  PD.peak = { sc, flag, fg, fp: fg.attributes.position.array.slice(), leo, rg, t: 0 };
+  PD.peak = { sc, flag, fg, fp: fg.attributes.position.array.slice(), leo, rg, t: 0, mtn: [m1, m2], band, lg: { e: leo }, wT: 0 };
   return PD.peak;
 }
 function pdPeakStep(dt) {
   const P = PD.peak; if (!P) return; P.t += dt;
-  if (!RM) { const a = P.fg.attributes.position, b = P.fp; for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.setZ(i, Math.sin(x * 6 - P.t * 7) * .07 * x); } a.needsUpdate = true; }
-  pdGait(P.rg, dt);
+  if (!RM && !P.frz) { const a = P.fg.attributes.position, b = P.fp; for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.setZ(i, Math.sin(x * 6 - P.t * 7) * .07 * x); } a.needsUpdate = true; }
+  pdGait(P.rg, dt); pdGait(P.lg, dt);
+  // the wind, in gusts, until it drops
+  if (P.wind && (P.wT -= dt) <= 0) { P.wT = 1.9; AU.noise(3.4, .03, 240, .5, 'lowpass'); }
+  const C = P.climb; if (!C) return;
+  if (C.beam && !RM) C.beam.rotation.y += dt * .9;
+  if (C.fall > 0) { C.fall -= dt; for (const s of C.bits) { const v = s.userData.v; if (!v) continue; v[1] -= 9.8 * dt; s.position.x += v[0] * dt; s.position.y += v[1] * dt; s.position.z += v[2] * dt; s.rotation.x += dt * 4; } if (C.fall <= 0) for (const s of C.bits) s.position.y = -99; }
 }
 function pdPeakDrop() { const P = PD.peak; if (!P) return; P.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); PD.peak = null; }
+// the climb up the face towards Bangalore (Bangalore behind him as he climbs): base camp, the halfway hut and high camp, each a ledge cut
+// into the slope, with the route's cairns glowing between them. Each ledge sits on the mountain's own faces (a ray in
+// to its axis finds them), so nothing floats or sinks
+const PD_CLIMB = { base: [-140, .1], hut: [-72, -.12], high: [-27, .16] };   // the height, and the angle off the face towards Bangalore
+function pdPeakSurf(P, y, a) {
+  const T = R3.T3, rc = P.rc || (P.rc = new T.Raycaster()); P.sc.updateMatrixWorld(true);
+  rc.set(new T.Vector3(Math.sin(a) * 700, y, Math.cos(a) * 700), new T.Vector3(-Math.sin(a), 0, -Math.cos(a)));
+  const h = rc.intersectObjects(P.mtn, false)[0]; return h ? 700 - h.distance : 3.4 + .76 * -y;
+}
+// a spot on a ledge (its own x along the slope, z out from it) in the world
+function pdPeakAt(g, x, z, y) { const v = new R3.T3.Vector3(x, y || 0, z); g.updateMatrixWorld(true); return g.localToWorld(v); }
+function pdPeakClimb(P) {
+  if (P.climb) return P.climb;
+  const T = R3.T3, sc = P.sc, C = P.climb = { cairns: [] }, bq = pdPeakBandAt(P, .5, .4), aB = Math.atan2(bq.x, bq.z);   // the face that looks at Bangalore
+  const snow = pdMat('MeshStandardMaterial', { color: 0xe8edf4, roughness: .8, flatShading: true }), rock = pdMat('MeshStandardMaterial', { color: 0x5a5c66, roughness: .95, flatShading: true });
+  const wood = pdMat('MeshStandardMaterial', { color: 0x5a4030, roughness: .85 }), tin = pdMat('MeshStandardMaterial', { color: 0x7a8088, roughness: .5, metalness: .4 });
+  const lamp = new T.MeshBasicMaterial({ color: 0xffd28a, fog: false }), halo = new T.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+  const box = (w, h, d, m, x, y, z, p) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
+  const cairn = (p, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); p.add(g); for (let i = 0; i < 3; i++) { const s = box(.42 - i * .1, .16, .36 - i * .08, rock, 0, .08 + i * .15, 0, g); s.rotation.y = i * .8; } const l = new T.Mesh(new T.SphereGeometry(.07, 10, 8), lamp); l.position.y = .56; g.add(l); const h = new T.Mesh(new T.SphereGeometry(.42, 12, 8), halo); h.position.y = .56; g.add(h); C.cairns.push(g); return g; };
+  const tent = (p, x, z, col, ry) => { const m = pdMat('MeshStandardMaterial', { color: col, roughness: .8, flatShading: true }), t = new T.Mesh(new T.CylinderGeometry(0, 1.15, 1.3, 4, 1), m); t.rotation.y = Math.PI / 4 + (ry || 0); t.scale.set(1, 1, 1.5); t.position.set(x, .65, z); p.add(t); return t; };
+  // a ledge: flat snow out from the slope, its back cut into the mountain
+  const ledge = (key, w, d) => {
+    const y = PD_CLIMB[key][0], a = aB + PD_CLIMB[key][1], r = pdPeakSurf(P, y, a), g = new T.Group(); g.position.set(Math.sin(a) * r, y, Math.cos(a) * r); g.rotation.y = a; sc.add(g);
+    box(w, 4, d + 12, snow, 0, -2, (d - 12) / 2, g);
+    for (let i = 0; i < 7; i++) { const b = box(.8 + (i % 3) * .4, .5, .7, i % 2 ? snow : rock, -w / 2 + (i + .5) * w / 7, .1, d - .25, g); b.rotation.y = i * .9; }   // a broken lip at the drop
+    return g;
+  };
+  // base camp: two tents, a stove on a crate, and the cairns leading off along the ledge and up the slope
+  const b = C.base = ledge('base', 20, 6);
+  tent(b, -2.5, -1.4, 0xd2642a, .2); tent(b, 1.2, -1.8, 0x2f6fa8, -.15);
+  box(.5, .35, .4, wood, 3.4, .18, -.6, b); box(.18, .16, .18, tin, 3.4, .43, -.6, b);
+  for (const x of [-1, 2.5, 6]) cairn(b, x, 0, 4.9);
+  // on up the face from the far end of the ledge, each on the snow where it is
+  for (let i = 1; i <= 5; i++) { const y = PD_CLIMB.base[0] + i * 9, a = aB + PD_CLIMB.base[1] + .06 + i * .012, r = pdPeakSurf(P, y + .3, a); const g = cairn(sc, Math.sin(a) * (r + .1), y, Math.cos(a) * (r + .1)); g.scale.setScalar(1.6); }
+  // the halfway hut: a little stone hut with a tin roof
+  const h = C.hut = ledge('hut', 12, 5);
+  box(3.2, 2.2, 2.6, rock, 2.6, 1.1, -1.2, h); const roof = box(3.6, .12, 3.1, tin, 2.6, 2.32, -1.2, h); roof.rotation.x = .12;
+  box(.8, 1.5, .06, wood, 2.0, .75, .12, h); cairn(h, -3.6, 0, 3.6);
+  // high camp: one tent, pinned down, and a last cairn
+  const hc = C.high = ledge('high', 9, 4.5);
+  tent(hc, 2.4, -1.1, 0x8a2f2f, .3); cairn(hc, -2.8, 0, 3.4);
+  // his phone, for the map
+  const ph = C.phone = new T.Group(), scr = new T.Mesh(new T.PlaneGeometry(.066, .138), new T.MeshBasicMaterial({ map: pdPeakMap(), fog: false }));
+  box(.074, .152, .009, pdMat('MeshStandardMaterial', { color: 0x1a1c22, roughness: .4, metalness: .3 }), 0, 0, 0, ph); scr.position.z = .0047; ph.add(scr); ph.visible = false; sc.add(ph);
+  // the diagram he draws in the air, and the snow that goes over the edge
+  C.diag = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), new T.MeshBasicMaterial({ map: pdPeakDiag(), transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); C.diag.visible = false; sc.add(C.diag);
+  C.bits = []; for (let i = 0; i < 9; i++) { const s = box(.06 + (i % 3) * .03, .05, .07, snow, 0, -99, 0, sc); C.bits.push(s); }
+  // the tower on the skyline: its beam turns (it sits on the band, so it's out at the band's distance)
+  const tw = pdPeakBandAt(P, PD_PEAK.tu, PD_PEAK.tv), bp = C.beam = new T.Group(); bp.position.copy(tw); sc.add(bp);
+  for (const s of [1, -1]) { const m = new T.Mesh(new T.PlaneGeometry(90, 2.4), new T.MeshBasicMaterial({ color: 0xfff1c0, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); m.position.x = s * 45; bp.add(m); }
+  C.tower = tw;
+  return C;
+}
+// where a point of the band's picture (u across, v up) is in the world
+function pdPeakBandAt(P, u, v) {
+  const T = R3.T3, g = P.band.geometry, uv = g.attributes.uv, pos = g.attributes.position; P.band.updateMatrixWorld(true);
+  let bi = 0, bd = 9; for (let i = 0; i < uv.count; i++) { if (uv.getY(i) < .5) continue; const d = Math.abs(uv.getX(i) - u); if (d < bd) { bd = d; bi = i; } }
+  const p = new T.Vector3().fromBufferAttribute(pos, bi).applyMatrix4(P.band.matrixWorld), L = Math.hypot(p.x, p.z);
+  return new T.Vector3(p.x / L * PD_PEAK.R * .98, P.band.position.y - 130 + v * 260, p.z / L * PD_PEAK.R * .98);
+}
+// the phone's map: a blue dot in the middle of blue water, and no signal
+function pdPeakMap() {
+  return pdTex(256, 512, (g, w, h) => {
+    g.fillStyle = '#9fd0f0'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x, h); g.stroke(); } for (let y = 40; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    const cx = w / 2, cy = h * .55; g.fillStyle = 'rgba(40,120,240,.18)'; g.beginPath(); g.arc(cx, cy, 46, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 13, 0, 7); g.fill(); g.fillStyle = '#1f6fe0'; g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.fill();
+    g.fillStyle = 'rgba(12,16,24,.92)'; g.fillRect(0, 0, w, 40); g.fillStyle = '#e8eef6'; g.font = '600 17px sans-serif'; g.textBaseline = 'middle'; g.fillText('No service', 14, 21);
+    g.fillStyle = '#e8eef6'; g.fillText('5:52', w - 56, 21);
+  });
+}
+// his diagram: rings, ticks and spokes in gold light
+function pdPeakDiag() {
+  return pdTex(512, 512, (g, w) => {
+    const c = w / 2; g.clearRect(0, 0, w, w); g.strokeStyle = 'rgba(255,214,140,.95)'; g.lineWidth = 3; g.shadowColor = 'rgba(255,190,110,.9)'; g.shadowBlur = 14;
+    for (const r of [238, 196, 120, 58]) { g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); }
+    for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, r0 = i % 4 ? 214 : 200; g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * 236, c + Math.sin(a) * 236); g.stroke(); }
+    g.lineWidth = 2; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.beginPath(); g.moveTo(c + Math.cos(a) * 58, c + Math.sin(a) * 58); g.lineTo(c + Math.cos(a) * 196, c + Math.sin(a) * 196); g.stroke(); g.strokeRect(c + Math.cos(a) * 158 - 9, c + Math.sin(a) * 158 - 9, 18, 18); }
+    g.fillStyle = 'rgba(255,230,180,.95)'; g.beginPath(); g.arc(c, c, 10, 0, 7); g.fill();
+  });
+}
+// Leo's walk up from base camp: you steer and push on, and the cairns lead along the ledge. He keeps walking slowly
+// on his own if you don't (reduced motion: a cut to the far end)
+async function pdPeakWalk(P, run) {
+  const C = P.climb, L = P.leo, b = C.base, x1 = 7;
+  let x = -5.2, z = 2.4, t0 = performance.now(), last = t0, stepT = 0;
+  const place = () => { const p = pdPeakAt(b, x, z), q = pdPeakAt(b, x + 1, z); L.o.position.copy(p); L.o.rotation.y = pdYaw(q.x - p.x, q.z - p.z); return [p, q]; };
+  if (RM || SKIP.on) { x = x1; place(); return; }
+  toast(IN.touch ? 'Push the stick to climb. The cairns lead on' : 'W to climb, A and D to steer. The cairns lead on', 4);
+  P.walk = true;
+  await until(() => {
+    const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
+    const fw = Math.max(0, -IN.my), sp = .7 + fw * 1.0; x += sp * dt; z = clamp(z + IN.mx * dt * 1.3, 1.2, 3.6);
+    const [p, q] = place(), dx = q.x - p.x, dz = q.z - p.z, L2 = Math.hypot(dx, dz);
+    // low, behind him, the ledge and the cairns ahead
+    const cb = pdPeakAt(b, x - 2.6, z - .5, .85), la = pdPeakAt(b, x + 4, z - .2, 1.3); pdShot([cb.x, cb.y, cb.z], [la.x, la.y, la.z]); void L2;
+    if ((stepT -= dt * sp) <= 0) { stepT = .55; AU.sfx('step', .35); }
+    return x >= x1 || SKIP.on || PD.run !== run || now - t0 > 30000;
+  });
+  P.walk = false;
+}
+// the snow at his heel going over the edge
+function pdPeakCrumble(P, at) {
+  const C = P.climb; C.bits.forEach((s, i) => { s.position.set(at.x + (i % 3 - 1) * .12, at.y + .02, at.z - .05 - (i / 3 | 0) * .05); s.userData.v = [(Math.random() - .5) * .4, .4 + Math.random() * .4, -.6 - Math.random() * .5]; });
+  C.fall = 2.4; AU.noise(.6, .05, 900, .8, 'highpass');
+}
 async function pdSummit(run) {
-  const fd = $('fade'), P = pdPeakBuild(), L = P.leo, R = P.rg, tall = V.H > V.W;
-  PD.sc = P.sc; PD.where = 'peak'; PD.lock = true; PD.shot = null; PD.cam.near = .05; PD.cam.far = 6000;
-  L.o.position.set(0, 0, -1); L.o.rotation.set(0, pdYaw(0, -1), 0); L.arms.forEach(a => a.a.rotation.set(0, 0, .05));
-  R.e.o.visible = false; R.w = null;
+  const fd = $('fade'), P = pdPeakBuild(), C = pdPeakClimb(P), L = P.leo, R = P.rg, tall = V.H > V.W;
+  PD.sc = P.sc; PD.where = 'peak'; PD.lock = true; PD.shot = null; PD.cam.near = .05; PD.cam.far = 6000; PD.fovK = 1;
+  L.arms.forEach(a => a.a.rotation.set(0, 0, .05)); R.e.o.visible = false; R.w = null; P.frz = false; P.wind = 0; C.phone.visible = false; C.diag.visible = false;
+  const put = (g, x, z, fx, fz) => { const p = pdPeakAt(g, x, z), q = pdPeakAt(g, fx, fz); L.o.position.copy(p); L.o.rotation.set(0, pdYaw(q.x - p.x, q.z - p.z), 0); pdPrFace(P.lg, L.o.rotation.y, true); return p; };
+  const eyeOf = p => [p.x, p.y + 1.62, p.z];
   await pdScene('e-summit', async () => {
-    // from behind him, over his shoulder: the patchwork, far below and all the way out
-    // (on a tall phone screen, closer behind him and looking further out, so less of the summit fills the frame)
-    if (tall) pdShot([.45, 1.9, 1.2], [0, -90, -900], [.35, 1.85, .6], [0, -80, -900], 7); else pdShot([.35, 2.1, 2.4], [0, -150, -900], [.25, 2.0, 1.6], [0, -140, -900], 7);
-    fd.style.transition = 'opacity 2.4s'; fd.classList.remove('on'); AU.amb({}); AU.noise(9, .03, 240, .5, 'lowpass');
+    // 1. dawn at the foot of the range: he comes to on the snow at base camp, where the wind left him
+    const s0 = put(C.base, -5.2, 2.4, -4.2, 2.4); L.o.rotation.x = 0; L.body.rotation.z = 0;
+    const lie = k => { L.o.rotation.z = (1 - k) * 1.45; L.o.position.y = s0.y + (1 - k) * .14; };
+    lie(0); const w0 = pdPeakAt(C.base, -1.2, 6.5, 5.5), w1 = pdPeakAt(C.base, -2.4, 5.2, 4.2);
+    pdShot([w0.x, w0.y, w0.z], [s0.x, s0.y + .3, s0.z], [w1.x, w1.y, w1.z], [s0.x, s0.y + .4, s0.z], 6);
+    fd.style.transition = 'opacity 2.4s'; fd.classList.remove('on'); AU.amb({}); P.wind = 1;
+    caption('The Far Range', 'Base camp, dawn'); await wait(RM ? 1.4 : 3.6); fd.style.transition = ''; fd.style.background = '';
+    // 2. behind him, low: he gets up, and climbs
+    const c2 = pdPeakAt(C.base, -7.6, 3.3, .6); pdShot([c2.x, c2.y, c2.z], [s0.x, s0.y + .8, s0.z]);
+    await pdTween(RM ? .05 : 1.3, k => lie(k)); lie(1);
+    await pdPeakWalk(P, run); if (PD.run !== run) return;
+    // 3. the halfway hut. He turns: over his shoulder, Bangalore across the water
+    const hp = put(C.hut, -1.6, 2.6, -1.6, 9), tw = C.tower, tl = Math.hypot(tw.x - hp.x, tw.z - hp.z), ux = (tw.x - hp.x) / tl, uz = (tw.z - hp.z) / tl;
+    L.o.rotation.y = pdYaw(ux, uz); pdPrFace(P.lg, L.o.rotation.y, true);
+    const o3 = [hp.x - ux * 1.2 - uz * .45, hp.y + 1.78, hp.z - uz * 1.2 + ux * .45]; pdShot(o3, [hp.x + ux * 90, hp.y - 14, hp.z + uz * 90]);
+    caption('The halfway hut', ''); await wait(RM ? 1.2 : 3);
+    // 4. close on him: he frowns at it
+    pdShot([hp.x + ux * 1.1 + uz * .35, hp.y + 1.6, hp.z + uz * 1.1 - ux * .35], eyeOf(hp));
+    L.head.rotation.z = -.08; await say('leo', 'Since when is there a sea?');
+    // 5. a long lens on the skyline: a red and white tower with its beam turning, and nothing where the hills should be
+    PD.fovK = tall ? .1 : .085; const tb = pdPeakBandAt(P, PD_PEAK.tu, .49); pdShot([hp.x + ux * .6, hp.y + 1.62, hp.z + uz * .6], [tb.x, tb.y, tb.z]);
+    await wait(RM ? 1 : 2.4); await say('leo', 'Where’s—'); await wait(RM ? .3 : .8); PD.fovK = 1;
+    // 6. high camp: his phone. A blue dot in the middle of blue water
+    const hc = put(C.high, 0, 2, 0, 9); L.arms[1].a.rotation.z = 1.25; L.head.rotation.z = -.35;
+    const ppos = [hc.x + Math.cos(L.o.rotation.y) * .34, hc.y + 1.22, hc.z - Math.sin(L.o.rotation.y) * .34];   // in front of him (the model faces +x)
+    C.phone.visible = true; C.phone.position.set(...ppos); C.phone.lookAt(hc.x, hc.y + 1.75, hc.z); C.phone.rotateX(-.25);
+    const fx = Math.cos(L.o.rotation.y), fz = -Math.sin(L.o.rotation.y), ov = [hc.x - fx * .1 - fz * .34, hc.y + 1.86, hc.z - fz * .1 + fx * .34];   // over his right shoulder
+    pdShot(ov, ppos, [ov[0] + (ppos[0] - ov[0]) * .62, ov[1] + (ppos[1] - ov[1]) * .62, ov[2] + (ppos[2] - ov[2]) * .62], ppos, 3);
+    caption('High camp', ''); await wait(RM ? 1 : 2.2); await say('leo', 'That’s not right.');
+    C.phone.visible = false; L.arms[1].a.rotation.z = .05; L.head.rotation.z = 0;
+    // 7. the last steps: from behind him, the flag comes into view
+    L.o.position.set(0, 0, 3.2); pdPrFace(P.lg, pdYaw(0, -1), true);
+    pdShot([.5, .9, 6.6], [0, 1.6, -2], [.3, 1.4, 5.4], [.6, 2.2, -1], RM ? 0 : 4.5);
+    if (!RM && !SKIP.on) await pdPrGo(P.lg, 0, -2.3, .85);
+    L.o.position.set(0, 0, -2.3);
     AU.theme('end');   // the theme, from the view on the summit through the end card
-    caption('The Far Range', 'The summit'); await wait(RM ? 1.6 : 4.4); fd.style.transition = ''; fd.style.background = '';
-    // from in front: him, the flag, and Bangalore's lights across the water behind
-    pdShot([.6, 1.5, -4.2], [0, 1.45, -1], [.5, 1.5, -3.8], [0, 1.5, -1], 5);
-    await wait(RM ? 1.2 : 3.4);
-    // wide and high: the whole of it ahead of him for the first time
-    pdShot([-6, 5, 8], [0, -80, -700], [-5, 4.5, 6.5], [0, -60, -700], 6);
-    await wait(RM ? 1.2 : 3.2);
-    // footsteps on the ridge. A man in a pale mask comes up it, unhurried, and stands beside him, looking out
-    R.e.o.visible = true; R.e.o.position.set(-2.5, 0, 2.6); pdPrFace(R, pdYaw(1, -1.4), true);
-    pdShot([2.8, 1.4, .8], [-2.6, 1.3, 2.2]);
-    AU.sfx('step', .6); setTimeout(() => AU.sfx('step', .5), 700); setTimeout(() => AU.sfx('step', .5), 1400);
-    await pdPrGo(R, -1.5, -.8, .9); pdPrFace(R, pdYaw(0, -1));
-    await wait(RM ? .4 : 1.2);
-    // both of them, side by side, from the front and below the lip: they look out past the camera
-    const lp = L.o.position, rp = R.e.o.position, mx = (lp.x + rp.x) / 2, mz = (lp.z + rp.z) / 2;
-    const two = () => pdShot([mx + .6, 1.35, mz - 3.6], [mx, 1.5, mz], [mx + .45, 1.38, mz - 3.3], [mx, 1.5, mz], 4);
-    const one = (q, sd) => pdShot([q.x + sd * .55, 1.62, q.z - 1.5], [q.x, 1.62, q.z], [q.x + sd * .5, 1.62, q.z - 1.35], [q.x, 1.62, q.z], 3);
-    two();
-    await say('ranger', 'Good view.');
-    one(lp, 1);
-    await say('leo', 'That isn’t there. Past Bangalore there’s just more country.');
-    one(rp, -1);
-    await say('ranger', 'Not past your Bangalore.');
-    L.head.rotation.y = .5;
-    one(lp, 1);
-    await say('leo', 'Who are you?');
-    one(rp, -1);
-    await wait(RM ? .6 : 1.4);
-    await say('ranger', 'They’re home. Asleep in their own beds.');
-    one(lp, 1);
-    await say('leo', 'The people on the island.');
-    two();
-    await say('ranger', 'They won’t remember you.');
-    // he turns the mask to him
-    pdPrFace(R, pdYaw(lp.x - rp.x, lp.z - rp.z)); await wait(RM ? .3 : .9);
-    const hd = pdWp(R.e.head), fz = tall ? 1.6 : 1.15, dx = lp.x - rp.x, dz = lp.z - rp.z, dl = Math.hypot(dx, dz);
-    pdShot([hd[0] + dx / dl * fz, hd[1] - .05, hd[2] + dz / dl * fz], hd, [hd[0] + dx / dl * fz * .85, hd[1] - .04, hd[2] + dz / dl * fz * .85], hd, 3);
+    caption('The Far Range', 'The summit'); await wait(RM ? .8 : 1.6);
+    // 8. over his shoulder: the patchwork far below, and all the way out
+    if (tall) pdShot([.45, 1.9, -1.1], [0, -90, -900], [.35, 1.85, -1.6], [0, -80, -900], 6); else pdShot([.35, 2.1, 0], [0, -150, -900], [.25, 2.0, -.7], [0, -140, -900], 6);
+    await wait(RM ? 1.4 : 3.4); await say('leo', 'That isn’t there.');
+    // 9. close on him; the wind drops to nothing. Then a click, right behind him
+    pdShot([.55, 1.62, -3.4], [0, 1.6, -2.3], [.5, 1.62, -3.25], [0, 1.6, -2.3], 3); P.wind = 0;
+    await wait(RM ? 1.2 : 2.6); AU.sfx('click', .7); await wait(RM ? .3 : .8);
+    // 10. the reverse: a man in a pale mask, a step behind him. No footsteps, no snow on his coat; his hand on the sidearm
+    R.e.o.visible = true; R.e.o.position.set(0, 0, -1.3); pdPrFace(R, pdYaw(0, -1), true); R.e.arms[0].a.rotation.z = -.12;
+    L.o.rotation.y = pdYaw(0, 1); pdPrFace(P.lg, L.o.rotation.y, true);
+    pdShot([1.05, 1.78, -3.3], [-.1, 1.66, -1.3], [.95, 1.76, -3.15], [-.1, 1.66, -1.3], 3);
+    await say('ranger', 'It always has been.');
+    pdShot([-.45, 1.66, -1.15], [0, 1.6, -2.3]); await say('leo', 'Who are you?');
+    // no answer. He steps forward, and Leo steps back, his heel at the edge
+    pdShot([1.9, 1.2, -2.0], [0, 1.2, -2.0]);
     await wait(RM ? .4 : 1.1);
-    await say('ranger', 'I will.');
+    if (RM || SKIP.on) { R.e.o.position.z = -1.7; L.o.position.z = -3.35; } else { await Promise.all([pdPrGo(R, 0, -1.7, .7), pdTween(.7, k => { L.o.position.z = -2.3 - k * 1.05; })]); pdPrFace(R, pdYaw(0, -1)); }
+    L.o.rotation.y = pdYaw(0, 1); pdPeakCrumble(P, new R3.T3.Vector3(0, 0, -3.65)); await wait(RM ? .4 : 1.2);
+    // 12. close on the mask, and on him
+    const rp = R.e.o.position, lp = L.o.position;
+    const one = (q, sd, h) => pdShot([q.x + sd * .5, h, q.z + (q === lp ? 1.2 : -1.2)], [q.x, h, q.z], [q.x + sd * .45, h, q.z + (q === lp ? 1.05 : -1.05)], [q.x, h, q.z], 3);
+    one(rp, -1, 1.72); await say('ranger', 'You flew home.');
+    one(lp, 1, 1.6); await say('leo', 'I landed.');
+    one(rp, -1, 1.72); await say('ranger', 'Not where you took off.');
+    one(lp, 1, 1.6); await say('leo', 'There’s no sea in Bangalore.');
+    one(rp, -1, 1.72); await say('ranger', 'Not in yours.');
+    one(lp, 1, 1.6); await say('leo', 'Then where is mine?');
+    // he looks up, past Leo, at the sky
+    one(rp, -1, 1.72); R.e.head.rotation.z = .32; await wait(RM ? .4 : 1);
+    await say('ranger', 'Close.'); await wait(RM ? .3 : .9); await say('ranger', 'Closer every day.'); R.e.head.rotation.z = 0;
+    one(lp, 1, 1.6); await say('leo', 'Send me back.');
+    // 13. two fingers up; a diagram opens in the air between them, and the flag stops mid-flap
+    pdShot([2.2, 1.5, -2.4], [0, 1.45, -2.4]); R.e.arms[1].a.rotation.z = 1.3; await wait(RM ? .3 : .7);
+    const D = C.diag; D.visible = true; D.position.set(0, 1.5, -2.45); D.rotation.set(0, Math.PI / 2, 0); P.frz = true; AU.voice(330, 1.6, 'sine', .03, 495);
+    await pdTween(RM ? .05 : 1, k => { D.scale.setScalar(Math.max(.01, k)); D.rotation.z = (1 - k) * 2; });
+    await say('ranger', 'Get some sleep, Leo.');
+    // 14. it folds in on itself, and he's gone. The flag moves again; Leo, alone, with all of it ahead
+    await pdTween(RM ? .05 : .6, k => { D.scale.set(Math.max(.01, 1 - k), 1 - k * .7, 1); D.rotation.z = k * 3; });
+    D.visible = false; R.e.o.visible = false; R.e.arms[1].a.rotation.z = 0; R.e.arms[0].a.rotation.z = 0; P.frz = false; AU.sfx('whoosh', .4);
+    pdShot([3.2, 2.2, .8], [0, 1.2, -2.6], [3.6, 2.6, 1.6], [0, 1.0, -3], 4);
+    await wait(RM ? 1.2 : 3.2);
     hideDlg();
   });
   // cut to black
   fd.style.transition = 'none'; fd.style.background = ''; fd.classList.add('on'); void fd.offsetWidth; fd.style.transition = '';
-  PD.sc = null; pdPeakDrop();
+  PD.sc = null; PD.fovK = 1; P.wind = 0; pdPeakDrop();
   if (PD.run !== run) return;
   await wait(1.6);
   await pdEnding(run);
@@ -5534,6 +6175,28 @@ function pdWkFig(mat) {
   }
   return F;
 }
+// the gear Wukong takes on in his giant form, from the novel: the phoenix-feather cap, the golden chain mail and the
+// cloud-stepping boots, on a pdWkFig figure F
+function pdWkGear(F) {
+  const T = R3.T3, R = {};
+  const goldM = pdMat('MeshStandardMaterial', { color: 0xe8b930, roughness: .3, metalness: .75, emissive: 0x2a1a00 });
+  const mailT = pdTex(128, 128, (g, w, h) => { g.fillStyle = '#b88a1c'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 10) for (let x = (y / 10 % 2) * 6; x < w; x += 12) { g.fillStyle = '#f2cf5a'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI); g.fill(); g.strokeStyle = '#7a5a10'; g.lineWidth = 1; g.stroke(); } }, true);
+  mailT.repeat.set(3, 2); const mailM = pdMat('MeshStandardMaterial', { map: mailT, roughness: .35, metalness: .7, emissive: 0x241600 });
+  R.mail = new T.Mesh(new T.SphereGeometry(.275, 18, 12, 0, Math.PI * 2, .35, 2.3), mailM); F.body.add(R.mail);
+  R.cap = new T.Group(); F.hg.add(R.cap); R.cap.position.y = .1;
+  const dome = new T.Mesh(new T.SphereGeometry(.355, 18, 10, 0, Math.PI * 2, 0, 1.25), goldM); R.cap.add(dome);
+  const band = new T.Mesh(new T.TorusGeometry(.33, .045, 8, 32), goldM); band.rotation.x = Math.PI / 2; band.position.y = .08; R.cap.add(band);
+  const plumeM = pdMat('MeshStandardMaterial', { color: 0xc23a2a, roughness: .6, emissive: 0x2a0600 }), tipM = pdMat('MeshStandardMaterial', { color: 0xf2c84a, roughness: .4, emissive: 0x3a2400 });
+  R.plumes = [-1, 1].map(s => { const g = new T.Group(); g.position.set(s * .12, .3, .1); R.cap.add(g);
+    const pts = [0, 1, 2, 3, 4, 5].map(k => new T.Vector3(s * k * .05, k * .16 - k * k * .012, -k * k * .028));
+    const crv = new T.CatmullRomCurve3(pts); g.add(new T.Mesh(new T.TubeGeometry(crv, 20, .03, 6), plumeM));
+    const tip = new T.Mesh(new T.SphereGeometry(.05, 8, 6), tipM); tip.position.copy(pts[5]); g.add(tip); return g; });
+  R.boots = F.legs.map((L, i) => { const g = new T.Group(); const b = new T.Mesh(new T.BoxGeometry(.24, .2, .34), pdMat('MeshStandardMaterial', { color: 0x1d1a20, roughness: .6 })); g.add(b);
+    const tr = new T.Mesh(new T.BoxGeometry(.26, .05, .36), goldM); tr.position.y = .1; g.add(tr);
+    [[-.06, .17], [.07, .19], [0, .24]].forEach(([x, z]) => { const c = new T.Mesh(new T.SphereGeometry(.06, 8, 6), pdMat('MeshStandardMaterial', { color: 0xf4f4f8, roughness: .9 })); c.position.set(x, -.06, z); g.add(c); });
+    F.feet[i].add(g); g.scale.set(1 / 1, 1 / .7, 1 / 1.4); return g; });
+  return R;
+}
 function pdWkFigPose(F, g) {
   const i = Math.min(1, Math.floor(g)), f = Math.min(1, g - i), A = PD_WKG[i], B = PD_WKG[i + 1], q = {}; for (const k in A) q[k] = A[k] + (B[k] - A[k]) * f;
   const ry = .26 * q.by, hip = q.leg, neck = hip + ry * 1.8, hc = neck + .34 * q.hs * .82;
@@ -5602,22 +6265,7 @@ function pdPostCell() {
   const shell = (par, geo) => { const m = new T.Mesh(geo, furM); par.add(m); return m; };
   C.shells = [shell(F.body, new T.SphereGeometry(.268, 16, 12)), ...F.legs.map(L => shell(L.m, new T.CylinderGeometry(.091, .081, 1.01, 10))), ...F.arms.map(L => shell(L.m, new T.CylinderGeometry(.076, .066, 1.01, 10)))];
   // the gear, from the novel: the phoenix-feather cap, the golden chain mail, the cloud-stepping boots
-  const goldM = pdMat('MeshStandardMaterial', { color: 0xe8b930, roughness: .3, metalness: .75, emissive: 0x2a1a00 });
-  const mailT = pdTex(128, 128, (g, w, h) => { g.fillStyle = '#b88a1c'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 10) for (let x = (y / 10 % 2) * 6; x < w; x += 12) { g.fillStyle = '#f2cf5a'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI); g.fill(); g.strokeStyle = '#7a5a10'; g.lineWidth = 1; g.stroke(); } }, true);
-  mailT.repeat.set(3, 2); const mailM = pdMat('MeshStandardMaterial', { map: mailT, roughness: .35, metalness: .7, emissive: 0x241600 });
-  C.mail = new T.Mesh(new T.SphereGeometry(.275, 18, 12, 0, Math.PI * 2, .35, 2.3), mailM); F.body.add(C.mail);
-  C.cap = new T.Group(); F.hg.add(C.cap); C.cap.position.y = .1;
-  const dome = new T.Mesh(new T.SphereGeometry(.355, 18, 10, 0, Math.PI * 2, 0, 1.25), goldM); C.cap.add(dome);
-  const band = new T.Mesh(new T.TorusGeometry(.33, .045, 8, 32), goldM); band.rotation.x = Math.PI / 2; band.position.y = .08; C.cap.add(band);
-  const plumeM = pdMat('MeshStandardMaterial', { color: 0xc23a2a, roughness: .6, emissive: 0x2a0600 }), tipM = pdMat('MeshStandardMaterial', { color: 0xf2c84a, roughness: .4, emissive: 0x3a2400 });
-  C.plumes = [-1, 1].map(s => { const g = new T.Group(); g.position.set(s * .12, .3, .1); C.cap.add(g);
-    const pts = [0, 1, 2, 3, 4, 5].map(k => new T.Vector3(s * k * .05, k * .16 - k * k * .012, -k * k * .028));
-    const crv = new T.CatmullRomCurve3(pts); g.add(new T.Mesh(new T.TubeGeometry(crv, 20, .03, 6), plumeM));
-    const tip = new T.Mesh(new T.SphereGeometry(.05, 8, 6), tipM); tip.position.copy(pts[5]); g.add(tip); return g; });
-  C.boots = F.legs.map((L, i) => { const g = new T.Group(); const b = new T.Mesh(new T.BoxGeometry(.24, .2, .34), pdMat('MeshStandardMaterial', { color: 0x1d1a20, roughness: .6 })); g.add(b);
-    const tr = new T.Mesh(new T.BoxGeometry(.26, .05, .36), goldM); tr.position.y = .1; g.add(tr);
-    [[-.06, .17], [.07, .19], [0, .24]].forEach(([x, z]) => { const c = new T.Mesh(new T.SphereGeometry(.06, 8, 6), pdMat('MeshStandardMaterial', { color: 0xf4f4f8, roughness: .9 })); c.position.set(x, -.06, z); g.add(c); });
-    F.feet[i].add(g); g.scale.set(1 / 1, 1 / .7, 1 / 1.4); return g; });
+  Object.assign(C, pdWkGear(F));
   // three agents behind the glass
   for (let k = 0; k < 3; k++) { const e = pdPerson(LOOK.agent, 1.84, sc); pdRegDress(e); const x = (k - 1) * 1.7, z = Dp + 1.8 + (k % 2) * .4; e.o.position.set(x, 0, z); e.o.rotation.y = pdYaw(-x * .15, -1); C.ag.push({ e, x, z }); }
   pdPostCellSet(C, 0); return C;

@@ -24,14 +24,14 @@ const LOOK = {
   // the men who stand behind the boss: big, quiet, sunglasses indoors
   heavyset: { name: 'Big man', skin: '#9a6644', hair: '#141414', top: '#16161a', top2: '#101013', legs: '#121215', bald: true, shades: true, scale: 1.22, col: '#ff5a5a' },
   hamid: { name: 'Hamid', skin: '#a8714b', hair: '#1a1410', top: '#c9b99a', top2: '#b5a585', legs: '#5a4b3a', beard: true, scarf: '#8a3b2a', col: '#f0a060' },
-  // Rayan's character from rayanupadhyay.com: a blocky figure built from Rayan's photo. No name, ever
+  // the boss: a blocky figure, built from a 64x64 skin. No name, ever
   boss: { name: "Rayan's character", blocky: true, skin: '#a8735f', hair: '#2a2527', top: '#7e534b', top2: '#977666', legs: '#7b3c30', shoe: '#591816', col: '#ffd36a' },
   // the same figure dressed for the back room in Karama: clothes hung over the skin, no cape (Part 1 only)
   bossDark: { name: 'The man at the table', blocky: true, dressed: true, skin: '#a8735f', hair: '#2a2527', top: '#1d1a19', top2: '#1d1a19', legs: '#7b3c30', shoe: '#591816', col: '#ffd36a' },
   n: { name: 'N', skin: '#b5835c', hair: '#141010', top: '#333', legs: '#222', col: '#c9b8ff' }
 };
 
-// Rayan's character's skin (64x64) and cape (10x16), as pixel data: six hex digits a pixel, row by row; ff00ff is see-through
+// the blocky figure's skin (64x64) and cape (10x16), as pixel data: six hex digits a pixel, row by row; ff00ff is see-through
 const SKIN64 = [
   'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff95876880756a716c6e4e4d535d585f3631374d474f68594da96c4eab6a54b06e57a4634d985f4790573b8a51398a584aff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',
   'ff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff96896b746a606a65684e4d525b555c39343a4a434b65564ba96c4ead6b55b06f58a4644d99604891583c8b51398a584aff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ffff00ff',

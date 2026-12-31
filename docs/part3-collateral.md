@@ -22,7 +22,7 @@ and the masked man who wants it to end because he thinks the ending is a kindnes
   - **The long sleep is how he spares people** before the end reaches them: they go to sleep in their own beds and
     don't wake for it.
   - **He never explains this in a monologue.** The player pieces it together from what they see. In Past Due he's
-    at Asha's bedside ("Let them sleep."); on the summit he says "They're home. Asleep in their own beds." Here Asha
+    at Asha's bedside ("Let them sleep."); on the summit he tells Leo "Get some sleep, Leo." Here Asha
     knows what his mercy is, and in the war the people he puts to sleep are spared the shelling. His lines stay
     short.
 - **The Registry is on his side.** During the war it helps him channel his magic to speed up the incursion. Its look

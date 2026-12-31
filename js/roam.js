@@ -1,6 +1,6 @@
 'use strict';
 /* Paid in Full: free roam. Fist fights (with the ones you're meant to lose), side quests with cash,
-   and postcards: small things around Dubai that point back to rayanupadhyay.com. */
+   and postcards: small things around Dubai that point back to the website. */
 
 /* ---------- people ---------- */
 Object.assign(LOOK, {
@@ -168,7 +168,7 @@ function roamPlaces(L) {
     cards: [W(12, 20), W(40, 14), W(68, 30), W(96, 20), W(122, 48), W(52, 64), W(14, 70), W(100, 66)]
   };
 }
-// postcards: each one points back at something on rayanupadhyay.com
+// postcards: each one points back at something on the website
 const CARDS_ROAM = [
   ['A Mandarin poster', 'LEARN CHINESE BY ITS 214 RADICALS · mandalink.org. Someone has drawn the radical for "water" in the corner: 水.'],
   ['A farmers\' newsletter', 'AgriBridge: nearby markets, government schemes and credit, for farmers, in their own language.'],

@@ -59,7 +59,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   const before = await state(), seenBefore = await ev(() => JSON.stringify(store.get('pd-scenes', [])));
   await press('[data-act="pdscenes"]'); await p.waitForTimeout(400); await shot('2all');
   const only = (process.env.SCENES || '').split(',').filter(Boolean);
-  const watch = new Set(['pro-title', 'c2-still', 'c4-between', 'c5-down']);
+  const watch = new Set(['pro-title', 'c2-still', 'c4-arm', 'c5-down']);
   const res = [];
   for (const id of only.length ? only : ids) {
     const t0 = Date.now();
