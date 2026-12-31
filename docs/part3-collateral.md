@@ -12,7 +12,8 @@ and the masked man who wants it to end because he thinks the ending is a kindnes
 
 ## Canon
 ### Ranger
-- **He's the villain.** He's the masked magician-scientist from Past Due, with the long dark coat, the brass
+- **He's the villain.** He's the masked magician-scientist from Past Due, from the powered town in the patchwork of
+  the site's world, with the long dark coat, the brass
   instruments, the smooth pale mask with one thin line of gold, and spells drawn as glowing diagrams in the air.
 - **His real name is Soham.** It's shown in Act 3, when his mask is knocked off. Until that moment neither his face nor
   his name appears anywhere a player can see, in this game or the ones before it.
@@ -28,8 +29,11 @@ and the masked man who wants it to end because he thinks the ending is a kindnes
   stays the same: cold, polite, stamps and paper, seams of white light.
 
 ### The two Earths that are left
-- **The Gifted's Earth:** the world of rayanupadhyay.com, with Hollowmere. Its Bangalore is the one from Past Due.
-- **Leo's own Earth, with Dubai.** It's Ranger's Earth too: he was born there.
+- **Ranger's world, the Gifted's Earth:** the made-up world of rayanupadhyay.com. Hollowmere, the patchwork beyond the
+  Far Range, and the Bangalore Leo is stranded in during Past Due are all on it. Ranger is from here, and the Registry
+  belongs to it.
+- **Leo's own Earth, with Dubai:** the realistic world, Leo's real home, the Dubai of Paid in Full. The Dubai military
+  is from here.
 
 ### The Gifted
 They're original people with no team name, and every one of them matters to the story.
@@ -68,24 +72,40 @@ its words.
 
 ## The acts
 ### Act 1: The cannons (you play Leo)
-- **Opening.** The two Earths hang almost touching, as at the end of Past Due. They try to destroy each other with giant
-  cannons: one battery on the Gifted's Earth, one in the desert outside Dubai. The first shot from each side lands
-  before the title.
-- **The Gifted's Earth.** Leo stops the cannon there. Oru's walls, Senna's light and Hale's warnings are the help; the
-  Gifted first meet him as a stranger who came in by the cleft.
+- **Opening.** The two Earths hang almost touching, as Vox saw them from Dubai after Past Due's credits. They try to
+  destroy each other with giant cannons: one battery on the Gifted's Earth, one in the desert outside Dubai. The first
+  shot from each side lands before the title.
+- **The Gifted's Earth.** Leo is still on Ranger's world, where Past Due left him. The Gifted first meet him as a
+  stranger who came in by the cleft; Hale hears both batteries.
 - **Leo's own Earth.** Leo crosses and stops the Dubai cannon, against Idris's men and Farah's guns. Al-Rashid is
   seen, never fought.
-- **The fall.** A cannon blast wounds his head. He falls and is left for dead. Cut to black.
+- **Back across, and the fall.** Leo crosses back in time to stop the Gifted's battery, with Oru's walls, Senna's light
+  and Hale's warnings as the help. It fires as he stops it, and the blast wounds his head. He falls and is left for
+  dead. Cut to black.
 
-### Act 2: Wukong (you play Wukong, then Wukong and Vox)
-- Wukong breaks out of his Registry cell. Past Due's scene after the credits planted it: the fillet cracks, the staff
-  grows.
-- He finds Vox, who woke in the broken Dubai after Past Due's credits.
-- Together they find Leo, and Wukong heals the head wound with magic: his hand on Leo's head, gold light, a long
-  breath, nothing said.
-- All three cross to Leo's Earth, where Ranger is.
+### Act 2: Saving Vox (you play Wukong, then Leo with Wukong)
+Wukong is already free: he broke out of the Registry's cell at the end of Past Due, so he doesn't break out again. He
+comes back in his big mutated form, the giant form he took in that cell (the phoenix-feather cap, the golden chain mail,
+the cloud-stepping boots, two and a half to three times Leo's height).
+- **Finding Leo.** You play Wukong on the Gifted's Earth after the cannon blast, searching the smoke round the battery.
+  He finds Leo and heals the head wound with magic: his hand on Leo's head, gold light, a long breath, nothing said.
+  The first thing Leo asks about is Vox.
+- **Across to Dubai.** Wukong opens the way and the two of them cross to Paid in Full's Dubai, where Vox has been since
+  Past Due's scene after the credits. It's the first game's city, at night, under the war.
+- **What Vox needs saving from.** Two things, one on top of the other:
+  - **Dubai under the war.** The Gifted's battery has been shelling the city, and Captain Idris's men are rounding up
+    anything that came from the other side. They took Vox on the creek, a blocky figure from the world in the sky, as
+    proof the enemy is already in the city, and hold him at the cannon programme's yard by the water. Dr. Leila Mansour
+    is studying him, which is where her proof in Act 4 starts. You play Leo, with Wukong, through Deira and the
+    creek at night under the shelling to get him out.
+  - **The other Earth closing in.** As the two Earths close, Ranger's world pulls back what belongs to it, and Vox is
+    from there. On the way out of the city the pull gets him: his feet leave the quay and a few of his blocks lift
+    off his arm before Wukong catches him and holds him down. It passes, for now. Nobody says what it means; it's the
+    first sign of what happens to him in Act 3.
+- **With Vox back,** the three cross to Ranger's world to stop him. Act 3 happens there.
 
 ### Act 3: The mask (you play Leo, with Wukong and Vox)
+In Ranger's world, the site's.
 - **The incursion speeds up.** With the cannons gone, Ranger speeds up the incursion, with the Registry channelling his
   magic through its seams. The three try to stop him, and fail.
 - **Vox comes apart.** This breaks the old rule that Vox is never hurt, on purpose, and his loss stands at the end of
@@ -176,7 +196,7 @@ Act 7.
 | Chapter | Checkpoints |
 |---|---|
 | 1 The cannons (`c1`) | The battery on the Gifted's Earth, the crossing, the desert battery, the fall |
-| 2 Wukong (`c2`) | The cell, the broken Dubai with Vox, finding Leo, the crossing |
+| 2 Saving Vox (`c2`) | Finding Leo, the crossing to Dubai, the creek, the yard, out of the city, the crossing to Ranger's world |
 | 3 The mask (`c3`) | The seams, Vox, the arm, the mask |
 | 4 The war (`c4`) | One checkpoint per playable stretch, named after where it happens, plus one at each named death |
 | 5 The theme (`c5`) | The staff |
@@ -206,12 +226,11 @@ Act 7.
 - A scenes test replays every scene and checks the save is unchanged.
 
 ## Joining it to Past Due (for Rayan to confirm)
-- **The agents.** Past Due's agents were ordinary people from Ranger's town, under his control, who woke as
-  themselves. With Ranger born on Leo's Earth, his "town" in Past Due is read as the people he'd taken into the long
-  sleep. Their bodies slept at home while the Registry used them, which is why they woke "at home".
-- **Vox in the broken Dubai.** He's found there in Act 2, which pays off Past Due's scene after the credits.
+- **The agents.** Past Due's agents were ordinary people from Ranger's powered town in the patchwork, under his
+  control, who woke as themselves, at home.
+- **Vox in Dubai.** He's saved there in Act 2, which pays off Past Due's scene after the credits.
 - **The undelivered text to Noor**, and Paid in Full's Dubai stamp that fades. Leo was on the other Earth all along.
-  Act 1's crossing to his own Earth is where these can pay off: Noor's phone, the stamp.
+  Act 1's crossing to his own Earth, and Act 2's night in Dubai, are where these can pay off: Noor's phone, the stamp.
 
 ## Status
 | Part | Status |
@@ -219,7 +238,7 @@ Act 7.
 | Story plan | Done (this file) |
 | Engine, characters and the switching | To build first |
 | 1 The cannons | To build |
-| 2 Wukong | To build |
+| 2 Saving Vox | To build |
 | 3 The mask | To build |
 | 4 The war | To build |
 | 5 The theme, 6 The end, 7 After | To build |

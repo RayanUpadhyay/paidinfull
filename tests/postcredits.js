@@ -1,8 +1,8 @@
 const { chromium } = require('playwright');
-// Past Due's scene after the credits: Vox in the broken Dubai. (The Registry cell is part of the ending now:
+// Past Due's scene after the credits: Vox wakes in Paid in Full's Dubai and sees the other world in the sky. (The Registry cell is part of the ending now:
 // tests/ending.js.) Run with the game served locally, then: node tests/postcredits.js [screenshot-dir] [phone|reduce]
-// Plays it to the end (a screenshot at each beat of the pull-back), checks that Vox, the island, the Spire and the two Earths are all
-// in frame at the end of the pull-back, then plays it again and skips it.
+// Plays it to the end (a screenshot at each beat), checks that Vox and the other world are both in frame at the end,
+// then plays it again and skips it.
 const BASE = process.env.BASE || 'http://localhost:8000';
 (async () => {
   const out = process.argv[2] || '.', mode = process.argv[3] || '', phone = mode === 'phone';
@@ -28,21 +28,22 @@ const BASE = process.env.BASE || 'http://localhost:8000';
   await start();
   await until(() => PD.post && PD.post.id === 1 && PD.where === 'post', 120000);
   await p.waitForTimeout(mode === 'reduce' ? 900 : 2200); await shot('1wake');
-  await until(() => !document.getElementById('dlg').classList.contains('hide') && /Leo/.test(document.getElementById('dlgT').textContent), 60000);
-  await p.waitForTimeout(600); await shot('1leo');
   const seen = new Set();
-  for (const bt of ['street', 'city', 'island', 'end']) {
-    await until(b => PD.post && (PD.post.beat === b || PD.post.held), 90000, true, bt);
+  for (const bt of ['up', 'wide', 'sky', 'end']) {
+    await until(b => PD.post && (PD.post.beat === b || PD.post.held), 90000, false, bt);   // (nothing to advance before the last shot)
     if (await ev(b => PD.post.beat === b, bt)) { await shot('1' + bt); seen.add(bt); }
   }
   await until(() => PD.post && PD.post.held, 60000);
   const fr = await ev(() => pdPostFrame());
-  console.log('end of the pull-back', JSON.stringify(fr));
+  console.log('the last shot', JSON.stringify(fr));
   await shot('1end');
-  const inF = v => v && Math.abs(v[0]) < 1 && Math.abs(v[1]) < 1 && v[2] < 1;
-  for (const k of ['vox', 'isl', 'spire', 'earthA', 'earthB']) if (!inF(fr[k])) errs.push('FRAME ' + k + ' is out of frame at the end of the pull-back ' + JSON.stringify(fr[k]));
-  for (const bt of ['street', 'city', 'island', 'end']) if (!seen.has(bt)) errs.push('BEAT no screenshot of ' + bt);
-  await until(() => PD.post && PD.post.done1, 60000);
+  // the one line, over the last shot
+  await until(() => !document.getElementById('dlg').classList.contains('hide') && /Leo/.test(document.getElementById('dlgT').textContent), 60000);
+  await p.waitForTimeout(600); await shot('1leo');
+  const inF = v => v && Math.abs(v[0]) < 1 && Math.abs(v[1]) < 1 && v[2] <= 1;   // (z rounds to 1 for the world, thousands of units off)
+  for (const k of ['vox', 'world']) if (!inF(fr[k])) errs.push('FRAME ' + k + ' is out of frame in the last shot ' + JSON.stringify(fr[k]));
+  for (const bt of ['up', 'wide', 'sky', 'end']) if (!seen.has(bt)) errs.push('BEAT no screenshot of ' + bt);
+  await until(() => PD.post && PD.post.done1, 60000, true);
   // a cut to black
   if (!(await ev(() => document.getElementById('fade').classList.contains('on')))) errs.push('BLACK scene 1 doesn\'t end on black');
   await until(() => PIF.G.mode === 'menu', 60000);
