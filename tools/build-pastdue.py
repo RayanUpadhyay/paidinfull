@@ -82,6 +82,7 @@ MENU = '''<div id="menu" class="hide">
     <button class="mbtn" data-act="pdscenes">Scenes</button>
   </div>
   <div class="mrow"><button class="mbtn" data-act="story">Story</button><button class="mbtn" data-act="controls">Controls</button><button class="mbtn" data-act="settings">Settings</button><button class="mbtn" data-act="install">Install</button></div>
+  <div class="foot">Set in the world of rayanupadhyay.com</div>
 </div>
 '''
 sub(r'<div id="menu" class="hide">.*?\n</div>\n', MENU, re.S)

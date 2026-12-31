@@ -39,7 +39,8 @@ if PD:
     for a2, b2 in [('Rayan Upadhyay and Sankar Balasubramanian', 'the two authors'), ('"Rayan\'s character"', '"the boss"'),
                    (' rayanupadhyay.com\'],', '\'],'), ("'https://rayanupadhyay.com/downloads/paid-in-full-1.0.apk'", "''")]:
         html = html.replace(a2, b2)
-    left = sorted(set(m.group(0) for m in re.finditer(r'.{0,40}rayan.{0,40}', html, flags=re.I)))
+    # the menu's footer credit is the one place the site's name is allowed
+    left = sorted(set(m.group(0) for m in re.finditer(r'.{0,40}rayan.{0,40}', html.replace('Set in the world of rayanupadhyay.com', ''), flags=re.I)))
     assert not left, 'a real name left in Past Due: ' + ' | '.join(left[:5])
 else:
     # the one mention of the sequel allowed is the title card at the end of the scene after the credits
