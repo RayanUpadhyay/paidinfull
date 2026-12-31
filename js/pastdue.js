@@ -1235,7 +1235,7 @@ function pdStep(dt) {
   if (PD.where === 'peak') pdPeakStep(dt);
   if (PD.where === 'hq') pdHqStep(dt);
   if (PD.where === 'dxb') pdDubaiStep(dt);
-  if (PD.where === 'post') { pdPostDxbStep(dt); pdPostCellStep(dt); }
+  if (PD.where === 'post') { pdPostDxbStep(dt); pdPostCellStep(dt); if (PD.dxb) pdDubaiStep(dt); }
   pdTalkStep(dt); pdMarkStep();
   if (PD.sg && PD.sg.on) pdSgStep(dt); else pdMove(dt);
   if (PD.shot) PD.shot.t += dt;
@@ -1458,7 +1458,7 @@ function pdDubaiBuild() {
   return PD.dxb = { sc, L };
 }
 function pdDubaiStep(dt) {
-  const D = PD.dxb; if (!D || PD.where !== 'dxb') return;
+  const D = PD.dxb; if (!D || (PD.where !== 'dxb' && PD.where !== 'post')) return;
   // what Part 1's own frame does for the scenery: ground under the camera, the sky round it, lamps nearby, the water
   const c = PD.cam; R3.cam.position.copy(c.position); R3.cam.quaternion.copy(c.quaternion);
   try { R3.updateGround(D.L); R3.poolStep(dt); } catch (e) { /* the far ground still shows */ }
@@ -1466,6 +1466,8 @@ function pdDubaiStep(dt) {
   // the whole city in view, whatever the graphics setting: it's one shot
   let q = 1; try { q = [.55, .8, 1][R3.quality().lvl]; } catch (e) { /* full distance */ }
   const far = Math.max(1900, R3.pal.far * q); D.sc.fog.near = 900; D.sc.fog.far = far; c.near = 1.2; c.far = far + 400;
+  // after the credits: close on Vox, and the other world far up in the sky (inside the sky's sphere)
+  if (PD.post && PD.post.dxb) { c.near = PD.post.near || .3; c.far = R3.skyR * 1.05; }
   const ss = Math.min(1, c.far * .9 / R3.skyR); R3.sky.scale.setScalar(ss); R3.stars.scale.setScalar(ss); R3.sky.position.copy(c.position); R3.stars.position.copy(c.position);
   const k = R3.rnd.domElement.height / (2 * Math.tan(c.fov / 2 * Math.PI / 180)); D.sc.traverse(o => { if (o.isPoints && o.material.uniforms && o.material.uniforms.uScale) o.material.uniforms.uScale.value = k; });
 }
@@ -5340,209 +5342,135 @@ async function pdEnding(run) {
 
 /* ---------- after the credits ----------
    One short scene after the end card, with its own Skip, ending on a cut to black.
-   1. Vox wakes on cracked stone in red light. One slow pull-back shows where he is: a Dubai pulled apart (the creek dry
-      and floating in drops, the abras turning in the air, Deira's streets snapped into chunks, the Spire bent), the
-      whole city a torn island drifting in black space with rubble going round it. It's another universe's Dubai, one
-      of the worlds Ranger closed (Leo's Dubai is untouched). At the end of the pull-back, far past it, the last two
-      Earths hang almost touching: Leo's, and the patchwork one. Paid in Full 3 is where they meet.
-   The holding cell (Wukong breaking out of the Registry's cell) used to be the second; it's part of the ending now.
+   1. Vox wakes on the quay of Deira Creek at night: Paid in Full's own Dubai, the same city as the first game, built
+      from its own map (buildCity, as the prologue's shot is). Leo's real home, the realistic world, quiet and lit.
+      He gets up, looks round, then up: the site's world (Ranger's, the patchwork round its one ordinary Bangalore,
+      the water and the mountains round that) is huge in the sky, and coming closer. One line ("…Leo?"), then black.
+   The holding cell (Wukong breaking out of the Registry's cell) is part of the ending (2. below).
    2. (in the ending) Wukong in a Registry holding cell. From the novel: the golden fillet cracks, his fiery golden eyes burn, the staff
       grows on its own and pushes at the walls, and the phoenix-feather cap, the golden chain mail and the
       cloud-stepping boots form on him as he grows from the chibi figure into his giant form. Shown by silhouette, light
       and sound: his shadow on the wall, white light through his fur, the restraints bending, the lights, the agents.
-   Both are built here from boxes and canvases in scenes of their own (cheap: a few hundred instances at most) and
-   dropped afterwards. Reduced motion: a few still beats each, with no pull-back, flicker or shaking. */
-const PD_POST = { dur: 11, d0: 3.2, isl: [0, 0, -120], earths: [-150, 980, -2850], ts: 1 };
+   Reduced motion: still beats, with no camera moves, no growth and no shaking. */
+// where Vox wakes (Part 1's map units, 8 to a metre: the north quay of the creek), and where the other world hangs:
+// low in the east, at the end of the creek where it runs out past the city to the sea, the lit banks either side
+const PD_POST = { dur: 11, ts: 1, at: [2820, 1432], world: [6500, 2150, 1520], wr: 1700 };
 // the scenes' own clock: the tests stretch it (ts) so a slow software renderer can take its screenshots mid-move
 const pdPw = d => wait(d * PD_POST.ts), pdPt = (d, f) => pdTween(d * PD_POST.ts, f);
-// a seeded random, so the broken city is the same every time
+// a seeded random, so a drawn thing is the same every time
 function pdPostRnd(s) { let x = s; return () => (x = (x * 16807) % 2147483647) / 2147483647; }
 function pdPostDrop() {
   const P = PD.post; if (!P || !P.sc) return;
   P.sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (!m || (m.userData && m.userData.keep)) return; if (m.map) m.map.dispose(); m.dispose(); }); });
   P.sc = null;
 }
-function pdPostStars(sc, n, r) {
-  const T = R3.T3, pos = new Float32Array(n * 3), rn = pdPostRnd(11);
-  for (let i = 0; i < n; i++) { const u = rn() * 2 - 1, a = rn() * Math.PI * 2, s = Math.sqrt(1 - u * u); pos.set([Math.cos(a) * s * r, u * r, Math.sin(a) * s * r], i * 3); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
-  const m = new T.Points(g, new T.PointsMaterial({ color: 0xcfd6e6, size: 1.6, sizeAttenuation: false, depthWrite: false, fog: false })); m.frustumCulled = false; sc.add(m); return m;
-}
 
-// ---- 1. the broken Dubai ----
-function pdPostDxb() {
-  const T = R3.T3, sc = new T.Scene(), rn = pdPostRnd(7); sc.background = new T.Color(0x010103); sc.userData.tm = T.NoToneMapping; sc.userData.bloom = .3;
-  const D = { sc, drops: null, dd: [], abras: [], rub: null, rd: [], chunks: [], t: 0 };
-  sc.add(new T.HemisphereLight(0x6a3430, 0x0a0c16, .75));   // the shadows a little cool, so not everything is the same red
-  const key = new T.DirectionalLight(0xff4a32, 1.7); key.position.set(-260, 480, 620); sc.add(key);   // red, over everything
-  const rim = new T.DirectionalLight(0xd02018, 1.1); rim.position.set(300, 260, -2600); sc.add(rim);   // red behind, so his outline and the island's edge read against the dark
-  pdPostStars(sc, 1300, 7000);
-  const M = (c, o) => pdMat('MeshStandardMaterial', Object.assign({ color: c, roughness: .95, flatShading: true }, o || {}));
-  // canvases: cracked sandstone, a cracked road, Deira's facades, the dry creek bed, the Spire's glass
-  const cracks = (g, w, h, n, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; for (let k = 0; k < n; k++) { let x = rn() * w, y = rn() * h; g.beginPath(); g.moveTo(x, y); for (let s = 0; s < 6; s++) { x += (rn() - .5) * w * .3; y += (rn() - .5) * h * .3; g.lineTo(x, y); } g.stroke(); } };
-  const stoneT = pdTex(256, 256, (g, w, h) => { g.fillStyle = '#8c5c44'; g.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${rn() < .5 ? '40,20,14' : '200,150,110'},${.08 + rn() * .12})`; g.fillRect(rn() * w, rn() * h, 3, 3); } cracks(g, w, h, 9, 'rgba(18,8,6,.85)', 2); }, true);
-  const roadT = pdTex(128, 256, (g, w, h) => { g.fillStyle = '#2c2826'; g.fillRect(0, 0, w, h); for (let k = 0; k < 500; k++) { g.fillStyle = `rgba(255,255,255,${rn() * .05})`; g.fillRect(rn() * w, rn() * h, 2, 2); } g.fillStyle = '#b9a77a'; for (let y = 8; y < h; y += 48) g.fillRect(w / 2 - 3, y, 6, 26); cracks(g, w, h, 6, 'rgba(0,0,0,.9)', 2); });
-  const facT = pdTex(128, 128, (g, w, h) => { g.fillStyle = '#b79c7a'; g.fillRect(0, 0, w, h); for (let y = 6; y < h; y += 16) for (let x = 6; x < w; x += 14) { g.fillStyle = rn() < .12 ? '#0b0b0d' : '#2b2a2c'; g.fillRect(x, y, 8, 10); } cracks(g, w, h, 3, 'rgba(30,18,10,.7)', 1.5); });
-  const facT2 = pdTex(128, 128, (g, w, h) => { g.fillStyle = '#d8cbb4'; g.fillRect(0, 0, w, h); for (let y = 4; y < h; y += 12) { g.fillStyle = '#3a4048'; g.fillRect(0, y, w, 6); } cracks(g, w, h, 3, 'rgba(30,18,10,.7)', 1.5); });
-  const bedT = pdTex(256, 128, (g, w, h) => { g.fillStyle = '#5b4636'; g.fillRect(0, 0, w, h); cracks(g, w, h, 26, 'rgba(20,12,8,.9)', 1.5); }, true);
-  const glassT = pdTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#3c4f63'); gr.addColorStop(.5, '#8aa2b8'); gr.addColorStop(1, '#33475a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(10,14,20,.5)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 2); });
-  const stone = M(0xffffff, { map: stoneT }), rock = M(0x6a4636), road = M(0xffffff, { map: roadT }), fac = M(0xffffff, { map: facT }), fac2 = M(0xffffff, { map: facT2 }), bed = M(0xffffff, { map: bedT }), glass = M(0xffffff, { map: glassT, roughness: .4, metalness: .3, flatShading: false });
-  stoneT.repeat.set(8, 8); bedT.repeat.set(6, 1);
-  // a torn-off lump of ground: a flat top on a jagged underside
-  const lump = (r, h, seg, mat) => { const g = new T.CylinderGeometry(r, r * .35, h, seg, 3); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < h / 2 - .01) { p.setX(i, p.getX(i) * (.85 + rn() * .3)); p.setZ(i, p.getZ(i) * (.85 + rn() * .3)); p.setY(i, y - rn() * h * .35); } } g.computeVertexNormals(); const m = new T.Mesh(g, mat || [rock, stone, rock]); return m; };
-  const [cx, , cz] = PD_POST.isl;
-  const isl = lump(132, 70, 13, [rock, stone, rock]); isl.position.set(cx, -35, cz); sc.add(isl);
-  const keel = new T.Mesh(new T.ConeGeometry(62, 170, 9), rock); keel.rotation.x = Math.PI; keel.position.set(cx + 8, -150, cz - 6); sc.add(keel);
-  const inIsl = (x, z, m) => Math.hypot(x - cx, z - cz) < 132 - (m || 0);
-  // Deira's main street, from where Vox lies north to the creek, snapped into slabs; two side streets across it
-  const slab = (x, z, w, d, ry, lift, tilt) => { const s = new T.Mesh(new T.BoxGeometry(w, .6, d), [rock, rock, road, rock, rock, rock]); s.position.set(x, -.25 + lift, z); s.rotation.set(tilt * (rn() - .5), ry, tilt * (rn() - .5)); sc.add(s); return s; };
-  for (let k = 0; k < 7; k++) { const z = 4 - k * 11.5; slab(0, z, 9, 10.6, (k ? (rn() - .5) * .06 : 0), k < 2 ? 0 : (k - 1) * .5 * rn(), k < 2 ? 0 : .08); }
-  for (const z of [-26, -52]) for (let k = -4; k <= 4; k++) if (k) slab(k * 11, z, 10.4, 8, Math.PI / 2 + (rn() - .5) * .08, Math.abs(k) > 2 ? rn() * 2 : 0, .1);
-  // streets broken off and floating over it
-  for (let k = 0; k < 12; k++) { const a = rn() * Math.PI * 2, r = 30 + rn() * 90, s = slab(cx + Math.cos(a) * r, cz + Math.sin(a) * r, 9, 10 + rn() * 14, rn() * 3, 8 + rn() * 40, .9); D.chunks.push({ o: s, w: [(rn() - .5) * .03, (rn() - .5) * .03, (rn() - .5) * .03], y0: s.position.y, ph: rn() * 6 }); }
-  // Deira's blocks: low, sand-coloured, some snapped off at a storey and floating above the stump
-  const bld = (x, z, w, d, h, m) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), [m, m, rock, rock, m, m]); b.position.set(x, h / 2, z); b.rotation.y = (rn() - .5) * .12; sc.add(b); return b; };
-  let nb = 0;
-  for (let t = 0; t < 400 && nb < 46; t++) {
-    const x = cx + (rn() - .5) * 240, z = cz + (rn() - .5) * 240, w = 9 + rn() * 12, d = 9 + rn() * 12, h = 7 + rn() * 22;
-    if (!inIsl(x, z, 16) || Math.abs(x) < 6 + w / 2 + 1.5 || (Math.abs(x) - w / 2 < 17 && z > -50) || (z > -100 && z < -66) || Math.hypot(x - 22, z + 196) < 26 || (z > -30 - d / 2 && z < -22 + d / 2) || (z > -56 - d / 2 && z < -48 + d / 2) || z > 8) continue;
-    const m = rn() < .7 ? fac : fac2, broken = rn() < .3;
-    const b = bld(x, z, w, d, broken ? h * .45 : h, m); nb++;
-    if (broken) { const top = new T.Mesh(new T.BoxGeometry(w, h * .55, d), [m, m, rock, rock, m, m]); top.position.set(x, h * .45 + 6 + rn() * 16 + h * .27, z); top.rotation.set((rn() - .5) * .5, rn(), (rn() - .5) * .5); sc.add(top); D.chunks.push({ o: top, w: [(rn() - .5) * .04, (rn() - .5) * .03, (rn() - .5) * .04], y0: top.position.y, ph: rn() * 6 }); }
-    else if (rn() < .25) b.rotation.z = (rn() - .5) * .16;
-  }
-  // the signs along the street by Vox (Deira's, as in Part 1: the souk, the creek, a jeweller, an exchange)
-  const sign = (t, bg, fg, x, z, ry, y) => { const tx = pdTex(256, 64, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = '700 34px Barlow, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 2); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * .2, 0); g.lineTo(w * .35, h); g.stroke(); });
-    const s = new T.Mesh(new T.BoxGeometry(5.2, 1.3, .2), [rock, rock, rock, rock, pdMat('MeshBasicMaterial', { map: tx, color: 0xb08880 }), rock]); s.position.set(x, y, z); s.rotation.set(0, ry, (rn() - .5) * .3); sc.add(s); };
-  sign('GOLD SOUK', '#7a1f1a', '#f3d27a', -6.05, -6, Math.PI / 2, 5.2); sign('DEIRA', '#1d4a3a', '#f0e6c8', 6.05, -16, -Math.PI / 2, 4.6);
-  sign('EXCHANGE', '#1c3b66', '#f2f2f2', -6.05, -34, Math.PI / 2, 6.4); sign('CREEK SIDE', '#6b4a16', '#fff1c2', 6.05, -44, -Math.PI / 2, 5.8);
-  // shop fronts right along the street, so the first wide shot has a street round him
-  for (const [x, z, h, m] of [[-11, -8, 12, fac], [11, -14, 9, fac2], [-11, -36, 16, fac2], [11, -40, 11, fac], [-11, 10, 8, fac], [11, 6, 13, fac]]) bld(x, z, 9.5, 9, h, m);
-  // the creek: its bed dry and cracked, the quay walls; the water floats above it in drops
-  const cb = new T.Mesh(new T.BoxGeometry(250, 1, 24), [rock, rock, bed, rock, rock, rock]); cb.position.set(cx, -.35, -83); sc.add(cb);
-  for (const z of [-71, -95]) { const q = new T.Mesh(new T.BoxGeometry(250, 1.4, 1.2), rock); q.position.set(cx, .6, z); sc.add(q); }
-  const DN = RM ? 120 : 220; const drops = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), pdMat('MeshStandardMaterial', { color: 0x2f7fc0, emissive: 0x0b2c48, roughness: .15, metalness: .1, transparent: true, opacity: .88 }), DN); drops.frustumCulled = false; sc.add(drops); D.drops = drops;
-  for (let i = 0; i < DN; i++) D.dd.push({ x: cx + (rn() - .5) * 230, y: 2 + Math.pow(rn(), 1.6) * 55, z: -83 + (rn() - .5) * 20, s: .35 + Math.pow(rn(), 2) * 3, ph: rn() * 6 });
-  // the abras, turning slowly in the air over the creek
-  const wood = M(0x8a5a33), canopy = M(0xc9b68e), blue = M(0x2e5d8a);
-  for (let k = 0; k < 7; k++) {
-    const g = new T.Group(), hull = new T.Mesh(new T.BoxGeometry(7.5, 1.1, 2.3), wood); g.add(hull);
-    const st = new T.Mesh(new T.BoxGeometry(7.6, .25, 2.4), blue); st.position.y = .5; g.add(st);
-    const roof = new T.Mesh(new T.BoxGeometry(5.2, .15, 2.6), canopy); roof.position.y = 2.1; g.add(roof);
-    for (const [px, pz] of [[-2.4, -1], [2.4, -1], [-2.4, 1], [2.4, 1]]) { const p = new T.Mesh(new T.BoxGeometry(.12, 1.5, .12), wood); p.position.set(px, 1.3, pz); g.add(p); }
-    g.position.set(cx - 100 + k * 33 + rn() * 10, 6 + rn() * 26, -83 + (rn() - .5) * 14); g.rotation.set(rn() * .8, rn() * 6, rn() * .8); sc.add(g);
-    D.abras.push({ o: g, w: [(rn() - .5) * .2, (rn() - .5) * .25, (rn() - .5) * .2] });
-  }
-  // the Spire over downtown, bent over from two thirds of the way up, and a few towers round it
-  { let par = new T.Group(); par.position.set(22, 0, -196); sc.add(par); D.spire = par;
-    for (let k = 0; k < 12; k++) { const r0 = 9 - k * .62, r1 = 9 - (k + 1) * .62, h = 22; const s = new T.Mesh(new T.CylinderGeometry(r1, r0, h, 6), glass); s.position.y = h / 2; const g = new T.Group(); g.add(s); par.add(g); const nx = new T.Group(); nx.position.y = h; g.add(nx); g.rotation.z = k < 6 ? 0 : -.1 - (k - 6) * .035; g.rotation.x = k < 6 ? 0 : .03; par = nx; }
-    const tip = new T.Mesh(new T.CylinderGeometry(.2, 1.2, 30, 6), glass); tip.position.y = 15; par.add(tip); D.tip = tip; }
-  for (const [x, z, h] of [[-30, -190, 70], [55, -170, 58], [-60, -215, 46], [70, -220, 64], [0, -235, 52]]) { const b = bld(x, z, 15, 15, h, fac2); if (h > 60) { b.scale.y = .6; b.position.y = h * .3; const t2 = new T.Mesh(new T.BoxGeometry(15, h * .4, 15), fac2); t2.position.set(x + 6, h * .6 + 18, z); t2.rotation.set(.3, .2, -.25); sc.add(t2); D.chunks.push({ o: t2, w: [.01, .008, -.01], y0: t2.position.y, ph: 1 }); } }
-  // big pieces of the city torn off and drifting round it
-  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + rn() * .4, r = 190 + rn() * 90, l = lump(14 + rn() * 18, 16 + rn() * 10, 8); l.position.set(cx + Math.cos(a) * r, -20 + rn() * 80, cz + Math.sin(a) * r); l.rotation.set((rn() - .5) * .8, rn() * 6, (rn() - .5) * .8); sc.add(l);
-    if (rn() < .7) { const b = new T.Mesh(new T.BoxGeometry(8, 10 + rn() * 12, 8), [fac, fac, rock, rock, fac, fac]); b.position.y = 8 + rn() * 4; l.add(b); }
-    D.chunks.push({ o: l, w: [(rn() - .5) * .02, (rn() - .5) * .02, (rn() - .5) * .02], y0: l.position.y, ph: rn() * 6, orb: { a, r, sp: .004 + rn() * .006 } }); }
-  // rubble going round it, on a tilted ring
-  const RN = RM ? 160 : 320, rub = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), pdMat('MeshStandardMaterial', { roughness: 1, flatShading: true }), RN); rub.frustumCulled = false; sc.add(rub); D.rub = rub;
-  for (let i = 0; i < RN; i++) { rub.setColorAt(i, new T.Color([0x6a4636, 0x8c5c44, 0x9a8a72, 0x4a3a32][i % 4])); D.rd.push({ a: rn() * Math.PI * 2, r: 165 + rn() * 170, y: (rn() - .5) * 40, s: .6 + Math.pow(rn(), 2) * 9, sp: (.01 + rn() * .02) * (165 / 200), rx: rn() * 6, ry: rn() * 6 }); }
-  rub.instanceColor.needsUpdate = true;
-  // far past it, where the pull-back ends: the last two Earths, almost touching. Leo's, an ordinary Earth; and the
-  // other one, all patchwork except one small ordinary patch. A thin light where they nearly meet
-  { const ER = 270, [ex, ey, ez] = PD_POST.earths, sph = new T.SphereGeometry(ER, 40, 28);
-    const earth = (draw) => { const tx = pdTex(512, 256, draw); return new T.Mesh(sph, pdMat('MeshStandardMaterial', { map: tx, emissiveMap: tx, emissive: 0x9a9a9a, roughness: 1 })); };
-    const blob = (g, x, y, r, col) => { g.fillStyle = col; g.beginPath(); for (let k = 0; k <= 14; k++) { const a = k / 14 * Math.PI * 2, rr = r * (.6 + rn() * .5); g.lineTo(x + Math.cos(a) * rr * 1.6, y + Math.sin(a) * rr); } g.fill(); };
-    const A = earth((g, w, h) => { g.fillStyle = '#1d4f8a'; g.fillRect(0, 0, w, h);
-      for (let k = 0; k < 9; k++) blob(g, rn() * w, 50 + rn() * (h - 100), 18 + rn() * 34, rn() < .6 ? '#4f7a3a' : '#9a7a4a');
-      g.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < 40; k++) g.fillRect(rn() * w, rn() * h, 20 + rn() * 60, 3 + rn() * 4);
-      g.fillStyle = '#eef3f6'; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 14, w, 14); });
-    const B = earth((g, w, h) => { const cols = ['#8a5a48', '#c89a3a', '#5a7a3a', '#6a5a8a', '#3a7a7a', '#a8783a', '#4a4a5a', '#8a8a4a', '#7a3a4a', '#d8c08a'];
-      for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 40) { g.fillStyle = cols[Math.floor(rn() * cols.length)]; g.fillRect(x, y, 40, 32); }
-      g.strokeStyle = 'rgba(20,12,10,.7)'; g.lineWidth = 2; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (let x = 0; x <= w; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-      g.fillStyle = '#1d4f8a'; g.fillRect(200, 112, 40, 32); g.fillStyle = '#4f7a3a'; g.fillRect(210, 118, 20, 20); });
-    A.position.set(ex - ER - 9, ey, ez); B.position.set(ex + ER + 9, ey, ez); A.rotation.y = 1.2; B.rotation.y = -Math.PI / 2 + .2; sc.add(A, B); D.earthA = A; D.earthB = B;
-    const gl = pdTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,240,220,1)'); gr.addColorStop(.35, 'rgba(255,150,110,.5)'); gr.addColorStop(1, 'rgba(255,90,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-    const seam = new T.Sprite(new T.SpriteMaterial({ map: gl, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })); seam.position.set(ex, ey, ez + ER * .2); seam.scale.set(70, 260, 1); sc.add(seam); D.seam = seam; }
-  // Vox, the game's own model of him
-  const was = R3.dynGroup, hold = new T.Group(); R3.dynGroup = hold; const e = R3.blocky({ look: LOOK.boss }); R3.dynGroup = was;
-  e.o.scale.setScalar(1.5 / 1.8 / M8); sc.add(e.o); D.vox = e;
-  pdPostDxbStep(0); return D;
+// ---- 1. Dubai, and the world in its sky ----
+// the site's world from far off: the patchwork of its lands round a hub, and on the side facing Dubai its one ordinary
+// place, Bangalore, in its ring of water and the Far Range round that. Drawn on a canvas; lit by itself
+function pdPostWorld(sc) {
+  const T = R3.T3, rn = pdPostRnd(23), W = 1024, H = 512;
+  const tx = pdTex(W, H, (g, w, h) => {
+    const cols = ['#8a5a48', '#c89a3a', '#5a7a3a', '#6a5a8a', '#2f6a5a', '#a8783a', '#3a3a44', '#8a8a4a', '#7a3a4a', '#d8c08a'];
+    g.fillStyle = '#2c4a3a'; g.fillRect(0, 0, w, h);
+    // the lands: ten wedges round the hub (the town where they meet), each in its own colour, cut into fields
+    const hx = w * .7, hy = h * .42;
+    for (let k = 0; k < 10; k++) { g.fillStyle = cols[k]; g.beginPath(); g.moveTo(hx, hy); g.arc(hx, hy, w * .9, (k / 10) * Math.PI * 2, ((k + 1) / 10) * Math.PI * 2); g.closePath(); g.fill(); }
+    g.strokeStyle = 'rgba(20,14,10,.35)'; g.lineWidth = 1; for (let y = 0; y < h; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (let x = 0; x < w; x += 18) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    g.strokeStyle = 'rgba(240,225,190,.6)'; g.lineWidth = 2; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(a) * w, hy + Math.sin(a) * w); g.stroke(); }
+    g.fillStyle = '#efe4c8'; g.beginPath(); g.arc(hx, hy, 9, 0, Math.PI * 2); g.fill();
+    // a river right across, and the glow of the jungle and the slag of the factory lands
+    g.strokeStyle = '#3a6a9a'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, h * .55); for (let x = 0; x <= w; x += 32) g.lineTo(x, h * .55 + Math.sin(x * .02) * 12); g.stroke();
+    // Bangalore: the one ordinary place, in its ring of shallow water, with the mountains round that
+    const bx = w * .3, by = h * .63;
+    for (let k = 0; k < 90; k++) { const a = k / 90 * Math.PI * 2, r = 1 + rn() * .15; g.fillStyle = rn() < .5 ? '#5e5a56' : '#7c7670'; g.beginPath(); g.moveTo(bx + Math.cos(a) * 62 * r, by + Math.sin(a) * 46 * r); g.lineTo(bx + Math.cos(a + .05) * 74 * r, by + Math.sin(a + .05) * 55 * r); g.lineTo(bx + Math.cos(a + .1) * 62 * r, by + Math.sin(a + .1) * 46 * r); g.fill(); }
+    g.fillStyle = '#1c4f80'; g.beginPath(); g.ellipse(bx, by, 60, 44, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#3f8a9a'; g.beginPath(); g.ellipse(bx, by, 44, 32, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#b8ad92'; g.beginPath(); for (let k = 0; k <= 18; k++) { const a = k / 18 * Math.PI * 2, r = .8 + rn() * .25; g.lineTo(bx + Math.cos(a) * 34 * r, by + Math.sin(a) * 24 * r); } g.fill();
+    g.fillStyle = '#6a7a58'; for (let k = 0; k < 90; k++) { const a = rn() * Math.PI * 2, r = Math.sqrt(rn()); g.fillRect(bx + Math.cos(a) * 26 * r, by + Math.sin(a) * 18 * r, 2, 2); }
+    g.fillStyle = '#ece2c6'; for (let k = 0; k < 60; k++) { const a = rn() * Math.PI * 2, r = Math.sqrt(rn()); g.fillRect(bx + Math.cos(a) * 22 * r, by + Math.sin(a) * 15 * r, 2, 2); }
+    // weather
+    g.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 60; k++) g.fillRect(rn() * w, rn() * h, 30 + rn() * 90, 3 + rn() * 5);
+    g.fillStyle = '#eef3f6'; g.fillRect(0, 0, w, 16); g.fillRect(0, h - 16, w, 16);
+  });
+  const R = PD_POST.wr, o = new T.Group();
+  const ball = new T.Mesh(new T.SphereGeometry(R, 64, 40), pdMat('MeshBasicMaterial', { map: tx, fog: false, color: 0xc8ccd8 }));
+  // a night side: the half turned away from the light is darker (a second, slightly bigger shell, see-through on one side)
+  const shade = pdTex(256, 8, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(2,4,10,.85)'); gr.addColorStop(.42, 'rgba(2,4,10,.75)'); gr.addColorStop(.6, 'rgba(2,4,10,0)'); gr.addColorStop(1, 'rgba(2,4,10,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const night = new T.Mesh(new T.SphereGeometry(R * 1.004, 48, 32), pdMat('MeshBasicMaterial', { map: shade, transparent: true, depthWrite: false, fog: false }));
+  ball.rotation.y = -1.88; night.rotation.y = 2.6;   // Bangalore turned towards Dubai (the texture's u .3 faces -x), the night side away to one edge
+  const halo = pdTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, w * .3, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(150,190,255,.0)'); gr.addColorStop(.68, 'rgba(150,190,255,.0)'); gr.addColorStop(.71, 'rgba(170,205,255,.5)'); gr.addColorStop(.82, 'rgba(120,160,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const air = new T.Sprite(new T.SpriteMaterial({ map: halo, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })); air.scale.setScalar(R * 2 * 1.43);
+  o.add(ball, night, air); o.position.set(...PD_POST.world); sc.add(o);
+  return { o, ball };
 }
 function pdPostDxbStep(dt) {
-  const D = PD.post && PD.post.dxb; if (!D) return; const T = R3.T3, still = RM ? 0 : 1; D.t += dt * still;
-  const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), s = new T.Vector3(), p = new T.Vector3();
-  D.dd.forEach((d, i) => { p.set(d.x, d.y + Math.sin(D.t * .5 + d.ph) * .8, d.z); e.set(d.ph, d.ph * 2, 0); q.setFromEuler(e); s.set(d.s, d.s * 1.15, d.s); m.compose(p, q, s); D.drops.setMatrixAt(i, m); });
-  D.drops.instanceMatrix.needsUpdate = true;
-  const [cx, , cz] = PD_POST.isl;
-  D.rd.forEach((r, i) => { const a = r.a + D.t * r.sp; p.set(cx + Math.cos(a) * r.r, r.y + Math.sin(a) * r.r * .22, cz + Math.sin(a) * r.r); e.set(r.rx + D.t * .2, r.ry + D.t * .15, 0); q.setFromEuler(e); s.setScalar(r.s); m.compose(p, q, s); D.rub.setMatrixAt(i, m); });
-  D.rub.instanceMatrix.needsUpdate = true;
-  if (D.earthA) { D.earthA.rotation.y += .012 * dt * still; D.earthB.rotation.y -= .009 * dt * still; D.seam.material.opacity = .75 + Math.sin(D.t * 1.3) * .25 * still; }
-  for (const a of D.abras) { a.o.rotation.x += a.w[0] * dt * still; a.o.rotation.y += a.w[1] * dt * still; a.o.rotation.z += a.w[2] * dt * still; }
-  for (const c of D.chunks) { c.o.rotation.x += c.w[0] * dt * still; c.o.rotation.y += c.w[1] * dt * still; c.o.rotation.z += c.w[2] * dt * still; c.o.position.y = c.y0 + Math.sin(D.t * .3 + c.ph) * 1.2;
-    if (c.orb) { const a = c.orb.a + D.t * c.orb.sp; c.o.position.x = cx + Math.cos(a) * c.orb.r; c.o.position.z = cz + Math.sin(a) * c.orb.r; } }
+  const P = PD.post, D = P && P.dxb; if (!D) return; const k = RM ? 0 : 1;
+  // the other world, turning a little and coming closer the whole time it's on screen
+  D.t += dt * k; D.w.ball.rotation.y += dt * .004 * k;
+  const c = Math.min(1, D.t / 40), [vx, vz] = PD_POST.at, [wx, wy, wz] = PD_POST.world;
+  D.w.o.position.set(wx + (vx - wx) * c * .18, wy * (1 - c * .08), wz + (vz - wz) * c * .18);
 }
-// the pull-back: k 0 is just behind Vox, 1 is far enough back to see the whole island; the distance grows
-// geometrically, so every stretch of the move takes in about as much more of the world
-function pdPostCam(k, tall) {
-  const V = [0, 1.05, 0], E = tall ? [120, 150, 520] : [160, 120, 400], L1 = tall ? [-20, 230, -1200] : [-20, 260, -1200];
-  const d1 = Math.hypot(E[0] - V[0], E[1] - V[1], E[2] - V[2]), d0 = PD_POST.d0, e = k * k * (3 - 2 * k), d = d0 * Math.pow(d1 / d0, e);
-  const u0 = [.5, .22, 1], u1 = [(E[0] - V[0]) / d1, (E[1] - V[1]) / d1, (E[2] - V[2]) / d1], s = Math.min(1, e * 1.6);
-  const u = [0, 1, 2].map(i => u0[i] + (u1[i] - u0[i]) * s), ul = Math.hypot(...u), w = (d - d0) / (d1 - d0);
-  return { p: [0, 1, 2].map(i => V[i] + u[i] / ul * d), l: [0, 1, 2].map(i => V[i] + (L1[i] - V[i]) * w), d };
-}
-function pdPostCamSet(k, tall) { const c = PD.cam, r = pdPostCam(k, tall); c.position.set(...r.p); c.lookAt(...r.l); c.near = Math.max(.05, r.d * .004); c.far = 9500; }
-// where Vox and the island are on the screen now (the tests check they're all in frame at the end)
 function pdPostFrame() {
   const D = PD.post && PD.post.dxb, T = R3.T3, c = PD.cam; if (!D) return null; c.aspect = V.W / V.H; c.updateProjectionMatrix(); c.updateMatrixWorld(true);
-  D.vox.o.updateMatrixWorld(true);
-  const at = o => { const v = o.getWorldPosition(new T.Vector3()).project(c); return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; };
-  const pt = a => { const v = new T.Vector3(...a).project(c); return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; };
-  return { vox: at(D.vox.head), isl: pt(PD_POST.isl), spire: at(D.tip), earthA: at(D.earthA), earthB: at(D.earthB) };
+  const at = o => { o.updateMatrixWorld(true); const v = o.getWorldPosition(new T.Vector3()).project(c); return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; };
+  return { vox: at(D.vox.head), world: at(D.w.o) };
 }
 async function pdPostVox(run) {
-  const fd = $('fade'), tall = V.H > V.W, D = pdPostDxb(); PD.post.dxb = D; PD.post.sc = D.sc; PD.post.id = 1; PD.post.beat = 'wake';
-  const e = D.vox, o = e.o, wp = x => { x.updateMatrixWorld(true); return pdWp(x); };
-  // lying on his back across the street, face up, head towards the camera's side
-  const lie = () => { o.position.set(-.7, .2, 0); o.rotation.set(0, pdYaw(-1, 0), Math.PI / 2); e.legs.forEach(l => l.rotation.set(0, 0, 0)); e.arms.forEach(a => a.a.rotation.set(0, 0, .15)); e.head.rotation.set(0, 0, 0); };
-  lie(); PD.sc = D.sc; PD.where = 'post'; PD.lock = true; PD.shot = null; PD.cam.near = .05; PD.cam.far = 9500;
+  const fd = $('fade'), tall = V.H > V.W, D0 = pdDubaiBuild(); if (!D0) return;
+  const T = R3.T3, sc = D0.sc, [vx, vz] = PD_POST.at;
+  // the quay's height under him, from the city's own ground (built round the camera, so put the camera there first)
+  PD.where = 'post'; PD.cam.position.set(vx, 30, vz); pdDubaiStep(0);
+  const ray = new T.Raycaster(new T.Vector3(vx, 400, vz), new T.Vector3(0, -1, 0)), ms = []; sc.updateMatrixWorld(true); ray.camera = PD.cam;
+  sc.traverse(m => { if (m.isMesh && !m.isInstancedMesh && m.visible) ms.push(m); });
+  const hit = ray.intersectObjects(ms, false).find(h => h.object.isMesh && h.face && h.face.normal.y > .5); const gy = hit ? hit.point.y : 0;
+  // Vox, the game's own model of him, at Part 1's scale
+  const was = R3.dynGroup, hold = new T.Group(); R3.dynGroup = hold; const e = R3.blocky({ look: LOOK.boss }); R3.dynGroup = was;
+  const S = 1.5 / 1.8; e.o.scale.setScalar(S); sc.add(e.o);
+  const D = { vox: e, w: pdPostWorld(sc), t: 0 }; PD.post.dxb = D; PD.post.id = 1; PD.post.beat = 'wake';
+  const o = e.o, wp = x => { x.updateMatrixWorld(true); return pdWp(x); }, U = 8;   // U: a metre
+  const P = (x, y, z) => [vx + x * U, gy + y * U, vz + z * U];
+  // lying on his back along the quay, face up
+  const lie = () => { o.position.set(vx, gy + .2 * U * S, vz); o.rotation.set(0, pdYaw(0, 1), Math.PI / 2); e.legs.forEach(l => l.rotation.set(0, 0, 0)); e.arms.forEach(a => a.a.rotation.set(0, 0, .15)); e.head.rotation.set(0, 0, 0); };
+  lie(); PD.sc = sc; PD.where = 'post'; PD.lock = true; PD.shot = null; PD.post.near = .3; pdDubaiStep(0);
   await pdScene('p-vox', async () => {
-    AU.noise(14, .025, 90, .7, 'lowpass');
+    AU.amb({ city: .35, creek: .6 });
     const h0 = wp(e.head);
-    pdShot([h0[0] - .3, h0[1] + 1.05, h0[2] + .95], h0, [h0[0] - .25, h0[1] + .9, h0[2] + .8], h0, 4);
+    pdShot([h0[0] - .3 * U, h0[1] + 1.05 * U, h0[2] - .95 * U], h0, [h0[0] - .25 * U, h0[1] + .9 * U, h0[2] - .8 * U], h0, 4);
     fd.style.transition = 'opacity 1.2s'; fd.classList.remove('on'); await pdPw(RM ? 1.4 : 2.4); fd.style.transition = '';
     // he stirs: a hand, his head
     await pdPt(1.4, k => { e.arms[1].a.rotation.z = .15 + Math.sin(k * Math.PI) * .5; e.head.rotation.x = Math.sin(k * Math.PI * 1.5) * .25; });
     if (RM) await pdPw(.8);
-    // sitting up, then up on his feet, slowly
-    o.position.set(0, -.35, 0); o.rotation.set(0, pdYaw(1, .35), 0); e.legs.forEach(l => l.rotation.set(0, 0, Math.PI / 2)); e.arms.forEach(a => a.a.rotation.set(0, 0, -.3));
-    pdShot([3.2, 1.0, 2.2], [0, .5, 0], [3.0, 1.15, 2.4], [0, .9, 0], 4);
+    // sitting up, then up on his feet, slowly, facing the water
+    PD.post.beat = 'up';
+    const face = pdYaw(1, 0), base = gy;
+    o.position.set(vx, base - .35 * U * S, vz); o.rotation.set(0, face, 0); e.legs.forEach(l => l.rotation.set(0, 0, Math.PI / 2)); e.arms.forEach(a => a.a.rotation.set(0, 0, -.3));
+    pdShot(P(-2.2, 1.0, -2.3), P(0, .5, 0), P(-2.4, 1.15, -2.1), P(0, .9, 0), 4);
     await pdPw(RM ? 1 : 1.2);
-    await pdPt(2.4, k => { const s = k * k * (3 - 2 * k); o.position.y = -.35 * (1 - s); e.legs.forEach((l, i) => { l.rotation.z = Math.PI / 2 * (1 - s) + (i ? -.2 : .2) * Math.sin(s * Math.PI); }); e.arms.forEach((a, i) => { a.a.rotation.z = -.3 + Math.sin(s * Math.PI) * (i ? .6 : -.4); }); e.body.rotation.z = Math.sin(s * Math.PI) * -.25; });
-    e.body.rotation.z = 0; e.arms.forEach(a => a.a.rotation.set(0, 0, .06));
-    // he looks round: the street, the sky that isn't there
-    await pdPt(2.6, k => { e.head.rotation.y = Math.sin(k * Math.PI * 2) * .7; e.head.rotation.z = Math.sin(k * Math.PI) * .25; });
-    e.head.rotation.set(0, 0, .1);
+    await pdPt(2.4, k => { const s = k * k * (3 - 2 * k); o.position.y = base - .35 * U * S * (1 - s); e.legs.forEach((l, i) => { l.rotation.z = Math.PI / 2 * (1 - s) + (i ? -.2 : .2) * Math.sin(s * Math.PI); }); e.arms.forEach((a, i) => { a.a.rotation.z = -.3 + Math.sin(s * Math.PI) * (i ? .5 : -.5) * .6 + .36 * s; }); });
+    o.position.y = base; e.legs.forEach(l => l.rotation.set(0, 0, 0)); e.arms.forEach(a => a.a.rotation.set(0, 0, .06));
+    // the creek at night, the city lit on both banks: somewhere anyone who played the first game knows
+    PD.post.beat = 'wide';
+    pdShot(P(5, 1.4, 4.2), P(-3, 1.6, -2.5), P(5.6, 1.7, 4.8), P(-3, 1.9, -2.5), 5);
+    if (RM) await pdPw(1.8);
+    await pdPt(2.6, k => { e.head.rotation.y = Math.sin(k * Math.PI * 2) * .7; e.head.rotation.z = Math.sin(k * Math.PI) * .2; });
+    e.head.rotation.set(0, 0, 0);
+    // the light changes on the water. He looks up
+    await pdPt(1.4, k => { e.head.rotation.z = .5 * k; });
+    PD.post.beat = 'sky';
+    AU.voice(48, 9 * PD_POST.ts, 'sine', .07, 36, 0, null, 3);
+    const W0 = PD_POST.world, wt = () => D.w.o.position.toArray();
+    // low behind him: his head at the bottom of the frame and the world filling the sky over the far bank
+    const behind = tall ? P(-2.4, .95, -.5) : P(-2.5, .95, -.75), up = () => { const w = wt(); return [w[0], w[1] - PD_POST.wr * (tall ? .1 : .3), w[2] + (tall ? 0 : 260)]; };
+    pdShot(behind, up(), tall ? P(-2.0, .9, -.45) : P(-2.1, .9, -.66), up(), RM ? 0 : 6);
+    { const t1 = performance.now(); await until(() => SKIP.on || performance.now() - t1 > (RM ? 3 : 6) * 1000 * PD_POST.ts); }   // on the real clock: it's one held shot
+    PD.post.beat = 'end'; PD.post.held = true;
     await say('vox', '…Leo?'); hideDlg();
-    // he turns to the dark, and the camera pulls back from him, all the way out
-    pdShot(...(() => { const r = pdPostCam(0, tall); return [r.p, r.l]; })());
-    await pdPt(1.6, k => { o.rotation.y = pdYaw(1, .35) + (pdYaw(0, -1) - pdYaw(1, .35)) * k; });
-    o.rotation.y = pdYaw(0, -1); e.head.rotation.set(0, 0, .12);
-    PD.shot = null; pdPostCamSet(0, tall);
-    if (RM) {
-      // still beats: him alone on the street; the city pulled apart round him; the island in space, and the dark past it
-      for (const [b, k, t] of [['street', .2, 1.6], ['city', .45, 1.6], ['island', .72, 1.6], ['end', 1, 2.2]]) { PD.post.beat = b; pdPostCamSet(k, tall); await pdPw(t); }
-    } else {
-      AU.voice(55, PD_POST.dur * PD_POST.ts + 3, 'sine', .07, 38, 0, null, 3);
-      const t0 = performance.now();
-      await until(() => { const k = Math.min(1, (performance.now() - t0) / 1000 / (PD_POST.dur * PD_POST.ts)); PD.post.beat = k < .25 ? 'street' : k < .55 ? 'city' : k < .85 ? 'island' : 'end'; pdPostCamSet(k, tall); return k >= 1 || SKIP.on; });
-    }
-    pdPostCamSet(1, tall); PD.post.beat = 'end'; PD.post.held = true;
-    // hold on him watching it
-    await pdPw(RM ? 1.4 : 3.2);
   });
   // cut to black
   fd.style.transition = 'none'; fd.classList.add('on'); void fd.offsetWidth; fd.style.transition = '';
   PD.post.held = false; PD.post.done1 = true;
-  PD.sc = null; pdPostDrop(); PD.post.dxb = null;
+  PD.sc = null; PD.post.dxb = null; pdDubaiDrop();
   if (PD.run !== run) return;
   await pdPw(1.2);
 }
@@ -5753,7 +5681,7 @@ async function pdPostWukong(run) {
 async function pdPost(run) {
   AU.theme(null); PD.post = { id: 0 };
   try { await pdPostVox(run); }
-  finally { if (PD.post) pdPostDrop(); PD.sc = null; PD.where = 'room'; PD.shot = null; PD.shake = 0; PD.cam.near = .05; PD.cam.far = 600; const sg = $('pdSage'); if (sg) sg.classList.add('hide'); }
+  finally { if (PD.post) pdPostDrop(); if (PD.dxb) pdDubaiDrop(); PD.sc = null; PD.where = 'room'; PD.shot = null; PD.shake = 0; PD.cam.near = .05; PD.cam.far = 600; const sg = $('pdSage'); if (sg) sg.classList.add('hide'); }
   if (PD.run !== run) return;
   await wait(.8);
 }
