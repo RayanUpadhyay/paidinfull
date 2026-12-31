@@ -349,7 +349,7 @@ const BASE = process.env.BASE || 'http://localhost:8000';
     requestAnimationFrame(tick);
   }), [pts, phone, ms]);
   const polar = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r];
-  await line('You collect radicals'); await p.waitForTimeout(800); await shot('26land');
+  await line('This is Mandalink world'); await p.waitForTimeout(800); await shot('26land');
   // signs: none left on the main island (boards, stands, posts, labels, floating cards); the radical islands keep theirs; both door faces show
   { const sg = await ev(() => { const T = R3.T3, bb = new T.Box3(), c = new T.Vector3(), M = PD.ml, root = M.door.parent;
       const pic = m => m && m.map && (m.map.image || m.map.source && m.map.source.data), seen = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
