@@ -178,14 +178,14 @@ R3.facadeMat = function (k) {
   const THREE = this.T3, [map, em] = this.facadeTex(k);
   const m = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: .95, roughness: [.25, .85, .9, .9][k], metalness: [.55, .05, .02, .02][k] });
   m.onBeforeCompile = sh => {
-    sh.uniforms.gT = { value: this.gritTex() }; if (this.hiFx()) sh.fragmentShader = '#define PIF_HI\n' + sh.fragmentShader;
+    sh.uniforms.gT = { value: this.gritTex() }; sh.uniforms.fFarK = this.facFarK || (this.facFarK = { value: 1 }); if (this.hiFx()) sh.fragmentShader = '#define PIF_HI\n' + sh.fragmentShader;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBC; varying vec3 vWP; varying vec3 vWN; varying vec2 vBC;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWP = (modelMatrix * vec4(transformed, 1.0)).xyz * 0.125; vWN = normalize(mat3(modelMatrix) * objectNormal); vBC = aBC;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; varying vec2 vBC; uniform sampler2D gT; float gFn;\nfloat fHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; varying vec2 vBC; uniform sampler2D gT; uniform float fFarK; float gFn;\nfloat fHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
       .replace('#include <map_fragment>', `
         vec3 fan = abs(vWN); float fRoof = step(0.5, fan.y); float fHz = fan.x > fan.z ? vWP.z : vWP.x; vec2 fK = floor(vBC + 0.5); float fB = fHash(fK);
         vec2 fuv = vec2(fHz / 32.0 + floor(fB * 28.0) * 0.125, (vWP.y - 4.0) / 28.0 + floor(fB * 12.0) * 0.125);
-        float fFar = smoothstep(1100.0, 3200.0, length(vViewPosition)); vec3 fCol = texture2D(map, fuv, fFar * 2.5).rgb * mix(0.82, 1.15, fHash(fK + 1.7));
+        float fFar = smoothstep(1100.0, 3200.0, length(vViewPosition) * fFarK); vec3 fCol = texture2D(map, fuv, fFar * 2.5).rgb * mix(0.82, 1.15, fHash(fK + 1.7));
         float fShop = step(vWP.y, 4.0) * (1.0 - fRoof);
         vec3 fSign = vec3(fHash(fK + 3.1), fHash(fK + 5.3), fHash(fK + 9.7)) * 0.7 + 0.08;
         float fSx = fract(fHz / 5.0), fLh = fHash(vec2(floor(fHz * 3.4), fK.y + 3.0)), fLet = step(3.17 + fLh * 0.06, vWP.y) * step(vWP.y, 3.5 - fLh * 0.08) * step(0.2, fSx) * step(fSx, 0.8) * step(fract(fHz * 3.4), 0.6) * step(0.12, fHash(vec2(floor(fHz * 3.4), fK.y + floor(fHz / 5.0)))) * (1.0 - step(0.5, fract(vWP.y * 9.0 + fLh)) * step(0.7, fLh));
@@ -385,9 +385,9 @@ R3.build = function (L) {
   s.background = new THREE.Color(pal.fog); s.fog = new THREE.Fog(pal.fog, pal.far > 3000 ? 600 : 240, pal.far);
   // the site's sky dome: fog colour at the horizon to the top colour overhead, and stars
   const skyR = pal.far + 1200;
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(skyR, 32, 16), new THREE.ShaderMaterial({ uniforms: { top: { value: new THREE.Color(pal.top) }, bot: { value: new THREE.Color(pal.fog) }, glow: { value: new THREE.Color(pal.glow || '#000000') } }, side: THREE.BackSide, depthWrite: false, fog: false,
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(skyR, 32, 16), new THREE.ShaderMaterial({ uniforms: { top: { value: new THREE.Color(pal.top) }, bot: { value: new THREE.Color(pal.fog) }, glow: { value: new THREE.Color(pal.glow || '#000000') }, under: this.skyUnder || (this.skyUnder = { value: 1 }) }, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
-    fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 top; uniform vec3 bot; uniform vec3 glow; varying vec3 vD; void main(){\n#include <logdepthbuf_fragment>\n float h = clamp(vD.y, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, pow(h, 0.5)) + glow * pow(1.0 - h, 7.0), 1.0); }' }));
+    fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 top; uniform vec3 bot; uniform vec3 glow; uniform float under; varying vec3 vD; void main(){\n#include <logdepthbuf_fragment>\n float h = clamp(vD.y, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, pow(h, 0.5)) + glow * pow(1.0 - h, 7.0) * mix(smoothstep(-0.06, 0.0, vD.y), 1.0, under), 1.0); }' }));
   sky.frustumCulled = false; sky.renderOrder = -10; s.add(sky); this.sky = sky; this.skyR = skyR;
   const st = []; for (let i = 0; i < 1100; i++) { const a = Math.random() * TAU, b = Math.acos(Math.random() * .95), r = skyR - 100; st.push(r * Math.sin(b) * Math.cos(a), r * Math.cos(b), r * Math.sin(b) * Math.sin(a)); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(st, 3));

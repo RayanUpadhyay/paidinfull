@@ -1512,7 +1512,13 @@ function pdDubaiStep(dt) {
   if (R3.waterT) R3.waterT.value = G.time;
   // the whole city in view, whatever the graphics setting: it's one shot
   let q = 1; try { q = [.55, .8, 1][R3.quality().lvl]; } catch (e) { /* full distance */ }
-  const far = Math.max(1900, R3.pal.far * q); D.sc.fog.near = 900; D.sc.fog.far = far; c.near = 1.2; c.far = far + 400;
+  // Part 1's camera looks down on the city, so its facades blur their windows from 140 m out, and its sky glows below
+  // the horizon. Here the camera stands in the street: tower tops are far away, and from up high the sky shows past
+  // the map's edge. So the windows stay sharp twice as far, and below the horizon the sky is the fog's colour
+  if (R3.facFarK) R3.facFarK.value = .5; if (R3.skyUnder) R3.skyUnder.value = 0;
+  // from the street the tower tops are 250 to 300 m away: the fog and the far plane stay well past them, or they fog
+  // into flat dark slabs and their tops get cut off
+  const far = Math.max(3600, R3.pal.far * q); D.sc.fog.near = 1500; D.sc.fog.far = far; c.near = 1.2; c.far = far + 400;
   // after the credits: close on Vox, and the other world far up in the sky (inside the sky's sphere)
   if (PD.post && PD.post.dxb) { c.near = PD.post.near || .3; c.far = R3.skyR * 1.05; }
   const ss = Math.min(1, c.far * .9 / R3.skyR); R3.sky.scale.setScalar(ss); R3.stars.scale.setScalar(ss); R3.sky.position.copy(c.position); R3.stars.position.copy(c.position);
@@ -1522,6 +1528,7 @@ function pdDubaiStep(dt) {
 function pdDubaiDrop() {
   const D = PD.dxb; if (!D) return;
   try { R3.clearChunks(); R3.dispose(R3.scene); if (R3.envRT) { R3.envRT.dispose(); R3.envRT = null; } } catch (e) { /* gone already */ }
+  if (R3.facFarK) R3.facFarK.value = 1; if (R3.skyUnder) R3.skyUnder.value = 1;
   R3.scene = null; R3.L = null; R3.pool = null; R3.applied = null; PD.dxb = null;
   PD.cam.near = .05; PD.cam.far = 600; PD.cam.updateProjectionMatrix();
 }
