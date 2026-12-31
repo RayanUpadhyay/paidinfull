@@ -1,7 +1,7 @@
 {
   "name": "Past Due",
   "short_name": "Past Due",
-  "description": "Past Due, a game set in the world of rayanupadhyay.com.",
+  "description": "Past Due: Leo’s file doesn’t add up, and the Registry wants him back.",
   "id": "/pastdue/",
   "start_url": "./",
   "scope": "./",

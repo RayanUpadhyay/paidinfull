@@ -74,7 +74,7 @@ if (!T128) { console.error('Set THREE128 to three.js r128 build/three.min.js'); 
   const tex = new Set(); j.materials.forEach(m => Object.keys(m).forEach(k => { if (/map$|Map$/.test(k) && typeof m[k] === 'string') tex.add(m[k]); }));
   j.textures = (j.textures || []).filter(t => tex.has(t.uuid));
   const img = new Set(j.textures.map(t => t.image)); j.images = (j.images || []).filter(i => img.has(i.uuid));
-  fs.writeFileSync(OUT, "'use strict';\n/* Mandalink world from rayanupadhyay.com, saved by tools/export-mandalink.js. Don't edit by hand. */\nconst PD_MLW = " + JSON.stringify({ scene: j }) + ';\n');
+  fs.writeFileSync(OUT, "'use strict';\n/* Mandalink world, saved by tools/export-mandalink.js. Don't edit by hand. */\nconst PD_MLW = " + JSON.stringify({ scene: j }) + ';\n');
   console.log(OUT, (fs.statSync(OUT).size / 1e6).toFixed(2) + ' MB', JSON.stringify(out.info));
   await b.close();
 })();

@@ -295,7 +295,8 @@ const BASE = process.env.BASE || 'http://localhost:8000';
     requestAnimationFrame(tick);
   }));
   console.log('gate duel', duel); if (duel !== 'won') errs.push('DUEL ' + duel);
-  await until(() => PD.where === 'tun', 60000); await p.waitForTimeout(2500); await shot('24tunnel');
+  // no way between any more: the Stamp cuts straight to the island
+  await until(() => PD.where === 'ml', 60000);
   await until(() => !document.getElementById('cap').classList.contains('hide') && /Mandalink/.test(document.getElementById('cap').textContent), 90000); await shot('24through');
   await line('That came through after us'); await p.waitForTimeout(400); await shot('24arm');
   // Chapter 4 follows straight on: Mandalink world. Walking here goes through the game's own movement (the keys on a

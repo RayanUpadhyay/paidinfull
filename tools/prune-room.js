@@ -6,6 +6,7 @@
    - the little figure of Rayan's character on the bottom shelf (in the game it's out with Leo the whole time).
    tools/export-room.js runs this on every export; run it by hand on an existing file:
      node tools/prune-room.js
+   Then python3 tools/scrub-room.py repaints the few pictures that carry a real name.
 */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const FILE = path.join(__dirname, '..', 'js', 'pdroomdata.js');
@@ -29,6 +30,6 @@ module.exports = prune;
 if (require.main === module) {
   const c = {}; vm.runInNewContext(fs.readFileSync(FILE, 'utf8') + ';this.PD_ROOM = PD_ROOM;', c);
   const r = prune(c.PD_ROOM);
-  fs.writeFileSync(FILE, "'use strict';\n/* Rayan's room from rayanupadhyay.com, saved by tools/export-room.js. Don't edit by hand. */\nconst PD_ROOM = " + JSON.stringify({ scene: r.scene }) + ';\n');
+  fs.writeFileSync(FILE, "'use strict';\n/* The room, saved by tools/export-room.js. Don't edit by hand. */\nconst PD_ROOM = " + JSON.stringify({ scene: r.scene }) + ';\n');
   console.log(FILE, (fs.statSync(FILE).size / 1e6).toFixed(2) + ' MB', 'removed', r.n);
 }

@@ -50,7 +50,7 @@ if (!T128) { console.error('Set THREE128 to three.js r128 build/three.min.js'); 
     return { j, info };
   });
   const data = { scene: require('./prune-room.js')({ scene: out.j }).scene };   // see tools/prune-room.js for what's left out
-  fs.writeFileSync(OUT, "'use strict';\n/* Rayan's room from rayanupadhyay.com, saved by tools/export-room.js. Don't edit by hand. */\nconst PD_ROOM = " + JSON.stringify(data) + ';\n');
+  fs.writeFileSync(OUT, "'use strict';\n/* The room, saved by tools/export-room.js. Don't edit by hand. */\nconst PD_ROOM = " + JSON.stringify(data) + ';\n');
   console.log(OUT, (fs.statSync(OUT).size / 1e6).toFixed(2) + ' MB', 'dropped', out.info.drop.length);
   await b.close();
 })();

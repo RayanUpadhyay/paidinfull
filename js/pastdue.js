@@ -1,6 +1,6 @@
 'use strict';
-/* Past Due. Chapter 1, A Room to Chill: a taxi from the airport (a cutscene), then Rayan's room, as it is on
-   rayanupadhyay.com, and dinner there until Leo dozes off on the beanbag. Chapter 2, The Knock: the Registry comes for
+/* Past Due. Chapter 1, A Room to Chill: a taxi from the airport (a cutscene), then the room on
+   floor 7, and dinner there until Leo dozes off on the beanbag. Chapter 2, The Knock: the Registry comes for
    Leo's file, and he hides in the room while two of its agents search it.
    It has its own scenes on the 3D renderer and first-person walking in metres. The room itself is the site's own scene (js/pdroomdata.js, loaded only when Past Due starts), drawn the
    way the site draws it (js/pdroom.js). Nothing in the room is clickable: the site's room is for the site. */
@@ -15,7 +15,7 @@ const pdSaveSet = o => { if (!PD.rp) store.set('pd', Object.assign(PD_SAVE(), o)
 LOOK.cabbie = { name: 'Cab driver', skin: '#9c6a46', hair: '#141414', top: '#e9e6dc', top2: '#d6d2c4', legs: '#2c2c34', col: '#ffd23f' };
 LOOK.courier = { name: 'Delivery', skin: '#a8714b', hair: '#141414', top: '#d9832b', top2: '#c4731f', legs: '#2c2c34', cap: '#c4731f', col: '#ffb347' };
 LOOK.saffron = { name: 'Saffron Table', col: '#e9a23b' };
-// Rayan's character is Vox, Rayan's assistant, for the whole of Past Due. Paid in Full keeps its own unnamed 'boss';
+// The companion is Vox for the whole of Past Due. Paid in Full keeps its own unnamed 'boss';
 // Vox is the same figure under his name.
 LOOK.vox = Object.assign({}, LOOK.boss, { name: 'Vox' });
 LOOK.registry = { name: 'Registry', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
@@ -26,7 +26,7 @@ const pdPick1 = a => Array.isArray(a) ? a[Math.random() * a.length | 0] : a;
 const pdEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------- Past Due's own title screen (the app at pastdue/index.html) ---------- */
-// the Android app's file, once it's on rayanupadhyay.com; until then the Install panel only offers the browser's install
+// the Android app's file, once it's published; until then the Install panel only offers the browser's install
 const PD_APK = null;
 const PD_CPNAME = [['The taxi', 'The taxi', 'The lobby', 'The lift', 'Floor 7', 'Home'], ['The knock', 'Hiding'], ['The bookshelf', 'The passage', 'Back to the fork'], ['The moon gate', 'Seams in the sky', 'Getting ready'], ['The barricades', 'Pushed back', 'The lookout', 'The last stand', 'The Assessor', 'Alone', 'The old way', 'Goodbye', 'The aftermath']];
 function pdMenu() {
@@ -57,7 +57,7 @@ function pdMenuAct(a) {
       `<button class="chb" data-act="pdch5" ${d.ch4 ? '' : 'disabled'}><span>Chapter 5</span><b>${d.ch4 ? 'The Siege' : 'Locked'}</b><small>${d.ch4 ? 'Mandalink world, at night' : 'Play Chapter 4 first'}</small></button></div>` + '<button class="pbtn" data-act="close">Back</button>'); return true;
     case 'pdscenes': panel(pdScenesHTML()); return true;
     case 'pdscall': pdRpGo(PD_SCN.map(r => r[0])); return true;
-    case 'story': panel('<h3>The story</h3><div class="sty"><p>Past Due is set in the world of rayanupadhyay.com. You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Vox lets him stay the night in a quiet room on floor 7.</p><p>By morning the Registry has come for Leo’s file, and the only way out is through the moon gate behind the bookshelf, into Mandalink world, where Sun Wukong lives now.</p><p>Five chapters. Chapter 5, The Siege, is the last.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
+    case 'story': panel('<h3>The story</h3><div class="sty"><p>You don’t need to have played Paid in Full.</p><p>Leo is back from Dubai, with nothing owed. Vox lets him stay the night in a quiet room on floor 7.</p><p>By morning the Registry has come for Leo’s file, and the only way out is through the moon gate behind the bookshelf, into Mandalink world, where Sun Wukong lives now.</p><p>Five chapters. Chapter 5, The Siege, is the last.</p></div><button class="pbtn" data-act="close">Back</button>'); return true;
     case 'controls': panel('<h3>Controls</h3><div class="ctl"><div><h4>Keyboard and mouse</h4><p><kbd>WASD</kbd> walk · mouse to look (click to start) · <kbd>Shift</kbd> run<br><kbd>C</kbd> crouch · <kbd>E</kbd> use<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p><p><b>Chapter 5:</b> left click fire · right click aim · <kbd>R</kbd> reload · <kbd>Tab</kbd> or the wheel swaps guns · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> roll (jump if standing) · <kbd>C</kbd> slide while sprinting · <kbd>V</kbd> shove · <kbd>1</kbd>–<kbd>5</kbd> Wukong’s powers. In the fist fight: left click light, right click heavy, hold <kbd>Q</kbd> block, <kbd>Space</kbd> dodge, <kbd>E</kbd> grab.</p></div><div><h4>Touch</h4><p>Drag on the left half to walk and on the right half to look. <b>Sneak</b> crouches, <b>Action</b> uses. Tap to read on.</p><p>In Chapter 5: Fire (drag it to turn), Aim, Reload, Swap, Shove, Roll, Slide and Use on the right, and Wukong’s powers in a ring above them. In the fist fight they become Punch, Heavy, Block, Dodge and Grab.</p></div><div><h4>Controller</h4><p>Left stick walk · right stick look · <b>A</b> use · <b>B</b> crouch · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>'); return true;
     case 'settings': {
       const row = (k, l) => `<label class="tog" tabindex="0"><span>${l}</span><input type="checkbox" data-set="${k}" ${SET[k] ? 'checked' : ''}><i></i></label>`;
@@ -98,7 +98,7 @@ const PD_SCN = [
   ['c1-welcome', 1, 'Home', 0, 5], ['c1-pan', 1, 'A knock', 0, 5],
   ['c2-knock', 2, 'The knock', 1, 0], ['c2-dark', 2, 'The lights go out', 1, 0], ['c2-still', 2, 'Don’t move', 1, 1],
   ['c3-shelf', 3, 'The red book', 2, 0], ['c3-deadend', 3, 'Dead end', 2, 2],
-  ['c4-wake', 4, 'The moon gate wakes', 3, 0], ['c4-stamp', 4, 'The Stamp', 3, 0], ['c4-between', 4, 'Between', 3, 0], ['c4-arm', 4, 'Mandalink world', 3, 0],
+  ['c4-wake', 4, 'The moon gate wakes', 3, 0], ['c4-stamp', 4, 'The Stamp', 3, 0], ['c4-arm', 4, 'Mandalink world', 3, 0],
   ['c4-wukong', 4, 'Sun Wukong', 3, 0], ['c4-tag', 4, 'Caught', 3, 0], ['c4-review', 4, 'Your file is under review', 3, 1], ['c4-freeze', 4, 'The freezing spell', 3, 1],
   ['c4-eyes', 4, 'Fiery golden eyes', 3, 2], ['c4-staff', 4, 'The staff bridge', 3, 2], ['c4-lookout', 4, 'Seventy-two transformations', 3, 2],
   ['c5-dusk', 5, 'The ring road at dusk', 4, 0], ['c5-seams', 5, 'Too many seams', 4, 1], ['c5-far', 5, 'The far island', 4, 2], ['c5-hub', 5, 'The last stand', 4, 3],
@@ -552,7 +552,9 @@ function pdTaxiBuild() {
     if (!auto) { const c = new T.Mesh(new T.BoxGeometry(1.6, .6, 2.2), std(0x1a1e26, { roughness: .2 })); c.position.y = 1.55; g.add(c); }
     const tl = new T.Mesh(new T.BoxGeometry(auto ? 1.2 : 1.6, .15, .05), new T.MeshBasicMaterial({ color: 0xff4030 })); tl.position.set(0, auto ? .7 : .8, (auto ? 1.3 : 2.1) + .03); g.add(tl); return g; };
   S.cars = [];
-  [[-2, -30, 0xcfd2d6, 0, 11], [2, -70, 0x2a3550, 0, 12], [-2, -120, 0x3a8a4a, 1, 9], [3.6, -10, 0xb03030, 0, -12], [3.6, -90, 0x3a8a4a, 1, -10], [-2, -180, 0xe9e6dc, 0, 12]].forEach(([x, z, c, a, v]) => { const g = veh(c, a); if (v < 0) g.rotation.y = Math.PI; g.position.set(x, 0, z); sc.add(g); S.cars.push({ g, v }); });
+  // lanes, so nothing ever overlaps: the taxi keeps x 0 to itself; the lane to its left (x -3.6) and the two oncoming
+  // lanes (x 3.1 and 5.4) are each wide enough for a car, and everything in one lane moves at that lane's one speed
+  [[-3.6, -30, 0xcfd2d6, 0, 11], [-3.6, -95, 0x2a3550, 0, 11], [-3.6, -150, 0x3a8a4a, 1, 11], [3.1, -10, 0xb03030, 0, -12], [5.4, -60, 0x3a8a4a, 1, -10], [-3.6, -210, 0xe9e6dc, 0, 11], [3.1, -140, 0x6a6f78, 0, -12]].forEach(([x, z, c, a, v]) => { const g = veh(c, a); if (v < 0) g.rotation.y = Math.PI; g.position.set(x, 0, z); sc.add(g); S.cars.push({ g, v }); });
   // the taxi's inside: back seat on the left, the driver on the right (right-hand drive)
   const cab = new T.Group(); sc.add(cab); S.cab = cab; const dash = std(0x1c1d22, { roughness: .7 }), trim = std(0x3a3b40), seat = std(0x4a4440, { roughness: .9 });
   const bx = (w, h, d, m, x, y, z, p = cab) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
@@ -577,7 +579,7 @@ function pdTaxiStep(dt) {
   const dz = S.v * dt; S.d += dz;
   S.st.position.z += dz; if (S.st.position.z >= S.per) S.st.position.z -= S.per;   // the whole street, together
   for (const m of S.move) { m.position.z += dz; if (m.position.z > 30) m.position.z -= 330; }   // the red light, once it's behind
-  for (const c of S.cars) { c.g.position.z += dz - c.v * dt * S.v / 14; if (c.g.position.z > 40) c.g.position.z -= 300; if (c.g.position.z < -280) c.g.position.z += 300; }
+  for (const c of S.cars) { if (c.ahead) { c.g.position.z -= (c.v - S.v) * dt; if (c.g.position.z < -120) c.g.visible = false; continue; } c.g.position.z += dz - c.v * dt * S.v / 14; if (c.g.position.z > 40) c.g.position.z -= 300; if (c.g.position.z < -280) c.g.position.z += 300; }
   S.cab.position.y = Math.sin(G.time * 9) * .006 * (S.v / 14);
 }
 
@@ -654,7 +656,7 @@ function pdHomeBuild() {
   const tile = pdTex(256, 256, (g, w, h) => { g.fillStyle = '#d8d2c6'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(80,70,60,.25)'; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(90,80,70,${Math.random() * .06})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); } }, true);
   const steel = std(0x9aa0a8, { roughness: .35, metalness: .7 }), wall = std(0x8e8a84), dark = std(0x24262c), wood = std(0x6e4a32, { roughness: .6 }), sofa = std(0x3c4a5c, { roughness: .95 });
 
-  // the lobby: the tower lobby on rayanupadhyay.com (twrReal, floor G), in its finishes, fittings, colours and light, round
+  // the lobby: the tower lobby (floor G), in its finishes, fittings, colours and light, round
   // this lobby's own layout. Every solid keeps its size and place, so the cover (PD_HM.lobby) is unchanged. It's drawn
   // the way the site draws it (r128): colours used as they are, sRGB textures, the site's lights (pdLegacyLights), no
   // tone mapping. The rest of the beat (the agent, the lift and the hall) is drawn as before.
@@ -806,7 +808,11 @@ function pdTaxiStop() {
   const S = PD.taxi; S.stop = true; S.hm = { t: 0, seen: 0, done: false, warned: false };
   Object.assign(S.ag, { x: -1.7, z: -9, yaw: pdYaw(0, 1) }); S.ag.e.o.visible = true;
   // the traffic stops where it is; the car ahead in his lane, the left lane clear for the man walking the line
-  S.cars.forEach(c => { if (c.g.position.x < 0 && c.g.position.x > -3) c.g.position.x = -3.9; }); if (S.cars[0]) S.cars[0].g.position.set(0, 0, -6.5);
+  // the car ahead in his lane is its own one, which only shows at the light and pulls away faster than the taxi once
+  // it's green, so the taxi never drives into it; the lane to the left stays clear for the man walking the line
+  if (!S.ahead) { const g = S.cars[0].g.clone(); S.sc.add(g); S.ahead = { g, v: 0, ahead: true }; S.cars.push(S.ahead); }
+  S.ahead.v = 0; S.ahead.g.visible = true; S.ahead.g.position.set(0, 0, -6.5);
+  S.cars.forEach(c => { if (!c.ahead && c.v > 0 && c.g.position.z > -12 && c.g.position.z < 6) c.g.position.z = -14; });
   S.rl.position.z = -16; S.rl.visible = true; S.rl.userData.m.color.setHex(0xff3020);
 }
 function pdTaxiDuckStep(dt) {
@@ -826,7 +832,7 @@ function pdTaxiDuckStep(dt) {
   if (lit && !IN.sneak) H.seen += dt; else H.seen = Math.max(0, H.seen - dt * 2);
   pdHmMeter(true, H.seen, .9, Math.abs(A.z - .4) < 3);
   if (H.seen >= .9) { pdHmFail('pdtaxi'); return; }
-  if (A.z > 4.5) { H.done = true; A.e.o.visible = false; A.cone.visible = false; A.beam.visible = false; A.lt.intensity = 0; pdHmMeter(false); S.rl.userData.m.color.setHex(0x30ff70); S.stop = false; if (!S.move.includes(S.rl)) S.move.push(S.rl); }
+  if (A.z > 4.5) { H.done = true; if (S.ahead) S.ahead.v = 17; A.e.o.visible = false; A.cone.visible = false; A.beam.visible = false; A.lt.intensity = 0; pdHmMeter(false); S.rl.userData.m.color.setHex(0x30ff70); S.stop = false; if (!S.move.includes(S.rl)) S.move.push(S.rl); }
 }
 // one step of the way home, by beat
 function pdHomeStep(dt) {
@@ -904,7 +910,7 @@ function pdHomePrompt() {
 // the room's floor, minus the furniture (the site's own boxes, in metres): [x0, z0, x1, z1]
 const PD_BOX = [[-4, -4.8, -2, -3], [-1.45, -4.15, -.35, -3.05], [.85, -4.95, 1.65, -3.95], [2.15, -4.95, 3.85, -4.25], [3.85, -3.75, 4.35, -2.85], [-4.5, -3.1, -4.1, -2.7],
   [4.54, -.63, 4.95, 1.23], [-4.75, 2.85, -4.35, 3.25], [-4.57, 3.58, -3.26, 4.62], [3.35, 3.51, 4.05, 4.25], [2.1, 4.36, 2.7, 4.95]];
-// Leo cooks at Rayan's desk: a hot plate and a chopping board on it, and a mini fridge beside it (PD_KIT.fridge, solid)
+// Leo cooks at the desk: a hot plate and a chopping board on it, and a mini fridge beside it (PD_KIT.fridge, solid)
 // the kitchen is the desk: its right half cleared (pdDeskClear), the hot plate at the back, the board and the plate at the front;
 // Leo cooks sitting in the desk chair, from the seat's view (eye, look)
 const PD_KIT = { top: .8, fridge: [-1.95, -4.92, -1.45, -4.38], hob: [-2.3, -4.3], board: [-2.66, -3.98], plate: [-2.3, -3.97], eye: [-2.85, 1.2, -3.2], look: [-2.45, .78, -4.12] };
@@ -1054,7 +1060,7 @@ function pdRegistryBuild() {
     g.strokeStyle = 'rgba(150,170,200,.85)'; g.lineWidth = 5; g.beginPath(); g.arc(c, c, 84, 0, 7); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(c, c, 66, 0, 7); g.stroke();
     for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.beginPath(); g.moveTo(c + Math.cos(a) * 70, c + Math.sin(a) * 70); g.lineTo(c + Math.cos(a) * 80, c + Math.sin(a) * 80); g.stroke(); }
   });
-  Rg.seal = new T.Mesh(new T.CircleGeometry(.17, 40), new T.MeshBasicMaterial({ map: sealT, transparent: true, depthWrite: false }));
+  Rg.seal = new T.Mesh(new T.CircleGeometry(.17, 40), R3.ahead(new T.MeshBasicMaterial({ map: sealT, transparent: true, depthWrite: false }), 4));
   Rg.seal.position.set((b.min.x + b.max.x) / 2, 1.35, zf - .005); Rg.seal.rotation.y = Math.PI; Rg.seal.visible = false; root.add(Rg.seal);
   // the agents: charcoal suits, grey gloves, blank brass badges, and where they're looking shown on the floor
   const glove = new T.MeshStandardMaterial({ color: 0x8a8d93, roughness: .6 }), brass = new T.MeshStandardMaterial({ color: 0xb8913a, roughness: .3, metalness: .8 });
@@ -1214,7 +1220,7 @@ function pdMood() {
     if (R.reg && R.reg.on) return 2;                                      // the agents in the room
     return PD.ch === 0 ? 1 : 2;                                           // home is quiet in Chapter 1; after the Knock it isn't
   }
-  if (w === 'hq' || w === 'tun') return 2;
+  if (w === 'hq') return 2;
   if (w === 'home') return PD.hb === 'lift' && !(PD.hm && PD.hm.ag) ? 0 : 2;   // the way home; the lift is quiet until the footsteps
   if (w === 'ml') return 1;
   return 0;                                                               // the summit and after the credits: the theme's own
@@ -1227,7 +1233,6 @@ function pdStep(dt) {
   pdBalStep(dt);
   if (PD.where === 'ml' && PD.ml) pdMlStep(dt);
   if (PD.where === 'peak') pdPeakStep(dt);
-  if (PD.where === 'tun') pdTunStep(dt);
   if (PD.where === 'hq') pdHqStep(dt);
   if (PD.where === 'dxb') pdDubaiStep(dt);
   if (PD.where === 'post') { pdPostDxbStep(dt); pdPostCellStep(dt); }
@@ -1939,10 +1944,10 @@ function pdHelm(e, kind) {
   const jaw = new T.Mesh(new T.CapsuleGeometry(.045, .2, 3, 12).rotateX(Math.PI / 2), M.trim); jaw.position.set(.1, -.15, 0); jaw.scale.set(1.3, 1, 1); g.add(jaw);
   const neck = new T.Mesh(new T.CylinderGeometry(.1, .11, .1, sg), M.shell); neck.position.set(-.04, -.15, 0); g.add(neck);
   // the light: one material per helmet, so a class can change its colour
-  const glow = new T.MeshBasicMaterial({ color: PD_HELM.reg, fog: false }), slits = new T.Group(); g.add(slits);
+  const glow = R3.ahead(new T.MeshBasicMaterial({ color: PD_HELM.reg, fog: false }), 2), slits = new T.Group(); g.add(slits);
   // a lit band round the base of the shell, so an agent reads from any side and across the island's haze
   const band = new T.Mesh(new T.CylinderGeometry(.183, .183, .02, sg, 1, true), glow); band.position.y = -.1; g.add(band);
-  const mark = new T.MeshBasicMaterial({ map: pdHelmMark(), color: PD_HELM.reg, transparent: true, depthWrite: false, opacity: .85 });
+  const mark = R3.ahead(new T.MeshBasicMaterial({ map: pdHelmMark(), color: PD_HELM.reg, transparent: true, depthWrite: false, opacity: .85 }), 3);
   const brow = new T.Mesh(new T.PlaneGeometry(.075, .075), mark); brow.position.set(.2, .135, 0); brow.rotation.y = Math.PI / 2; brow.rotation.x = 0; g.add(brow);
   for (const sd of [-1, 1]) {
     const d = new T.Mesh(new T.CylinderGeometry(.06, .06, .04, lite ? 10 : 18).rotateX(Math.PI / 2), M.trim); d.position.set(0, .02, sd * .2); g.add(d);
@@ -2078,7 +2083,7 @@ async function pdChapter3(cp) {
   const stand = (e, x, z, yaw) => { e.o.visible = true; e.o.position.set(x, 0, z); e.o.rotation.y = yaw; e.legs.forEach(l => l.rotation.z = 0); e.arms[0].a.rotation.z = 0; e.arms[1].a.rotation.z = 1.35; };
   if (cp < 1) {
     fd.classList.add('on');
-    await chapterCard(3, 'Behind the Bookshelf', 'Rayan’s room');
+    await chapterCard(3, 'Behind the Bookshelf', 'The guest room');
     // where Chapter 2 left them: the door sealed, two agents, Leo backing towards the bookshelf
     Rg.seal.visible = true; Rg.doorW = .35; R.door.rotation.y = 0;
     stand(A, -.7, -.5, pdYaw(1, .3)); stand(B, .1, 2.0, pdYaw(1, -.5));
@@ -2097,7 +2102,7 @@ async function pdChapter3(cp) {
       pdRufGo(4.35, 1.45, 5.3, .3);
       await wait(RM ? .3 : 1.9); R.passTo = 1;
       pdShot([1.5, 1.65, 2.0], [5.4, 1.35, .2], [1.9, 1.6, 1.7], [6.4, 1.35, .3], 5);
-      await say('vox', 'The red book opens Rayan’s bookshelf. Through here');
+      await say('vox', 'The red book opens the bookshelf. Through here');
       await say('leo', 'They’ll find me anywhere.');
       await say('vox', 'Then don’t be here when they do');
       fd.style.transition = 'opacity .6s'; fd.classList.add('on'); await wait(.7);
@@ -2375,48 +2380,6 @@ function pdArmDrop(par) {
   };
   requestAnimationFrame(step);
   return A;
-}
-// the way between worlds: a few seconds falling through somewhere that isn't anywhere, glimpses of other places going
-// past, the colours turning over, then white. Its own little scene; with reduced motion, three still frames.
-function pdTunBuild() {
-  if (PD.tun) return PD.tun; const T = R3.T3, sc = new T.Scene(); sc.background = new T.Color(0x05030c); sc.fog = new T.Fog(0x05030c, 6, 60); sc.userData.tm = T.NoToneMapping; sc.userData.bloom = .35;
-  const rings = [], N = 40;
-  for (let i = 0; i < N; i++) { const m = new T.Mesh(new T.TorusGeometry(3.2 + Math.sin(i * .7) * .6, .05 + (i % 3) * .02, 6, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false })); m.position.z = -i * 4; sc.add(m); rings.push(m); }
-  // glimpses: a skyline, dunes, a flat sea, a field of stars, a street grid, a forest; flat silhouettes on cards
-  const draw = [
-    (g, w, h) => { g.fillStyle = '#ffd08a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1420'; for (let x = 0; x < w; x += 14) { const bh = 30 + Math.random() * 90; g.fillRect(x, h - bh, 12, bh); } },
-    (g, w, h) => { g.fillStyle = '#f3b46a'; g.fillRect(0, 0, w, h); g.fillStyle = '#b5652a'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * .6 + Math.sin(x * .03) * 18); g.lineTo(w, h); g.fill(); },
-    (g, w, h) => { g.fillStyle = '#9fd0ff'; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#1d5a8c'; g.fillRect(0, h / 2, w, h / 2); },
-    (g, w, h) => { g.fillStyle = '#05060f'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let i = 0; i < 160; i++) g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); },
-    (g, w, h) => { g.fillStyle = '#20232b'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffcc66'; g.lineWidth = 2; for (let x = 8; x < w; x += 22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 8; y < h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } },
-    (g, w, h) => { g.fillStyle = '#bfe6b0'; g.fillRect(0, 0, w, h); g.fillStyle = '#204a26'; for (let x = 0; x < w; x += 10) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 5, h - 40 - Math.random() * 50); g.lineTo(x + 10, h); g.fill(); } }
-  ];
-  const cards = draw.map((f, i) => { const m = new T.Mesh(new T.PlaneGeometry(5, 3), new T.MeshBasicMaterial({ map: pdTex(256, 150, f), transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); const a = i / draw.length * 6.283; m.position.set(Math.cos(a) * 2.4, Math.sin(a) * 1.6, -20 - i * 22); m.lookAt(0, 0, m.position.z + 8); sc.add(m); return m; });
-  const pg = new T.BufferGeometry(), pp = new Float32Array(900 * 3); for (let i = 0; i < 900; i++) { const a = Math.random() * 6.283, r = 1 + Math.random() * 3; pp[i * 3] = Math.cos(a) * r; pp[i * 3 + 1] = Math.sin(a) * r; pp[i * 3 + 2] = -Math.random() * 170; }
-  pg.setAttribute('position', new T.BufferAttribute(pp, 3)); const pts = new T.Points(pg, new T.PointsMaterial({ color: 0xffffff, size: .06, transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false })); sc.add(pts);
-  return PD.tun = { sc, rings, cards, pts, t: 0, d: 7.5 };
-}
-function pdTunStep(dt) {
-  const U = PD.tun; if (!U || PD.where !== 'tun') return; const c = PD.cam;
-  U.t += dt; const f = Math.min(1, U.t / U.d), z = -f * 150;
-  if (!RM) {
-    c.position.set(Math.sin(U.t * 1.7) * .35, Math.cos(U.t * 1.3) * .25, z); c.rotation.set(Math.sin(U.t * .9) * .05, 0, Math.sin(U.t * .6) * .5 + U.t * .15);
-    PD.fovK = 1 + Math.sin(U.t * 3.1) * .12 + f * .25;
-  }
-  U.rings.forEach((m, i) => { m.material.color.setHSL((i * .035 + U.t * .18) % 1, .8, .6); if (!RM) m.rotation.z += dt * (i % 2 ? .6 : -.4); m.scale.setScalar(1 + Math.sin(U.t * 4 + i) * .06); });
-  U.cards.forEach(m => { const dz = m.position.z - c.position.z; m.material.opacity = dz < 0 && dz > -26 ? Math.min(.85, (26 + dz) / 10) * (RM ? 1 : .6 + Math.random() * .4) : 0; });
-  U.sc.fog.color.setHSL((.72 + U.t * .05) % 1, .6, .04 + f * .06); U.sc.background.copy(U.sc.fog.color);
-  if ((U.bt = (U.bt || 0) - dt) <= 0) { U.bt = .9 + Math.random() * .8; AU.sfx('whoosh', .3 + Math.random() * .3); }
-}
-async function pdTunnel(run) {
-  const U = pdTunBuild(), c = PD.cam, fd = $('fade'), f = $('pdFlash');
-  PD.sc = U.sc; PD.where = 'tun'; PD.lock = true; PD.shot = null; U.t = 0; c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); PD.fovK = 1;
-  fd.style.transition = 'none'; fd.classList.remove('on');
-  AU.voice(60, 3, 'sawtooth', .05, 300); AU.voice(90, 3.5, 'triangle', .04, 30);
-  if (RM) { for (const z of [-10, -60, -120]) { c.position.set(0, 0, z); c.rotation.set(0, 0, 0); U.t = -z / 20; pdTunStep(0); await wait(.8); if (PD.run !== run) return; } }
-  else { caption('Between', ''); await wait(U.d); }
-  f.style.transition = 'opacity .5s'; f.classList.add('on'); await wait(.55);
-  PD.fovK = 1; c.rotation.set(0, 0, 0); f.style.transition = '';
 }
 
 /* ---------- Chapter 4: Mandalink Island ---------- */
@@ -2747,12 +2710,11 @@ async function pdChapter4(cp) {
   M.root.add(F.e.o); F.gy = 0; F.hold = 0;
   const wsay = (zh, py, en) => say('wukong', pdWk(zh, py, en));
   if (cp < 1) {
-    // the moon gate (the fight there, the Stamp, the fall), then the way between worlds
+    // the moon gate (the fight there, the Stamp, the fall), and straight out over the island
     await pdGateFight(run); if (PD.run !== run) return;
-    await pdSeg('c4-between', () => pdTunnel(run)); if (PD.run !== run) return;
     PD.sc = M.root; PD.where = 'ml'; PD.area = 'ml'; M.root.add(F.e.o); F.gy = 0; F.hold = 0; F.act = null;
     // out of the white, high over the island, in cloud that thins as they come down: the island shows itself slowly
-    W.o.visible = false; F.x = 1.55; F.z = -.15; F.face = [0, 1.6]; F.yaw = F.want = pdYaw(-1.55, 1.75);
+    W.o.visible = false; F.tgt = null; F.x = 1.55; F.z = -.15; F.face = [0, .9]; F.yaw = F.want = pdYaw(-1.55, 1.05);   // (the moon gate left him a spot to walk to)
     const fog = M.root.fog, f0 = fog ? [fog.near, fog.far] : null;
     const f = $('pdFlash'); f.style.transition = 'none'; f.classList.add('on'); fd.classList.remove('on'); await wait(.05);
     await pdScene('c4-arm', async () => {
@@ -2761,9 +2723,14 @@ async function pdChapter4(cp) {
       f.style.transition = 'opacity 2.4s'; f.classList.remove('on'); AU.voice(220, 4, 'triangle', .03, 440);
       for (let i = 1; i <= 40; i++) { if (fog) { const k = RM ? 1 : i / 40; fog.near = .5 + (f0[0] - .5) * k * k; fog.far = 6 + (f0[1] - 6) * k * k; } await wait(RM ? 0 : .17); }
       if (fog) { fog.near = f0[0]; fog.far = f0[1]; }
-      caption('Mandalink world', 'The island Rayan made');
-      pdShot([2, 12, 13], [0, .6, 0], [0, 1.6, 2.6], [0, 1.2, -2.2], 4);
-      await wait(RM ? .6 : 4); f.style.transition = '';
+      caption('Mandalink world', '');
+      // and they come down into it: Leo and Vox drop the last few metres onto the hub, in shot the whole time
+      F.e.o.visible = true; const L = pdLeoBody(true, 0, .9, pdYaw(1.55, -1.05)), ly = L.o.position.y;
+      pdShot([2, 12, 13], [0, .6, 0], [2.4, 2.2, 4.4], [.5, 1, .2], 4);
+      if (RM) { L.o.position.y = ly; F.jy = 0; }
+      else { for (let i = 0; i <= 24; i++) { const k = 1 - i / 24, h = 7 * k * k; L.o.position.y = ly + h; F.jy = h; L.arms.forEach(a => a.a.rotation.z = 2.6 * k); await wait(.05); }
+        F.jy = 0; L.o.position.y = ly; pdPuff(0, .1, .9); pdPuff(1.55, .1, -.15); AU.sfx('hit', .5); L.arms.forEach(a => a.a.rotation.z = .1); }
+      await wait(RM ? .6 : 2.8); f.style.transition = '';
       // something else came through behind them
       const arm = pdArmDrop(M.root);
       pdShot([.6, 1.5, 2.8], [.4, 2.4, -1], [.6, 1.4, 2.8], [.5, .3, .5], 2.2);
@@ -2774,10 +2741,10 @@ async function pdChapter4(cp) {
       await say('leo', 'They’ll want it back.');
       await say('leo', 'I can move again.');
       await say('vox', 'The Stamp wore off on the way through. This is Mandalink world');
-      pdShot([0, 1.6, 2.6], [0, 1.25, -.6]);
-      await say('vox', 'You collect radicals here and combine them at the shrine. Rayan made it');
+      pdShot([2.6, 1.5, 2.2], [.7, 1.1, .3]);
       await say('leo', 'Then let’s go back before they follow us.');
     });
+    pdLeoBody(false);
     if (PD.run !== run) return;
     pdFree(0, .9, Math.PI); PD.task = 'portal'; G.obj = 'Try the portal home';
     toast(IN.touch ? 'Drag on the left to walk. Walk off an edge towards a stone to hop across.' : 'WASD to walk. Walk off an edge towards a stone to hop across.', 4.5);
@@ -2809,7 +2776,7 @@ async function pdChapter4(cp) {
       pdShot([mx - dz / dl * 2.6, 1.7 + PD.gy, mz + dx / dl * 2.6], [mx, 1.0 + PD.gy, mz]);
       F.tgt = null; F.x = PD.x + dz / dl * 1.1 - dx / dl * .5; F.z = PD.z - dx / dl * 1.1 - dz / dl * .5;
       await wsay('哈哈！你好快！', 'Hāhā! Nǐ hǎo kuài!', 'Haha! You’re fast!');
-      await say('vox', 'This is Leo. He’s Rayan’s guest');
+      await say('vox', 'This is Leo. He’s my guest');
     });
     if (PD.run !== run) return;
     checkpoint(1); cp = 1;
@@ -2933,7 +2900,7 @@ async function pdChapter4(cp) {
     await say('vance', 'Reconciling file.');
     await say('leo', 'Here they come.');
     await wsay('来吧！好玩了！', 'Lái ba! Hǎo wán le!', 'Bring it on! Now it’s fun!');
-    await say('vox', 'Mandalink world is Rayan’s. They’ll have to get through all of it');
+    await say('vox', 'They’ll have to get through all of it');
   });
   if (PD.run !== run) return;
   pdSaveSet({ ch: 4, cp: 0, ch4: true });
@@ -2944,7 +2911,7 @@ async function pdChapter4(cp) {
 /* ---------- Chapter 5: The Siege ---------- */
 /* The last chapter. Dusk to night on Mandalink world: Leo with the rifle Wukong copies from his pistol, Wukong's powers on cooldowns, Vox with blocks, ammo and patch kits, and the Registry's agents; then Assessor
    Vance in the Assessor frame, and the fist fight. Ids and file names stay neutral (the downloads are linked from
-   rayanupadhyay.com): fx_red, down, gone. */
+   the site): fx_red, down, gone. */
 const PD_DIFF = {
   story: { name: 'Story', n: .55, stamp: 1.9, kits: 9, dmg: .4, bolt: 1.7, vs: .75, tele: .8, hp: 160 },
   normal: { name: 'Normal', n: .75, stamp: 1.4, kits: 6, dmg: .7, bolt: 1.25, vs: .9, tele: .62, hp: 130 },

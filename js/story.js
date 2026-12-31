@@ -1389,7 +1389,7 @@ const CHAPTERS = [
 ];
 const LAST_CH = CHAPTERS.length - 2;
 
-// Small references to Rayan's real projects: one prop or line each, no effect on the plot.
+// Small references to real projects: one prop or line each, no effect on the plot.
 const REFS = {
   mandalink: 'A poster: <b>Learn Chinese with Mandalink</b> · mandalink.org',
   paper: 'The science page: <b>Emotion-associated representations in the feed forward gates of a language model</b>. Rayan Upadhyay and Sankar Balasubramanian, Journal of High School Science.',

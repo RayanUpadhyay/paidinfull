@@ -1,6 +1,6 @@
 'use strict';
 /* Paid in Full: the 3D renderer (Three.js r187, loaded as a module in index.html), drawn in the style of
-   rayanupadhyay.com's city: real-world scale (1 m = 8 units), PBR materials, facades with lit windows and
+   the city: real-world scale (1 m = 8 units), PBR materials, facades with lit windows and
    glowing shopfronts, kerbs and traffic lights, the night palette, and a first-person view with Leo's hand
    and pistol. It reads the game state and never changes it; if WebGL fails, the 2.5D renderer takes over. */
 
@@ -30,6 +30,25 @@ const PAL3 = {
 };
 
 R3.use = () => R3.ok && SET.r3d !== false;
+// Layering. The renderer keeps a logarithmic depth buffer, which writes each pixel's depth from the shader, so a
+// material's polygon offset does nothing at all: a decal, a sign or a face laid on another one fought it at every
+// distance. Instead, the face in front is drawn a small step towards the camera, in the shader: its depth is moved
+// nearer by a fixed fraction of its distance (about a quarter of a per cent per step, a few millimetres close up and a
+// few centimetres far away). Any material with a polygon offset gets it, a step per unit of factor and per four of
+// units, and R3.ahead(material, steps) asks for it by name.
+R3.aheadInit = function (THREE) {
+  const C = THREE.ShaderChunk, k = 'logdepthbuf_fragment';
+  if (!C[k].includes('R3_AHEAD')) C[k] = C[k].replace(/#endif\s*$/, '\t#ifdef R3_AHEAD\n\tgl_FragDepth = max( 0.0, gl_FragDepth - R3_AHEAD * logDepthBufFC * 0.5 );\n\t#endif\n#endif');
+  const ah = this.ahead.bind(this);
+  THREE.Material.prototype.onBeforeRender = function () {
+    if (this.polygonOffset && this.userData.r3a == null) ah(this, Math.max(1, Math.abs(this.polygonOffsetFactor || 0) + Math.abs(this.polygonOffsetUnits || 0) / 4));
+  };
+};
+R3.ahead = function (m, steps = 1) {
+  if (!m) return m; const ms = [].concat(m);
+  for (const x of ms) { const n = Math.min(24, +steps || 1); if (x.userData.r3a === n) continue; x.userData.r3a = n; x.defines = Object.assign({}, x.defines, { R3_AHEAD: (n * .004).toFixed(4) }); x.needsUpdate = true; }
+  return m;
+};
 R3.fail = e => { R3.err = e; R3.ok = false; };
 R3.init = function (THREE) {
   try {
@@ -37,7 +56,7 @@ R3.init = function (THREE) {
     if (!r.getContext()) throw new Error('no WebGL context');
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.2;
     r.shadowMap.type = THREE.PCFShadowMap; r.autoClear = false;
-    this.T3 = THREE; this.rnd = r;
+    this.T3 = THREE; this.rnd = r; this.aheadInit(THREE);
     this.cam = new THREE.PerspectiveCamera(72, 1, 1.2, 3000);
     this.vmScene = new THREE.Scene(); this.vmCam = new THREE.PerspectiveCamera(60, 1, .01, 10);
     this.vmScene.add(new THREE.HemisphereLight('#c8d4ff', '#2a2622', 1.4)); const vl = new THREE.DirectionalLight('#ffe8cc', 1.4); vl.position.set(.5, 1, .6); this.vmScene.add(vl);
@@ -905,8 +924,8 @@ R3.pgeo = function () {
     gun: k(new THREE.BoxGeometry(.2, .05, .035)), grip: k(new THREE.BoxGeometry(.04, .12, .03)), blade: k(new THREE.BoxGeometry(.2, .035, .008))
   };
 };
-// Rayan's character: blocks, like the site's figure (+x forward, z across). Its face is drawn from the site's eight by eight
-// Rayan's character, built like the site's model: boxes cut from the 64x64 skin (uvBox), an outer layer just outside each one,
+// The blocky figure: blocks (+x forward, z across). Its face is drawn from the site's eight by eight
+// The blocky figure, built from boxes cut from the 64x64 skin (uvBox), an outer layer just outside each one,
 // a shade baked into every face so it keeps its shape in dim light, a little self-light, and the cape. Sizes in skin pixels, 32 to 1.8 m.
 R3.skinBox = function (w, h, d, u, v, grow) {
   const THREE = this.T3, g = new THREE.BoxGeometry(w + grow, h + grow, d + grow), uv = g.attributes.uv;
@@ -1000,7 +1019,7 @@ R3.person = function (p) {
   const sh = new THREE.Mesh(this.geo.blob, this.mats.blob); sh.scale.set(9, 1, 9); sh.position.y = .6; hold.add(sh);
   const part = (geo, m, x, y, z, parent = body) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
   // in this model +x is forward and z runs across the body.
-  // The sticker look (the cut-outs on rayanupadhyay.com): soft rounded limbs, a big round head with a drawn face (eyes with a
+  // The sticker look (the cut-out stickers): soft rounded limbs, a big round head with a drawn face (eyes with a
   // glint, heavy brows, a small nose and mouth, ears), chunky hair, puffy shoulders. The joints are where they always were
   // (hips .86, shoulders 1.47, hands -.68, head 1.72), so every animation fits. lite (phones, crowds): fewer segments, no
   // brows, nose or ears, plainer hair.

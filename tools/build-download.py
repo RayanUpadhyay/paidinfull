@@ -34,6 +34,13 @@ def inline(m):
 html = re.sub(r'<script src="(js/[a-z0-9-]+\.js)"></script>', inline, html)
 if PD:
     assert 'PD_ROOM' in html and 'PD_MLW' in html and 'pif-app' in html, 'Past Due download incomplete'
+    # Past Due names nobody from the real site. The shared scripts carry a few of Paid in Full's own lines that Past Due
+    # never shows (Part 1's paper reference, its boss's label, a postcard, its Android link); in this file they go too.
+    for a2, b2 in [('Rayan Upadhyay and Sankar Balasubramanian', 'the two authors'), ('"Rayan\'s character"', '"the boss"'),
+                   (' rayanupadhyay.com\'],', '\'],'), ("'https://rayanupadhyay.com/downloads/paid-in-full-1.0.apk'", "''")]:
+        html = html.replace(a2, b2)
+    left = sorted(set(m.group(0) for m in re.finditer(r'.{0,40}rayan.{0,40}', html, flags=re.I)))
+    assert not left, 'a real name left in Past Due: ' + ' | '.join(left[:5])
 else:
     # the one mention of the sequel allowed is the title card at the end of the scene after the credits
     assert html.count('id="pdtease"') == 1, 'the title card after the credits is missing'
