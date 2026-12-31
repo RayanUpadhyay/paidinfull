@@ -10,7 +10,7 @@ android {
     flavorDimensions "game"
     productFlavors {
         paidinfull { dimension "game"; applicationId "com.rayanupadhyay.paidinfull"; versionCode 16; versionName "2.5" }
-        pastdue { dimension "game"; applicationId "com.rayanupadhyay.pastdue"; versionCode 14; versionName "2.3" }
+        pastdue { dimension "game"; applicationId "com.rayanupadhyay.pastdue"; versionCode 15; versionName "2.4" }
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
