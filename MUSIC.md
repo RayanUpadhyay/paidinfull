@@ -144,3 +144,15 @@ The ambience beds are 24-second loops (the last two seconds crossfaded into the 
 | The storm (`amb-storm`) | 24 s of Storm Arwen 2022, from 40 s | tsorthan-grove | [storm-arwen-2022](https://opengameart.org/content/storm-arwen-2022) |
 
 Still synthesised, on purpose: the warning tones (`alert`, `sus`, `buzz`, `fail`), a ricochet (`ric`), a hit marker (`hitm`), the engine, sirens, gulls, the far shot through walls, the held note and the room hum. They're signals rather than things in the world. If the recordings can't be loaded, every sound falls back to its old synthesised version.
+
+## Pictures
+
+Past Due's Registry hall shows other universes on its screens. Five of them are CC0 pictures from OpenGameArt.org, cropped to 448x280 and inlined in `js/pastdue.js` (`PD_UNI`), so the download carries them; the game draws the captions and the Two Suns' suns on top. Earth (Dubai) is drawn.
+
+| Screen | Picture | By | Source |
+|---|---|---|---|
+| Two Suns | "Clouds in the desert", from Oil painting landscapes | jap | [oil-painting-landscapes](https://opengameart.org/content/oil-painting-landscapes) |
+| Tide Line | Beach background, the sky and sea | bevouliin.com | [bevouliin-free-beach-game-background-for-game-developers](https://opengameart.org/content/bevouliin-free-beach-game-background-for-game-developers) |
+| Winter Line | "Cold mountain", from Oil painting landscapes | jap | [oil-painting-landscapes](https://opengameart.org/content/oil-painting-landscapes) |
+| Night Market | The skyline from Warped City's cover, below the title | ansimuz | [warped-city](https://opengameart.org/content/warped-city) |
+| Ember | The background layers of 2D Platformer Volcano Pack 1.1, warmed | Tio Aimar | [2d-platformer-volcano-pack-11](https://opengameart.org/content/2d-platformer-volcano-pack-11) |
