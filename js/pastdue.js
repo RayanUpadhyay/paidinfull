@@ -5364,21 +5364,23 @@ async function pdSiegeEnd(run, cp0) {
     await pdTween(.9, k => G2.forEach((g, i) => { const s = i ? 1 : -1, tx = -Math.sin(a30), tz = Math.cos(a30), x0 = ix + tx * s * .62 + Math.cos(a30) * .35, z0 = iz + tz * s * .62 + Math.sin(a30) * .35; pdGrabPut(g, x0 + (sx - x0) * k, z0 + (sz - z0) * k, sx, sz, k < 1 ? .25 : 0); }));
     G2.forEach(g => { g.e.o.visible = false; }); sm.to = 0; S.voxHeld = false;
     // the island starts to go; he runs
-    let sinkK = 0; const sinkT0 = performance.now(), sink = () => { sinkK = Math.min(1, (performance.now() - sinkT0) / 1000 / (RM ? 1 : 9)); pdVoxIslSink(sinkK * .35); };
+    let sinkK = 0; const sinkT0 = performance.now(), sink = () => { sinkK = Math.min(1, (performance.now() - sinkT0) / 1000 / (RM ? 1 : 9)); pdVoxIslSink(sinkK * .08); };   // only a shudder while he runs: the stones stay under him
     AU.sfx('crash', .5); if (!RM) S.kick += .04;
     await say('vox', 'Go. Go, go');
     F.face = null; F.route = [pdPolar(30, 7.5), pdPolar(30, 6.6)]; F.tgt = null;
     { const c = pdPolar(30, 6.4), t = [-Math.sin(a30), Math.cos(a30)]; pdShot([c[0] + t[0] * 4.2, 1.7, c[1] + t[1] * 4.2], [Math.cos(a30) * 7.6, .4, Math.sin(a30) * 7.6]); }
     await until(() => { sink(); return (!F.tgt && !F.route.length) || SKIP.on || PD.run !== run; }); F.route = []; F.tgt = null; [F.x, F.z] = pdPolar(30, 6.6);
-    // the stones drop from under him; he jumps for the rim
-    pdVoxIslSink(.5); AU.sfx('crash', .4);
+    // the stones drop from under him as he jumps for the rim; his own island stays behind him, only starting to go,
+    // so every shot of the jump and the hang shows where he came from (it goes under later, in the grip and after)
+    pdVoxIslSink(.1); AU.sfx('crash', .4);
     const [jx, jz] = pdPolar(30, 6.6), H = F.hang = { at, a: a30, yaw: pdYaw(-Math.cos(a30), -Math.sin(a30)), slide: 0, fall: 0, t: 0 };
     F.hang = null;
     const low = [lm[0] - Math.cos(a30) * 1.1 - Math.sin(a30) * .7, 1.95, lm[1] - Math.sin(a30) * 1.1 + Math.cos(a30) * .7];
     // side-on and close, outside the rim: the jump, short, and his hand on the stone
     { const tx = -Math.sin(a30), tz = Math.cos(a30), mx = (jx + at[0]) / 2, mz = (jz + at[2]) / 2;
       pdShot([mx + tx * 3.1 + Math.cos(a30) * .4, .5, mz + tz * 3.1 + Math.sin(a30) * .4], [mx, -.1, mz]); }
-    await pdTween(RM ? .05 : .8, k => { F.x = jx + (at[0] * 1.02 - jx) * k; F.z = jz + (at[2] * 1.02 - jz) * k; F.jy = Math.sin(k * Math.PI) * .7 - k * 1.1; });
+    await pdTween(RM ? .05 : .8, k => { F.x = jx + (at[0] * 1.02 - jx) * k; F.z = jz + (at[2] * 1.02 - jz) * k; F.jy = Math.sin(k * Math.PI) * .7 - k * 1.1; pdVoxIslSink(.1 + k * .1); });
+    pdVoxIslSink(.2);
     F.jy = 0; F.hang = H; AU.sfx('hit', .5); haptic(60); if (!RM) S.kick += .05;
     await wait(RM ? .4 : 1);
     // low, over Leo's shoulder: one hand on the rim
@@ -5493,14 +5495,20 @@ function pdRanger(par, sil) {
   const hg = new T.Group(); H.add(hg);
   const box = (w, h, d, m, x, y, z, p) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; (p || hg).add(o); return o; };
   const sph = (m, x, y, z, sx, sy, sz, p) => { const o = new T.Mesh(new T.SphereGeometry(1, 24, 16), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; (p || hg).add(o); return o; };
-  sph(coat, -.035, .03, 0, .19, .225, .195);
-  const rim = new T.Mesh(new T.TorusGeometry(.14, .034, 10, 28), coat); rim.rotation.y = Math.PI / 2; rim.scale.set(1, 1.18, 1); rim.position.set(.105, .0, 0); hg.add(rim);
-  const MK = [.105, .155, .13], MC = [.09, -.01, 0];
+  // the hood is an open shell that stops at the rim's plane (x .105), so its front never crosses the mask; the rim's
+  // opening is wider than the mask, and the rim's tube covers the hood's cut edge
+  const hcut = Math.acos((.105 + .035) / .19), hgeo = new T.SphereGeometry(1, 24, 16, 0, Math.PI * 2, hcut, Math.PI - hcut); hgeo.rotateZ(-Math.PI / 2);
+  const hood = new T.Mesh(hgeo, coat); hood.position.set(-.035, .03, 0); hood.scale.set(.19, .225, .195); hood.castShadow = true; hg.add(hood);
+  if (!coat.userData.dbl) { coat.side = T.DoubleSide; coat.userData.dbl = 1; }
+  const rim = new T.Mesh(new T.TorusGeometry(.15, .03, 10, 28), coat); rim.rotation.y = Math.PI / 2; rim.position.set(.105, .03, 0); hg.add(rim);
+  // the mask: a shallow shell, centred on the hood, whose edge at the rim's plane stays inside the rim's opening (.12)
+  const MK = [.07, .135, .11], MC = [.14, .03, 0];
   sph(mask, MC[0], MC[1], MC[2], ...MK);
   // the gold line runs across the mask's surface, corner to corner
   const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16, th = -.95 + t * 1.9, ph = .5 - t * .85, r = 1.025; pts.push(new T.Vector3(MC[0] + MK[0] * r * Math.cos(ph) * Math.cos(th * .9), MC[1] + MK[1] * r * Math.sin(ph), MC[2] + MK[2] * r * Math.cos(ph) * Math.sin(th * .9))); }
   const line = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, .0045, 6), gold); hg.add(line); void line;
-  for (const s of [-1, 1]) { const ey = sph(dark, MC[0] + MK[0] * .93, .03, s * .045, .006, .007, .026); ey.castShadow = false; }
+  for (const s of [-1, 1]) { const yy = .035, zz = .045, ex = MC[0] + MK[0] * Math.sqrt(1 - (yy / MK[1]) ** 2 - (zz / MK[2]) ** 2) + .001; const ey = sph(dark, ex, MC[1] + yy, s * zz, .006, .007, .022); ey.castShadow = false;
+    const sq = Math.sqrt(1 - (yy / MK[1]) ** 2 - (zz / MK[2]) ** 2); ey.rotation.y = -s * Math.atan(MK[0] * zz / (MK[2] * MK[2]) / sq); }   // the slit follows the mask's curve
   // the coat: a high collar, the skirt down to his knees, and the brass on it (a compass, two vials, a small ring dial)
   const col = new T.Mesh(new T.TorusGeometry(.17, .075, 12, 28), coat); col.rotation.x = Math.PI / 2; col.position.set(0, 1.55, 0); col.castShadow = true; e.body.add(col);
   // a standing collar inside the roll, up to the hood's rim
@@ -5632,7 +5640,8 @@ async function pdAfter(run) {
   // 3. back on the hub: he comes down out of the sky, and they wake up
   PD.sc = mlSc; PD.where = 'ml'; PD.lock = true; PD.cam.near = .05; PD.cam.far = 600;
   const lx = .6, lz = 2.2, C = pdCivs();
-  W.ko = false; W.koZ = null; W.lift = 0; M.staff.visible = false; if (W.hand) W.hand.visible = true; pdWkCloud(true);
+  // out cold, the frame loop laid his figure on its side (rotation.z); stand it back up, still facing the way it was
+  W.ko = false; W.koZ = null; W.lift = 0; W.o.rotation.set(0, W.o.rotation.y, 0); M.staff.visible = false; if (W.hand) W.hand.visible = true; pdWkCloud(true);
   await pdScene('e-wake', async () => {
     pdLeoMark('wake', lx, lz, 0, 0);
     // he comes back as the cell left him: the giant, in the cap, the chain mail and the boots, the staff in his hand
@@ -5952,8 +5961,8 @@ async function pdSummit(run) {
     L.o.position.set(0, 0, -2.3);
     AU.theme('end');   // the theme, from the view on the summit through the end card
     caption('The Far Range', 'The summit'); await wait(RM ? .8 : 1.6);
-    // 8. over his shoulder: the patchwork far below, and all the way out
-    if (tall) pdShot([.45, 1.9, -1.1], [0, -90, -900], [.35, 1.85, -1.6], [0, -80, -900], 6); else pdShot([.35, 2.1, 0], [0, -150, -900], [.25, 2.0, -.7], [0, -140, -900], 6);
+    // 8. in front of him, low, looking back at him: he looks out past us at whatever's down there. What he sees isn't shown
+    if (tall) pdShot([.5, 1.35, -4.3], [0, 1.6, -2.3], [.4, 1.4, -3.9], [0, 1.62, -2.3], 6); else pdShot([.8, 1.3, -4.6], [0, 1.6, -2.3], [.6, 1.38, -4.1], [0, 1.62, -2.3], 6);
     await wait(RM ? 1.4 : 3.4); await say('leo', 'That isn’t there.');
     // 9. close on him; the wind drops to nothing. Then a click, right behind him
     pdShot([.55, 1.62, -3.4], [0, 1.6, -2.3], [.5, 1.62, -3.25], [0, 1.6, -2.3], 3); P.wind = 0;
@@ -5990,7 +5999,7 @@ async function pdSummit(run) {
     // 14. it folds in on itself, and he's gone. The flag moves again; Leo, alone, with all of it ahead
     await pdTween(RM ? .05 : .6, k => { D.scale.set(Math.max(.01, 1 - k), 1 - k * .7, 1); D.rotation.z = k * 3; });
     D.visible = false; R.e.o.visible = false; R.e.arms[1].a.rotation.z = 0; R.e.arms[0].a.rotation.z = 0; P.frz = false; AU.sfx('whoosh', .4);
-    pdShot([3.2, 2.2, .8], [0, 1.2, -2.6], [3.6, 2.6, 1.6], [0, 1.0, -3], 4);
+    pdShot([1.3, 1.45, -5.0], [0, 1.5, -3.2], [1.6, 1.6, -5.6], [0, 1.45, -3.2], 4);   // from the drop side, looking back at him: him alone, not the view
     await wait(RM ? 1.2 : 3.2);
     hideDlg();
   });
