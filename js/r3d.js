@@ -846,7 +846,55 @@ R3.updateGround = function (L) {
 
 /* ---------- people (built like the site's avatars, in metres) and cars ---------- */
 const MATC = new Map();
+R3.smat = function (c, o) { c = c || '#888888'; const key = 'S' + c + (o ? JSON.stringify(o) : ''); let m = MATC.get(key); if (!m) { m = new this.T3.MeshStandardMaterial(Object.assign({ color: c, roughness: .65 }, o || {})); m.userData.keep = true; m.userData.grit = 'none'; MATC.set(key, m); } return m; };
 R3.std = function (c, o) { c = c || '#888888'; const key = c + (o ? JSON.stringify(o) : ''); let m = MATC.get(key); if (!m) { m = new this.T3.MeshStandardMaterial(Object.assign({ color: c, roughness: .65 }, o || {})); m.userData.keep = true; this.grit(m); MATC.set(key, m); } return m; };
+R3.sgeo = function (lite) {
+  const key = lite ? '_sgl' : '_sg'; if (this[key]) return this[key];
+  const THREE = this.T3, k = g => { g.userData.keep = true; return g; }, n = lite ? 8 : 14, m = lite ? 6 : 10;
+  return this[key] = {
+    ball: k(new THREE.SphereGeometry(1, n, m)),
+    // a soft spike: a cone with a rounded tip
+    spike: k((() => { const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(new THREE.Vector2(Math.max(.02, (1 - t) ** 1.15) * (t > .82 ? Math.cos((t - .82) / .18 * Math.PI / 2) * .9 + .1 : 1), t)); } pts.push(new THREE.Vector2(0, 1)); return new THREE.LatheGeometry(pts, lite ? 5 : 9); })()),
+    // the cropped hair, laid on the head's own shape: the top of the head sphere, cut along a hairline, pushed out a touch
+    buzz: k((() => { const TM = Math.PI * .62, R = 1.02, g = new THREE.SphereGeometry(R, lite ? 18 : 48, lite ? 8 : 20, 0, Math.PI * 2, 0, TM), P = g.attributes.position;
+      // every column of the cap ends exactly on the hairline: high over the forehead, a notch at each temple, down over the ears, low at the nape
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), th = Math.acos(Math.max(-1, Math.min(1, y / R)));
+        if (th < 1e-4) continue; const ang = Math.atan2(z, x), c = Math.cos(ang), a = Math.abs(ang);
+        const lim = Math.PI * (.5 + (c > 0 ? -.19 * c : -.1 * c) + .05 * Math.exp(-(((a - .8) / .2) ** 2))), t = th / TM * lim, sn = Math.sin(t) / Math.sin(th);
+        P.setXYZ(i, x * sn, R * Math.cos(t), z * sn); }
+      g.computeVertexNormals(); return g; })()),
+    ballH: k(new THREE.SphereGeometry(1, lite ? 14 : 32, lite ? 10 : 20)),
+    domeH: k(new THREE.SphereGeometry(1, lite ? 16 : 40, lite ? 6 : 14, 0, Math.PI * 2, 0, Math.PI * .5)),
+    // one smooth head: a sphere sculpted into a soft square jaw and a slightly flat face, so nothing intersects
+    head: k((() => { const g = new THREE.SphereGeometry(1, lite ? 14 : 36, lite ? 10 : 26), P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+        if (y < 0) { const t = -y; const sq = 1 + .1 * Math.sin(t * Math.PI); x *= sq * (1 - .1 * t * t); z *= sq * (1 - .2 * t * t); }
+        if (x > .55) x = .55 + (x - .55) * .7;
+        P.setXYZ(i, x, y, z); }
+      g.computeVertexNormals(); return g; })()),
+    headY: k((() => { const g = new THREE.SphereGeometry(1, lite ? 14 : 36, lite ? 10 : 26), P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+        // a real jaw: the cheeks hold their width down to the jaw's angle, then the jawline runs in to a narrow chin
+        if (y < .05) { const t = Math.min(1, (.05 - y) / 1.05), zs = t < .6 ? 1 - .08 * (t / .6) ** 2 : .92 - .34 * ((t - .6) / .4) ** 1.6;
+          z *= zs; if (x < 0) x *= 1 - .18 * t * t; else x *= 1 - .05 * t; if (x > 0 && t > .7) x += .06 * (t - .7) / .3 * Math.max(0, 1 - Math.abs(z) * 4); }
+        if (x > .55) x = .55 + (x - .55) * .7;
+        P.setXYZ(i, x, y, z); }
+      g.computeVertexNormals(); return g; })()),
+    dome: k(new THREE.SphereGeometry(1, n, m, 0, Math.PI * 2, 0, Math.PI * .52)),
+    band: k(new THREE.SphereGeometry(1, n, Math.max(4, m >> 1), 0, Math.PI * 2, Math.PI * .4, Math.PI * .24)),
+    jaw: k(new THREE.SphereGeometry(1, n, m, Math.PI * .6, Math.PI * .8, Math.PI * .68, Math.PI * .2)),
+    leg: k(new THREE.CapsuleGeometry(.088, .66, lite ? 3 : 5, n).translate(0, -.42, 0)),
+    shoe: k(new THREE.SphereGeometry(.1, n, m, 0, Math.PI * 2, 0, Math.PI * .62)),
+    torso: k(new THREE.CapsuleGeometry(.22, .3, lite ? 3 : 6, n + 2)),
+    vest: k(new THREE.CapsuleGeometry(.232, .22, lite ? 3 : 6, n + 2)),
+    neck: k(new THREE.CylinderGeometry(.062, .068, .12, n)),
+    roll: k(new THREE.TorusGeometry(.16, .062, lite ? 6 : 10, n + 4)),
+    cord: k(new THREE.CapsuleGeometry(.008, .14, 2, 6)),
+    arm: k(new THREE.CapsuleGeometry(.072, .5, lite ? 3 : 5, n).translate(0, -.32, 0)),
+    hand: k(new THREE.SphereGeometry(.072, n, m)),
+    cap2: k(new THREE.CapsuleGeometry(.011, .05, 2, 6))
+  };
+};
 R3.pgeo = function () {
   if (this._pg) return this._pg; const THREE = this.T3, k = g => { g.userData.keep = true; return g; };
   return this._pg = {
@@ -947,29 +995,65 @@ R3.dress = function (body, head, armL, armR, u, legs) {
 };
 R3.person = function (p) {
   if (p.look && p.look.blocky) return this.blocky(p);
-  const THREE = this.T3, PG = this.pgeo(), L = p.look, M = c => this.std(c), skinM = this.std(L.skin, { roughness: .7 });
+  const THREE = this.T3, PG = this.pgeo(), L = p.look, M = c => this.std(c), skinM = this.smat(L.skin, { roughness: .62 });
   const hold = new THREE.Group(), body = new THREE.Group(); hold.add(body); body.scale.setScalar(M8 * (L.scale || 1));
   const sh = new THREE.Mesh(this.geo.blob, this.mats.blob); sh.scale.set(9, 1, 9); sh.position.y = .6; hold.add(sh);
   const part = (geo, m, x, y, z, parent = body) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
-  // in this model +x is forward and z runs across the body
-  const legs = [-1, 1].map(sd => { const l = new THREE.Group(); l.position.set(0, .86, sd * .1); body.add(l); part(PG.leg, M(L.legs), 0, 0, 0, l); part(PG.shoe, this.std('#1e1e22'), .04, -.82, 0, l); return l; });
-  part(PG.hips, M(L.legs), 0, .9, 0);
-  part(PG.torso, M(L.top), 0, 1.2, 0).scale.set(.85, 1, 1);
-  if (L.vest) part(PG.vest, M(L.vest), 0, 1.22, 0).scale.set(.87, 1, 1.01);
-  if (L.hood) part(PG.hood, M(L.top2), -.08, 1.55, 0);
-  const arms = [-1, 1].map(sd => { const a = new THREE.Group(); a.position.set(0, 1.47, sd * .3); body.add(a); part(PG.arm, M(L.top2 || L.top), 0, 0, 0, a); const hd = new THREE.Group(); hd.position.y = -.68; a.add(hd); part(PG.hand, skinM, 0, 0, 0, hd); return { a, hd }; });
+  // in this model +x is forward and z runs across the body.
+  // The sticker look (the cut-outs on rayanupadhyay.com): soft rounded limbs, a big round head with a drawn face (eyes with a
+  // glint, heavy brows, a small nose and mouth, ears), chunky hair, puffy shoulders. The joints are where they always were
+  // (hips .86, shoulders 1.47, hands -.68, head 1.72), so every animation fits. lite (phones, crowds): fewer segments, no
+  // brows, nose or ears, plainer hair.
+  const lite = p.lite || !this.hiFx(), SG = this.sgeo(lite), soft = c => this.std(c, { roughness: .78 });
+  const legs = [-1, 1].map(sd => { const l = new THREE.Group(); l.position.set(0, .86, sd * .1); body.add(l); part(SG.leg, soft(L.legs), 0, 0, 0, l); part(SG.shoe, this.std(L.shoe || '#1e1e22', { roughness: .6 }), .05, -.8, 0, l).scale.set(1.5, .62, 1); return l; });
+  part(SG.ball, soft(L.legs), 0, .92, 0).scale.set(.2, .13, .21);
+  part(SG.torso, soft(L.top), 0, 1.2, 0).scale.set(.9, 1, 1.16);
+  if (L.vest) part(SG.vest, soft(L.vest), 0, 1.2, 0).scale.set(.9, 1, 1.08);
+  const neck = part(SG.neck, skinM, 0, 1.64, 0); neck.scale.set(1, 1.6, 1);
+  if (L.hood) {
+    // the hood rolled down round the neck, and its two drawstrings
+    { const r = part(SG.roll, soft(L.top2 || L.top), -.015, 1.54, 0); r.rotation.x = Math.PI / 2; r.scale.set(1.02, 1.08, .95); }
+    for (const z of [-.05, .05]) part(SG.cord, this.std('#f2efe8', { roughness: .6 }), .2, 1.4, z).rotation.z = -.12;
+  }
+  const arms = [-1, 1].map(sd => { const a = new THREE.Group(); a.position.set(0, 1.47, sd * .3); body.add(a); part(SG.ball, soft(L.top2 || L.top), 0, -.04, -sd * .03, a).scale.set(.11, .11, .11); part(SG.arm, soft(L.top2 || L.top), 0, 0, 0, a); const hd = new THREE.Group(); hd.position.y = -.68; a.add(hd); part(SG.hand, skinM, 0, 0, 0, hd).scale.set(.9, 1.05, .9); return { a, hd }; });
   if (p.guard && p.armed) { const gun = new THREE.Group(); gun.name = 'gun'; arms[1].hd.add(gun); part(PG.gun, this.mats.metal, .1, -.02, 0, gun); part(PG.grip, this.mats.dark, .02, -.06, 0, gun); }
   if (p.knife) { const kn = new THREE.Group(); arms[1].hd.add(kn); part(PG.blade, this.mats.chrome, .14, -.01, 0, kn); part(PG.grip, this.mats.dark, .03, -.02, 0, kn).rotation.z = Math.PI / 2; }
   const carry = part(PG.box, this.std('#b08850'), .32, 1.15, 0); carry.visible = false;
-  const head = new THREE.Group(); head.position.y = 1.72; body.add(head);
-  part(PG.skull, skinM, 0, 0, 0, head).scale.set(.95, 1.1, .95);
-  for (const sd of [-1, 1]) part(PG.eye, this.mats.dark, .142, .02, sd * .05, head);
-  if (L.scarf) { part(PG.scarf, M(L.scarf), -.02, -.005, 0, head).scale.set(.95, 1.12, 1); part(PG.face, skinM, .1, 0, 0, head).scale.set(.6, 1, .9); }
-  else if (L.cap) { part(PG.cap, M(L.cap), 0, .12, 0, head); part(PG.visor, M(L.cap), .14, .09, 0, head); }
-  else if (L.bald) part(PG.ring, M(L.hair), -.01, 0, 0, head);
-  else part(PG.hair, M(L.hair), -.01, .02, 0, head).scale.set(1.04, 1.05, 1.02);
-  if (L.beard) part(PG.beard, M(L.hair), .03, -.02, 0, head);
-  if (L.shades) { const sg = this.std('#060608', { roughness: .1, metalness: .6 }); for (const sd of [-1, 1]) part(PG.eye, sg, .15, .025, sd * .055, head).scale.set(1.4, 2.6, 2.6); part(PG.eye, sg, .15, .035, 0, head).scale.set(1.2, .7, 1.6); }
+  const head = new THREE.Group(); head.position.y = 1.8; body.add(head);
+  const HR = .172;
+  // the sticker's head: big and a little long, full cheeks, a soft square jaw
+  if (L.young) part(SG.headY, skinM, 0, 0, 0, head).scale.set(HR * .92, HR * 1.12, HR * .9); else part(SG.head, skinM, 0, 0, 0, head).scale.set(HR * .94, HR * 1.1, HR * .96);
+  // the face: black eyes with a glint, a nose, a small mouth, ears, brows
+  const ink = this.smat('#141416', { roughness: .4 }), glint = this.mats.glint || (this.mats.glint = new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  for (const sd of [-1, 1]) {
+    // the whites, a dark iris looking ahead, a small glint
+    part(SG.ball, this.mats.eyeW || (this.mats.eyeW = this.smat('#f4f1ea', { roughness: .4 })), .133, .02, sd * .052, head).scale.set(.008, .014, .021);
+    part(SG.ball, ink, .1395, .019, sd * .05, head).scale.set(.005, .0115, .0105);
+    part(SG.ball, glint, .1435, .023, sd * .047, head).scale.setScalar(.002);
+  }
+  part(SG.ball, this.smat(L.lip || shade(L.skin, .72), { roughness: .6 }), .137, -.083, 0, head).scale.set(.004, .0045, .024);
+  const skinSh = this.smat(shade(L.skin, .9), { roughness: .62 });
+  if (!lite) {
+    part(SG.ball, skinSh, .142, -.03, 0, head).scale.set(.015, .022, .013);
+    for (const sd of [-1, 1]) part(SG.ball, skinSh, -.015, -.005, sd * .156, head).scale.set(.026, .04, .018);
+  }
+  const brows = !lite && !L.scarf ? [-1, 1].map(sd => { const b = part(SG.cap2, M(L.brow || L.hair), .136, .056, sd * .054, head); b.scale.set(1.1, .75, 1.05); b.rotation.set(Math.PI / 2 - sd * .2, 0, 0); return b; }) : [];
+  void brows;
+  if (L.scarf) { part(SG.ball, M(L.scarf), -.03, .01, 0, head).scale.set(HR * 1.12, HR * 1.14, HR * 1.1); part(SG.ball, skinM, .07, -.01, 0, head).scale.set(.105, .13, .118); }
+  else if (L.cap) { part(SG.dome, M(L.cap), -.005, .03, 0, head).scale.set(HR * 1.06, HR * 1.0, HR * 1.06); part(SG.ball, M(L.cap), .15, .085, 0, head).scale.set(.1, .016, .13); }
+  else if (L.bald) { part(SG.band, M(L.hair), -.03, -.01, 0, head).scale.setScalar(HR * 1.03); }
+  else {
+    // chunky hair: a cap over the crown and a few soft tufts over the brow
+    // a close cap over the crown (lighter at the sides, like the sticker), then the top: Leo's rope twist, or soft tufts
+    const top = M(L.hair);
+    if (L.buzz) {
+      // a buzz cut: hair cropped close to the skull, with a natural hairline above the forehead and round the ears
+      part(SG.buzz, top, 0, 0, 0, head).scale.set(HR * .94, HR * 1.12, HR * .92);
+    }
+    else { const tufts = lite ? [[.06, .15, 0, .07]] : [[.09, .14, -.06, .055], [.1, .15, .02, .06], [.08, .155, .08, .05], [.01, .17, -.02, .065], [-.04, .165, .06, .06]]; for (const [x, y, z, r] of tufts) part(SG.ball, top, x, y, z, head).scale.set(r * 1.1, r * .7, r); }
+  }
+  if (L.beard) { part(SG.jaw, M(L.hair), .02, -.01, 0, head).scale.setScalar(HR * 1.03); part(SG.ball, M(L.hair), .168, -.058, 0, head).scale.set(.012, .012, .05); }
+  if (L.shades) { const sg = this.std('#060608', { roughness: .1, metalness: .6 }); for (const sd of [-1, 1]) part(SG.ball, sg, .162, .02, sd * .06, head).scale.set(.012, .032, .045); part(SG.ball, sg, .165, .03, 0, head).scale.set(.01, .008, .03); }
   let gun = null, shield = null;
   if (p.guard && p.armed) gun = arms[1].hd.getObjectByName('gun');
   if (p.kind === 'shield') { shield = new THREE.Group(); body.add(shield); shield.position.set(.4, 1.12, .08); const pl = new THREE.Mesh(new THREE.BoxGeometry(.05, 1.05, .62), this.std('#2f3d4e', { roughness: .35, metalness: .4 })); pl.castShadow = true; shield.add(pl); const vp = new THREE.Mesh(new THREE.BoxGeometry(.06, .16, .4), this.std('#9cc4e4', { roughness: .1, metalness: .2 })); vp.position.set(.005, .3, 0); shield.add(vp); }

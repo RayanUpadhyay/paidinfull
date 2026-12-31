@@ -19,7 +19,7 @@ LOOK.saffron = { name: 'Saffron Table', col: '#e9a23b' };
 // Vox is the same figure under his name.
 LOOK.vox = Object.assign({}, LOOK.boss, { name: 'Vox' });
 LOOK.registry = { name: 'Registry', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
-LOOK.agent = { name: 'Registry agent', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
+LOOK.agent = { name: 'Registry agent', skin: '#b58a68', hair: '#1c1a1a', top: '#4d5462', top2: '#454c59', legs: '#2b2d31', col: '#dfe6ee' };
 
 // what Vox says, from the site companion's own pool (RUFP) where there's a line for it
 const pdPick1 = a => Array.isArray(a) ? a[Math.random() * a.length | 0] : a;
@@ -1843,6 +1843,12 @@ function pdRegDress(e, big) {
   for (const a of e.arms) a.hd.traverse(o => { if (o.isMesh) o.material = glove; });
   const bd = new T.Mesh(new T.BoxGeometry(.012, .05, .04), brass); bd.position.set(.165, 1.33, -.09); e.body.add(bd);
   if (!big) pdHelm(e, 'reg');
+  if (!PD.suitM) PD.suitM = { shirt: new T.MeshStandardMaterial({ color: 0xe9ecef, roughness: .7 }), tie: new T.MeshStandardMaterial({ color: 0x0d0e10, roughness: .5 }), lap: new T.MeshStandardMaterial({ color: 0x3a3d44, roughness: .7 }) };
+  const SM = PD.suitM, sh = new T.Mesh(new T.CylinderGeometry(.095, .02, .26, 3, 1), SM.shirt); sh.rotation.set(0, 0, -.16); sh.scale.set(.3, 1, 1); sh.position.set(.19, 1.4, 0); e.body.add(sh);
+  // a high white collar up to the helmet, so no neck shows (as on the sticker)
+  { const cl = new T.Mesh(new T.CylinderGeometry(.088, .1, .14, 16), SM.shirt); cl.position.set(0, 1.63, 0); e.body.add(cl); }
+  const tie = new T.Mesh(new T.CapsuleGeometry(.018, .16, 2, 6), SM.tie); tie.position.set(.205, 1.33, 0); tie.rotation.z = -.16; e.body.add(tie);
+  for (const sd of [-1, 1]) { const l = new T.Mesh(new T.BoxGeometry(.02, .22, .05), SM.lap); l.position.set(.2, 1.38, sd * .07); l.rotation.set(sd * .42, 0, -.16); e.body.add(l); }
   const sl = new T.Mesh(new T.BoxGeometry(big ? .14 : .11, big ? .02 : .012, big ? .2 : .16), new T.MeshBasicMaterial({ color: 0xd8ecff })); sl.position.set(.08, -.07, 0); sl.visible = false; e.arms[1].hd.add(sl); e.sl = sl;
 }
 /* ---------- the Registry's helmets ----------
@@ -1870,29 +1876,34 @@ function pdHelmMark() {
 function pdHelm(e, kind) {
   const T = R3.T3, H = e.head;
   if (!PD.helmM) PD.helmM = {
-    shell: new T.MeshStandardMaterial({ color: 0x1a1c21, roughness: .32, metalness: .82 }),
-    plate: new T.MeshStandardMaterial({ color: 0x07080a, roughness: .12, metalness: .9 }),
-    trim: new T.MeshStandardMaterial({ color: 0x2c3038, roughness: .4, metalness: .75 })
+    shell: new T.MeshStandardMaterial({ color: 0x66707f, roughness: .62, metalness: .05, envMapIntensity: .4 }),
+    plate: new T.MeshStandardMaterial({ color: 0x0b0c0e, roughness: .42, metalness: .05, envMapIntensity: .5 }),
+    trim: new T.MeshStandardMaterial({ color: 0x7a8494, roughness: .65, metalness: .05, envMapIntensity: .4 })
   };
   const M = PD.helmM;
   for (const o of H.children) o.visible = false; // the face and hair are under the helmet
   const g = new T.Group(); H.add(g);
   const box = (w, h, d, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
-  const shell = new T.Mesh(new T.CylinderGeometry(.176, .19, .3, 8), M.shell); shell.rotation.y = Math.PI / 8; shell.position.y = .02; g.add(shell);
-  const crown = new T.Mesh(new T.CylinderGeometry(.11, .176, .085, 8), M.shell); crown.rotation.y = Math.PI / 8; crown.position.y = .21; g.add(crown);
-  const plate = box(.03, .215, .27, M.plate, .178, -.005, 0); plate.rotation.z = .1;
-  const ridge = box(.3, .034, .032, M.trim, -.02, .262, 0);
-  const jaw = box(.13, .07, .3, M.trim, .1, -.15, 0);
-  const neck = box(.1, .1, .3, M.shell, -.13, -.13, 0);
+  // the sticker look: a round shell with a domed crown, a faceplate with rounded corners, round ear pods, a soft jaw guard
+  const lite = !R3.hiFx(), sg = lite ? 14 : 24;
+  // one rounded shell (a capsule), like a toy's
+  const shell = new T.Mesh(new T.CapsuleGeometry(.19, .12, lite ? 6 : 12, sg), M.shell); shell.position.y = .03; g.add(shell);
+  if (!PD.helmPlateG) { const rr = new T.Shape(), w = .27, hh = .215, r = .045; rr.moveTo(-w / 2 + r, -hh / 2); rr.lineTo(w / 2 - r, -hh / 2); rr.quadraticCurveTo(w / 2, -hh / 2, w / 2, -hh / 2 + r); rr.lineTo(w / 2, hh / 2 - r); rr.quadraticCurveTo(w / 2, hh / 2, w / 2 - r, hh / 2); rr.lineTo(-w / 2 + r, hh / 2); rr.quadraticCurveTo(-w / 2, hh / 2, -w / 2, hh / 2 - r); rr.lineTo(-w / 2, -hh / 2 + r); rr.quadraticCurveTo(-w / 2, -hh / 2, -w / 2 + r, -hh / 2);
+    PD.helmPlateG = new T.ExtrudeGeometry(rr, { depth: .018, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 2, curveSegments: 4 }).rotateY(Math.PI / 2).translate(-.012, 0, 0); PD.helmPlateG.userData.keep = true; }
+  const plate = new T.Mesh(PD.helmPlateG, M.plate); plate.position.set(.18, -.005, 0); plate.rotation.z = .1; plate.castShadow = true; g.add(plate);
+  const ridge = new T.Mesh(new T.CapsuleGeometry(.02, .07, 3, 10).rotateZ(Math.PI / 2), M.trim); ridge.position.set(-.02, .262, 0); g.add(ridge);
+  const jaw = new T.Mesh(new T.CapsuleGeometry(.045, .2, 3, 12).rotateX(Math.PI / 2), M.trim); jaw.position.set(.1, -.15, 0); jaw.scale.set(1.3, 1, 1); g.add(jaw);
+  const neck = new T.Mesh(new T.CylinderGeometry(.1, .11, .1, sg), M.shell); neck.position.set(-.04, -.15, 0); g.add(neck);
   // the light: one material per helmet, so a class can change its colour
   const glow = new T.MeshBasicMaterial({ color: PD_HELM.reg, fog: false }), slits = new T.Group(); g.add(slits);
   // a lit band round the base of the shell, so an agent reads from any side and across the island's haze
-  const band = new T.Mesh(new T.CylinderGeometry(.196, .196, .02, 8, 1, true), glow); band.rotation.y = Math.PI / 8; band.position.y = -.1; g.add(band);
+  const band = new T.Mesh(new T.CylinderGeometry(.183, .183, .02, sg, 1, true), glow); band.position.y = -.1; g.add(band);
   const mark = new T.MeshBasicMaterial({ map: pdHelmMark(), color: PD_HELM.reg, transparent: true, depthWrite: false, opacity: .85 });
   const brow = new T.Mesh(new T.PlaneGeometry(.075, .075), mark); brow.position.set(.2, .135, 0); brow.rotation.y = Math.PI / 2; brow.rotation.x = 0; g.add(brow);
   for (const sd of [-1, 1]) {
-    const d = new T.Mesh(new T.CylinderGeometry(.055, .055, .03, 6).rotateX(Math.PI / 2), M.trim); d.position.set(0, .02, sd * .195); g.add(d);
-    const m = new T.Mesh(new T.PlaneGeometry(.07, .07), mark); m.position.set(0, .02, sd * .212); if (sd < 0) m.rotation.y = Math.PI; g.add(m);
+    const d = new T.Mesh(new T.CylinderGeometry(.06, .06, .04, lite ? 10 : 18).rotateX(Math.PI / 2), M.trim); d.position.set(0, .02, sd * .2); g.add(d);
+    const dr = new T.Mesh(new T.TorusGeometry(.06, .01, 6, lite ? 10 : 18), M.shell); dr.position.set(0, .02, sd * .218); g.add(dr);
+    const m = new T.Mesh(new T.PlaneGeometry(.07, .07), mark); m.position.set(0, .02, sd * .222); if (sd < 0) m.rotation.y = Math.PI; g.add(m);
   }
   // the runner's fin, the shield's brow plate: built once, shown by class
   const fin = box(.16, .07, .02, M.trim, -.2, .25, 0); fin.rotation.z = -.35;
@@ -4977,12 +4988,19 @@ function pdRanger(par, sil) {
   for (const o of H.children) o.visible = false;
   const hg = new T.Group(); H.add(hg);
   const box = (w, h, d, m, x, y, z, p) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; (p || hg).add(o); return o; };
-  box(.25, .29, .26, coat, -.01, .02, 0);
-  box(.028, .24, .225, mask, .128, -.01, 0);
-  const line = box(.006, .012, .235, gold, .144, .0, 0); line.rotation.x = .42;
-  for (const s of [-1, 1]) box(.006, .018, .052, dark, .144, .035, s * .052);
+  const sph = (m, x, y, z, sx, sy, sz, p) => { const o = new T.Mesh(new T.SphereGeometry(1, 24, 16), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; (p || hg).add(o); return o; };
+  sph(coat, -.035, .03, 0, .19, .225, .195);
+  const rim = new T.Mesh(new T.TorusGeometry(.14, .034, 10, 28), coat); rim.rotation.y = Math.PI / 2; rim.scale.set(1, 1.18, 1); rim.position.set(.105, .0, 0); hg.add(rim);
+  const MK = [.105, .155, .13], MC = [.09, -.01, 0];
+  sph(mask, MC[0], MC[1], MC[2], ...MK);
+  // the gold line runs across the mask's surface, corner to corner
+  const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16, th = -.95 + t * 1.9, ph = .5 - t * .85, r = 1.025; pts.push(new T.Vector3(MC[0] + MK[0] * r * Math.cos(ph) * Math.cos(th * .9), MC[1] + MK[1] * r * Math.sin(ph), MC[2] + MK[2] * r * Math.cos(ph) * Math.sin(th * .9))); }
+  const line = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, .0045, 6), gold); hg.add(line); void line;
+  for (const s of [-1, 1]) { const ey = sph(dark, MC[0] + MK[0] * .93, .03, s * .045, .006, .007, .026); ey.castShadow = false; }
   // the coat: a high collar, the skirt down to his knees, and the brass on it (a compass, two vials, a small ring dial)
-  const col = new T.Mesh(new T.CylinderGeometry(.13, .15, .14, 10, 1, true), coat); col.position.set(0, 1.5, 0); e.body.add(col);
+  const col = new T.Mesh(new T.TorusGeometry(.17, .075, 12, 28), coat); col.rotation.x = Math.PI / 2; col.position.set(0, 1.55, 0); col.castShadow = true; e.body.add(col);
+  // a standing collar inside the roll, up to the hood's rim
+  const stand = new T.Mesh(new T.CylinderGeometry(.135, .15, .16, 24, 1, true), coat); stand.position.set(0, 1.64, 0); e.body.add(stand);
   const sk = new T.Mesh(new T.CylinderGeometry(.21, .29, .6, 10, 1, true), coat); sk.position.set(0, .66, 0); e.body.add(sk);
   const dial = new T.Mesh(new T.TorusGeometry(.04, .009, 6, 18), brass); dial.position.set(.17, 1.3, .07); dial.rotation.y = Math.PI / 2; e.body.add(dial);
   box(.006, .05, .006, brass, .172, 1.3, .07, e.body);

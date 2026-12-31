@@ -2,7 +2,7 @@
 /* Paid in Full: actors (people, guards and their senses, pathfinding, cars, traffic and pursuit) */
 
 const LOOK = {
-  leo: { name: 'Leo', skin: '#c68a5c', hair: '#1b1410', top: '#2f8f8a', top2: '#256f6b', legs: '#2c3d5c', hood: true, col: '#3fe0d0' },
+  leo: { name: 'Leo', skin: '#e9b98f', hair: '#2a2019', hair2: '#5a4030', buzz: true, young: true, lip: '#c07f72', top: '#36a394', top2: '#2d8c80', legs: '#2c3d5c', hood: true, col: '#3fe0d0' },
   kesar: { name: 'Kesar', skin: '#b57a52', hair: '#9a9a9a', top: '#ece8df', top2: '#d9d4c8', legs: '#4a4d55', vest: '#5b606b', bald: true, col: '#ffb347' },
   imran: { name: 'Imran', skin: '#a8714b', hair: '#141414', top: '#23262e', top2: '#1b1d24', legs: '#16181d', beard: true, col: '#ff5a5a' },
   noor: { name: 'Noor', skin: '#b98058', hair: '#2a1a14', top: '#3d6b4f', top2: '#335a43', legs: '#2d2d38', scarf: '#c9a227', col: '#9be15d' },
