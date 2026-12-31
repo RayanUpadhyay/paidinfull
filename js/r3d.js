@@ -265,9 +265,9 @@ R3.gritTex = function () {
 };
 // per class: noise scale (1 / the size of one tile of noise), roughness swing, colour swing, contact darkening, its height
 // [noise scale, roughness swing, colour swing, darkening at the floor, how high that darkening reaches], in Paid in Full's units
-// room: interiors with pale painted walls (Past Due's rooms), finer and much gentler, so a cream wall doesn't look stained
+// room: interiors with pale painted walls (the sequel's rooms), finer and much gentler, so a cream wall doesn't look stained
 const GRIT = { obj: [1 / 90, .3, .26, .3, 3.4], ground: [1 / 150, .36, .2, 0, 0], room: [1 / 20, .22, .055, .2, 3.2] };
-// Paid in Full draws in units of 8 to the metre and Past Due's own scenes in metres; the people and props they share use
+// Paid in Full draws in units of 8 to the metre and the sequel's own scenes in metres; the people and props they share use
 // the same materials, so whichever is drawing sets the noise's scale and the contact shadow's height for that frame.
 R3.gritUnits = function (metres) {
   if (!this._gu || this._gm === metres) return; this._gm = metres; const k = metres ? M8 : 1;
@@ -275,7 +275,7 @@ R3.gritUnits = function (metres) {
 };
 R3.grit = function (m, cls = 'obj') {
   if (!m || !m.isMeshStandardMaterial || m.userData.grit || m.transparent) return m;
-  // a material that already has a shader hook (Past Due's room, lit the site's old way) keeps it: the grit runs after it
+  // a material that already has a shader hook (the sequel's room, lit the site's old way) keeps it: the grit runs after it
   const base = this.T3.Material.prototype.onBeforeCompile, prev = m.onBeforeCompile !== base ? m.onBeforeCompile : null, prevKey = prev && m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
   const G0 = GRIT[cls]; if (!G0) return m;
   this._gu = this._gu || {};
@@ -1416,7 +1416,7 @@ void main(){ vec3 c = texture2D(tS, vUv).rgb + (texture2D(tA, vUv).rgb * 0.7 + t
   return P;
 };
 // draws scene through the post chain to the screen; false when post is off, so the caller draws as before
-// enc: the scene was made to be blended the old way, in sRGB (Past Due's scenes, the site's room). Three.js always draws
+// enc: the scene was made to be blended the old way, in sRGB (the sequel's scenes, the site's room). Three.js always draws
 // render targets in linear light, so such a scene is drawn straight to the screen as it always was, copied, and the
 // glow and grade are worked from the copy (decoded again in the last pass)
 R3.postRender = function (scene, cam, bloom, enc) {
