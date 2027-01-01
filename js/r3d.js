@@ -89,6 +89,7 @@ R3.applyQuality = function (force) {
   if (this.moon) this.moon.castShadow = lvl === 2;
   if (this.fireLights) for (const l of this.fireLights) l.visible = lvl >= 1;
   if (this.carSpot) this.carSpot.visible = lvl >= 1;
+  if (this.roofMesh) this.roofMesh.visible = this.hiFx();
   if (this.L && this.pool && this.pool.length !== [0, 4, 6][lvl]) this.makePool();
   if (prevLvl !== -1 && prevLvl !== lvl && this.L) { this.clearChunks(); this.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { if (m) m.needsUpdate = true; }); });
     for (const m of MATC.values()) m.needsUpdate = true; for (const m of Object.values(this.mats)) [].concat(m).forEach(x => { if (x) x.needsUpdate = true; }); }
@@ -130,9 +131,11 @@ R3.facadeTex = function (k) {
   const draw = lit => this.canvas(S, S, (c, w, h) => {
     const bw = w / N, fh = h / N;
     if (!lit) {
-      c.fillStyle = ['#56697A', '#D6CBB5', '#A8583C', '#C9A87A'][k]; c.fillRect(0, 0, w, h);
-      if (k === 2) { c.strokeStyle = 'rgba(70,35,24,.4)'; c.lineWidth = 1.2; const bh = fh / 14; for (let y = 0, r = 0; y < h; y += bh, r++) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); for (let x = (r % 2) * bh * 1.2; x < w; x += bh * 2.4) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + bh); c.stroke(); } } for (let n = 0; n < 1600; n++) { c.fillStyle = `rgba(${R(n, 1) > .5 ? '40,15,8' : '230,170,130'},${.05 + R(n, 2) * .08})`; c.fillRect(R(n, 3) * w, R(n, 4) * h, bh * 1.1, bh * .8); } }
-      if (k === 1 || k === 3) { for (let n = 0; n < 2400; n++) { c.fillStyle = `rgba(0,0,0,${.02 + R(n, 5) * .05})`; c.fillRect(R(n, 6) * w, R(n, 7) * h, 2, 2); }
+      c.fillStyle = ['#56697A', '#E2D8C4', '#CDB995', '#D6C4A0'][k]; c.fillRect(0, 0, w, h);
+      if (k === 2) { for (let n = 0; n < 3000; n++) { c.fillStyle = `rgba(${R(n, 1) > .5 ? '60,45,25' : '255,245,225'},${.03 + R(n, 2) * .05})`; c.fillRect(R(n, 3) * w, R(n, 4) * h, 2.5, 2); }
+        for (let j = 0; j < N; j++) { c.fillStyle = '#BDA783'; c.fillRect(0, j * fh + fh * .8, w, fh * .2); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, j * fh + fh * .8, w, 2); c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(0, j * fh + fh - 2, w, 2); } }
+      if (k === 3) { for (let n = 0; n < 2600; n++) { c.fillStyle = `rgba(${R(n, 8) > .5 ? '90,70,45' : '250,240,220'},${.04 + R(n, 9) * .07})`; const r = 1 + R(n, 10) * 3; c.fillRect(R(n, 11) * w, R(n, 12) * h, r, r * .8); } }
+      if (k === 1) { for (let n = 0; n < 2400; n++) { c.fillStyle = `rgba(0,0,0,${.02 + R(n, 5) * .05})`; c.fillRect(R(n, 6) * w, R(n, 7) * h, 2, 2); }
         for (let i = 0; i < N; i++) { const gx = i * bw + bw * .02, g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(60,40,20,0)'); g.addColorStop(1, 'rgba(60,40,20,.08)'); c.fillStyle = g; c.fillRect(gx, 0, bw * .96, h); }
         for (let j = 0; j < N; j++) { c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(0, j * fh + fh - fh * .05, w, fh * .025); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(0, j * fh + fh - fh * .025, w, fh * .012); } }
       if (k === 0) { c.fillStyle = '#7f8b96'; for (let i = 0; i <= N; i++) c.fillRect(i * bw - 2, 0, 4, h); }
@@ -187,25 +190,48 @@ R3.facadeMat = function (k) {
         vec2 fuv = vec2(fHz / 32.0 + floor(fB * 28.0) * 0.125, (vWP.y - 4.0) / 28.0 + floor(fB * 12.0) * 0.125);
         float fFar = smoothstep(1100.0, 3200.0, length(vViewPosition) * fFarK); vec3 fCol = texture2D(map, fuv, fFar * 2.5).rgb * mix(0.82, 1.15, fHash(fK + 1.7));
         float fShop = step(vWP.y, 4.0) * (1.0 - fRoof);
-        vec3 fSign = vec3(fHash(fK + 3.1), fHash(fK + 5.3), fHash(fK + 9.7)) * 0.7 + 0.08;
-        float fSx = fract(fHz / 5.0), fLh = fHash(vec2(floor(fHz * 3.4), fK.y + 3.0)), fLet = step(3.17 + fLh * 0.06, vWP.y) * step(vWP.y, 3.5 - fLh * 0.08) * step(0.2, fSx) * step(fSx, 0.8) * step(fract(fHz * 3.4), 0.6) * step(0.12, fHash(vec2(floor(fHz * 3.4), fK.y + floor(fHz / 5.0)))) * (1.0 - step(0.5, fract(vWP.y * 9.0 + fLh)) * step(0.7, fLh));
-        fSign = mix(fSign * 0.38, min(fSign * 1.25 + 0.25, vec3(1.0)), fLet);
-        float fShut = step(fHash(vec2(floor(fHz / 5.0), fK.x + fK.y * 7.0)), 0.42);
-        vec3 fShopC = vWP.y < 0.35 ? vec3(0.22) : vWP.y < 2.9 ? mix(vec3(0.03, 0.045, 0.06), vec3(0.3, 0.31, 0.33) * (0.75 + 0.25 * step(0.5, fract(vWP.y * 6.0))), fShut) : vWP.y < 3.8 ? fSign : vec3(0.3);
-        fShopC = mix(fShopC, vec3(0.32), step(fract(fHz / 5.0), 0.07));
-        fCol *= mix(0.7, 1.0, smoothstep(0.0, 6.0, vWP.y - 0.3)); fCol = mix(fCol, fShopC, fShop); fCol = mix(fCol, vec3(0.2, 0.21, 0.23), fRoof);
+        // the sign band over each shop: a plain lightbox fascia in one of the colours Dubai's shopfronts use, a metal edge top
+        // and bottom, brighter near its bottom where the tubes are. Shops that are named have a real sign (R3.signs) over it
+        float fBay = floor(fHz / 5.0), fPk = fHash(vec2(fBay, fK.x * 3.0 + fK.y));
+        vec3 fSign = fPk < 0.3 ? vec3(0.86, 0.85, 0.8) : fPk < 0.45 ? vec3(0.08, 0.32, 0.2) : fPk < 0.6 ? vec3(0.55, 0.1, 0.09) : fPk < 0.75 ? vec3(0.1, 0.2, 0.42) : fPk < 0.88 ? vec3(0.78, 0.6, 0.18) : vec3(0.12, 0.12, 0.13);
+        fSign *= 0.8 + 0.25 * smoothstep(3.75, 3.0, vWP.y);
+        fSign = mix(fSign, vec3(0.42, 0.43, 0.45), step(3.72, vWP.y) + step(vWP.y, 2.98));
+        // the shopfronts: 5 m bays, each a stone plinth, a frame, glass with a lit shop behind it (shelves and goods), a door
+        // in some, a transom light; or a roller shutter pulled down. The frames are a metal grey, the plinth a dark stone
+        float fShut = step(fHash(vec2(fBay, fK.x + fK.y * 7.0)), 0.42), fU = fract(fHz / 5.0) * 5.0, fY = vWP.y;
+        float fDoor = step(0.5, fHash(vec2(fBay, fK.y + 11.0))) * step(abs(fU - 2.5), 0.65);
+        float fFrm = max(max(step(fU, 0.14), step(4.86, fU)), max(step(abs(fY - 2.55), 0.05), step(abs(fY - 0.62), 0.04)));
+        fFrm = max(fFrm, fDoor * max(step(abs(abs(fU - 2.5) - 0.62), 0.04), step(abs(fY - 2.3), 0.04) * step(fY, 2.55)));
+        // behind the glass: a warm-lit room, shelves every 45 cm up to 2.2 m with small goods in a few colours, a counter low down
+        float fGx = floor(fHz * 6.0), fGy = floor(fY * 2.2), fIt = fHash(vec2(fGx, fGy + fBay * 3.0)), fShelf = step(fract(fY * 2.2), 0.1) * step(fY, 2.2);
+        vec3 fGood = fIt < 0.25 ? vec3(0.62, 0.2, 0.16) : fIt < 0.45 ? vec3(0.2, 0.36, 0.55) : fIt < 0.6 ? vec3(0.78, 0.66, 0.38) : fIt < 0.72 ? vec3(0.24, 0.45, 0.28) : vec3(0.3, 0.26, 0.22);
+        float fGo = step(0.18, fract(fHz * 6.0)) * step(fract(fY * 2.2), 0.72) * step(0.3, fIt + fHash(vec2(fGx, fBay)) * 0.4) * step(fY, 2.2);
+        vec3 fIn = mix(vec3(0.34, 0.28, 0.21), vec3(0.42, 0.4, 0.37), fHash(vec2(fBay, fK.x)));
+        fIn = mix(fIn, fGood, fGo * 0.85); fIn = mix(fIn, vec3(0.16, 0.13, 0.1), fShelf);
+        fIn = mix(fIn, vec3(0.3, 0.24, 0.18), step(fY, 1.05) * step(1.2, abs(fU - 2.5)) * 0.8);
+        fIn = mix(fIn, vec3(0.32, 0.34, 0.37), step(2.55, fY));
+        fIn = mix(fIn, vec3(0.2, 0.18, 0.16), fDoor * step(fY, 2.3) * 0.6);
+        fIn = mix(fIn, vec3(0.5, 0.56, 0.62), 0.12 + 0.1 * smoothstep(0.6, 2.5, fY) * step(fY, 2.55));
+        vec3 fShutC = vec3(0.36, 0.37, 0.38) * (0.78 + 0.22 * step(0.5, fract(fY * 6.0))) * mix(1.0, 0.82, fHash(vec2(fBay, 4.0)));
+        vec3 fGround = mix(fY < 0.62 ? vec3(0.19, 0.18, 0.17) : fIn, fShutC, fShut * step(0.62, fY));
+        fGround = mix(fGround, vec3(0.34, 0.35, 0.37), fFrm * (1.0 - fShut * step(0.62, fY) * step(fY, 2.5)));
+        vec3 fShopC = fY < 0.35 ? vec3(0.2) : fY < 2.9 ? fGround : fY < 3.8 ? fSign : vec3(0.3);
+        fCol *= mix(0.7, 1.0, smoothstep(0.0, 6.0, vWP.y - 0.3)); fCol = mix(fCol, fShopC, fShop); vec2 fTg = fract(vWP.xz / 0.62); float fJt = max(step(fTg.x, 0.05), step(fTg.y, 0.05)) * (1.0 - fFar);
+        vec3 fRf = mix(vec3(0.46, 0.44, 0.41), vec3(0.3, 0.31, 0.32), fHash(fK + 4.4)) * mix(1.0, 0.8, fJt) * (0.92 + 0.16 * fHash(floor(vWP.xz / 0.62)));
+        fCol = mix(fCol, fRf, fRoof);
         // weathering: patchy staining in world space, and streaks running down from the sills, fading with distance
         gFn = 0.5;
         #ifdef PIF_HI
         gFn = texture2D(gT, vec2(fHz, vWP.y) * 0.07).r * 0.6 + texture2D(gT, vec2(fHz, vWP.y) * 0.31 + 0.5).r * 0.4;
         float gSt = texture2D(gT, vec2(fHz * 0.9, vWP.y * 0.035 + fB)).r, gWx = (1.0 - fShop) * (1.0 - fRoof) * (1.0 - fFar);
+        fCol *= mix(1.0, 0.78 + texture2D(gT, vWP.xz * 0.05).r * 0.4, fRoof * (1.0 - fFar));
         fCol *= mix(1.0, (0.84 + gFn * 0.32) * (1.0 - smoothstep(0.5, 0.85, gSt) * 0.2), gWx);
         #endif
         diffuseColor.rgb *= fCol;`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = mix(metalnessFactor, 0.0, clamp(fRoof + fShop * 0.5, 0.0, 1.0)); roughnessFactor = mix(roughnessFactor, 0.95, fRoof); roughnessFactor = clamp(roughnessFactor + (gFn - 0.5) * 0.25, 0.05, 1.0);')
       .replace('#include <emissivemap_fragment>', `
         vec3 fEm = texture2D(emissiveMap, fuv, fFar * 2.5).rgb * (1.0 - fShop) * (1.0 - fFar * 0.35);
-        vec3 fShopE = (vWP.y > 0.35 && vWP.y < 2.9) ? vec3(0.9, 0.55, 0.25) * 0.22 * (1.0 - fShut) * (0.6 + 0.8 * fHash(vec2(floor(fHz / 5.0), fK.y))) : (vWP.y >= 2.9 && vWP.y < 3.8) ? fSign * 0.7 : vec3(0.0);
+        vec3 fShopE = (vWP.y > 0.62 && vWP.y < 2.9) ? fIn * vec3(1.0, 0.85, 0.65) * 0.3 * (1.0 - fShut) * (1.0 - fFrm) * (0.6 + 0.6 * fHash(vec2(fBay, fK.y))) * (1.0 - fShelf * 0.6) : (vWP.y >= 2.98 && vWP.y < 3.72) ? fSign * 0.55 : vec3(0.0);
         totalEmissiveRadiance *= (fEm + fShop * fShopE) * (1.0 - fRoof);`);
   };
   m.customProgramCacheKey = () => 'pif-facade' + k + (this.hiFx() ? 'h' : ''); return m;
@@ -524,7 +550,7 @@ R3.facKind = function (b) {
   return 1;
 };
 R3.buildStatic = function (L) {
-  const THREE = this.T3, mb = new MeshBuilder(), neon = new MeshBuilder(), fence = new MeshBuilder();
+  const THREE = this.T3, mb = new MeshBuilder(), neon = new MeshBuilder(), fence = new MeshBuilder(), roof = new MeshBuilder();
   const C = c => new THREE.Color(c), halos = [], beacons = []; this.domes = [];
   for (const b of L.blds) {
     const x0 = b.x, z0 = b.y, x1 = b.x + b.w, z1 = b.y + b.h, h = b.z, cw = C(b.col), cr = C(b.cR);
@@ -590,6 +616,7 @@ R3.buildStatic = function (L) {
         // realism: a darker base course where the wall meets the ground, a drain pipe down one corner, and air-conditioning
         // units on the walls that face a street (only where a person can see them, and never below head height)
         if (h > 30 && !(this.L && this.L.ceil)) this.bldDetail(mb, b, x0, z0, x1, z1, h, cw, C);
+        if (!(this.L && this.L.ceil) && (b.roof === 'glass' || b.roof === 'flat' || b.roof === 'souk') && b.w >= 60 && b.h >= 60) { roof.cur = mb.cur; this.roofTop(roof, b, x0, z0, x1, z1, h, cw, cr, C); }
         if (b.roof === 'spire') { mb.pyramid((x0 + x1) / 2, (z0 + z1) / 2, b.w * .32, b.h * .32, h, h + 260, C('#9fb3c9'), GRP.plain); beacons.push([(x0 + x1) / 2, h + 262, (z0 + z1) / 2, '#ff3b3b', 70]); }
         if (b.beacon) beacons.push([(x0 + x1) / 2, h + 4, (z0 + z1) / 2, '#ff4040', 40]);
       }
@@ -615,6 +642,8 @@ R3.buildStatic = function (L) {
   const Ms = this.mats;
   const m1 = mb.build(THREE, [...Ms.fac, Ms.plain, Ms.rib, Ms.crate, Ms.stripe]); if (m1) this.staticGroup.add(m1);
   const m2 = neon.build(THREE, [Ms.neon]); if (m2) { m2.castShadow = false; this.staticGroup.add(m2); }
+  // the rooftops' plant, rails, crowns and pads: one more mesh, shown on High only (R3.applyQuality), so phones draw what they did
+  const m4 = roof.build(THREE, [...Ms.fac, Ms.plain, Ms.rib, Ms.crate, Ms.stripe]); this.roofMesh = m4; if (m4) { m4.visible = this.hiFx(); this.staticGroup.add(m4); }
   const m3 = fence.build(THREE, [Ms.fence]); if (m3) { m3.castShadow = false; this.staticGroup.add(m3); }
   for (const [x, y, z, r] of this.domes) { const d = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#d9c48a', metalness: .6, roughness: .35 })); d.position.set(x, y, z); d.castShadow = true; this.staticGroup.add(d); const f = new THREE.Mesh(new THREE.ConeGeometry(1.6, 14, 6), new THREE.MeshBasicMaterial({ color: '#ffe28a' })); f.position.set(x, y + r + 6, z); this.staticGroup.add(f); }
   if (halos.length) { const hp = this.points(halos); this.staticGroup.add(hp); this.dayPts.push(hp); }
@@ -628,6 +657,41 @@ R3.skirting = function (mb, b, x0, z0, x1, z1, cw, C) {
   if (open((x0 + x1) / 2, z1 + 4)) mb.box(x0, 0, z1, x1, hh, z1 + d, sk, sk, GRP.plain);
   if (open(x0 - 4, (z0 + z1) / 2)) mb.box(x0 - d, 0, z0, x0, hh, z1, sk, sk, GRP.plain);
   if (open(x1 + 4, (z0 + z1) / 2)) mb.box(x1, 0, z0, x1 + d, hh, z1, sk, sk, GRP.plain);
+};
+// what stands on a roof: a stair and lift hut on a mid-rise block; on a tower, a set-back plant room with louvres, a lift
+// overrun, the window-cleaning rail round the edge, and on glass towers a crown of fins, or a helipad on the plant room.
+// All of it sits inside the parapet and on the roof, one mesh with the rest, so it costs no extra draw calls
+R3.roofTop = function (mb, b, x0, z0, x1, z1, h, cw, cr, C) {
+  const grey = C('#8d9196'), dark = C('#4d5157'), lou = C('#63676d'), r = (i, j) => hash(b.id, i, j), W = x1 - x0, D = z1 - z0;
+  if (h < 300) {   // a hut over the stairs in one corner, with its door
+    const hx = r(31, 1) < .5 ? x0 + 6 : x1 - 26, hz = r(31, 2) < .5 ? z0 + 6 : z1 - 22;
+    mb.box(hx, h, hz, hx + 20, h + 20, hz + 16, grey, C('#9a9ea3'), GRP.plain);
+    mb.box(hx + 7, h, hz - .4, hx + 13, h + 16, hz, dark, dark, GRP.plain, 'none', GRP.plain, 'walls');
+    return;
+  }
+  const ix = Math.max(12, W * .2), iz = Math.max(12, D * .2), px0 = x0 + ix, px1 = x1 - ix, pz0 = z0 + iz, pz1 = z1 - iz, ph = 30;
+  mb.box(px0, h, pz0, px1, h + ph, pz1, grey, C('#7c8086'), GRP.plain);
+  for (let x = px0 + 6; x < px1 - 8; x += 9) { mb.box(x, h + 8, pz0 - .6, x + 5, h + 24, pz0, lou, lou, GRP.plain, 'none', GRP.plain, 'walls'); mb.box(x, h + 8, pz1, x + 5, h + 24, pz1 + .6, lou, lou, GRP.plain, 'none', GRP.plain, 'walls'); }
+  const ox = px0 + (px1 - px0) * (.25 + r(32, 1) * .3), oz = pz0 + (pz1 - pz0) * (.25 + r(32, 2) * .3);
+  // the window-cleaning rail on posts, inside the parapet
+  const rh = h + 9, e = 4;
+  for (const [a0, a1, c0, c1] of [[x0 + e, x1 - e, z0 + e, z0 + e + 1.2], [x0 + e, x1 - e, z1 - e - 1.2, z1 - e], [x0 + e, x0 + e + 1.2, z0 + e + 1.2, z1 - e - 1.2], [x1 - e - 1.2, x1 - e, z0 + e + 1.2, z1 - e - 1.2]]) mb.box(a0, rh, c0, a1, rh + 1.2, c1, dark, dark, GRP.plain);
+  for (const [qx, qz] of [[x0 + e, z0 + e], [x1 - e - 1.2, z0 + e], [x0 + e, z1 - e - 1.2], [x1 - e - 1.2, z1 - e - 1.2]]) mb.box(qx, h, qz, qx + 1.2, rh, qz + 1.2, dark, dark, GRP.plain);
+  const heli = b.roof === 'glass' && r(33, 1) < .3 && px1 - px0 >= 64 && pz1 - pz0 >= 64;
+  if (heli) {   // a pad on the plant room: a raised deck, its edge lights' ring and an H
+    const cx = (px0 + px1) / 2, cz = (pz0 + pz1) / 2, R = Math.min(px1 - px0, pz1 - pz0) / 2 - 2, y = h + ph, pad = C('#3a3d42'), wh = C('#e8e6df'), yl = C('#e0b43a');
+    mb.box(cx - R, y, cz - R, cx + R, y + 1.5, cz + R, pad, pad, GRP.plain);
+    const t = 1.6, q = R * .82; mb.box(cx - q, y + 1.5, cz - q, cx + q, y + 1.8, cz - q + t, yl, yl, GRP.plain); mb.box(cx - q, y + 1.5, cz + q - t, cx + q, y + 1.8, cz + q, yl, yl, GRP.plain);
+    mb.box(cx - q, y + 1.5, cz - q + t, cx - q + t, y + 1.8, cz + q - t, yl, yl, GRP.plain); mb.box(cx + q - t, y + 1.5, cz - q + t, cx + q, y + 1.8, cz + q - t, yl, yl, GRP.plain);
+    const hw = R * .3, hh = R * .42; mb.box(cx - hw, y + 1.5, cz - hh, cx - hw + 3, y + 1.8, cz + hh, wh, wh, GRP.plain); mb.box(cx + hw - 3, y + 1.5, cz - hh, cx + hw, y + 1.8, cz + hh, wh, wh, GRP.plain); mb.box(cx - hw + 3, y + 1.5, cz - 1.5, cx + hw - 3, y + 1.8, cz + 1.5, wh, wh, GRP.plain);
+    return;
+  }
+  mb.box(ox - 8, h + ph, oz - 8, ox + 8, h + ph + 14, oz + 8, grey, grey, GRP.plain);   // the lift overrun
+  if (b.roof === 'glass') {   // the crown: slim fins standing up from the parapet, in the tower's own frame colour
+    const fc = C(shade(b.col, .7)), fh = 26 + r(34, 1) * 30, st = 14;
+    for (let x = x0 + 6; x < x1 - 4; x += st) { mb.box(x, h + 3, z0 - .5, x + 1.6, h + fh, z0 + 1.5, fc, fc, GRP.plain); mb.box(x, h + 3, z1 - 1.5, x + 1.6, h + fh, z1 + .5, fc, fc, GRP.plain); }
+    for (let z = z0 + 6; z < z1 - 4; z += st) { mb.box(x0 - .5, h + 2.9, z, x0 + 1.5, h + fh, z + 1.6, fc, fc, GRP.plain); mb.box(x1 - 1.5, h + 2.9, z, x1 + .5, h + fh, z + 1.6, fc, fc, GRP.plain); }
+  }
 };
 R3.bldDetail = function (mb, b, x0, z0, x1, z1, h, cw, C) {
   const L = this.L, base = C('#57524b').lerp(cw, .25), pipe = C('#4a4c52'), ac = C('#b9bcc0'), acD = C('#6c7076');
