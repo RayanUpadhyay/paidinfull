@@ -650,6 +650,145 @@ R3.bldDetail = function (mb, b, x0, z0, x1, z1, h, cw, C) {
     }
   }
 };
+// Signs that belong in the world. Each 'sign' in a level is mounted on what's there (R3.signMount): a lightbox fixed
+// to the nearest wall it faces (over the shopfront's sign band when it's a shop's), letters on a roof when the wall is
+// too low, a blade on a pole for street names, letters painted on a hull, or a two-sided board on posts. The text is
+// drawn on a canvas (English over Arabic) and fitted to the panel; the face sits in front of its box with a polygon
+// offset, so it never flickers. Boards with a reference poster face the open side and have a plain back.
+R3.SIGN_THIN = { rail: 1, fence: 1, crate: 1, stall: 1, bed: 1, desk: 1, sofa: 1, tent: 1, shelf: 1, counter: 1, cooler: 1, pillar: 1, container: 1, owall: 1, wall: 1 };
+R3.signStyle = function (d) {
+  if (d.style) return d.style;
+  if (d.mount === 'blade') return 'street';
+  if (/METRO/.test(d.text)) return 'metro';
+  if (/PHARMACY/.test(d.text)) return 'green';
+  if (/NO ENTRY/.test(d.text)) return 'hoard';
+  if (d.mount === 'paint') return 'paint';
+  return 'box';
+};
+R3.signParts = function (text) {
+  const ps = text.split(/\s{2,}|\s·\s/).map(q => q.trim()).filter(Boolean), ar = q => /[\u0600-\u06FF]/.test(q);
+  return { en: ps.filter(q => !ar(q)).join(' · ').replace(/^\+\s*/, ''), ar: ps.filter(ar).join(' ') };
+};
+R3.SIGN_COL = { box: ['#0f1117', null, 1.1], street: ['#1f57a8', '#ffffff', .35], metro: ['#c62828', '#ffffff', 1], green: ['#14853f', '#ffffff', 1], hoard: ['#f2b233', '#141414', .25], paint: [null, null, .3], plaque: ['#17181d', null, .7] };
+// the canvas for a sign; w/h is the panel's shape. Returns the texture
+R3.signTex = function (d, st, aspect) {
+  const { en, ar } = this.signParts(d.text), [bg, fg0, ] = this.SIGN_COL[st], fg = fg0 || d.col, H = 192, W = Math.min(2048, Math.round(H * aspect));
+  const c = this.canvas(W, H, (g, w, h) => {
+    if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = st === 'box' || st === 'plaque' ? d.col : fg; g.globalAlpha = st === 'box' ? .55 : .9; g.lineWidth = h * .035; g.strokeRect(h * .045, h * .045, w - h * .09, h * .09 > 0 ? h - h * .09 : h); g.globalAlpha = 1; }
+    if (st === 'hoard') { g.fillStyle = '#141414'; for (let x = -h; x < w; x += h * .5) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h * .25, h); g.lineTo(x + h * .5, h * .86); g.lineTo(x + h * .25, h * .86); g.closePath(); g.fill(); } }
+    let x0 = h * .14, x1 = w - h * .14;
+    if (st === 'metro') { g.fillStyle = '#fff'; g.font = `900 ${h * .58}px Barlow, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M', h * .5, h * .53); x0 = h * .95; }
+    if (st === 'green') { g.fillStyle = '#fff'; const cx = h * .5, cy = h * .5, a = h * .3, b = h * .1; g.fillRect(cx - a, cy - b, a * 2, b * 2); g.fillRect(cx - b, cy - a, b * 2, a * 2); x0 = h * .95; }
+    const fit = (txt, font, px, y) => { g.font = `${font} ${px}px ${/[\u0600-\u06FF]/.test(txt) ? '"Noto Naskh Arabic", "Geeza Pro", Tahoma, "Segoe UI", sans-serif' : 'Barlow, "Arial Narrow", sans-serif'}`; const m = g.measureText(txt).width, k = Math.min(1, (x1 - x0) / Math.max(1, m)); g.save(); g.translate((x0 + x1) / 2, y); g.scale(k, 1); g.fillText(txt, 0, 0); g.restore(); };
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (st === 'box' || st === 'plaque') { g.shadowColor = d.col; g.shadowBlur = h * .08; }
+    g.fillStyle = st === 'paint' ? d.col : fg;
+    const ep = st === 'paint' ? 'italic 800' : '800', two = en && ar;
+    if (two) { fit(en, ep, h * .44, h * .36); g.shadowBlur = 0; g.globalAlpha = .92; fit(ar, '600', h * .3, h * .74); g.globalAlpha = 1; }
+    else fit(en || ar, ep, h * .62, h * .53);
+  });
+  const t = this.ctex(c); t.userData.own = true; t.anisotropy = 4; return t;
+};
+// how wide the panel wants to be for its text, as width over height
+R3.signAspect = function (d, st) {
+  const { en, ar } = this.signParts(d.text), g = this.signM || (this.signM = document.createElement('canvas').getContext('2d'));
+  g.font = '800 100px Barlow, sans-serif'; const we = en ? g.measureText(en).width : 0; g.font = '600 68px Tahoma, sans-serif'; const wa = ar ? g.measureText(ar).width : 0;
+  const two = en && ar, lineH = two ? 100 / .44 : 100 / .62, extra = st === 'metro' || st === 'green' ? .8 : 0;
+  return clamp(Math.max(we, two ? wa * 100 / 68 * .3 / .44 * 1.47 : wa) / lineH + .32 + extra, 1.2, 9);
+};
+// where a sign goes: { kind: 'wall' | 'roof' | 'post' | 'blade' | 'paint', x, z (centre), y (centre height), nx, nz (facing), w, h }
+R3.signMount = function (L, d) {
+  const st = this.signStyle(d), size = d.size || 14;
+  let H = size <= 12 ? clamp(size * .55 + 1.4, 4.2, 6.4) : size * .7; if (d.high && size >= 18) H = size * 1.15;
+  let W = H * this.signAspect(d, st);
+  const open = (x, z) => { const t = L.get(Math.floor(x / T), Math.floor(z / T)); return !SOLID[t] || t === TL.WATER; };
+  if (d.mount === 'blade') { const v = d.along === 'v'; return { kind: 'blade', st, x: d.x, z: d.y, y: 24, nx: v ? 1 : 0, nz: v ? 0 : 1, w: Math.min(W, 18), h: H }; }
+  // a sign the level fixes to a wall itself (over a door, a plaque beside one, a company's name on its front)
+  if (d.mount === 'wall' && d.face) return { kind: 'wall', st, x: d.x, z: d.y, y: d.z || 26.8, nx: d.face[0], nz: d.face[1], w: W, h: H, shop: false };
+  if (d.mount === 'paint') return { kind: 'paint', st, x: d.x, z: d.y, y: d.z || 6, nx: d.face ? d.face[0] : 0, nz: d.face ? d.face[1] : 1, w: W, h: H };
+  // the nearest wall the sign stands in front of
+  let best = null, bd = d.reach || 40;
+  for (const b of L.blds) {
+    if (this.SIGN_THIN[b.roof] || b.z < 20) continue;
+    const x0 = b.x, x1 = b.x + b.w, z0 = b.y, z1 = b.y + b.h, px = d.x, pz = d.y;
+    if (px > x0 && px < x1 && pz > z0 && pz < z1) {
+      // a name set into its own building (a warehouse's name high on its front): the nearest face of that building
+      if (!d.high) continue;
+      const e = [[px - x0, -1, 0], [x1 - px, 1, 0], [pz - z0, 0, -1], [z1 - pz, 0, 1]].filter(([, ex, ez]) => open(ex ? (ex < 0 ? x0 - 4 : x1 + 4) : px, ez ? (ez < 0 ? z0 - 4 : z1 + 4) : pz)).sort((a, c) => a[0] - c[0])[0];
+      if (e && e[0] < bd) { bd = e[0]; best = { b, nx: e[1], nz: e[2] }; }
+      continue;
+    }
+    const dx = px < x0 ? x0 - px : px > x1 ? px - x1 : 0, dz = pz < z0 ? z0 - pz : pz > z1 ? pz - z1 : 0; if (dx && dz) continue;
+    const dd = dx + dz; if (dd >= bd) continue;
+    const nx = dx ? (px < x0 ? -1 : 1) : 0, nz = dz ? (pz < z0 ? -1 : 1) : 0;
+    if (!open(dx ? (nx < 0 ? x0 - 4 : x1 + 4) : px, dz ? (nz < 0 ? z0 - 4 : z1 + 4) : pz)) continue;
+    bd = dd; best = { b, nx, nz };
+  }
+  if (best) {
+    const { b, nx, nz } = best, len = nx ? b.h : b.w, a0 = nx ? b.y : b.x;
+    W = Math.min(W, len - 6); if (W < H * 1.1) W = Math.min(len - 2, H * 1.1);
+    const along = clamp(nx ? d.y : d.x, a0 + W / 2 + 2, a0 + len - W / 2 - 2), face = nx ? (nx < 0 ? b.x : b.x + b.w) : (nz < 0 ? b.y : b.y + b.h);
+    const shop = size <= 12 && !d.high;
+    if (!shop) { H = Math.max(H, size * 1.05); W = Math.min(H * this.signAspect(d, st), len - 6); }
+    let y = shop ? 26.8 : clamp(d.high ? d.z : Math.min(d.z || 34, 46), H / 2 + 24, b.z - H / 2 - 4); if (shop) H = Math.min(H, 6.2);
+    if (!shop && b.z < H + 30) return { kind: 'roof', st, b, x: nx ? face - nx * 5 : along, z: nz ? face - nz * 5 : along, y: b.z + 3 + H / 2, nx, nz, w: W, h: H };
+    return { kind: 'wall', st, b, x: nx ? face : along, z: nz ? face : along, y, nx, nz, w: W, h: H, shop };
+  }
+  // a board on posts, turned to face where people walk; two-sided
+  let ba = 0, bs = -1;
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI; let sc = 0; for (const s2 of [1, -1]) for (let r = 1; r <= 8; r++) { if (!open(d.x + Math.cos(a) * s2 * r * T, d.y + Math.sin(a) * s2 * r * T)) break; sc++; } if (sc > bs) { bs = sc; ba = a; } }
+  let x = d.x, z = d.y; const tx = -Math.sin(ba), tz = Math.cos(ba);
+  // stand beside the spot, not on it (a sign marks a stop or a door where people stand)
+  for (const s2 of [1, -1]) { const qx = d.x + tx * s2 * 16, qz = d.y + tz * s2 * 16; if (open(qx, qz)) { x = qx; z = qz; break; } }
+  return { kind: 'post', st, x, z, y: Math.max(14, Math.min(d.z || 20, 26)) + H / 2 - 4, nx: Math.cos(ba), nz: Math.sin(ba), w: Math.min(W, 44), h: H, two: true };
+};
+R3.signs = function (L, g, signs, boards, std) {
+  const THREE = this.T3, frameM = std('#2a2c31', { roughness: .45, metalness: .6 }), poleM = std('#5b6068', { roughness: .4, metalness: .7 });
+  const faceMat = (t, st) => { const k = this.SIGN_COL[st][2], m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: new THREE.Color('#ffffff'), emissiveIntensity: k, roughness: .55, metalness: 0, transparent: st === 'paint', alphaTest: st === 'paint' ? .35 : 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }); return m; };
+  const box = (w, h, dpt, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, dpt), m);
+  this.signList = [];
+  for (const d of signs) {
+    if (!d.text) continue;
+    const M = this.signMount(L, d), grp = new THREE.Group(), ang = Math.atan2(M.nx, M.nz); grp.rotation.y = ang;
+    const tex = this.signTex(d, M.st, M.w / M.h), fm = faceMat(tex, M.st), face = new THREE.Mesh(new THREE.PlaneGeometry(M.w, M.h), fm);
+    if (M.kind === 'wall') {
+      const dp = M.shop ? 1.4 : 1.8; grp.position.set(M.x + M.nx * .4, M.y, M.z + M.nz * .4);
+      const bx = box(M.w + .8, M.h + .8, dp, frameM); bx.position.z = dp / 2; grp.add(bx); face.position.z = dp + .15; grp.add(face);
+      for (const sx of [-1, 1]) { const so = box(.6, .6, .5, poleM); so.position.set(sx * M.w * .35, 0, -.15); grp.add(so); }
+    } else if (M.kind === 'roof') {
+      grp.position.set(M.x, M.y, M.z);
+      const bx = box(M.w + 1, M.h + 1, 1.6, frameM); grp.add(bx); face.position.z = .95; grp.add(face);
+      // legs from the roof to the top of the frame, behind the panel
+      const len = M.y + M.h / 2 + .5 - M.b.z;
+      for (const sx of [-.4, 0, .4]) { const lg = box(1.2, len, 1.2, poleM); lg.position.set(sx * M.w, M.b.z - M.y + len / 2, -1.6); grp.add(lg); }
+    } else if (M.kind === 'paint') {
+      grp.position.set(M.x + M.nx * .35, M.y, M.z + M.nz * .35); grp.add(face);
+    } else {
+      // a pole (and a second one for a wide board) with the panel on it, a face either side
+      grp.position.set(M.x, 0, M.z);
+      const top = M.y + M.h / 2, dp = M.kind === 'blade' ? .6 : 1.2, bx = box(M.w + .6, M.h + .6, dp, frameM); bx.position.y = M.y; grp.add(bx);
+      face.position.set(0, M.y, dp / 2 + .15); grp.add(face);
+      const f2 = new THREE.Mesh(face.geometry, fm); f2.rotation.y = Math.PI; f2.position.set(0, M.y, -dp / 2 - .15); grp.add(f2);
+      const poles = M.w > 20 ? [-M.w * .38, M.w * .38] : M.kind === 'blade' ? [-M.w / 2 - .9] : [0];
+      for (const px of poles) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(.55, .65, top + 1.5, 8), poleM); pl.position.set(px, (top + 1.5) / 2, M.kind === 'blade' ? 0 : -(dp / 2 + .7)); pl.castShadow = true; grp.add(pl); }
+      for (const px of poles) { const wx = M.x + Math.cos(ang) * px, wz = M.z - Math.sin(ang) * px; if (L.obst) L.obst.push({ x: wx, y: wz, r: 2.2, sign: true }); }
+    }
+    grp.traverse(o => { if (o.isMesh && o !== face) o.castShadow = true; });
+    g.add(grp); this.signList.push({ d, M, grp });
+  }
+  // the reference posters: a board on a post facing the open side, with a plain back
+  for (const d of boards) {
+    const c = this.canvas(512, 384, gg => refDraw(gg, d.k, 512, 384)), t = this.ctex(c); t.userData.own = true;
+    const open = (x, z) => !SOLID[L.get(Math.floor(x / T), Math.floor(z / T))];
+    let ba = 0, bs = -1; for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; let sc = 0; for (let r = 1; r <= 8; r++) { if (!open(d.x + Math.cos(a) * r * T, d.y + Math.sin(a) * r * T)) break; sc++; } if (sc > bs) { bs = sc; ba = a; } }
+    const grp = new THREE.Group(); grp.position.set(d.x, 0, d.y); grp.rotation.y = Math.atan2(Math.cos(ba), Math.sin(ba));
+    const bx = box(21, 16, .8, frameM); bx.position.y = 19; grp.add(bx);
+    const fm = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: new THREE.Color('#ffffff'), emissiveIntensity: .35, roughness: .7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(20, 15), fm); face.position.set(0, 19, .55); grp.add(face);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, 12, 8), std('#3a3d44', { roughness: .5, metalness: .6 })); post.position.set(0, 6, -.9); post.castShadow = true; grp.add(post);
+    g.add(grp);
+  }
+};
 R3.rebuildStatic = function (L) { this.dispose(this.staticGroup); this.scene.remove(this.staticGroup); this.staticGroup = new this.T3.Group(); this.scene.add(this.staticGroup); this.buildStatic(L); this.bldN = L.blds.length; };
 R3.buildDecor = function (L) {
   const THREE = this.T3, all = [];
@@ -772,18 +911,8 @@ R3.buildDecor = function (L) {
     const pl = new THREE.PointLight('#ff9a40', 90, 420, 1.3); pl.position.set(d.x, 20, d.y); g.add(pl);
     this.fires.push(fl); this.fireLights.push(pl); halos.push([d.x, 9, d.y, '#ffb35c', 60, .7]);
   }
-  for (const d of by('sign')) {
-    const c = this.canvas(256, 64, gg => { gg.font = '800 34px Barlow, sans-serif'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.shadowColor = d.col; gg.shadowBlur = 14; gg.fillStyle = d.col; gg.fillText(d.text, 128, 33); gg.shadowBlur = 0; gg.fillStyle = '#ffffff'; gg.fillText(d.text, 128, 33); });
-    const t = this.ctex(c); t.userData.own = true;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
-    const s = (d.size || 14) / 14; sp.scale.set(60 * s, 15 * s, 1); sp.position.set(d.x, (d.high ? d.z : Math.min(d.z || 34, 40)) - 4, d.y); g.add(sp);
-  }
-  // small readable boards (posters, a newspaper, a whiteboard, a flyer): drawn on canvases
-  for (const d of by('board')) {
-    const c = this.canvas(512, 384, gg => refDraw(gg, d.k, 512, 384)), t = this.ctex(c); t.userData.own = true;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); sp.scale.set(20, 15, 1); sp.position.set(d.x, 19, d.y); g.add(sp);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, 12, 8), std('#3a3d44', { roughness: .5, metalness: .6 })); post.position.set(d.x, 6, d.y); post.castShadow = true; g.add(post);
-  }
+  // signs and boards stand on something: a lightbox on a wall, a blade on a pole, letters on a hull or a roof (R3.signs)
+  this.signs(L, g, by('sign'), by('board'), std);
   // the old Part 2: statues on the crossings, and the tear
   for (const d of by('statue')) {
     const k = d.small ? .55 : 1, stone = std('#3a1418', { roughness: .5, metalness: .2 });

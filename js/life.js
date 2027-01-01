@@ -191,7 +191,7 @@ function doorsSetup(L) {
   LIFE.doors = [];
   for (const d of DOORDEFS) {
     const p = doorNear(L, d.at[0], d.at[1]); if (!p) continue; const door = Object.assign({}, d, p); LIFE.doors.push(door);
-    L.deco({ t: 'sign', x: p.wx + Math.cos(p.a) * 4, y: p.wy + Math.sin(p.a) * 4, text: `${d.name.toUpperCase()} · ${d.ar}`, col: d.id === 'garage' ? '#ff8a6a' : '#ffd36a', size: 5, z: 32 });
+    L.deco({ t: 'sign', x: p.wx, y: p.wy, text: `${d.name.toUpperCase()} · ${d.ar}`, col: d.id === 'garage' ? '#ff8a6a' : '#ffd36a', size: 6, z: 26.8, mount: 'wall', face: [-Math.cos(p.a), -Math.sin(p.a)] });   // over the door
     addItem({ x: p.x, y: p.y, r: 36, label: d.id === 'home' ? 'Go in' : `Go into ${d.name}`, door: true, use: () => doorUse(door) });
   }
 }
@@ -348,8 +348,8 @@ function signsSetup(L) {
     const v = STREETS[n.vi % STREETS.length], h2 = STREETS[(n.hi + 5) % STREETS.length];
     const cx = n.x + (n.vw / 2 + .7) * T, cy = n.y + (n.hw / 2 + .7) * T;
     if (L.get(Math.floor(cx / T), Math.floor(cy / T)) !== TL.WALK) return;
-    L.deco({ t: 'sign', x: cx, y: cy, text: `${v[0]}  ${v[1]}`, col: '#7fc8ff', size: 5, z: 22 });
-    L.deco({ t: 'sign', x: n.x - (n.vw / 2 + .7) * T, y: n.y - (n.hw / 2 + .7) * T, text: `${h2[0]}  ${h2[1]}`, col: '#7fc8ff', size: 5, z: 22 });
+    L.deco({ t: 'sign', x: cx, y: cy, text: `${v[0]}  ${v[1]}`, col: '#7fc8ff', size: 5, z: 22, mount: 'blade', along: 'v' });
+    L.deco({ t: 'sign', x: n.x - (n.vw / 2 + .7) * T, y: n.y - (n.hw / 2 + .7) * T, text: `${h2[0]}  ${h2[1]}`, col: '#7fc8ff', size: 5, z: 22, mount: 'blade', along: 'h' });
   });
 }
 const ADS = [
