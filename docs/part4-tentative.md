@@ -37,12 +37,12 @@ Only Leo and Soham are left.
 
 ### 4. Names
 - **The rematch.** Leo stabs Soham with the blade, which surprises him, as Soham's beam hits Leo. Both are dying.
-- **Leo pins the magic open and says the names back.** The player picks them: Wukong, Vox, Nima, Asha, Senna, Oru,
-  Tamsin, Ty, Corin, Wren, Farah, Leila, and the war's dead (Hale, Pell, Al-Rashid, Idris).
+- **Leo pins the magic open and says the names back.** The player picks them: Wukong, Vox, Nima, Asha, the Gifted,
+  Rania, Jet, the crews, and the war's dead (Kestrel, Thorn, Hound, Mansour, and Brick and Noor if their deaths stay).
 - **The last name is Soham's.** His only line: "Let them be."
 
 ### 5. Goodbyes
-- You play the people who came back, briefly. They don't know why they're sad. Only Corin remembers.
+- You play the people who came back, briefly. They don't know why they're sad. Only Echo remembers.
 - The last scene is Vox, back last, sitting down where it happened.
 - Credits over the theme's instrumental.
 
@@ -60,6 +60,6 @@ Leo and Soham die together, and everyone returns.
 
 ## Open questions
 - What object did Soham keep from the person he couldn't save?
-- Does Corin really remember, or does he only think he does?
+- Does Echo really remember, or does he only think he does?
 - Does Mandalink come back whole?
 - What is Nima's ability?
